@@ -1,8 +1,10 @@
 import { emailInvitation } from "../personal-sharing.ts";
 import { createHash } from "node:crypto";
 
-export const invitationEmailConfigured = () =>
-  !!(process.env.RESEND_API_KEY?.startsWith("re_") && process.env.LUKE_EMAIL_FROM?.includes("@"));
+const fromAddress = () => process.env.LUKE_EMAIL_FROM?.match(/<([^<>\s]+@[^<>\s]+)>$/)?.[1]
+  || process.env.LUKE_EMAIL_FROM?.trim();
+const provider = () => process.env.BREVO_API_KEY ? "brevo" : process.env.RESEND_API_KEY?.startsWith("re_") ? "resend" : null;
+export const invitationEmailConfigured = () => !!(provider() && fromAddress()?.includes("@"));
 
 export async function sendInvitationEmails(input: {
   orderId: string;
@@ -17,21 +19,23 @@ export async function sendInvitationEmails(input: {
   const send = async (email: string) => {
     const draft = emailInvitation({ ...input, email });
     const subject = `En julekalender til deg: ${input.title.replace(/[\r\n]/g, " ").slice(0, 100)}`;
-    const payload = { from: process.env.LUKE_EMAIL_FROM, to: [email], subject, text: draft.text };
+    const service = provider();
+    const payload = service === "brevo"
+      ? { sender: { name: "Luke", email: fromAddress() }, to: [{ email }], subject, textContent: draft.text }
+      : { from: process.env.LUKE_EMAIL_FROM, to: [email], subject, text: draft.text };
     const fingerprint = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
     try {
-      const response = await fetch("https://api.resend.com/emails", {
+      const response = await fetch(service === "brevo" ? "https://api.brevo.com/v3/smtp/email" : "https://api.resend.com/emails", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": `luke-invite-${input.orderId}-${fingerprint}`,
-        },
+        headers: service === "brevo"
+          ? { "api-key": process.env.BREVO_API_KEY!, "Content-Type": "application/json", Accept: "application/json" }
+          : { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json",
+              "Idempotency-Key": `luke-invite-${input.orderId}-${fingerprint}` },
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(10000),
       });
       const receipt = response.ok ? await response.json().catch(() => null) : null;
-      if (!response.ok || !receipt || typeof receipt.id !== "string") {
+      if (!response.ok || !receipt || typeof (service === "brevo" ? receipt.messageId : receipt.id) !== "string") {
         console.error("Invitation email rejected", { status: response.status });
         failed.push(email);
       }

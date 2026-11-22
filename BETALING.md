@@ -32,16 +32,18 @@ Et klargjort kjøp kan åpnes igjen med samme lenke uten ny betaling.
 
 ## Automatisk invitasjonsmail
 
-Serveren bruker Resend til invitasjoner. Bekreft et avsenderdomene hos Resend,
-og sett `RESEND_API_KEY` og `LUKE_EMAIL_FROM` som serverside miljøvariabler i
-Vercel Production. Eksempel: `Luke <invitasjon@ditt-domene.no>`. Ingen nøkkel
-skal ha `NEXT_PUBLIC_`. `LUKE_APP_URL` bestemmer adressen i invitasjonslenken.
+Serveren støtter Brevo og Resend. For Brevo: verifiser en avsenderadresse i
+Brevo og sett `BREVO_API_KEY` og `LUKE_EMAIL_FROM` som serverside
+miljøvariabler i Vercel Production. Eksempel: `Luke <din@adresse.no>`.
+For Resend: verifiser et domene og bruk `RESEND_API_KEY` og samme
+`LUKE_EMAIL_FROM`. Brevo brukes hvis begge tjenestenøkler er satt. Ingen
+nøkkel skal ha `NEXT_PUBLIC_`. `LUKE_APP_URL` bestemmer adressen i lenken.
 
-Knappen sender bare automatisk når begge variablene finnes. E-postene sendes
-hver for seg så gruppemedlemmer ikke ser hverandres adresser. Resend sitt
-vellykkede API-svar betyr at utsendingen er godtatt, ikke at meldingen er
+Knappen sender bare automatisk når tjenestenøkkel og avsender finnes.
+E-postene sendes hver for seg så gruppemedlemmer ikke ser hverandres adresser.
+Et vellykket API-svar betyr at utsendingen er godtatt, ikke at meldingen er
 levert til innboksen. Kontroller faktisk levering og eventuelle avvisninger
-i Resend før løsningen kalles verifisert. Ved feil kan samme betalte kjøp
+i valgt e-posttjeneste før løsningen kalles verifisert. Ved feil kan samme betalte kjøp
 prøves igjen. Ingen SQL-migrasjon trengs for denne endringen.
 
 ## Oppsett
