@@ -72,6 +72,9 @@ export function Artwork({
           <stop stopColor="#f9d49b" stopOpacity=".6" />
           <stop offset="1" stopColor="#f9d49b" stopOpacity="0" />
         </radialGradient>
+        <clipPath id={`sceneFrame${id}`}>
+          <rect width="600" height="380" />
+        </clipPath>
       </defs>
       <rect width="600" height="380" fill="var(--scene-bg)" />
       <circle
@@ -128,7 +131,7 @@ export function Artwork({
           {[25, 70, 110, 45].map((y, i) => <path key={y} className="shooting-star" d={`M-70 ${y}l-45-12`} style={{ animationDelay: `${-i * 2.3}s`, animationDuration: `${8 + i * 1.2}s` }} />)}
         </g>
       )}
-      {settings.sleigh && <Sleigh />}
+      {settings.sleigh && <g clipPath={`url(#sceneFrame${id})`}><Sleigh /></g>}
       {settings.fireworks && <SkyFireworks />}
       <path
         d="M0 318c90-19 150 1 222-8s132-19 214-2c52 11 103-10 164-5v77H0Z"
