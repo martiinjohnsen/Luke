@@ -4,7 +4,7 @@ import { billingRequest } from "@/lib/billing-client";
 import type { ShareOrder } from "@/lib/billing";
 import { authMessage } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
-type Orders = { configured: boolean; orders: ShareOrder[] };
+type Orders = { configured: boolean; emailConfigured: boolean; orders: ShareOrder[] };
 export function useShareOrders(calendarId: string, enabled: boolean) {
   const { user } = useAccount();
   const identity = `${user?.id ?? ""}:${calendarId}`;

@@ -6,8 +6,10 @@ Delingsvinduet er aktivert for enkeltperson og gruppe. Produksjon bruker
 Stripe live-nøkler, live-webhook og `livemode=true` i Supabase. Koden for
 standard Stripe Checkout er publisert, og testmerkingen er fjernet. Offentlig
 Checkout åpnet 9. november 2026 med live-nøkkel og riktig pris for
-Enkeltperson, 19 kr. En faktisk betaling og påfølgende invitasjon er ennå
-ikke gjennomført og kan derfor ikke regnes som verifisert. Eksisterende
+Enkeltperson, 19 kr. Martin har 22. november 2026 meldt at en kunde har betalt
+og klargjort en invitasjon. Agenten har ikke kontrollert dette direkte hos
+Stripe eller Supabase. Mottakeren fikk ingen e-post fordi Luke bare åpnet et
+e-postutkast. Eksisterende
 kalendere, invitasjoner, lenker og mottakerfremdrift beholdes.
 
 `src/lib/sharing-mode.ts` har `PAID_SHARING_ENABLED = true`. Stripe-nøklene og
@@ -23,8 +25,24 @@ Prisene er engangsbeløp for denne kalenderen. Serveren bestemmer beløpene.
 
 Et betalt kjøp lagres i Supabase før mottakerne velges. Kjøpet kan åpnes igjen
 fra «Dine delingskjøp». Når invitasjonen klargjøres, bindes kjøpet til de valgte
-adressene. E-postappen kan åpnes på nytt med samme lenke og hilsen uten ny
-betaling. Appen kan ikke vite om brukeren faktisk trykker Send i e-postappen.
+adressene. Når e-postutsending er konfigurert, sender Luke én separat e-post
+til hver mottaker med kundens hilsen eller en standardtekst. Uten slik
+konfigurasjon åpnes fortsatt et e-postutkast som kunden må sende selv.
+Et klargjort kjøp kan åpnes igjen med samme lenke uten ny betaling.
+
+## Automatisk invitasjonsmail
+
+Serveren bruker Resend til invitasjoner. Bekreft et avsenderdomene hos Resend,
+og sett `RESEND_API_KEY` og `LUKE_EMAIL_FROM` som serverside miljøvariabler i
+Vercel Production. Eksempel: `Luke <invitasjon@ditt-domene.no>`. Ingen nøkkel
+skal ha `NEXT_PUBLIC_`. `LUKE_APP_URL` bestemmer adressen i invitasjonslenken.
+
+Knappen sender bare automatisk når begge variablene finnes. E-postene sendes
+hver for seg så gruppemedlemmer ikke ser hverandres adresser. Resend sitt
+vellykkede API-svar betyr at utsendingen er godtatt, ikke at meldingen er
+levert til innboksen. Kontroller faktisk levering og eventuelle avvisninger
+i Resend før løsningen kalles verifisert. Ved feil kan samme betalte kjøp
+prøves igjen. Ingen SQL-migrasjon trengs for denne endringen.
 
 ## Oppsett
 

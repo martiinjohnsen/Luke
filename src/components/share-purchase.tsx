@@ -46,7 +46,7 @@ export function SharePurchaseFlow({ calendar, source, initialOrderId, onBack, on
     </div>
   </Dialog>;
   const tabs = <div className="share-package-tabs" role="group" aria-label="Delingspakke">{(["person", "group"] as const).map(value => <button type="button" key={value} className="button secondary" aria-pressed={chosenKind === value} onClick={() => choose(value)}>{SHARE_PLANS[value].name}<strong>{SHARE_PLANS[value].price}</strong></button>)}</div>;
-  if (paid) return <PaidInvitationComposer key={paid.id} calendar={calendar} order={paid} onBack={close} onDone={() => { void source.refresh().catch(() => {}); onDone(); }} />;
+  if (paid) return <PaidInvitationComposer key={paid.id} calendar={calendar} order={paid} automaticEmail={!!source.data?.emailConfigured} onBack={close} onDone={() => { void source.refresh().catch(() => {}); onDone(); }} />;
   return <Dialog title="Betal for deling" onClose={close} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={() => { setKind(null); setSelectedId(null); }}>Tilbake</button><span className="field-help">Engangsbetaling · {SHARE_PLANS[chosenKind].price}</span></div>}>
     <div className="share-checkout-content">{tabs}
       <p>Etter betaling velger du mottakere og skriver en hilsen.</p>
@@ -104,8 +104,8 @@ function ShareCheckout({ calendar, kind, onPaid }: { calendar: AdventCalendar; k
   </div>;
 }
 
-function PaidInvitationComposer({ calendar, order, onBack, onDone }: {
-  calendar: AdventCalendar; order: ShareOrder; onBack: () => void; onDone: () => void;
+function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onDone }: {
+  calendar: AdventCalendar; order: ShareOrder; automaticEmail: boolean; onBack: () => void; onDone: () => void;
 }) {
   const store = useStore(), { user } = useAccount(), formId = useId();
   const [email, setEmail] = useState(order.emails?.join("\n") ?? ""), [message, setMessage] = useState(order.message), [error, setError] = useState(""), [busy, setBusy] = useState(false);
@@ -116,6 +116,19 @@ function PaidInvitationComposer({ calendar, order, onBack, onDone }: {
     try {
       const emails = invitationEmails(email, order.kind);
       await store.syncNow();
+      if (automaticEmail) {
+        if (!user) throw new Error("Logg inn før du sender invitasjonen.");
+        const result = await billingRequest<{ sent: number; failed: string[] }>(user.id, "send-invitation", {
+          orderId: order.id, calendarId: calendar.id, emails: email, message,
+        });
+        if (result.failed.length) {
+          setError(`${result.sent} e-post(er) ble godtatt. Kunne ikke sende til: ${result.failed.join(", ")}. Prøv igjen.`);
+          return;
+        }
+        store.toast(`E-post godtatt for utsending til ${result.sent} mottaker${result.sent === 1 ? "" : "e"}.`);
+        onDone();
+        return;
+      }
       const { data, error } = await rpcForUser(user?.id ?? null, "create_luke_paid_invitation", { p_order_id: order.id, p_emails: emails, p_message: message });
       if (error) throw error;
       if (!data || !/^[a-f0-9]{64}$/.test(data.token)) throw new Error("Invitasjonen kunne ikke klargjøres. Prøv igjen.");
@@ -126,15 +139,15 @@ function PaidInvitationComposer({ calendar, order, onBack, onDone }: {
     } catch (error) { setError(authMessage(error)); }
     finally { busyRef.current = false; setBusy(false); }
   }
-  return <Dialog title="Del kalenderen" onClose={() => { if (!busy) onBack(); }} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onBack}>Tilbake</button><button type="submit" form={formId} className="button primary" disabled={busy}><Icon name="share" size={17} />{busy ? "Klargjør …" : "Del"}</button></div>}>
+  return <Dialog title="Del kalenderen" onClose={() => { if (!busy) onBack(); }} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onBack}>Tilbake</button><button type="submit" form={formId} className="button primary" disabled={busy}><Icon name="share" size={17} />{busy ? "Sender …" : automaticEmail ? "Send invitasjon" : "Åpne e-postutkast"}</button></div>}>
     <form id={formId} className="invitation-composer personal-share-form" onSubmit={event => { event.preventDefault(); void share(); }}>
       <p className="share-paid"><Icon name="check" size={17} />{SHARE_PLANS[order.kind].name} · betalt {SHARE_PLANS[order.kind].price}</p>
       <p className="field-help">Kjøpet er lagret. Du kan lukke vinduet og dele senere uten å betale på nytt.</p>
       <label>{order.kind === "person" ? "Mottakerens e-post" : "Mottakernes e-postadresser"}{order.kind === "person" ? <input type="email" autoComplete="email" inputMode="email" maxLength={254} required placeholder="navn@eksempel.no" value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} /> : <AutoTextarea rows={3} autoComplete="off" inputMode="email" maxLength={13000} required placeholder={"navn@eksempel.no\nvenn@eksempel.no"} value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} />}</label>
-      {order.kind === "group" && <p className="field-help">2–50 personer. Én adresse per linje, eller skill med komma. Adressene legges i blindkopi.</p>}
+      {order.kind === "group" && <p className="field-help">2–50 personer. Én adresse per linje, eller skill med komma. {automaticEmail ? "Hver mottaker får sin egen e-post." : "Adressene legges i blindkopi."}</p>}
       {locked && <p className="field-help">Invitasjonen er allerede klargjort til disse mottakerne. Du kan sende den på nytt.</p>}
-      <label>En hilsen (valgfritt)<AutoTextarea rows={3} maxLength={1000} placeholder="Jeg har laget en liten overraskelse til deg …" value={message} disabled={busy} onChange={event => setMessage(event.target.value)} /></label>
-      <p className="field-help">Del åpner e-postappen med invitasjonen ferdig utfylt. Trykk Send der. Kalenderen åpnes med Google-kontoen til den inviterte e-postadressen.</p>
+      <label>En hilsen (valgfritt)<AutoTextarea rows={3} maxLength={1000} placeholder="Jeg har laget en liten overraskelse til deg …" value={message} disabled={busy || locked} onChange={event => setMessage(event.target.value)} /></label>
+      <p className="field-help">{automaticEmail ? "Luke sender invitasjonen automatisk til hver mottaker. Kalenderen åpnes med Google-kontoen til den inviterte e-postadressen." : "E-postutsending fra Luke er ikke klar ennå. Åpne e-postutkastet og trykk Send i e-postappen. Kalenderen åpnes med Google-kontoen til den inviterte e-postadressen."}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>
   </Dialog>;
