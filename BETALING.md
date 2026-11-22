@@ -46,6 +46,23 @@ levert til innboksen. Kontroller faktisk levering og eventuelle avvisninger
 i valgt e-posttjeneste før løsningen kalles verifisert. Ved feil kan samme betalte kjøp
 prøves igjen. Ingen SQL-migrasjon trengs for denne endringen.
 
+## Rabattkode for gratis deling
+
+Delingsvinduet har et rabattkodefelt før Stripe åpnes. En gyldig kode gir
+100 % rabatt på én enkeltperson- eller gruppepakke. Koden kontrolleres bare
+på serveren mot `LUKE_FREE_SHARE_CODE`; verdien skal legges som Secret i
+Vercel Production og aldri i `NEXT_PUBLIC_` eller kildekoden. Koden kan brukes
+på nytt, også etter at en tidligere gratis deling er brukt. Den gir et eget
+delingskjøp med fullt listebeløp og tilsvarende `discount_amount`, uten
+Stripe-økt eller betaling. Mottakergrensene og invitasjonsrettighetene er de
+samme som for et betalt kjøp.
+
+Kjør `supabase/migrations/202611220001_share_codes.sql` i Supabase før appen
+med kodefelt publiseres. Migrasjonen gjør en serverbegrenset funksjon
+tilgjengelig, registrerer rabatt på ordren og viser rabattbeløpet til eieren.
+Vanlige Stripe-kjøp har fortsatt `discount_amount=0`. Senere kan egne
+rabattkoder med delvis rabatt legges til uten å endre delingsvinduet.
+
 ## Oppsett
 
 Historikk: Stripe-testwebhooken og fem hemmelige Production-variabler ble

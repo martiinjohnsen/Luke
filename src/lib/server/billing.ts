@@ -24,6 +24,15 @@ function admin() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new BillingError("Betaling er ikke tilgjengelig ennå.", 503);
   return createClient(url(), process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
+export async function redeemFreeShare(ownerId: string, calendarId: string, kind: SharingKind) {
+  const { data, error } = await admin().rpc("redeem_luke_free_share", {
+    p_owner_id: ownerId, p_calendar_id: calendarId, p_kind: kind,
+  });
+  if (error || !data || data.status !== "paid" || data.discountAmount !== data.amount) {
+    throw new BillingError("Rabattkoden kunne ikke brukes på denne kalenderen. Kontroller at den er lagret og at du eier den.", 403);
+  }
+  return data as ShareOrder;
+}
 export async function paymentUser(request: Request) {
   if (request.method !== "GET") {
     const origin = request.headers.get("origin");

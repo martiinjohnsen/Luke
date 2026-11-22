@@ -6,7 +6,7 @@ export const SHARE_PLANS = {
 } as const;
 export const BILLING_SCOPE = "luke-sharing-v1";
 export type ShareOrder = {
-  id: string; calendarId: string; kind: SharingKind; amount: number;
+  id: string; calendarId: string; kind: SharingKind; amount: number; discountAmount: number;
   status: "pending" | "paid" | "expired" | "refunded";
   sessionId: string | null; emails: string[] | null; message: string; createdAt: string;
 };

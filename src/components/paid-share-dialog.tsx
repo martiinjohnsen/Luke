@@ -77,7 +77,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       {store.cloud ? <>
         <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del kalenderen</button>
         {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine delingskjøp"><h4>Dine delingskjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=><div key={order.id}>
-          <div><strong>{SHARE_PLANS[order.kind].name} · {SHARE_PLANS[order.kind].price}</strong><span>{order.status==='pending' ? 'Betaling ikke fullført' : order.emails ? order.emails.join(', ') : 'Betalt · klar til å deles'}</span></div>
+          <div><strong>{SHARE_PLANS[order.kind].name} · {order.discountAmount === order.amount ? 'Gratis med rabattkode' : SHARE_PLANS[order.kind].price}</strong><span>{order.status==='pending' ? 'Betaling ikke fullført' : order.emails ? order.emails.join(', ') : 'Klar til å deles'}</span></div>
           <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setPurchaseId(order.id);setComposing(true);}}>{order.status==='pending' ? 'Fortsett' : order.emails ? purchases.data?.emailConfigured ? 'Send e-post på nytt' : 'Åpne e-postutkast' : 'Del'}</button>
         </div>)}</section>}
         {purchases.error && <p className="form-error" role="alert">{purchases.error}<button type="button" className="text-link" onClick={()=>void purchases.refresh().catch(()=>{})}>Prøv igjen</button></p>}

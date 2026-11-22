@@ -38,29 +38,58 @@ export function SharePurchaseFlow({ calendar, source, initialOrderId, onBack, on
           <span className="share-plan-price">{plan.price}</span><span className="share-plan-once">Engangsbetaling</span>
           <span className="share-plan-detail">{plan.detail}</span>
           <span className="share-plan-features">{plan.features.map(feature => <span key={feature}><Icon name="check" size={15} />{feature}</span>)}</span>
-          <span className="share-plan-action">{owned ? "Allerede betalt · fortsett" : "Velg pakken"}<Icon name="arrow" size={16} /></span>
+          <span className="share-plan-action">{owned ? "Klar til deling · fortsett" : "Velg pakken"}<Icon name="arrow" size={16} /></span>
         </button>;
       })}</div>
-      <p className="share-purchase-note"><Icon name="lock" size={15} />Kjøpet lagres på kontoen din. Du kan dele kalenderen senere.</p>
+      <p className="share-purchase-note"><Icon name="lock" size={15} />Delingen lagres på kontoen din. Du kan sende kalenderen senere.</p>
       {source.error && <p className="form-error" role="alert">{source.error}</p>}
     </div>
   </Dialog>;
   const tabs = <div className="share-package-tabs" role="group" aria-label="Delingspakke">{(["person", "group"] as const).map(value => <button type="button" key={value} className="button secondary" aria-pressed={chosenKind === value} onClick={() => choose(value)}>{SHARE_PLANS[value].name}<strong>{SHARE_PLANS[value].price}</strong></button>)}</div>;
   if (paid) return <PaidInvitationComposer key={paid.id} calendar={calendar} order={paid} automaticEmail={!!source.data?.emailConfigured} onBack={close} onDone={() => { void source.refresh().catch(() => {}); onDone(); }} />;
-  return <Dialog title="Betal for deling" onClose={close} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={() => { setKind(null); setSelectedId(null); }}>Tilbake</button><span className="field-help">Engangsbetaling · {SHARE_PLANS[chosenKind].price}</span></div>}>
+  return <Dialog title="Del kalenderen" onClose={close} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={() => { setKind(null); setSelectedId(null); }}>Tilbake</button><span className="field-help">{SHARE_PLANS[chosenKind].price} · rabattkode kan gi gratis deling</span></div>}>
     <div className="share-checkout-content">{tabs}
-      <p>Etter betaling velger du mottakere og skriver en hilsen.</p>
+      <p>Bruk en rabattkode, eller betal for deling. Deretter velger du mottakere og skriver en hilsen.</p>
       {source.error && <p className="form-error" role="alert">{source.error}<button type="button" className="text-link" onClick={() => void source.refresh().catch(() => {})}>Kontroller på nytt</button></p>}
-      {source.data?.configured === false ? <div className="info-box" role="status">Betaling er ikke tilgjengelig ennå. Prøv igjen senere.</div> :
-        <ShareCheckout key={chosenKind} calendar={calendar} kind={chosenKind} onPaid={async order => {
+      <CodeOrCheckout key={chosenKind} calendar={calendar} kind={chosenKind} paymentConfigured={source.data?.configured !== false} onReady={async order => {
           const orders = await source.refresh();
           const ready = orders.find(o => o.id === order.id && o.status === "paid");
-          if (!ready) throw new Error("Betalingen kontrolleres fortsatt. Vent litt og trykk «Kontroller betalingen».");
+          if (!ready) throw new Error("Delingen kontrolleres fortsatt. Vent litt og prøv igjen.");
           setSelectedId(ready.id);
-        }} />}
-      <p className="share-purchase-note">Har du betalt og lukket vinduet, finner du kjøpet igjen under «Del kalenderen».</p>
+        }} />
+      <p className="share-purchase-note">Betalte og gratis delinger som ikke er brukt, finner du igjen under «Del kalenderen».</p>
     </div>
   </Dialog>;
+}
+
+function CodeOrCheckout({ calendar, kind, paymentConfigured, onReady }: {
+  calendar: AdventCalendar; kind: SharingKind; paymentConfigured: boolean; onReady: (order: ShareOrder) => Promise<void>;
+}) {
+  const { user } = useAccount(), store = useStore();
+  const [code, setCode] = useState(""), [redeeming, setRedeeming] = useState(false), [error, setError] = useState("");
+  const [checkoutStarted, setCheckoutStarted] = useState(false);
+  async function redeem() {
+    if (redeeming || !code.trim()) return;
+    setRedeeming(true); setError("");
+    try {
+      if (!user) throw new Error("Logg inn før du deler kalenderen.");
+      await store.syncNow();
+      const result = await billingRequest<{ order: ShareOrder }>(user.id, "redeem-code", { calendarId: calendar.id, kind, code });
+      await onReady(result.order);
+    } catch (error) { setError(authMessage(error)); }
+    finally { setRedeeming(false); }
+  }
+  return <div>
+    <form className="share-code-form" onSubmit={event => { event.preventDefault(); void redeem(); }}>
+      <label>Rabattkode<input type="text" autoComplete="off" maxLength={128} value={code} disabled={redeeming}
+        onChange={event => setCode(event.target.value)} placeholder="Skriv inn rabattkode" /></label>
+      <button type="submit" className="button secondary" disabled={redeeming || !code.trim()}>{redeeming ? "Kontrollerer …" : "Bruk kode"}</button>
+    </form>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    {paymentConfigured ? checkoutStarted ? <ShareCheckout calendar={calendar} kind={kind} onPaid={onReady} /> :
+      <button type="button" className="button secondary share-start-payment" disabled={redeeming} onClick={() => setCheckoutStarted(true)}>Fortsett til betaling · {SHARE_PLANS[kind].price}</button> :
+      <div className="info-box" role="status">Betaling er ikke tilgjengelig ennå. Du kan fortsatt bruke en rabattkode.</div>}
+  </div>;
 }
 
 function ShareCheckout({ calendar, kind, onPaid }: { calendar: AdventCalendar; kind: SharingKind; onPaid: (order: ShareOrder) => Promise<void> }) {
@@ -141,8 +170,8 @@ function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onDon
   }
   return <Dialog title="Del kalenderen" onClose={() => { if (!busy) onBack(); }} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onBack}>Tilbake</button><button type="submit" form={formId} className="button primary" disabled={busy}><Icon name="share" size={17} />{busy ? "Sender …" : automaticEmail ? "Send invitasjon" : "Åpne e-postutkast"}</button></div>}>
     <form id={formId} className="invitation-composer personal-share-form" onSubmit={event => { event.preventDefault(); void share(); }}>
-      <p className="share-paid"><Icon name="check" size={17} />{SHARE_PLANS[order.kind].name} · betalt {SHARE_PLANS[order.kind].price}</p>
-      <p className="field-help">Kjøpet er lagret. Du kan lukke vinduet og dele senere uten å betale på nytt.</p>
+      <p className="share-paid"><Icon name="check" size={17} />{SHARE_PLANS[order.kind].name} · {order.discountAmount === order.amount ? "gratis med rabattkode" : `betalt ${SHARE_PLANS[order.kind].price}`}</p>
+      <p className="field-help">Delingen er lagret. Du kan lukke vinduet og dele senere uten å betale på nytt.</p>
       <label>{order.kind === "person" ? "Mottakerens e-post" : "Mottakernes e-postadresser"}{order.kind === "person" ? <input type="email" autoComplete="email" inputMode="email" maxLength={254} required placeholder="navn@eksempel.no" value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} /> : <AutoTextarea rows={3} autoComplete="off" inputMode="email" maxLength={13000} required placeholder={"navn@eksempel.no\nvenn@eksempel.no"} value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} />}</label>
       {order.kind === "group" && <p className="field-help">2–50 personer. Én adresse per linje, eller skill med komma. {automaticEmail ? "Hver mottaker får sin egen e-post." : "Adressene legges i blindkopi."}</p>}
       {locked && <p className="field-help">Invitasjonen er allerede klargjort til disse mottakerne. Du kan sende den på nytt.</p>}
