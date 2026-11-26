@@ -65,6 +65,16 @@ test("cloud patches include explicit owner changes and removals without uploadin
     ["r"],
   );
 });
+test("collaborators save shared edits and leave without deleting the calendar", () => {
+  const collaborator = { ...calendar("shared"), access: "collaborator" as const };
+  const base = snapshot([collaborator]);
+  const changed = workspacePatch(base, { ...base.data, calendars: [{ ...collaborator, title: "Sammen" }] });
+  assert.deepEqual(changed.p_changes.map((item) => item.document.id), ["shared"]);
+  assert.equal(changed.p_changes[0].expectedRevision, 1);
+  const removed = workspacePatch(base, { ...base.data, calendars: [] });
+  assert.deepEqual(removed.p_deletes, []);
+  assert.deepEqual(removed.p_unfollow, ["shared"]);
+});
 test("offline drafts detect a changed or deleted server revision before upload", () => {
   const base = snapshot([calendar("a")]);
   const cache = {

@@ -11,12 +11,13 @@ export function CalendarDeleteDialog({ calendar, onClose, onDeleted }: {
 }) {
   const { remove, toast, cloud } = useStore();
   const received = isReceived(calendar);
+  const shared = received || calendar.access === "collaborator";
   return (
-    <Dialog title={received ? "Fjerne kalenderen?" : "Slette kalenderen?"} onClose={onClose}>
+    <Dialog title={shared ? "Fjerne kalenderen?" : "Slette kalenderen?"} onClose={onClose}>
       <div className="dialog-content">
         <p>
-          {received
-            ? `«${calendar.title}» blir fjernet fra listen din. Avsenderen beholder kalenderen.`
+          {shared
+            ? `«${calendar.title}» blir fjernet fra listen din. Eieren beholder kalenderen.`
             : cloud
               ? `«${calendar.title}» blir slettet fra kontoen din. Mottakerne mister også tilgangen. Last ned en sikkerhetskopi hvis du vil beholde innholdet.`
               : `«${calendar.title}» blir fjernet fra denne enheten. Last gjerne ned en sikkerhetskopi først.`}
@@ -26,9 +27,9 @@ export function CalendarDeleteDialog({ calendar, onClose, onDeleted }: {
           <button type="button" className="button danger" onClick={() => {
             if (!remove(calendar.id)) return;
             onClose();
-            toast(received ? "Kalenderen er fjernet fra dine kalendere." : "Kalenderen er slettet.");
+            toast(shared ? "Kalenderen er fjernet fra dine kalendere." : "Kalenderen er slettet.");
             onDeleted?.();
-          }}>{received ? "Fjern kalender" : "Slett kalender"}</button>
+          }}>{shared ? "Fjern kalender" : "Slett kalender"}</button>
         </div>
       </div>
     </Dialog>

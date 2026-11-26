@@ -54,3 +54,25 @@ test("Brevo sends separate messages from a verified address", async () => {
     if (previous.from === undefined) delete process.env.LUKE_EMAIL_FROM; else process.env.LUKE_EMAIL_FROM = previous.from;
   }
 });
+
+test("automatic collaborator emails use the editing invitation", async () => {
+  const previous = { key: process.env.BREVO_API_KEY, from: process.env.LUKE_EMAIL_FROM, fetch: globalThis.fetch };
+  try {
+    process.env.BREVO_API_KEY = "test-key";
+    process.env.LUKE_EMAIL_FROM = "Luke <owner@example.no>";
+    globalThis.fetch = async (_url, options) => {
+      const payload = JSON.parse(String(options?.body));
+      assert.match(payload.subject, /Invitasjon til å redigere/);
+      assert.match(payload.textContent, /Som samarbeidspartner kan du redigere luker/);
+      assert.match(payload.textContent, /role=collaborator/);
+      return Response.json({ messageId: "message-2" }, { status: 201 });
+    };
+    assert.deepEqual(await sendInvitationEmails({ orderId: "collab-1", emails: ["editor@example.no"],
+      title: "Vår jul", message: "", sender: "Martin", role: "collaborator",
+      link: `https://luke.example/receive#invite=${"c".repeat(64)}&role=collaborator` }), { sent: 1, failed: [] });
+  } finally {
+    globalThis.fetch = previous.fetch;
+    if (previous.key === undefined) delete process.env.BREVO_API_KEY; else process.env.BREVO_API_KEY = previous.key;
+    if (previous.from === undefined) delete process.env.LUKE_EMAIL_FROM; else process.env.LUKE_EMAIL_FROM = previous.from;
+  }
+});

@@ -60,7 +60,7 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
         <ul className="participant-list">
           {people.filter(p=>activeFilter==="all" || p.id===activeFilter).map(p=><li key={p.id}>
             <header className="participant-card-heading"><div><strong>{p.name}</strong>{p.email && <span className="participant-email">{p.email}</span>}</div>
-              <button className="icon-button" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p)}><Icon name="trash" size={16}/></button>
+              {calendar.access !== "collaborator" && <button className="icon-button" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p)}><Icon name="trash" size={16}/></button>}
             </header>
             <p className="participant-progress">{p.openedCount} av 24 luker åpnet</p>
             <button className="button secondary small-button" type="button" onClick={()=>setSelected(p.id)}><Icon name="calendar" size={15}/>Se oversikt</button>

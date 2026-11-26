@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {recipientEmail,emailInvitation} from '../src/lib/personal-sharing.ts';
+import {recipientEmail,emailInvitation,collaboratorEmailInvitation} from '../src/lib/personal-sharing.ts';
 test('personal sharing accepts one email address and rejects multiple recipients or header injections',()=>{
   assert.equal(recipientEmail(' Person+jul@Example.NO '),'person+jul@example.no');
   for(const value of ['','person','a@b.no,c@d.no','a@b.no;c@d.no','a@b.no\r\nBcc:second@example.no','Name <a@b.no>','a@b.no?bcc=x','a@-bad.no']) assert.equal(recipientEmail(value),null,value);
@@ -14,6 +14,16 @@ test('email drafts preserve the personal message and private invitation without 
   assert.ok(fields.get('body')!.includes('God jul!\r\nKlem ❤️'));assert.ok(fields.get('body')!.includes(link));
   assert.ok(draft.text.includes('Google-kontoen venn+jul@example.no'));assert.ok(draft.text.endsWith('Hilsen Martin'));
   assert.throws(()=>emailInvitation({email:'a@b.no,c@d.no',title:'Hei',message:'',sender:'',link}));
+});
+
+test('collaborator invitations explain shared editing and use a separate subject',()=>{
+  const link='https://luke.example/receive#invite='+'c'.repeat(64)+'&role=collaborator';
+  const draft=collaboratorEmailInvitation({email:'partner@example.no',title:'Vår jul',message:'',sender:'Martin',link});
+  assert.match(draft.subject,/Invitasjon til å redigere/);
+  assert.match(draft.text,/kan du redigere luker/);
+  assert.match(draft.text,/samme kalenderen/);
+  assert.ok(draft.text.includes(link));
+  assert.ok(draft.text.includes('partner@example.no'));
 });
 
 test('group emails normalize and deduplicate addresses while enforcing separate sharing modes',async()=>{

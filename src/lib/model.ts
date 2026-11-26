@@ -152,7 +152,7 @@ export interface AdventCalendar {
   demo?: boolean;
   quiz?: CalendarQuiz;
   scene?: SceneSettings;
-  access?: "owner" | "received";
+  access?: "owner" | "collaborator" | "received";
   receivedSourceId?: string;
   createdAt: string;
   updatedAt: string;
@@ -742,7 +742,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
   if (value.scene !== undefined && !isScene(value.scene)) return false;
   if (
     value.access !== undefined &&
-    !["owner", "received"].includes(String(value.access))
+    !["owner", "collaborator", "received"].includes(String(value.access))
   )
     return false;
   if (

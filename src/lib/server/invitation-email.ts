@@ -1,4 +1,4 @@
-import { emailInvitation } from "../personal-sharing.ts";
+import { collaboratorEmailInvitation, emailInvitation } from "../personal-sharing.ts";
 import { createHash } from "node:crypto";
 
 const fromAddress = () => process.env.LUKE_EMAIL_FROM?.match(/<([^<>\s]+@[^<>\s]+)>$/)?.[1]
@@ -13,12 +13,17 @@ export async function sendInvitationEmails(input: {
   message: string;
   sender: string;
   link: string;
+  role?: "recipient" | "collaborator";
 }) {
   if (!invitationEmailConfigured()) throw new Error("Automatisk e-post er ikke konfigurert.");
   const failed: string[] = [];
   const send = async (email: string) => {
-    const draft = emailInvitation({ ...input, email });
-    const subject = `En julekalender til deg: ${input.title.replace(/[\r\n]/g, " ").slice(0, 100)}`;
+    const draft = input.role === "collaborator"
+      ? collaboratorEmailInvitation({ ...input, email })
+      : emailInvitation({ ...input, email });
+    const subject = input.role === "collaborator"
+      ? `Invitasjon til å redigere julekalenderen: ${input.title.replace(/[\r\n]/g, " ").slice(0, 100)}`
+      : `En julekalender til deg: ${input.title.replace(/[\r\n]/g, " ").slice(0, 100)}`;
     const service = provider();
     const payload = service === "brevo"
       ? { sender: { name: "Luke", email: fromAddress() }, to: [{ email }], subject, textContent: draft.text }

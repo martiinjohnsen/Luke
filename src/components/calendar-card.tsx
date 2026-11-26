@@ -36,6 +36,8 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
           <span className="card-state">
             {received
               ? "Delt med meg"
+              : calendar.access === "collaborator"
+                ? "Samarbeid"
               : calendar.demo
                 ? "Eksempel"
                 : count === 24
@@ -78,7 +80,7 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
               }}
             >
               <Icon name="trash" size={16} />
-              {received ? "Fjern fra mine kalendere" : "Slett kalender"}
+              {received || calendar.access === "collaborator" ? "Fjern fra mine kalendere" : "Slett kalender"}
             </button>
           </div>
         </details>

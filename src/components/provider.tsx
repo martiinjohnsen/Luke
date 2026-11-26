@@ -494,12 +494,12 @@ export function Provider({ children }: { children: ReactNode }) {
     importData: (incoming) => {
       if (!requireAccount()) return false;
       const calendars = incoming.calendars.filter(
-        (c) => !account.user || c.access !== "received",
+        (c) => !account.user || (c.access !== "received" && c.access !== "collaborator"),
       );
       if (
         calendars.some((c) =>
           current.current?.calendars.some(
-            (old) => old.id === c.id && old.access === "received",
+            (old) => old.id === c.id && (old.access === "received" || old.access === "collaborator"),
           ),
         )
       ) {

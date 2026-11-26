@@ -12,6 +12,22 @@ export function emailInvitation({email,title,message,sender,link}:{email:string;
   return {email:to,text,href:`mailto:${target}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\r?\n/g,"\r\n"))}`};
 }
 
+export function collaboratorEmailInvitation({email,title,message,sender,link}:{email:string;title:string;message:string;sender:string;link:string}) {
+  const to=recipientEmail(email);
+  if(!to) throw new Error("Skriv én gyldig e-postadresse.");
+  const subject=`Invitasjon til å redigere julekalenderen: ${title.replace(/[\r\n]/g," ").slice(0,100)}`;
+  const text=[
+    message.trim() || `${sender.trim() || "En venn"} inviterer deg til å lage julekalenderen «${title}» sammen.`,
+    "Som samarbeidspartner kan du redigere luker, innhold og kalenderinnstillinger. Endringene lagres i den samme kalenderen og vises hos dere begge.",
+    link,
+    `Åpne invitasjonen med Google-kontoen ${to}.`,
+    sender.trim() ? `Hilsen ${sender.trim()}` : "",
+  ].filter(Boolean).join("\n\n");
+  const separator=to.indexOf("@");
+  const target=`${encodeURIComponent(to.slice(0,separator))}@${to.slice(separator+1)}`;
+  return {email:to,text,subject,href:`mailto:${target}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text.replace(/\r?\n/g,"\r\n"))}`};
+}
+
 export type SharingKind = 'person' | 'group';
 export type CalendarInvitation = { email: string; createdAt: string; kinds: SharingKind[]; accepted: boolean; hasAccess: boolean };
 export function invitationEmails(value: string, kind: SharingKind): string[] {

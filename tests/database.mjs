@@ -32,14 +32,14 @@ try {
       const migration=await readFile(new URL("../supabase/migrations/"+name,import.meta.url),"utf8");
       // Exercise the existing app before the paid-sharing upgrade changes its
       // invitation permissions, then test that upgrade and its paid entry point.
-      if (name.startsWith("20261109") || name.startsWith("20261122")) continue;
+      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126")) continue;
       await db.exec(migration);
       if((name.startsWith("20261107") || name.startsWith("20261108"))) await db.exec(migration);
     }
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -62,6 +62,10 @@ try {
   await db.exec(freeSharing);
   const restored = await db.exec(await readFile(new URL("../supabase/tests/free_sharing_restore.sql", import.meta.url), "utf8"));
   console.log(restored.at(-1).rows[0].result);
+  const collaborators = await readFile(new URL("../supabase/migrations/202611260001_collaborators.sql", import.meta.url), "utf8");
+  await db.exec(collaborators);
+  const collaborationResult = await db.exec(await readFile(new URL("../supabase/tests/collaborators.sql", import.meta.url), "utf8"));
+  console.log(collaborationResult.at(-1).rows[0].result);
 } catch (error) {
   console.error(error.message);
   if (error.where) console.error(error.where);

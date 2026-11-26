@@ -12,6 +12,7 @@ import { useAccount } from "./account-provider";
 import { useStore } from "./provider";
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
+import { CollaboratorComposer, CollaboratorList } from "./collaborator-share";
 
 function useInvitations(calendarId: string, enabled: boolean) {
   const {user} = useAccount();
@@ -46,7 +47,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   const store=useStore(),{user}=useAccount();
   const invitations=useInvitations(calendar.id,store.cloud);
   const purchases=useShareOrders(calendar.id,store.cloud);
-  const [composing,setComposing]=useState(!!initialOrderId),[purchaseId,setPurchaseId]=useState(initialOrderId),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmStop,setConfirmStop]=useState(false);
+  const [composing,setComposing]=useState(!!initialOrderId),[collaborating,setCollaborating]=useState(false),[purchaseId,setPurchaseId]=useState(initialOrderId),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmStop,setConfirmStop]=useState(false);
   const busyRef=useRef(false);
   async function revoke(email:string) {
     if (busyRef.current || !window.confirm(`Trekke tilbake invitasjonen til ${email}? Invitasjonslenken og kalendertilgangen slutter å fungere for denne personen. Fremdrift og quizforsøk beholdes.`)) return;
@@ -68,6 +69,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
     } catch(error) {setError(authMessage(error));}
     finally {busyRef.current=false;setBusy(false);}
   }
+  if (collaborating) return <CollaboratorComposer calendar={calendar} onBack={()=>setCollaborating(false)} onDone={()=>setCollaborating(false)}/>;
   if (composing) return <SharePurchaseFlow calendar={calendar} source={purchases} initialOrderId={purchaseId} onBack={()=>{setComposing(false);setPurchaseId(undefined);}} onDone={()=>{setComposing(false);setPurchaseId(undefined);void invitations.refresh();}}/>;
   return <Dialog key="sharing" title="Del kalenderen" onClose={()=>{if(!busy) onClose();}}>
     <div className="share-content">
@@ -75,7 +77,9 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       <h3>{calendar.title}</h3>
       <p className="muted">{completedCount(calendar)} av 24 luker er fylt.</p>
       {store.cloud ? <>
-        <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del kalenderen</button>
+        <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del med mottaker</button>
+        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner · gratis</button>
+        <CollaboratorList calendarId={calendar.id}/>
         {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine delingskjøp"><h4>Dine delingskjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=><div key={order.id}>
           <div><strong>{SHARE_PLANS[order.kind].name} · {order.discountAmount === order.amount ? 'Gratis med rabattkode' : SHARE_PLANS[order.kind].price}</strong><span>{order.status==='pending' ? 'Betaling ikke fullført' : order.emails ? order.emails.join(', ') : 'Klar til å deles'}</span></div>
           <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setPurchaseId(order.id);setComposing(true);}}>{order.status==='pending' ? 'Fortsett' : order.emails ? purchases.data?.emailConfigured ? 'Send e-post på nytt' : 'Åpne e-postutkast' : 'Del'}</button>
@@ -88,7 +92,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
             <button className="icon-button" type="button" aria-label={`Trekk tilbake invitasjonen til ${item.email}`} title="Trekk tilbake invitasjonen" disabled={busy} onClick={()=>void revoke(item.email)}><Icon name="trash" size={16}/></button>
           </li>)}</ul>}
         </section>
-        {!confirmStop ? <button className="button secondary full" type="button" disabled={busy} onClick={()=>setConfirmStop(true)}>Stopp deling</button> : <div className="info-box"><p>Dette avslutter alle invitasjoner og fjerner mottakernes tilgang. Fremdrift og quizforsøk beholdes.</p><div className="account-action-row"><button className="button secondary" type="button" disabled={busy} onClick={()=>setConfirmStop(false)}>Avbryt</button><button className="button danger" type="button" disabled={busy} onClick={()=>void stop()}>Stopp delingen</button></div></div>}
+        {!confirmStop ? <button className="button secondary full" type="button" disabled={busy} onClick={()=>setConfirmStop(true)}>Stopp deling</button> : <div className="info-box"><p>Dette avslutter alle invitasjoner og fjerner mottakernes og samarbeidspartnernes tilgang. Fremdrift og quizforsøk beholdes.</p><div className="account-action-row"><button className="button secondary" type="button" disabled={busy} onClick={()=>setConfirmStop(false)}>Avbryt</button><button className="button danger" type="button" disabled={busy} onClick={()=>void stop()}>Stopp delingen</button></div></div>}
       </> : <div className="info-box"><strong>Logg inn for å dele</strong><p>Legg kalenderen på en konto først. Da følger nye endringer med hos mottakeren.</p><Link className="button primary full" href="/settings" onClick={onClose}>Til konto<Icon name="user" size={17}/></Link></div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="button secondary full" type="button" disabled={busy} onClick={async()=>{

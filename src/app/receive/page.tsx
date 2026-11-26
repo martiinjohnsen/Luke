@@ -27,9 +27,10 @@ export default function ReceivePage() {
       </main>
     );
   const token = inviteToken(hash);
-  return token ? <LinkedReceive token={token} /> : <LegacyReceive />;
+  const collaborator = new URLSearchParams(hash.replace(/^#/, "")).get("role") === "collaborator";
+  return token ? <LinkedReceive token={token} collaborator={collaborator} /> : <LegacyReceive />;
 }
-function LinkedReceive({ token }: { token: string }) {
+function LinkedReceive({ token, collaborator }: { token: string; collaborator: boolean }) {
   const account = useAccount(),
     store = useStore(),
     router = useRouter();
@@ -38,7 +39,7 @@ function LinkedReceive({ token }: { token: string }) {
     setSwitching(true);
     try {
       await store.syncNow();
-      try {localStorage.setItem("luke:pending-invite",token);} catch {}
+      try {localStorage.setItem("luke:pending-invite",token + (collaborator ? "&role=collaborator" : ""));} catch {}
       const {data,error}=await supabase().auth.signInWithOAuth({provider:"google",options:{redirectTo:`${location.origin}/settings`,skipBrowserRedirect:true,queryParams:{prompt:"select_account"}}});
       if(error) throw error;
       if(!data.url) throw new Error("Kunne ikke åpne Google. Prøv igjen.");
@@ -47,9 +48,9 @@ function LinkedReceive({ token }: { token: string }) {
   }
   useEffect(() => {
     try {
-      localStorage.setItem("luke:pending-invite", token);
+      localStorage.setItem("luke:pending-invite", token + (collaborator ? "&role=collaborator" : ""));
     } catch {}
-  }, [token]);
+  }, [token, collaborator]);
   useEffect(() => {
     if (!account.user) return;
     setError("");
@@ -59,7 +60,7 @@ function LinkedReceive({ token }: { token: string }) {
       await store.syncNow();
       if (!active) return;
       const { data, error } = await scoped.rpc(
-        "accept_luke_invite",
+        collaborator ? "accept_luke_collaborator_invite" : "accept_luke_invite",
         {
           p_token: token,
         },
@@ -70,7 +71,7 @@ function LinkedReceive({ token }: { token: string }) {
         localStorage.removeItem("luke:pending-invite");
       } catch {}
       await store.refresh(true);
-      if (active) router.replace(`/calendar/${data}/preview`);
+      if (active) router.replace(`/calendar/${data}${collaborator ? "" : "/preview"}`);
     })().catch((error) => {
       if (active) {
         setError(authMessage(error));
@@ -82,7 +83,7 @@ function LinkedReceive({ token }: { token: string }) {
     return () => {
       active = false;
     };
-  }, [account.user?.id, token, router, store.refresh, store.syncNow, retry]);
+  }, [account.user?.id, token, collaborator, router, store.refresh, store.syncNow, retry]);
   return (
     <main className="receive-invitation">
       <div className="settings-card invitation-card">
@@ -99,8 +100,10 @@ function LinkedReceive({ token }: { token: string }) {
         <p>
           {error ||
             (account.user
-              ? "Vi legger den til under Delt med meg."
-              : "Logg inn med Google for å åpne kalenderen. Nye endringer fra avsender følger med automatisk.")}
+              ? collaborator ? "Vi legger den til under Laget av meg." : "Vi legger den til under Delt med meg."
+              : collaborator
+                ? "Logg inn med Google for å redigere kalenderen sammen med den som inviterte deg."
+                : "Logg inn med Google for å åpne kalenderen. Nye endringer fra avsender følger med automatisk.")}
         </p>
         {!account.user && !error && (
           <Link href="/settings" className="button primary full">

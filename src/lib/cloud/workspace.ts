@@ -58,10 +58,10 @@ export function workspacePatch(base: CloudSnapshot, current: AppData) {
       expectedRevision: base.versions[c.id] ?? null,
     }));
   const deletes = base.data.calendars
-    .filter((c) => c.access !== "received" && !currentIds.has(c.id))
+    .filter((c) => c.access !== "received" && c.access !== "collaborator" && !currentIds.has(c.id))
     .map((c) => ({ id: c.id, expectedRevision: base.versions[c.id] }));
   const unfollow = base.data.calendars
-    .filter((c) => c.access === "received" && !currentIds.has(c.id))
+    .filter((c) => (c.access === "received" || c.access === "collaborator") && !currentIds.has(c.id))
     .map((c) => c.id);
   return {
     p_changes: changes,

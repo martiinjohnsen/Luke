@@ -17,7 +17,7 @@ export function AccountPanel() {
     let hasInvite = false;
     try {
       const token = localStorage.getItem("luke:pending-invite");
-      if (token && /^[a-f0-9]{64}$/.test(token)) {
+      if (token && /^[a-f0-9]{64}(?:&role=collaborator)?$/.test(token)) {
         hasInvite = true;
         router.replace(`/receive#invite=${token}`);
       }
