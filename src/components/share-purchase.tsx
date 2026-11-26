@@ -18,40 +18,59 @@ export function SharePurchaseFlow({ calendar, source, initialOrderId, onBack, on
 }) {
   const [kind, setKind] = useState<SharingKind | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(initialOrderId ?? null);
+  const { user } = useAccount();
+  const [codeInput, setCodeInput] = useState(""), [coupon, setCoupon] = useState(""), [checkingCode, setCheckingCode] = useState(false), [codeError, setCodeError] = useState("");
+  const [preferPayment, setPreferPayment] = useState(false);
   const selected = source.data?.orders.find(o => o.id === selectedId);
   const chosenKind = selected?.kind ?? kind;
   const paid = selected?.status === "paid" ? selected : null;
   function choose(value: SharingKind) {
     setKind(value);
-    setSelectedId(source.data?.orders.find(o => o.kind === value && o.status === "paid" && !o.emails)?.id ?? null);
+    setSelectedId(coupon || preferPayment ? null : source.data?.orders.find(o => o.kind === value && o.status === "paid" && !o.emails)?.id ?? null);
   }
+  async function checkCode() {
+    if (!codeInput.trim() || checkingCode) return;
+    setCheckingCode(true); setCodeError(""); setCoupon("");
+    try {
+      if (!user) throw new Error("Logg inn før du bruker rabattkode.");
+      await billingRequest<{valid:boolean}>(user.id,"check-code",{code:codeInput});
+      setCoupon(codeInput.trim()); setPreferPayment(false);
+    } catch (error) { setCodeError(authMessage(error)); }
+    finally { setCheckingCode(false); }
+  }
+  function removeCode() { setCoupon(""); setCodeInput(""); setCodeError(""); }
   const close = () => { void source.refresh().catch(() => {}); onBack(); };
   if (!chosenKind) return <Dialog title="Del kalenderen" onClose={close} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={close}>Tilbake</button></div>}>
     <div className="share-plans-content">
       <p className="share-plan-intro">Velg en delingspakke for <strong>{calendar.title}</strong>.</p>
       {initialOrderId && !source.data && <p role="status">Kontrollerer kjøpet …</p>}
       <div className="share-plans">{(["person", "group"] as const).map(value => {
-        const plan = SHARE_PLANS[value], owned = source.data?.orders.some(o => o.kind === value && o.status === "paid" && !o.emails);
+        const plan = SHARE_PLANS[value], owned = !coupon && !preferPayment && source.data?.orders.some(o => o.kind === value && o.status === "paid" && !o.emails);
         return <button type="button" key={value} className="share-plan" onClick={() => choose(value)}>
           <span className="share-plan-icon"><Icon name={value === "person" ? "user" : "calendar"} size={23} /></span>
           <span className="share-plan-name">{plan.name}</span>
-          <span className="share-plan-price">{plan.price}</span><span className="share-plan-once">Engangsbetaling</span>
+          <span className="share-plan-price">{coupon ? <><s>{plan.price}</s> 0 kr</> : plan.price}</span><span className="share-plan-once">{coupon ? "Gratis med rabattkode" : "Engangsbetaling"}</span>
           <span className="share-plan-detail">{plan.detail}</span>
           <span className="share-plan-features">{plan.features.map(feature => <span key={feature}><Icon name="check" size={15} />{feature}</span>)}</span>
-          <span className="share-plan-action">{owned ? "Klar til deling · fortsett" : "Velg pakken"}<Icon name="arrow" size={16} /></span>
+          <span className="share-plan-action">{owned ? "Klar til deling · fortsett" : coupon ? "Del gratis · fortsett" : "Velg pakken"}<Icon name="arrow" size={16} /></span>
         </button>;
       })}</div>
+      <form className="share-code-form" onSubmit={event=>{event.preventDefault();void checkCode();}}>
+        <label>Rabattkode<input type="text" autoComplete="off" maxLength={128} value={codeInput} disabled={checkingCode} onChange={event=>{setCodeInput(event.target.value);setCoupon("");setCodeError("");}} placeholder="Skriv inn rabattkode" /></label>
+        {coupon ? <button type="button" className="button secondary" onClick={removeCode}>Fjern rabattkode</button> : <button type="submit" className="button secondary" disabled={checkingCode || !codeInput.trim()}>{checkingCode ? "Kontrollerer …" : "Bruk kode"}</button>}
+      </form>
+      {codeError && <p className="form-error" role="alert">{codeError}</p>}
       <p className="share-purchase-note"><Icon name="lock" size={15} />Delingen lagres på kontoen din. Du kan sende kalenderen senere.</p>
       {source.error && <p className="form-error" role="alert">{source.error}</p>}
     </div>
   </Dialog>;
-  const tabs = <div className="share-package-tabs" role="group" aria-label="Delingspakke">{(["person", "group"] as const).map(value => <button type="button" key={value} className="button secondary" aria-pressed={chosenKind === value} onClick={() => choose(value)}>{SHARE_PLANS[value].name}<strong>{SHARE_PLANS[value].price}</strong></button>)}</div>;
-  if (paid) return <PaidInvitationComposer key={paid.id} calendar={calendar} order={paid} automaticEmail={!!source.data?.emailConfigured} onBack={close} onDone={() => { void source.refresh().catch(() => {}); onDone(); }} />;
-  return <Dialog title="Del kalenderen" onClose={close} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={() => { setKind(null); setSelectedId(null); }}>Tilbake</button><span className="field-help">{SHARE_PLANS[chosenKind].price} · rabattkode kan gi gratis deling</span></div>}>
+  const tabs = <div className="share-package-tabs" role="group" aria-label="Delingspakke">{(["person", "group"] as const).map(value => <button type="button" key={value} className="button secondary" aria-pressed={chosenKind === value} onClick={() => choose(value)}>{SHARE_PLANS[value].name}<strong>{coupon ? "0 kr" : SHARE_PLANS[value].price}</strong></button>)}</div>;
+  if (paid) return <PaidInvitationComposer key={paid.id} calendar={calendar} order={paid} automaticEmail={!!source.data?.emailConfigured} onBack={close} onPayInstead={paid.discountAmount ? ()=>{setKind(paid.kind);setSelectedId(null);setPreferPayment(true);removeCode();} : undefined} onDone={() => { void source.refresh().catch(() => {}); onDone(); }} />;
+  return <Dialog title="Del kalenderen" onClose={close} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={() => { setKind(null); setSelectedId(null); }}>Tilbake</button><span className="field-help">{coupon ? <><s>{SHARE_PLANS[chosenKind].price}</s> 0 kr · rabattkode</> : `${SHARE_PLANS[chosenKind].price} · rabattkode kan gi gratis deling`}</span></div>}>
     <div className="share-checkout-content">{tabs}
       <p>Bruk en rabattkode, eller betal for deling. Deretter velger du mottakere og skriver en hilsen.</p>
       {source.error && <p className="form-error" role="alert">{source.error}<button type="button" className="text-link" onClick={() => void source.refresh().catch(() => {})}>Kontroller på nytt</button></p>}
-      <CodeOrCheckout key={chosenKind} calendar={calendar} kind={chosenKind} paymentConfigured={source.data?.configured !== false} onReady={async order => {
+      <CodeOrCheckout key={`${chosenKind}:${coupon}:${preferPayment}`} calendar={calendar} kind={chosenKind} initialCode={coupon} paymentConfigured={source.data?.configured !== false} onRemoveCode={removeCode} onReady={async order => {
           const orders = await source.refresh();
           const ready = orders.find(o => o.id === order.id && o.status === "paid");
           if (!ready) throw new Error("Delingen kontrolleres fortsatt. Vent litt og prøv igjen.");
@@ -62,11 +81,11 @@ export function SharePurchaseFlow({ calendar, source, initialOrderId, onBack, on
   </Dialog>;
 }
 
-function CodeOrCheckout({ calendar, kind, paymentConfigured, onReady }: {
-  calendar: AdventCalendar; kind: SharingKind; paymentConfigured: boolean; onReady: (order: ShareOrder) => Promise<void>;
+function CodeOrCheckout({ calendar, kind, initialCode, paymentConfigured, onRemoveCode, onReady }: {
+  calendar: AdventCalendar; kind: SharingKind; initialCode: string; paymentConfigured: boolean; onRemoveCode:()=>void; onReady: (order: ShareOrder) => Promise<void>;
 }) {
   const { user } = useAccount(), store = useStore();
-  const [code, setCode] = useState(""), [redeeming, setRedeeming] = useState(false), [error, setError] = useState("");
+  const [code, setCode] = useState(initialCode), [redeeming, setRedeeming] = useState(false), [error, setError] = useState("");
   const [checkoutStarted, setCheckoutStarted] = useState(false);
   async function redeem() {
     if (redeeming || !code.trim()) return;
@@ -83,10 +102,11 @@ function CodeOrCheckout({ calendar, kind, paymentConfigured, onReady }: {
     <form className="share-code-form" onSubmit={event => { event.preventDefault(); void redeem(); }}>
       <label>Rabattkode<input type="text" autoComplete="off" maxLength={128} value={code} disabled={redeeming}
         onChange={event => setCode(event.target.value)} placeholder="Skriv inn rabattkode" /></label>
-      <button type="submit" className="button secondary" disabled={redeeming || !code.trim()}>{redeeming ? "Kontrollerer …" : "Bruk kode"}</button>
+      <button type="submit" className="button secondary" disabled={redeeming || !code.trim()}>{redeeming ? "Kontrollerer …" : initialCode ? "Del gratis · 0 kr" : "Bruk kode"}</button>
     </form>
+    {initialCode && <button type="button" className="text-link" disabled={redeeming} onClick={()=>{setCode("");onRemoveCode();}}>Fjern rabattkode og betal vanlig pris</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    {paymentConfigured ? checkoutStarted ? <ShareCheckout calendar={calendar} kind={kind} onPaid={onReady} /> :
+    {initialCode ? null : paymentConfigured ? checkoutStarted ? <ShareCheckout calendar={calendar} kind={kind} onPaid={onReady} /> :
       <button type="button" className="button secondary share-start-payment" disabled={redeeming} onClick={() => setCheckoutStarted(true)}>Fortsett til betaling · {SHARE_PLANS[kind].price}</button> :
       <div className="info-box" role="status">Betaling er ikke tilgjengelig ennå. Du kan fortsatt bruke en rabattkode.</div>}
   </div>;
@@ -133,8 +153,8 @@ function ShareCheckout({ calendar, kind, onPaid }: { calendar: AdventCalendar; k
   </div>;
 }
 
-function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onDone }: {
-  calendar: AdventCalendar; order: ShareOrder; automaticEmail: boolean; onBack: () => void; onDone: () => void;
+function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onPayInstead, onDone }: {
+  calendar: AdventCalendar; order: ShareOrder; automaticEmail: boolean; onBack: () => void; onPayInstead?:()=>void; onDone: () => void;
 }) {
   const store = useStore(), { user } = useAccount(), formId = useId();
   const [email, setEmail] = useState(order.emails?.join("\n") ?? ""), [message, setMessage] = useState(order.message), [error, setError] = useState(""), [busy, setBusy] = useState(false);
@@ -171,6 +191,7 @@ function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onDon
   return <Dialog title="Del kalenderen" onClose={() => { if (!busy) onBack(); }} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onBack}>Tilbake</button><button type="submit" form={formId} className="button primary" disabled={busy}><Icon name="share" size={17} />{busy ? "Sender …" : automaticEmail ? "Send invitasjon" : "Åpne e-postutkast"}</button></div>}>
     <form id={formId} className="invitation-composer personal-share-form" onSubmit={event => { event.preventDefault(); void share(); }}>
       <p className="share-paid"><Icon name="check" size={17} />{SHARE_PLANS[order.kind].name} · {order.discountAmount === order.amount ? "gratis med rabattkode" : `betalt ${SHARE_PLANS[order.kind].price}`}</p>
+      {onPayInstead && <button type="button" className="text-link" onClick={onPayInstead}>Fjern rabattkoden og betal for en ny deling</button>}
       <p className="field-help">Delingen er lagret. Du kan lukke vinduet og dele senere uten å betale på nytt.</p>
       <label>{order.kind === "person" ? "Mottakerens e-post" : "Mottakernes e-postadresser"}{order.kind === "person" ? <input type="email" autoComplete="email" inputMode="email" maxLength={254} required placeholder="navn@eksempel.no" value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} /> : <AutoTextarea rows={3} autoComplete="off" inputMode="email" maxLength={13000} required placeholder={"navn@eksempel.no\nvenn@eksempel.no"} value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} />}</label>
       {order.kind === "group" && <p className="field-help">2–50 personer. Én adresse per linje, eller skill med komma. {automaticEmail ? "Hver mottaker får sin egen e-post." : "Adressene legges i blindkopi."}</p>}

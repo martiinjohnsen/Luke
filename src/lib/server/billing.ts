@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { publicCloudConfig } from "../cloud/public-config";
 import { BILLING_SCOPE, SHARE_PLANS, isLukeRefundIntent, paidCheckoutDetails, type ShareOrder } from "../billing";
@@ -24,10 +25,32 @@ function admin() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new BillingError("Betaling er ikke tilgjengelig ennå.", 503);
   return createClient(url(), process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }
-export async function redeemFreeShare(ownerId: string, calendarId: string, kind: SharingKind) {
+export async function checkFreeShareCode(ownerId: string, email: string | undefined, confirmed: boolean, code: string) {
+  const digest = (value: string) => createHash("sha256").update(value.trim().toLocaleUpperCase("en")).digest();
+  const matches = (value: string) => timingSafeEqual(digest(code),digest(value));
+  let codeType: "once" | "admin";
+  if (matches("martinersjef")) {
+    if (!confirmed || !email) throw new BillingError("Denne rabattkoden er bare for administratorkontoen.", 403);
+    const {data,error}=await admin().rpc("luke_is_admin",{p_user_id:ownerId});
+    if (error) throw new BillingError("Administratorkontoen kunne ikke kontrolleres akkurat nå.",503);
+    if (!data) throw new BillingError("Denne rabattkoden er bare for administratorkontoen.", 403);
+    codeType = "admin";
+  } else if (process.env.LUKE_FREE_SHARE_CODE && matches(process.env.LUKE_FREE_SHARE_CODE)) {
+    codeType = "once";
+  } else throw new BillingError("Rabattkoden er ikke gyldig.");
+  if (codeType === "once") {
+    const { data, error } = await admin().from("luke_share_orders").select("id")
+      .eq("owner_id", ownerId).in("promotion_code", ["free-share-v1", "free-share-once-v2"]).limit(1);
+    if (error) throw new BillingError("Rabattkoden kunne ikke kontrolleres akkurat nå.", 503);
+    if (data?.length) throw new BillingError("Denne rabattkoden er allerede brukt på kontoen din.", 409);
+  }
+  return codeType;
+}
+export async function redeemFreeShare(ownerId: string, calendarId: string, kind: SharingKind, codeType: "once" | "admin") {
   const { data, error } = await admin().rpc("redeem_luke_free_share", {
-    p_owner_id: ownerId, p_calendar_id: calendarId, p_kind: kind,
+    p_owner_id: ownerId, p_calendar_id: calendarId, p_kind: kind, p_code_type: codeType,
   });
+  if (error?.message.includes("allerede brukt")) throw new BillingError("Denne rabattkoden er allerede brukt på kontoen din.", 409);
   if (error || !data || data.status !== "paid" || data.discountAmount !== data.amount) {
     throw new BillingError("Rabattkoden kunne ikke brukes på denne kalenderen. Kontroller at den er lagret og at du eier den.", 403);
   }

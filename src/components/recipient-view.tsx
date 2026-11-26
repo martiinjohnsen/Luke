@@ -400,6 +400,7 @@ export function RecipientView({
       {overviewOpen && (
         <CalendarOverview
           leaderboard={<QuizLeaderboard people={participants.data?.participants ?? []}/>}
+          ownerPeople={owner && participants.data?.owner ? participants.data.participants.filter(p=>p.role!=="collaborator") : undefined}
           calendar={calendar}
           opened={opened}
           available={limit}

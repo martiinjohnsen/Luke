@@ -39,7 +39,7 @@ try {
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -68,6 +68,11 @@ try {
   await db.exec(collaboratorParticipants);
   const collaborationResult = await db.exec(await readFile(new URL("../supabase/tests/collaborators.sql", import.meta.url), "utf8"));
   console.log(collaborationResult.at(-1).rows[0].result);
+  const quizAndCodes = await readFile(new URL("../supabase/migrations/202611260003_quiz_and_codes.sql", import.meta.url), "utf8");
+  await db.exec(quizAndCodes);
+  await db.exec(quizAndCodes);
+  const latestResult = await db.exec(await readFile(new URL("../supabase/tests/quiz_and_codes.sql", import.meta.url), "utf8"));
+  console.log(latestResult.at(-1).rows[0].result);
 } catch (error) {
   console.error(error.message);
   if (error.where) console.error(error.where);

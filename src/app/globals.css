@@ -9448,6 +9448,38 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .participant-list .icon-button { width: 34px; min-height: 34px; height: 34px; flex-shrink: 0; }
 .greeting-sender-filter { display: grid; gap: 6px; margin-bottom: 8px; font-size: 12px; color: var(--muted); max-width: 350px; }
 .quiz-leaderboard { margin: 0 0 20px; }
+.quiz-podium { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 9px; margin: 15px 0 18px; }
+.quiz-podium-place { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; min-height: 108px; padding: 12px 8px; border: 1px solid var(--line); border-radius: 17px; background: #ffffff85; text-align: center; }
+.quiz-podium-place.podium-1 { grid-column: 2; grid-row: 1; min-height: 132px; background: color-mix(in srgb,#f4d582 24%,#ffffff); border-color: #d9c18b; }
+.quiz-podium-place.podium-2 { grid-column: 1; grid-row: 1; }
+.quiz-podium-place.podium-3 { grid-column: 3; grid-row: 1; }
+.quiz-podium-place .podium-medal { font: 28px/1 var(--serif); color: var(--primary-dark); }
+.quiz-podium-place strong { font-size: 12px; overflow-wrap: anywhere; }
+.quiz-podium-place > span:last-child { color: var(--muted); font-size: 11px; }
+.group-quiz-progress { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 0 0 24px; }
+.group-quiz-progress > div { display: grid; gap: 4px; }
+.group-quiz-progress > div strong,.group-quiz-dashboard > h3 { font-size: 14px; color: var(--ink); }
+.group-quiz-progress > div span { font-size: 11px; color: var(--muted); }
+.group-quiz-progress > strong { color: var(--primary-dark); }
+.group-quiz-progress progress { grid-column: 1/-1; width: 100%; }
+.group-quiz-days { display: grid; gap: 10px; }
+.group-quiz-day { padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff50; }
+.group-quiz-day > header { display: flex; align-items: center; gap: 11px; }
+.group-quiz-day > header > div { display: grid; gap: 4px; }
+.group-quiz-day > header strong { font-size: 13px; }
+.group-quiz-day > header small { font-size: 11px; color: var(--muted); }
+.group-quiz-people { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0 0 50px; }
+.group-quiz-people button { display: grid; gap: 4px; min-width: 110px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff9; color: var(--ink); text-align: left; cursor: pointer; }
+.group-quiz-people button[aria-pressed=true] { border-color: var(--primary); background: var(--primary-pale); }
+.group-quiz-people button strong { font-size: 11px; }
+.group-quiz-people button span { font-size: 10px; color: var(--muted); }
+.group-quiz-answer-detail { margin: 16px 0 0 50px; border-top: 1px solid var(--line); padding-top: 12px; }
+.group-quiz-answer-detail h3 { font-size: 13px; margin: 0 0 10px; }
+.group-quiz-answer-detail article { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.group-quiz-answer-detail article strong { font-size: 11px; }
+.group-quiz-answer-detail article p { font-size: 11px; margin: 5px 0; overflow-wrap: anywhere; }
+.group-quiz-answer-detail article span { font-size: 10px; color: var(--primary-dark); }
+@media(max-width:480px) { .group-quiz-people,.group-quiz-answer-detail { margin-left: 0; } .quiz-podium-place { padding: 9px 5px; } }
 .quiz-leaderboard h3 { margin: 0 0 12px; font: 600 15px/1.4 var(--font); }
 .quiz-leaderboard ol { display: grid; gap: 7px; list-style: none; padding: 0; margin: 0; }
 .quiz-leaderboard li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #ffffff40; }
@@ -9537,6 +9569,7 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .share-plan-icon { display: grid; place-items: center; width: 45px; height: 45px; border-radius: 14px; background: var(--primary-pale); color: var(--primary); margin-bottom: 17px; }
 .share-plan-name { font-size: 17px; font-weight: 600; }
 .share-plan-price { font: 44px/1.25 var(--serif); color: var(--primary-dark); margin-top: 10px; }
+.share-plan-price s { font: 20px/1.25 var(--font); color: var(--muted); text-decoration-thickness: 2px; }
 .share-plan-once { font-size: 10px; color: var(--muted); }
 .share-plan-detail { font-size: 12px; line-height: 1.65; margin: 18px 0; color: var(--muted); }
 .share-plan-features { display: grid; gap: 10px; font-size: 11px; line-height: 1.5; margin: 0 0 24px; }

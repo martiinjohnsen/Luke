@@ -1,6 +1,6 @@
 # Les meg først – Luke
 
-Overlevering til nye Codex-samtaler. Sist oppdatert 9. november 2026.
+Overlevering til nye Codex-samtaler. Sist oppdatert 26. november 2026.
 Dette er prosjektets varige arbeidsnotat, ikke en full kopi av tidligere samtaler.
 Les også `AGENTS.md` og relevante deler av `README.md` før arbeidet starter.
 
@@ -283,6 +283,18 @@ eller publisering er utført. Neste steg er å få VS Code til å starte i denne
 
 ## Kontrollert tilgang og begrensninger
 
+Oppstart 20. november 2026: Martin svarte ja på oppstartsspørsmålet.
+`./START-LUKE.command --confirmed` stoppet fordi macOS ikke fant «Visual
+Studio Code» via appnavnet. Appen finnes i `~/Downloads`, men direkte åpning
+ga `kLSNoExecutableErr`; direkte kjøring av Electron avsluttet med kode 134.
+Chrome ble åpnet via appstyring i Martin Johnsen-profilen, og de fem adressene
+i `oppstart-faner.local.txt` ble åpnet. Git var på `main` ved `e28e35b`,
+lik lokal `origin/main`. Eksisterende endringer i `.gitignore`, `README.md`,
+`CLAUDE.md`, `START-HER.md` og `START-LUKE.command` er bevart. Chrome-fanene
+for Stripe og Supabase viste innloggingssider; innloggingene er ikke fullført.
+Ingen appkode, SQL, push eller publisering er utført. Neste steg er å få VS
+Code til å starte og vente på Martins konkrete redigeringsoppgave.
+
 - Denne samtalen har lest lokale filer og åpnet den gamle ChatGPT-samtalen
   via datamaskinstyring i Chrome. Direkte styring av ChatGPT-appen ble avvist
   av verktøyet. Ikke forsøk å omgå en slik begrensning.
@@ -390,3 +402,226 @@ bekreftet liste over hva som mangler nå. README viste også en eldre GitHub-URL
 og en utdatert «nå»-henvisning til en migrasjon; bruk faktisk remote og kontroller
 databasehistorikken. Ingen hemmelige nøkler, tokens eller passord skal inn i
 denne overleveringen, annen dokumentasjon eller Git.
+
+## Ny melding om kjøp og invitasjonsmail 22. november 2026
+
+Martin opplyser at en kunde har laget kalender, betalt og forsøkt å sende den
+videre. Det er dermed rapportert et faktisk gjennomført kjøp, men agenten har
+ikke selv kontrollert Stripe-hendelsen eller hele kjøpsflyten. Mottakeren fikk
+ingen e-post. Kildekoden viser at `create_luke_paid_invitation` oppretter
+invitasjonen, mens klienten deretter åpner en `mailto:`-lenke; Luke sender
+ingen e-post selv og vet ikke om kunden trykker Send i e-postappen. Teksten
+«Send på nytt» kan derfor gi feil inntrykk av at Luke sender e-posten.
+Martin ønsker automatisk e-post fra Luke med egen hilsen eller standardtekst,
+og at endringen pushes til GitHub. Han er usikker på om han har eget domene.
+Prosjektmappen er åpnet i Finder og VS Code. `START-LUKE.command --confirmed`
+stoppet fordi macOS ikke fant «Visual Studio Code» ved appnavn; den allerede
+åpne appen ble funnet og Luke-mappen åpnet direkte.
+
+Lokal kode har nå en serverrute som kontrollerer innlogget eier, betalt ordre
+og mottakerliste før den oppretter invitasjonen og sender én separat e-post per
+mottaker via Resend. Kundens hilsen brukes, ellers standardtekst. Resend sin
+idempotensnøkkel hindrer duplikater ved like forsøk innenfor tjenestens vindu.
+UI bruker automatisk utsending bare når `RESEND_API_KEY` og `LUKE_EMAIL_FROM`
+er konfigurert; ellers vises den manuelle e-postflyten med tydelig tekst.
+`npm run check` besto lokalt med 109 enhetstester, isolerte databasetester
+og produksjonsbygg. Ingen ekte e-post er sendt i denne økten. Resend-konto,
+verifisert avsender, Vercel-variabler og faktisk levering er ikke kontrollert
+eller konfigurert. Se `BETALING.md` for oppsett. Koden og `BETALING.md` ble
+committet som `5a0e573` og pushet til `main` via VS Code (terminalens push
+feilet på DNS). Vercel-deploy `BBQBfhXx1oWzBSG2hzvHkJoXcNuP` viste
+«Ready» 22. november og `luke-kalender.vercel.app` under Domains. I Vercel
+ble det kontrollert at Luke bare har `luke-kalender.vercel.app` som domene og
+kun de fem tidligere betalingsvariablene i Production; ingen e-postvariabler.
+Dermed bruker den publiserte appen fortsatt det manuelle e-postutkastet.
+Martin valgte først en egen Luke-adresse på et domene han eier, men avklarte
+senere at han ikke har et eget domene og tenkte på gratisadressen
+`luke-kalender.vercel.app`. Den kan ikke brukes som e-postavsender fordi Luke
+ikke kontrollerer DNS for `vercel.app`. Vercels domenesøk viste
+`luke-kalender.com` tilgjengelig for 12,03 USD første år og samme oppgitt
+årlig fornyelse per 22. november 2026. Ingen kjøp er gjort. Alternativet
+gratis Brevo med en eksisterende e-postadresse er forklart; ifølge Brevo
+kan avsenderdomenet da bli omskrevet, og gratisplanen har Brevo-merking.
+Martin valgte gratis Brevo nå og vil kunne bytte til eget domene senere.
+Lokal kode er derfor utvidet med Brevo API i tillegg til Resend; Brevo velges
+når `BREVO_API_KEY` er konfigurert. Brevo har 300 e-poster per dag på
+gratisplanen og kan omskrive avsenderadressen.
+Brevo-endringen er testet med `npm run check` (110 enhetstester,
+isolerte databasetester og produksjonsbygg), committet som `f1ff198` og
+pushet til `main` via VS Code. Vercel-deploy
+`38zi8JqokQ1Adj8Ai5qUMjx3EeEi` viste «Ready» og
+`luke-kalender.vercel.app` under Domains 22. november 2026.
+Martin opprettet `luke.lukekalender@gmail.com`, registrerte Brevo-kontoen
+selv og bekreftet Gmail-adressen. Brevo viser `Luke
+<luke.lukekalender@gmail.com>` som «Verified». API-nøkkelen «Luke production
+invitations» ble opprettet med Restricted/Transactional email All, etter
+Martins uttrykkelige godkjenning, og lagret som Secret `BREVO_API_KEY` i
+Vercel Production. `LUKE_EMAIL_FROM` ble satt som Config til
+`Luke <luke.lukekalender@gmail.com>`. Selve nøkkelen er ikke lagret i kode,
+logg eller denne overleveringen. Produksjonen ble redeployet som
+`FdHmDgqGzSMuM6pkm9AhsJbDBtr6`, og Vercel viste «Ready», «Current» og
+`luke-kalender.vercel.app` under Domains. En testmelding til avsenderens
+egen Gmail via Brevos offisielle API-test fikk HTTP 201 og `messageId`;
+Martin bekreftet at den kom fram. Testen bekrefter Brevos API og levering,
+men en betalt invitasjon i Luke ble ikke sendt gjennom hele appflyten i
+produksjon, fordi det ville kreve et reelt kjøp eller bruk av en kundes ordre.
+En eksisterende kjøper kan åpne delingen på nytt og bruke automatisk
+utsending nå.
+Martin logget inn i Resend med GitHub. Domains-siden viste kontoen
+`martin.johnsen` og «No domains yet». Domeneverifisering, Vercel-variabler
+og testutsending gjenstår. Tidligere lokale endringer i
+`.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` og
+`START-LUKE.command` er bevart og ikke med i commiten. Denne overleveringen
+inneholder både tidligere lokale endringer og øktens oppdatering og er ikke
+med i commiten.
+
+### 22. november 2026: 100 % rabattkode for deling
+
+Martin ønsket et felt for rabattkode i delingsflyten. Den brukeroppgitte
+koden skal gi gratis deling for både enkeltperson og gruppe uten Stripe, og
+kan brukes igjen. Senere kan flere koder med andre rabatter legges til.
+Selve kodeverdien ligger bare som Secret `LUKE_FREE_SHARE_CODE` i Vercel
+Production; den er ikke lagret i GitHub eller denne overleveringen. Martin
+presiserte at appkode skal endres i VS Code/prosjektet og pushes til GitHub,
+som automatisk publiserer på Vercel. Vercel ble bare brukt for hemmelig
+servervariabel, og Supabase for nødvendig databaseskjema.
+
+Commit `c5a94e9` legger til rabattkodefeltet før Stripe åpnes, serverruten
+`/api/sharing/redeem-code`, og Supabase-migreringen
+`202611220001_share_codes.sql`. Serveren kontrollerer kode og autentisert
+bruker; service-role-funksjonen oppretter en gratis, sporbar delingsordre
+bare for kalenderens eier. En slik ordre kan brukes av den vanlige
+invitasjons- og e-postflyten. SQL-funksjonen kan ikke kalles av vanlige
+innloggede brukere. Vanlige kjøp går fortsatt via Stripe.
+
+`npm run check` besto: TypeScript, 110 enhetstester, isolerte databasetester
+(inkludert gratisordre, gjenbruk, mottakerbinding og tilgangskontroll) og
+produksjonsbygg. Migreringen ble kjørt i Supabase-prosjekt
+`rybrqiicknqjmoimiegx` via SQL Editor og ga «Success. No rows returned».
+Koden ble pushet til `main` via VS Code fordi terminalens push fortsatt
+feilet på DNS. Vercel-deploy `51dG5Ewb94gEbnVio2SfLWN9FEnT` fra
+`c5a94e9` viste «Ready» med `luke-kalender.vercel.app` som domene.
+En ekte innløsning og invitasjon i produksjonsappen er ikke utført i denne
+økten; Martin tester selv delingsvinduet. Tidligere lokale, urelaterte
+endringer i `.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` og
+`START-LUKE.command` er beholdt utenfor commiten. Denne overleveringen er
+fortsatt ikke pushet fordi den også inneholder tidligere lokale endringer.
+
+### 22. november 2026: Nissen holder seg inne i illustrasjonen
+
+Martin viste et mobilskjermbilde av mottakerkalenderen «Paulas jul» der den
+animerte nissesleden fløy utenfor illustrasjonen på begge sider. `Artwork`
+bruker nå en SVG-`clipPath` med illustrasjonens `600 × 380`-ramme rundt
+sleden, slik at den forsvinner ved venstre og høyre kant. Endringen er i
+`src/components/artwork.tsx` og gjelder alle steder denne illustrasjonen
+brukes. `npm run typecheck`, `npm run build` og `git diff --check` besto.
+
+Commit `9a44d5f` ble pushet til `main` via VS Code. Vercel-deploy
+`5aXHD6J7ZZvYoozWnirQpx3rTMju` viste «Ready», «Current» og
+`luke-kalender.vercel.app` under Domains. Faktisk animasjon på Martins mobil
+er ikke visuelt kontrollert etter publisering. Tidligere lokale endringer i
+`.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` og
+`START-LUKE.command` er bevart utenfor commiten; denne overleveringen er
+fortsatt ikke pushet fordi den også inneholder tidligere lokale endringer.
+
+### 26. november 2026: Inviter samarbeidspartner
+
+Martin ønsker et gratis valg i «Del kalenderen» som sender en egen
+e-postinvitasjon til en samarbeidspartner. Personen skal kunne endre samme
+kalender og se den under «Laget av meg». Vanlig mottakerdeling og betaling
+skal fortsette som før. Kode for dette er lagt inn lokalt, inkludert en
+egen e-posttekst, en mottaksside for samarbeidslenken, et skille mellom
+eier og samarbeidspartner i kalenderlisten, og mulighet for eieren til å
+trekke tilgangen tilbake. Den opprinnelige eieren alene styrer invitasjoner
+og sletting; begge kan endre kalenderinnhold og innstillinger. Dette vises
+også i delingsvinduet for samarbeidspartneren.
+
+Ny databasefil er `supabase/migrations/202611260001_collaborators.sql`.
+Den legger til e-postbundne invitasjoner, redigeringstilgang, tilsvarende
+tilganger til vedlegg, forhåndsvisning og hilsener, og beholdt mottakerflyt.
+`supabase/tests/collaborators.sql` kontrollerer riktig/feil konto,
+redigering, eiertilgang, fjerning og revokering. `npm run check` besto
+lokalt med 112 enhetstester, isolerte databasetester og produksjonsbygg.
+En ekstra test av automatisk samarbeidse-post besto etterpå (113 tester).
+Supabase SQL Editor for prosjekt `rybrqiicknqjmoimiegx` viste først en tom
+side og et varsel om tekniske problemer. Etter at editoren lastet inn,
+bekreftet Martin databaseoppdateringen. Migreringen ble kjørt i produksjon
+via SQL Editor og viste «Success. No rows returned». Kode og tester ble
+committet som `ca0b0ae` og pushet til `main` via VS Code, ettersom terminalens
+push feilet på DNS. Vercel-deploy `BHxo9SVWhuTev7cBZx3DCjW2bbgH` fra
+denne commiten viste «Ready» og `luke-kalender.vercel.app` under Domains.
+Eksisterende brukerdata er ikke endret av migreringen. En faktisk invitasjon
+og samtidig redigering med to kontoer er ennå ikke prøvd i produksjonsappen;
+Martin skal teste dette. De tidligere urelaterte lokale endringene er
+fortsatt bevart, og denne overleveringen er fortsatt ikke pushet fordi den
+også inneholder tidligere lokale endringer.
+
+### 26. november 2026: Vis roller i «Personer med kalenderen»
+
+Martin testet samarbeid i produksjon med en annen konto og bekreftet at det
+fungerer. Han ønsker «Samarbeidspartnere» og «Mottakere» som filtre ved siden
+av «Alle» i «Personer med kalenderen», med mulighet for hovedeieren til å
+fjerne begge typene personer der. Lokal kode og ny migrering
+`202611260002_collaborator_participants.sql` legger aktive samarbeidspartnere
+til i deltakeroversikten med rolletype. Fjern-knappen trekker tilbake
+samarbeidsinvitasjonen eller mottakerinvitasjonen etter rollen. Mottakernes
+lagrede fremdrift og quizresultater beholdes. `npm run check` besto med 113
+enhetstester, isolerte databasetester og produksjonsbygg. Migreringen ble
+kjørt i Supabase-prosjekt `rybrqiicknqjmoimiegx` og viste «Success. No rows
+returned». Koden ble committet som `7b05e2f` og pushet til `main` via VS Code
+(terminalens push feilet fortsatt på DNS). Vercel-deploy
+`4R4MvPaKDJ2HmnRcJj9QeHpEMjxM` viste «Ready» med
+`luke-kalender.vercel.app` under Domains. I produksjonsappen ble de nye
+filtrene observert på en kalender med to mottakere og ingen samarbeidspartnere.
+Selve fjern-knappene er ikke brukt på virkelige personer av agenten; Martin
+kan teste dem ved behov. Tidligere urelaterte lokale endringer er bevart,
+og denne overleveringen er fortsatt ikke pushet fordi den også inneholder
+tidligere lokale endringer.
+
+### 26. november 2026: Gruppequiz, engangskode og administratorkonto
+
+Martin ba om en tydelig ledertavle for kalendere med flere mottakere, en
+lederpall for de tre øverste, og at eieren kan åpne svarene til hver deltaker
+for hver dag. Gruppevisningen skal vise felles fremdrift, mens hver deltaker
+fortsatt ser sin egen fremdrift og sine egne bokser for «Riktige svar» og
+«Besvart». En felles gruppevisning åpnes fra «Personer med kalenderen»; den
+vanlige mottakervisningen har personlig statistikk under ledertavlen. Poeng
+er antall riktige quizsvar; lik poengsum deler plass i rangeringen.
+
+Rabattkoden `martinerbest` skal nå kunne innløses høyst én gang per konto,
+og tidligere innløste gratisordrer teller som brukt. Dette gjelder én
+delingsordre, ikke ubegrenset antall fremtidige delinger. Supabase-funksjonen
+låser kontoen før kontroll/innløsning, slik at samtidige forespørsler ikke
+kan omgå begrensningen. En kjøpt eller innløst deling kan fortsatt sende
+invitasjonen på nytt til de samme adressene. Den nye koden `martinersjef`
+kan brukes gjentatte ganger, men kun av en verifisert konto på
+`martin.johnsen@outlook.com`. Den adressen ligger i en separat
+`luke_admin_accounts`-tillatelsesliste i databasen, slik at senere
+administratortilgang kan bygges på samme kontroll. Dette gir ikke kontoen
+ekstra tilgang til andres kalendere. En rabattkode kan nå kontrolleres i
+første pakkevalg; begge prisene vises da som strøket over med «0 kr».
+«Fjern rabattkode» går tilbake til ordinær pris, også når en ubrukt gratis
+deling allerede finnes.
+
+Endrede filer: `src/components/group-quiz-overview.tsx`,
+`calendar-participants.tsx`, `calendar-overview.tsx`, `recipient-view.tsx`,
+`share-purchase.tsx`, `src/app/globals.css`,
+`src/app/api/sharing/check-code/route.ts`, `redeem-code/route.ts`,
+`src/lib/server/billing.ts`, `src/lib/participants.ts`, og
+`supabase/migrations/202611260003_quiz_and_codes.sql`. Migreringen utvider
+eierens deltakerdata med faktiske svar, men sender ikke disse svarene til
+vanlige mottakere eller samarbeidspartnere. Den skiller gratisordrer fra
+vanlige betalte kjøp. `supabase/tests/quiz_and_codes.sql` kontrollerer
+engangsbruk, gammel kodehistorikk, adminbegrensning, kjøpsvalg og innsyn
+i svar. `tests/database.mjs` kjører migreringen to ganger for å verifisere
+idempotens. `npm run check` besto lokalt med 113 enhetstester, isolerte
+databasetester og produksjonsbygg. Siste skjermbilde om hvit tittel i
+«Opprett kalender» ble trukket tilbake av Martin og er ikke del av oppgaven.
+
+Migreringen er kjørt i produksjonsprosjekt `rybrqiicknqjmoimiegx` via SQL
+Editor og viste «Success. No rows returned». Commit og Vercel-publisering
+føres her når de stegene er utført. Ikke si at funksjonen er publisert før
+ny Vercel-deploy er kontrollert. Terminalens `git push` har tidligere feilet
+på DNS; VS Code sin Git-push har virket. Eldre, urelaterte endringer i
+`.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` og
+`START-LUKE.command` må fortsatt holdes utenfor commiten.

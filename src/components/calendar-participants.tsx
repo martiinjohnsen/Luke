@@ -36,12 +36,14 @@ export function useParticipants(calendarId:string,enabled=true) {
 }
 export function QuizLeaderboard({people}:{people:readonly Participant[]}) {
   if(people.length<2 || !people.some(person=>person.summary.total)) return null;
-  return <section className="quiz-leaderboard" aria-label="Resultatliste"><h3>Resultatliste</h3><ol>{leaderboard(people).map(({person,rank})=><li key={person.id} className={person.self ? 'is-self' : ''}><span className="leaderboard-rank">{rank}</span><span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}<small>{person.summary.answered} av {person.summary.total} besvart</small></span><strong>{person.summary.correct}<span> / {person.summary.total}</span></strong></li>)}</ol></section>;
+  const ranked=leaderboard(people);
+  return <section className="quiz-leaderboard" aria-label="Ledertavle"><h3>Ledertavle</h3><div className="quiz-podium" aria-label="Lederpall">{[1,2,3].map(place=>{const entry=ranked[place-1];return <div key={place} className={`quiz-podium-place podium-${place}`}><span className="podium-medal">{place}.</span><strong>{entry?.person.name ?? "Ledig plass"}</strong><span>{entry ? `${entry.person.summary.correct} poeng` : "–"}</span></div>;})}</div><ol>{ranked.map(({person,rank})=><li key={person.id} className={person.self ? 'is-self' : ''}><span className="leaderboard-rank">{rank}</span><span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}<small>{person.summary.answered} av {person.summary.total} besvart</small></span><strong>{person.summary.correct}<span> poeng</span></strong></li>)}</ol></section>;
 }
 export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventCalendar;onOpenDoor:(day:number)=>void;source:ReturnType<typeof useParticipants>}) {
   const {data,error,refresh}=source,{user}=useAccount(),store=useStore();
   const [filter,setFilter]=useState("all");
   const [expanded,setExpanded]=useState(false),[selected,setSelected]=useState<string|null>(null),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
+  const [groupOverview,setGroupOverview]=useState(false);
   const people=data?.participants ?? [],person=people.find(p=>p.id===selected);
   const collaboratorCount=people.filter(p=>p.role==="collaborator").length;
   const recipientCount=people.length-collaboratorCount;
@@ -65,6 +67,7 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
     <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
     {expanded && <div className="participants-content">
       {(failure || error) && <p className="form-error" role="alert">{failure || error}<button className="text-link" type="button" onClick={()=>void refresh()}>Prøv igjen</button></p>}
+      {calendar.access!=="collaborator" && recipientCount>1 && <button className="button secondary small-button" type="button" onClick={()=>setGroupOverview(true)}><Icon name="quiz" size={16}/>Se felles quizoversikt</button>}
       {!data && !error ? <p role="status">Henter personer …</p> : !people.length ? <p className="field-help">Samarbeidspartnere og mottakere vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
         <PersonFilters people={[{id:'collaborators',name:'Samarbeidspartnere',count:collaboratorCount},{id:'recipients',name:'Mottakere',count:recipientCount},...people]} value={activeFilter} onChange={setFilter} label="Velg personer med kalenderen" total={people.length}/>
         {!visiblePeople.length && <p className="field-help">{activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
@@ -80,5 +83,6 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
       </>}
     </div>}
     {person && data && <CalendarOverview calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}} leaderboard={<QuizLeaderboard people={people.filter(p=>p.role!=="collaborator")}/>}/>}
+    {groupOverview && data && <CalendarOverview calendar={calendar} opened={[]} available={data.available} summary={people.find(p=>p.role!=="collaborator")?.summary ?? {total:0,answered:0,correct:0,unlocked:0,days:[]}} onClose={()=>setGroupOverview(false)} onOpenDoor={day=>{setGroupOverview(false);onOpenDoor(day);}} ownerPeople={people.filter(p=>p.role!=="collaborator")} leaderboard={<QuizLeaderboard people={people.filter(p=>p.role!=="collaborator")}/>}/>}
   </section>;
 }
