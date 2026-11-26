@@ -64,6 +64,8 @@ try {
   console.log(restored.at(-1).rows[0].result);
   const collaborators = await readFile(new URL("../supabase/migrations/202611260001_collaborators.sql", import.meta.url), "utf8");
   await db.exec(collaborators);
+  const collaboratorParticipants = await readFile(new URL("../supabase/migrations/202611260002_collaborator_participants.sql", import.meta.url), "utf8");
+  await db.exec(collaboratorParticipants);
   const collaborationResult = await db.exec(await readFile(new URL("../supabase/tests/collaborators.sql", import.meta.url), "utf8"));
   console.log(collaborationResult.at(-1).rows[0].result);
 } catch (error) {

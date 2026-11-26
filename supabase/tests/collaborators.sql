@@ -2,13 +2,15 @@ begin;
 insert into auth.users(id,email) values
   ('26000000-0000-4000-8000-000000000001','owner-collab@example.invalid'),
   ('26000000-0000-4000-8000-000000000002','editor-collab@example.invalid'),
-  ('26000000-0000-4000-8000-000000000003','outsider-collab@example.invalid');
+  ('26000000-0000-4000-8000-000000000003','outsider-collab@example.invalid'),
+  ('26000000-0000-4000-8000-000000000004','recipient-collab@example.invalid');
 insert into public.luke_calendars(id,owner_id,document) values(
   'collab-calendar','26000000-0000-4000-8000-000000000001',
   jsonb_build_object('id','collab-calendar','title','Sammen','year',2026,'doors',
     (select jsonb_agg(jsonb_build_object('day',day,'kind','message','title','','body','') order by day)
       from generate_series(1,24) day))
 );
+insert into public.luke_members(calendar_id,user_id) values('collab-calendar','26000000-0000-4000-8000-000000000004');
 create temporary table collab_token(token text);
 grant all on collab_token to authenticated;
 set local role anon;
@@ -72,7 +74,15 @@ select set_config('request.jwt.claim.sub','26000000-0000-4000-8000-000000000001'
 do $$ begin
   assert public.get_luke_workspace()->'data'->'calendars'->0->>'title'='Sammen oppdatert';
   assert public.get_luke_collaborators('collab-calendar')->0->>'hasAccess'='true';
+  assert jsonb_array_length(public.get_luke_participants('collab-calendar')->'participants')=2;
+  assert exists(select 1 from jsonb_array_elements(public.get_luke_participants('collab-calendar')->'participants') p
+    where p->>'email'='editor-collab@example.invalid' and p->>'role'='collaborator');
+  assert exists(select 1 from jsonb_array_elements(public.get_luke_participants('collab-calendar')->'participants') p
+    where p->>'email'='recipient-collab@example.invalid' and p->>'role'='recipient');
   perform public.revoke_luke_collaborator('collab-calendar','editor-collab@example.invalid');
+  assert jsonb_array_length(public.get_luke_participants('collab-calendar')->'participants')=1;
+  perform public.revoke_luke_invitation('collab-calendar','recipient-collab@example.invalid');
+  assert jsonb_array_length(public.get_luke_participants('collab-calendar')->'participants')=0;
 end $$;
 select set_config('request.jwt.claim.sub','26000000-0000-4000-8000-000000000002',true);
 do $$ begin

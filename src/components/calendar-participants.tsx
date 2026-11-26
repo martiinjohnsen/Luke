@@ -43,11 +43,21 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
   const [filter,setFilter]=useState("all");
   const [expanded,setExpanded]=useState(false),[selected,setSelected]=useState<string|null>(null),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
   const people=data?.participants ?? [],person=people.find(p=>p.id===selected);
-  const activeFilter=people.some(p=>p.id===filter) ? filter : "all";
+  const collaboratorCount=people.filter(p=>p.role==="collaborator").length;
+  const recipientCount=people.length-collaboratorCount;
+  const activeFilter=filter==="collaborators" || filter==="recipients" || people.some(p=>p.id===filter) ? filter : "all";
+  const visiblePeople=people.filter(p=>activeFilter==="all" || p.id===activeFilter ||
+    (activeFilter==="collaborators" && p.role==="collaborator") ||
+    (activeFilter==="recipients" && p.role!=="collaborator"));
   async function remove(p:Participant) {
-    if(!user || removing || !window.confirm(`Fjerne tilgangen til ${p.name}? Invitasjonen virker fortsatt, så personen kan legge kalenderen til igjen. Fremdrift og quizforsøk beholdes.`)) return;
+    if(!user || removing || !window.confirm(p.role==="collaborator"
+      ? `Fjerne ${p.name} som samarbeidspartner? Personen mister redigeringstilgangen. En eventuell egen mottakerinvitasjon beholdes.`
+      : `Fjerne ${p.name} som mottaker? Invitasjonslenken slutter å fungere. Fremdrift og quizforsøk beholdes.`)) return;
     setRemoving(p.id);setFailure('');
-    try {const {error}=await rpcForUser(user.id,'remove_luke_participant',{p_calendar_id:calendar.id,p_user_id:p.id});if(error) throw error;
+    try {
+      if(!p.email) throw new Error('E-postadressen til personen mangler. Prøv å oppdatere siden.');
+      const {error}=await rpcForUser(user.id,p.role==="collaborator" ? 'revoke_luke_collaborator' : 'revoke_luke_invitation',
+        {p_calendar_id:calendar.id,p_email:p.email});if(error) throw error;
       if(selected===p.id) setSelected(null);await refresh();store.toast(`Tilgangen til ${p.name} er fjernet.`);
     } catch(error){setFailure(authMessage(error));}finally{setRemoving(null);}
   }
@@ -55,19 +65,20 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
     <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
     {expanded && <div className="participants-content">
       {(failure || error) && <p className="form-error" role="alert">{failure || error}<button className="text-link" type="button" onClick={()=>void refresh()}>Prøv igjen</button></p>}
-      {!data && !error ? <p role="status">Henter mottakere …</p> : !people.length ? <p className="field-help">Mottakerne vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
-        <PersonFilters people={people} value={activeFilter} onChange={setFilter} label="Velg mottaker" total={people.length}/>
+      {!data && !error ? <p role="status">Henter personer …</p> : !people.length ? <p className="field-help">Samarbeidspartnere og mottakere vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
+        <PersonFilters people={[{id:'collaborators',name:'Samarbeidspartnere',count:collaboratorCount},{id:'recipients',name:'Mottakere',count:recipientCount},...people]} value={activeFilter} onChange={setFilter} label="Velg personer med kalenderen" total={people.length}/>
+        {!visiblePeople.length && <p className="field-help">{activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
         <ul className="participant-list">
-          {people.filter(p=>activeFilter==="all" || p.id===activeFilter).map(p=><li key={p.id}>
+          {visiblePeople.map(p=><li key={p.id}>
             <header className="participant-card-heading"><div><strong>{p.name}</strong>{p.email && <span className="participant-email">{p.email}</span>}</div>
               {calendar.access !== "collaborator" && <button className="icon-button" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p)}><Icon name="trash" size={16}/></button>}
             </header>
-            <p className="participant-progress">{p.openedCount} av 24 luker åpnet</p>
-            <button className="button secondary small-button" type="button" onClick={()=>setSelected(p.id)}><Icon name="calendar" size={15}/>Se oversikt</button>
+            {p.role==="collaborator" ? <p className="participant-progress">Samarbeidspartner · kan redigere kalenderen</p> : <><p className="participant-progress">{p.openedCount} av 24 luker åpnet</p>
+            <button className="button secondary small-button" type="button" onClick={()=>setSelected(p.id)}><Icon name="calendar" size={15}/>Se oversikt</button></>}
           </li>)}
         </ul>
       </>}
     </div>}
-    {person && data && <CalendarOverview calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}} leaderboard={<QuizLeaderboard people={people}/>}/>}
+    {person && data && <CalendarOverview calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}} leaderboard={<QuizLeaderboard people={people.filter(p=>p.role!=="collaborator")}/>}/>}
   </section>;
 }
