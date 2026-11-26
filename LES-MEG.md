@@ -629,3 +629,16 @@ Terminalens `git push` feilet fortsatt
 på DNS; VS Code sin Git-push har virket. Eldre, urelaterte endringer i
 `.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` og
 `START-LUKE.command` må fortsatt holdes utenfor commiten.
+
+### 26. november 2026: Plassering av gruppequizknapp og lesbar tittel
+
+Martin viste etter publiseringen at «Se felles quizoversikt» lå for langt til
+venstre under «Personer med kalenderen». Knappen er nå sentrert, gitt
+tilsvarende høyde, avrunding og ikonoppsett som deltakerknappen, men har en
+begrenset bredde. Han tok også opp igjen at tittelen «Opprett kalender» var
+hvit på lys bakgrunn i dialogen. Den felles glass-stilen senere i
+`globals.css` overstyrte den mørke dialogbakgrunnen, mens teksten beholdt
+hvit farge. Tittelen har nå eksplisitt mørk farge på den lyse overflaten.
+Endringene er bare i `calendar-participants.tsx` og `globals.css`.
+`npm run check` besto med TypeScript, 113 enhetstester, isolerte
+databasetester og produksjonsbygg. Ingen SQL-endring er nødvendig.
