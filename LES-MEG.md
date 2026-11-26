@@ -619,9 +619,13 @@ databasetester og produksjonsbygg. Siste skjermbilde om hvit tittel i
 «Opprett kalender» ble trukket tilbake av Martin og er ikke del av oppgaven.
 
 Migreringen er kjørt i produksjonsprosjekt `rybrqiicknqjmoimiegx` via SQL
-Editor og viste «Success. No rows returned». Commit og Vercel-publisering
-føres her når de stegene er utført. Ikke si at funksjonen er publisert før
-ny Vercel-deploy er kontrollert. Terminalens `git push` har tidligere feilet
+Editor og viste «Success. No rows returned». Kode og denne loggen ble
+committet som `5c7ce79` og pushet til `main` via VS Code. Vercel-deploy
+`EAH8h9Dwtac1xCBoRhKmkwcYdR8N` viste «Ready» med
+`luke-kalender.vercel.app` under Domains 26. november 2026.
+Verken et ekte rabattkodekjøp eller faktiske quizsvar er opprettet av
+agenten i produksjon; Martin kan teste flyten med egne kontoer.
+Terminalens `git push` feilet fortsatt
 på DNS; VS Code sin Git-push har virket. Eldre, urelaterte endringer i
 `.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` og
 `START-LUKE.command` må fortsatt holdes utenfor commiten.
