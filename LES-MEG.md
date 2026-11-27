@@ -820,3 +820,12 @@ Migrasjonen ble kjørt i Supabase SQL Editor for prosjekt
 `rybrqiicknqjmoimiegx` med «Success. No rows returned». `npm run check`
 besto med TypeScript, 115 enhetstester, isolerte databaseprøver og
 produksjonsbygg. De sju figurene ble også samlet i en lokal SVG-forhåndsvisning.
+
+### 27. november 2026: Introduksjon ved opprettelse
+
+Første steg i «Opprett kalender» har nå feltet «Introduksjon», plassert under
+kalendernavnet som i innstillingene. Forslagsteksten er fortsatt «24 små grunner
+til å glede seg til jul.», men kan redigeres før kalenderen opprettes. Den
+valgte teksten lagres direkte i den nye kalenderen og vises deretter i
+kalenderinnstillingene. Eksisterende kall til `createCalendar` beholder
+standardteksten.

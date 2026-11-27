@@ -336,6 +336,7 @@ export function calendarContentSummary(calendar: AdventCalendar) {
 export function createCalendar(
   input: {
     title: string;
+    description?: string;
     recipient: string;
     sender: string;
     year: number;
@@ -350,7 +351,7 @@ export function createCalendar(
     scene: input.scene ?? { ...DEFAULT_SCENE },
     access: "owner",
     id: crypto.randomUUID(),
-    description: "24 små grunner til å glede seg til jul.",
+    description: input.description ?? "24 små grunner til å glede seg til jul.",
     doors: doors ?? Array.from({ length: 24 }, (_, i) => emptyDoor(i + 1)),
     createdAt: now,
     updatedAt: now,

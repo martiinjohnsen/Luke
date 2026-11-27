@@ -6,6 +6,7 @@ import { Dialog } from "./dialog";
 import { useStore } from "./provider";
 import { Icon } from "./icons";
 import { AppearancePicker, type AppearanceValue } from "./appearance-picker";
+import { AutoTextarea } from "./auto-textarea";
 export function startNew() {
   window.dispatchEvent(new Event("luke:new"));
 }
@@ -14,6 +15,7 @@ export function NewCalendar({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [step, setStep] = useState(0),
     [title, setTitle] = useState(""),
+    [description, setDescription] = useState("24 små grunner til å glede seg til jul."),
     [recipient, setRecipient] = useState(""),
     [sender, setSender] = useState(data.preferences.name);
   const currentYear = new Date().getFullYear();
@@ -25,6 +27,7 @@ export function NewCalendar({ onClose }: { onClose: () => void }) {
   function create() {
     const calendar = createCalendar({
       title: title.trim(),
+      description: description.trim(),
       recipient: recipient.trim(),
       sender: sender.trim(),
       year,
@@ -70,6 +73,15 @@ export function NewCalendar({ onClose }: { onClose: () => void }) {
                   placeholder="For eksempel: Desember med gjengen"
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
+                />
+              </label>
+              <label>
+                Introduksjon
+                <AutoTextarea
+                  rows={3}
+                  maxLength={1000}
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
                 />
               </label>
               <label>
