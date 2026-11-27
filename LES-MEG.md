@@ -1,6 +1,6 @@
 # Les meg først – Luke
 
-Overlevering til nye Codex-samtaler. Sist oppdatert 26. november 2026.
+Overlevering til nye Codex-samtaler. Sist oppdatert 27. november 2026.
 Dette er prosjektets varige arbeidsnotat, ikke en full kopi av tidligere samtaler.
 Les også `AGENTS.md` og relevante deler av `README.md` før arbeidet starter.
 
@@ -56,7 +56,7 @@ innloggingene er ikke visuelt kontrollert, og oppstart av en ekstra
 AI-samtale er fortsatt ikke prøvd.
 
 - Hovedmappe på Martins Mac: `/Users/martinjohnsen/AI Prosjekter/Luke-kalender`.
-- Git-remote kontrollert lokalt: `https://github.com/martiinjohnsen/Digital-kalender.git`.
+- Git-remote kontrollert lokalt 27. november 2026: `https://github.com/martiinjohnsen/Luke.git`.
 - Nettside oppgitt i README: `https://luke-kalender.vercel.app`.
 - Tidligere ChatGPT-prosjekt: **Martin – Spillkoding**.
 - Den siste samtalen vi åpnet der heter **Utforsk nettsideprosjektet**:
@@ -87,7 +87,9 @@ Dette er uttrykte ønsker fra samtalen, ikke antatte personlige egenskaper:
   «Gå til mappen og skriv» er ikke tydelig nok. Forklar for eksempel at
   `cd` skrives i Terminal, og at mappen kan dras inn etter et mellomrom.
 - Han ønsker effektiv bruk av tid og credits. Gjør kodearbeid i filer og kjør
-  relevante lokale kontroller. Send ferdig kode eller presise erstatninger med
+  én relevant lokal kontrollrunde etter en fokusert endring, og gjenta bare
+  ved konkret feil eller ny kodeendring. Databaserettigheter og lagring skal
+  fortsatt kontrolleres meningsfullt. Send ferdig kode eller presise erstatninger med
   filsti, slik at han kan lime dem inn i VS Code og eventuelt SQL i Supabase.
   Han kan selv kontrollere utseende og vanlige funksjoner på nettsiden, og gjør
   som regel dette uansett. Ikke naviger fysisk gjennom alle UI-steg i Chrome
@@ -672,8 +674,39 @@ Status: SQL-oppdateringen ble kjørt i produksjonsprosjekt
 `rybrqiicknqjmoimiegx` 27. november via Supabase SQL Editor og viste
 «Success. No rows returned». Chrome ble styrt som native app fordi
 nettleserfanetilgangen svarte «browser access host is unavailable».
-Kodepublisering skjer via VS Code etter denne databaseoppdateringen.
+Commit `3f3ec11` ble pushet til `origin/main` fra VS Code etter
+databaseoppdateringen. VS Code viste ingen utgående commits etterpå;
+`git rev-list --count @{upstream}..HEAD` ga `0`. Vercel-deploy og
+visuell kontroll ble ikke åpnet, i tråd med Martins ønske om å kontrollere
+vanlig appadferd selv. Denne siste statuslinjen er logget lokalt etter
+pushen og tas med i neste commit.
 Urelaterte lokale endringer i `.gitignore`, `README.md`,
 `CLAUDE.md`, `START-HER.md` og `START-LUKE.command` skal fortsatt ikke
 tas med i denne publiseringen. Martin ønsker å kontrollere vanlig utseende
 og bruk selv, så ikke åpne alle skjermbilder i Chrome som standard.
+
+### 27. november 2026: Mobilavstand, quizpoeng og skrapelag
+
+Martin viste på iPhone at svaralternativer og poengfelt hadde store mellomrom,
+og at valglisten brukte en uheldig systempil. CSS er strammet inn på mobil,
+med egen pil i poenglisten. Delpoengvalget vises nå alltid for flervalg og
+heter «Gi delpoeng for hvert riktig valgt alternativ». Feil svar gir nå
+eksplisitt 1 minuspoeng. Standard uten delpoeng gir fortsatt full poengsum
+bare når alle riktige alternativer er valgt.
+
+Lokal beregning og serverfunksjonen `submit_luke_answer` er samordnet: galt
+svar gir -1 når minuspoeng er slått på; med delpoeng gir hvert riktig valgt
+alternativ en andel av spørsmålets 1–5 poeng og hvert feil valgt alternativ
+trekker 1 poeng. Ny idempotent databaseoppdatering er
+`supabase/migrations/202611270002_fixed_quiz_penalty.sql`, med tilhørende
+PGlite-prøve. Skrapeloddet bruker kalenderens temafarge og et tegnet
+fingerikon uten emoji. Det teller faktisk fjernet overflate og toner først
+bort resten når minst 92 % er skrapt. Skraping avsluttes ved slipp av finger
+eller mus; knappen for direkte visning er beholdt for tilgjengelighet.
+
+`npm run check` besto 27. november: TypeScript, 115 enhetstester,
+isolerte databasetester inkludert ny minuspoengprøve, og produksjonsbygg.
+Migrasjonen `202611270002` ble kjørt i Supabase SQL Editor for
+produksjonsprosjekt `rybrqiicknqjmoimiegx` og viste «Success. No rows
+returned». Status for Git-push oppdateres etter publisering. Martins øvrige
+lokale filer nevnt over skal holdes utenfor.

@@ -487,13 +487,13 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
   const points = question.points ?? 1;
   if (question.remote && response.result) return response.result.correct ? points : 0;
   if (isQuizResponseCorrect(question, response)) return points;
-  if (question.type === "text") return question.penalty ? -points : 0;
+  if (question.type === "text") return question.penalty ? -1 : 0;
   const correct = correctChoices(question);
   const selected = response.answers ?? (response.answer === undefined ? [] : [response.answer]);
-  if (!question.partialCredit || correct.length < 2) return question.penalty ? -points : 0;
+  if (!question.partialCredit || correct.length < 2) return question.penalty ? -1 : 0;
   const hits = selected.filter(index => correct.includes(index)).length;
   const misses = selected.length - hits;
-  return Math.max(-points, Math.round((hits - (question.penalty ? misses : 0)) * points / correct.length * 100) / 100);
+  return Math.max(-points, Math.round((hits * points / correct.length - (question.penalty ? misses : 0)) * 100) / 100);
 }
 function isQuestion(value: unknown): value is QuizQuestion {
   if (

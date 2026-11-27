@@ -36,7 +36,8 @@ test('quiz points handle partial matches, wrong options and old one-point answer
   const q={...question,options:['A','B','C','D'],correctAnswers:[0,1,2],points:3,partialCredit:true,penalty:true};
   assert.equal(quizQuestionScore(q,{answers:[0,1,3]}),1);
   assert.equal(quizQuestionScore(q,{answers:[0,1,2]}),3);
-  assert.equal(quizQuestionScore({...q,partialCredit:false},{answers:[0,1,3]}),-3);
+  assert.equal(quizQuestionScore({...q,partialCredit:false},{answers:[0,1,3]}),-1);
+  assert.equal(quizQuestionScore({...q,points:5},{answers:[0,1,3]}),2.33);
   assert.equal(quizQuestionScore(question,{answer:0}),1);
   assert.equal(questionKey(1,0,q),questionKey(1,0,{...q,points:5,penalty:false,partialCredit:false,explanationImage:'luke-media:fake'}));
 });
