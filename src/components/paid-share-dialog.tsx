@@ -73,7 +73,6 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   if (composing) return <SharePurchaseFlow calendar={calendar} source={purchases} initialOrderId={purchaseId} onBack={()=>{setComposing(false);setPurchaseId(undefined);}} onDone={()=>{setComposing(false);setPurchaseId(undefined);void invitations.refresh();}}/>;
   return <Dialog key="sharing" title="Del kalenderen" onClose={()=>{if(!busy) onClose();}}>
     <div className="share-content">
-      <span className="large-icon"><Icon name="gift" size={30}/></span>
       <h3>{calendar.title}</h3>
       <p className="muted">{completedCount(calendar)} av 24 luker er fylt.</p>
       {store.cloud ? <>

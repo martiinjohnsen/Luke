@@ -9,7 +9,7 @@ export const avatarChoices = {
 export type AvatarColor = (typeof avatarChoices.color)[number];
 export type Avatar = { [K in keyof typeof avatarChoices]: (typeof avatarChoices)[K][number] } & {hatColor?:AvatarColor};
 export const avatarLabels: Record<keyof typeof avatarChoices, Record<string,string>> = {
-  character: {santa:"Julenisse",mrs_claus:"Nissekvinne",snowman:"Snømann",reindeer:"Reinsdyr",elf:"Alv",elf_woman:"Alvekvinne",gingerbread:"Pepperkakemann",polar_bear:"Isbjørn",penguin:"Pingvin"},
+  character: {santa:"Julenisse",mrs_claus:"Nissemor",snowman:"Snømann",reindeer:"Reinsdyr",elf:"Alv",elf_woman:"Alvekvinne",gingerbread:"Pepperkakemann",polar_bear:"Isbjørn",penguin:"Pingvin"},
   sweater: {knit:"Strikk",stripes:"Striper",stars:"Stjerner",cardigan:"Kardigan",hearts:"Hjerter",snowflakes:"Snøfnugg"},
   color: {berry:"Vinterbær",forest:"Granskog",plum:"Advent",navy:"Stjernenatt",cocoa:"Kakao",gold:"Honning",black:"Svart",ice:"Isblå",rose:"Vinterrosa",champagne:"Champagne",terracotta:"Terrakotta",silver:"Sølv"},
   scarf: {none:"Uten halsplagg",berry:"Klassisk skjerf",forest:"Tykt skjerf",plum:"Tynt skjerf",gold:"Sløyfe",ice:"Slips",classic:"Klassisk skjerf",thick:"Tykt skjerf",thin:"Tynt skjerf",bow:"Sløyfe",tie:"Slips",kerchief:"Halsduk",collar:"Høy krage"},
@@ -33,5 +33,16 @@ export function defaultAvatar(seed:string):Avatar {
     return avatarChoices[key][hash%avatarChoices[key].length] as (typeof avatarChoices)[K][number];
   };
   const character=pick("character"), color=pick("color"), hatColor=pick("color");
-  return {character,sweater:"knit",color,hatColor,scarf:(["classic","thick","bow","tie","kerchief"] as const)[hash%5],glasses:"none",hat:(["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const)[hash%9]};
+  const defaults:Record<Avatar["character"],{hat:Avatar["hat"];scarf:Avatar["scarf"]}>={
+    santa:{hat:"santa",scarf:"none"},
+    mrs_claus:{hat:"santa",scarf:"none"},
+    snowman:{hat:"none",scarf:"classic"},
+    reindeer:{hat:"none",scarf:"none"},
+    elf:{hat:"santa",scarf:"none"},
+    elf_woman:{hat:"santa",scarf:"none"},
+    gingerbread:{hat:"none",scarf:"none"},
+    polar_bear:{hat:"none",scarf:"classic"},
+    penguin:{hat:"none",scarf:"classic"},
+  };
+  return {character,sweater:"knit",color,hatColor:character==="santa"?"berry":hatColor,scarf:defaults[character].scarf,glasses:"none",hat:defaults[character].hat};
 }

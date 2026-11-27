@@ -80,7 +80,6 @@ function FreeShareDialog({calendar,onClose}:ShareDialogProps) {
   if (composing) return <InvitationComposer calendar={calendar} onBack={()=>setComposing(false)} onDone={()=>{setComposing(false);void invitations.refresh();}}/>;
   return <Dialog key="sharing" title="Del kalenderen" onClose={()=>{if(!busy) onClose();}}>
     <div className="share-content">
-      <span className="large-icon"><Icon name="gift" size={30}/></span>
       <h3>{calendar.title}</h3>
       <p className="muted">{completedCount(calendar)} av 24 luker er fylt.</p>
       {store.cloud ? <>

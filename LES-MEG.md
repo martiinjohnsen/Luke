@@ -969,3 +969,26 @@ Ingen databasemigrasjon trengs. Den publiserte appen ble kontrollert i stor
 forhåndsvisning med pepperkakemann, alv og snømann. Etter siste utrulling
 ble snømannen kontrollert på nytt både uten halsplagg og med tykt skjerf;
 hodet og kroppen henger sammen, og figurkortene oppdateres med valgene.
+
+### 27. november 2026: Figurform, tilbehør og appikoner
+
+Pepperkakemannen har nå rundt hode og rette, firkantede armer. Hodeplaggene
+på nissemor, alvene, pepperkakemannen og pingvinen sitter lavere og litt
+tettere. Julenissens skjerf er bredere rundt skjegget. Slips og halsduk er
+tilpasset spesielt for figurene som tidligere viste feil passform. På alvene
+ligger skjerfet bak den røde kragen, mens den korte enden henger foran.
+Nissekvinne er omdøpt til Nissemor, og hårformen dekker nå bedre rundt halsen.
+
+Nye kontoer får fortsatt en stabilt tilfeldig figur, men figurens første
+tilbehør passer nå figuren: julenissen har rød nisselue uten skjerf,
+snømannen har skjerf uten lue, og de øvrige har egne kombinasjoner.
+Eksisterende lagrede avatarer endres ikke. Avatarene er litt mindre i
+profilikonet og på kontosiden. Delingsdialogen viser ikke lenger det store
+gaveikonet. Nye v4-ikoner gir mer luft rundt merket på iPhone og fyller mer
+av ikonet i skrivebordsappen; manifest, metadata og service worker peker på
+de nye filene.
+
+Alle 486 kombinasjoner av figur, hodeplagg og halsplagg er rendret lokalt;
+særlig de berørte figurene er gjennomgått visuelt. `npm run check` besto med
+TypeScript, 115 enhetstester, isolerte databaseprøver og produksjonsbygg.
+Ingen databasemigrasjon trengs.

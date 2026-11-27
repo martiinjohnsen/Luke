@@ -2,7 +2,7 @@
   <title>Luke · appikon</title>
   <defs><linearGradient id="app-background" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse"><stop stop-color="#512b55"/><stop offset="1" stop-color="#452149"/></linearGradient></defs>
   <rect width="512" height="512" fill="url(#app-background)"/>
-  <g transform="translate(36 36) scale(4.4)">
+  <g transform="translate(25 25) scale(4.62)">
   <defs>
     <linearGradient id="tile-one" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#b39ac2"/><stop offset="1" stop-color="#a98ab9"/></linearGradient>
     <linearGradient id="tile-two" x1="52" y1="0" x2="100" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#d8c4e0"/><stop offset="1" stop-color="#cbb2d5"/></linearGradient>

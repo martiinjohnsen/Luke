@@ -9710,7 +9710,7 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 @media(max-width:760px) { .invitation-composer { padding: 18px; } }
 
 .avatar-figure { display: block; width: 100%; height: 100%; }
-.topbar .avatar .avatar-figure { width: 35px; height: 35px; }
+.topbar .avatar .avatar-figure { width: 32px; height: 32px; }
 .bottom-nav .avatar-figure { width: 29px; height: 29px; margin: -4px auto -3px; }
 .account-avatar-icon { overflow: hidden; padding: 0 !important; }
 .account-avatar-icon .avatar-figure { width: 100%; height: 100%; }

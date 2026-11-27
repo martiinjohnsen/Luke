@@ -22,10 +22,10 @@ const lockup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 266 106" fi
   <text x="109" y="78" fill="#4d254f" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="70">luke</text>
   <circle cx="258" cy="72.5" r="5.6" fill="#b580ac"/>
 </svg>\n`;
-function appIcon(maskable = false) {
-  // Ordinary/iOS icons use only 7% padding, with color extending to every edge.
-  // The maskable export keeps the mark inside Android's central safe circle.
-  const inset = maskable ? 104 : 36;
+function appIcon(kind = 'desktop') {
+  // The iOS home screen needs more breathing room; the desktop Dock needs a larger mark.
+  // Android's maskable export stays within its central safe circle.
+  const inset = kind === 'maskable' ? 104 : kind === 'apple' ? 58 : 25;
   const scale = (512 - 2 * inset) / 100;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <title>Luke · appikon</title>
@@ -40,14 +40,14 @@ await writeFile('public/brand/luke-symbol.svg', symbol);
 await writeFile('public/brand/luke-app-icon.svg', appIcon());
 for (const name of ['luke-lockup.svg', 'luke-lockup-v3.svg']) await writeFile(`public/brand/${name}`, lockup);
 const exports = [
-  { size: 32, names: ['luke-favicon-v3.png', 'luke-favicon.png'] },
-  { size: 180, names: ['luke-apple-touch-v3.png', 'luke-apple-touch.png', 'apple-touch-icon.png'] },
-  { size: 192, names: ['luke-192-v3.png', 'luke-192.png', 'icon-192.png'] },
-  { size: 512, names: ['luke-512-v3.png', 'luke-512.png', 'icon-512.png'] },
-  { size: 512, maskable: true, names: ['luke-maskable-512-v3.png', 'luke-maskable-512.png', 'maskable-512.png'] },
+  { size: 32, names: ['luke-favicon-v4.png'] },
+  { size: 180, kind: 'apple', names: ['luke-apple-touch-v4.png'] },
+  { size: 192, names: ['luke-192-v4.png'] },
+  { size: 512, names: ['luke-512-v4.png'] },
+  { size: 512, kind: 'maskable', names: ['luke-maskable-512-v4.png'] },
 ];
 for (const item of exports) {
-  const png = await sharp(Buffer.from(appIcon(item.maskable)), { density: 288 })
+  const png = await sharp(Buffer.from(appIcon(item.kind)), { density: 288 })
     .resize(item.size, item.size).flatten({ background: "#512b55" }).png().toBuffer();
   for (const name of item.names) await writeFile(`public/icons/${name}`, png);
 }

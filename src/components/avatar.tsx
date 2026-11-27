@@ -3,17 +3,17 @@ import { defaultAvatar, type Avatar } from "@/lib/avatar";
 const colors = { berry:"#bd5961", forest:"#368064", plum:"#836ca2", navy:"#4e6a91", cocoa:"#956e56", gold:"#d29a4e", black:"#35343d", ice:"#718a9e", rose:"#b77f99", champagne:"#c2a46e", terracotta:"#b76e4e", silver:"#8d969e" };
 const cream = "#fffaf0", ink = "#352f38", skin = "#f4c49c";
 
-export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avatar|null;seed?:string;className?:string;title?:string}) {
+export function AvatarFigure({value,seed="luke",className="",title,inset=false}:{value?:Avatar|null;seed?:string;className?:string;title?:string;inset?:boolean}) {
   const a=value??defaultAvatar(seed), neckColor=colors[a.color], hatColor=colors[a.hatColor??a.color];
   const santa=a.character==="santa", santaWoman=a.character==="mrs_claus", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", elfWoman=a.character==="elf_woman", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
-  const headTop=deer?39:bear?39:34;
-  const hatScale=deer?.82:(elf||elfWoman)?.85:cookie?1:bear?.91:penguin?.94:1;
-  const neckY=snow?125:deer?147:(elf||elfWoman)?132:cookie?132:bear?132:penguin?136:santaWoman?132:139;
-  const neckScale=snow?.88:deer?.97:(elf||elfWoman)?.76:cookie?.82:bear?.91:penguin?.91:santaWoman?.92:1;
+  const headTop=deer?39:bear?39:santa?34:39;
+  const hatScale=deer?.82:(elf||elfWoman)?.82:cookie?.94:bear?.91:penguin?.9:santaWoman?.96:1;
+  const neckY=snow?125:deer?143:(elf||elfWoman)?132:cookie?136:bear?132:penguin?136:santaWoman?132:santa?145:139;
+  const neckScale=snow?.88:deer?1.07:(elf||elfWoman)?.76:cookie?1.04:bear?.91:penguin?.91:santaWoman?.92:santa?1.2:1;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
-  const fittedHatScale=cookie&&hatStyle==="santa"?1.08:hatScale;
-  return <svg className={"avatar-figure "+className} viewBox="0 0 180 180" role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
+  const fittedHatScale=hatScale;
+  return <svg className={"avatar-figure "+className} viewBox={inset?"-10 -10 200 200":"0 0 180 180"} role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {santa && <>
       <path d="M32 178q3-42 33-51h50q30 9 33 51Z" fill="#b64f57"/>
       <path d="M90 132v46" stroke={cream} strokeWidth="9"/><path d="M40 169h100" stroke={cream} strokeWidth="5"/>
@@ -34,7 +34,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <path d="M49 80q-3-47 41-48 44 1 41 48l-4 47-12 2 4-38H61l4 38-12-2Z" fill="#f5f2e9"/>
       <ellipse cx="90" cy="83" rx="43" ry="48" fill={skin}/>
       <path d="M47 80q-3-42 43-47 46 5 43 47-13-21-24-23-16 13-39 8-15 0-23 15Z" fill="#f8f5ed"/>
-      <path d="M49 83q-3 24 4 43l11 5-4-37Zm82 0q3 24-4 43l-11 5 4-37Z" fill="#f8f5ed"/>
+      <path d="M49 83q-3 27 4 47l13 4-6-40Zm82 0q3 27-4 47l-13 4 6-40Z" fill="#f8f5ed"/>
       <circle cx="59" cy="96" r="8" fill={skin}/><circle cx="121" cy="96" r="8" fill={skin}/>
       <path d="M64 76q10-6 19 0m14 0q9-6 19 0" fill="none" stroke="#eee8dc" strokeWidth="4" strokeLinecap="round"/>
       <ellipse cx="73" cy="82" rx="5.3" ry="6.5" fill="white"/><ellipse cx="107" cy="82" rx="5.3" ry="6.5" fill="white"/>
@@ -104,8 +104,8 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
     </>}
     {cookie && <>
       <path d="M47 178q4-39 28-45h30q24 6 28 45Z" fill="#d99a4b"/>
-      <path d="M67 136Q42 138 28 167l22-6q8-17 23-17Zm46 0q25 2 39 31l-22-6q-8-17-23-17Z" fill="#d99a4b"/>
-      <path d="M46 82c0-29 18-48 46-48 15 0 25 5 33 14-7 5-6 13 2 17-7 5-6 12 2 16 4 32-13 59-38 59-28 0-45-23-45-58Z" fill="#d99a4b"/>
+      <path d="M70 137 25 155l7 19 47-19Zm40 0 45 18-7 19-47-19Z" fill="#d99a4b"/>
+      <circle cx="90" cy="86" r="47" fill="#d99a4b"/>
       <path d="M61 72q2-10 12-10m35 0q10 0 12 10" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round"/>
       <circle cx="72" cy="83" r="5" fill={ink}/><circle cx="108" cy="83" r="5" fill={ink}/>
       <circle cx="57" cy="101" r="9" fill="#ee9ca4"/><circle cx="123" cy="101" r="9" fill="#ee9ca4"/>
@@ -113,21 +113,21 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <circle cx="90" cy="158" r="3.7" fill={cream}/><circle cx="90" cy="174" r="3.7" fill={cream}/>
     </>}
 
-    {neckStyle!=="none" && <g transform={`translate(90 ${neckY}) scale(${neckScale}) translate(-90 0)`} fill={neckColor}>
-      {neckStyle==="classic" && <><path d="M58-9q32 13 64 0l-5 16q-27 10-54 0Z"/><path d="M108 5h11l-2 24h-11Z"/></>}
+    {neckStyle!=="none" && <g transform={`translate(90 ${santa&&["classic","thick"].includes(neckStyle)?150:neckY}) scale(${santa&&["classic","thick"].includes(neckStyle)?1:neckScale}) translate(-90 0)`} fill={neckColor}>
+      {neckStyle==="classic" && (santa?<><path d="M44-9q46 17 92 0l-6 17q-40 13-80 0Z"/><path d="M116 7h14l-3 28h-14Z"/></>:<><path d="M58-9q32 13 64 0l-5 16q-27 10-54 0Z"/><path d="M108 5h11l-2 24h-11Z"/></>)}
       {neckStyle==="thick" && <>
-        <path d="M55-12q35 15 70 0l-4 19q-4 9-11 5-5 8-12 3-7 7-14 1-7 6-14 0-7 4-12-4Z"/>
-        <path d="M106 11h16l-2 26h-16Z"/>
+        <path d={santa?"M43-12q47 18 94 0l-5 20q-6 9-15 5-8 9-17 3-9 7-18 1-9 5-18-1-10 4-16-5Z":"M55-12q35 15 70 0l-4 19q-4 9-11 5-5 8-12 3-7 7-14 1-7 6-14 0-7 4-12-4Z"}/>
+        <path d={santa?"M114 12h17l-3 27h-17Z":"M106 11h16l-2 26h-16Z"}/>
         <path d="M104 37v5m5-5v5m6-5v5m5-5v5" fill="none" stroke={neckColor} strokeWidth="2.5" strokeLinecap="round"/>
         <path d="M63 0q27 10 54 0m-45 7 3 2m11 1 3 2m11-2 3 2m10-4 2 1" stroke={cream} strokeWidth="2" strokeLinecap="round" fill="none" opacity=".72"/>
       </>}
       {neckStyle==="thin" && <><path d="M62-6q28 10 56 0l-3 8q-25 7-50 0Z"/><path d="M109 1h7l-1 24h-7Z"/></>}
       {neckStyle==="bow" && <><path d="M89 1Q62-13 63 2q0 13 26 6 26 7 27-6 1-15-27-1Z"/><circle cx="90" cy="5" r="6"/><path d="M68 4q9-2 15 1m29-1q-9-2-15 1" stroke={cream} strokeWidth="1.7" fill="none" opacity=".65"/></>}
       {neckStyle==="tie" && <><path d="M64-7q26 10 52 0l-7 10H71Z"/><path d="M82 3h16l-8 11Z"/><path d="m85 14h10l5 22-10 8-10-8Z"/></>}
-      {neckStyle==="kerchief" && <><path d="M59-8q31 12 62 0L90 27Z"/><path d="M66 1q24 8 48 0" stroke={cream} strokeWidth="2.2" fill="none" opacity=".8"/></>}
+      {neckStyle==="kerchief" && <><path d={santa?"M46-5q44 20 88 0L90 28Z":cookie?"M54-5q36 16 72 0L90 27Z":"M59-8q31 12 62 0L90 27Z"}/><path d={santa?"M58 6q32 10 64 0":"M66 1q24 8 48 0"} stroke={cream} strokeWidth="2.2" fill="none" opacity=".8"/></>}
     </g>}
 
-    {(elf||elfWoman) && ["classic","thick"].includes(neckStyle) && <path d="m53 135 37 23 37-23-10-10-27 17-27-17Z" fill="#b94950"/>}
+    {(elf||elfWoman) && ["classic","thick"].includes(neckStyle) && <><path d="m53 135 37 23 37-23-10-10-27 17-27-17Z" fill="#b94950"/><path d="M107 145h8l-2 17h-8Z" fill={neckColor}/></>}
 
     {hatStyle!=="none" && <g transform={`translate(90 ${headTop}) scale(${hatStyle==="earmuffs"?1:fittedHatScale}) translate(-90 -34)`}>
       {hatStyle==="santa" && <><path d="M43 54Q44 10 91 11q34 0 50 40l-19-4q-37-15-79 7Z" fill={hatColor}/><path d="M43 54q42-19 84-2" fill="none" stroke={cream} strokeWidth="11" strokeLinecap="round"/><circle cx="141" cy="53" r="10" fill={cream}/></>}
