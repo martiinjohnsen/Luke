@@ -77,7 +77,7 @@ export interface QuizQuestion {
   answerIndex: number;
   explanation: string;
   points?: number;
-  penalty?: boolean;
+  penalty?: number | boolean;
   partialCredit?: boolean;
   explanationImage?: string;
 }
@@ -485,15 +485,16 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
   if (!validQuizResponse(question, response)) return 0;
   if (question.remote && typeof response.result?.score === "number") return response.result.score;
   const points = question.points ?? 1;
+  const penalty = question.penalty === true ? 1 : typeof question.penalty === "number" ? question.penalty : 0;
   if (question.remote && response.result) return response.result.correct ? points : 0;
   if (isQuizResponseCorrect(question, response)) return points;
-  if (question.type === "text") return question.penalty ? -1 : 0;
+  if (question.type === "text") return -penalty;
   const correct = correctChoices(question);
   const selected = response.answers ?? (response.answer === undefined ? [] : [response.answer]);
-  if (!question.partialCredit || correct.length < 2) return question.penalty ? -1 : 0;
+  if (!question.partialCredit || correct.length < 2) return -penalty;
   const hits = selected.filter(index => correct.includes(index)).length;
   const misses = selected.length - hits;
-  return Math.max(-points, Math.round((hits * points / correct.length - (question.penalty ? misses : 0)) * 100) / 100);
+  return Math.round((hits * points / correct.length - penalty * misses) * 100) / 100;
 }
 function isQuestion(value: unknown): value is QuizQuestion {
   if (
@@ -505,8 +506,8 @@ function isQuestion(value: unknown): value is QuizQuestion {
     !Number.isInteger(value.answerIndex)
   )
     return false;
-  if (value.points !== undefined && (!Number.isInteger(value.points) || Number(value.points) < 1 || Number(value.points) > 5)) return false;
-  if (value.penalty !== undefined && typeof value.penalty !== "boolean") return false;
+  if (value.points !== undefined && (!Number.isInteger(value.points) || Number(value.points) < 0 || Number(value.points) > 5)) return false;
+  if (value.penalty !== undefined && typeof value.penalty !== "boolean" && (!Number.isInteger(value.penalty) || Number(value.penalty) < 0 || Number(value.penalty) > 5)) return false;
   if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (

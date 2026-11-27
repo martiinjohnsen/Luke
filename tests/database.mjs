@@ -39,7 +39,7 @@ try {
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -83,6 +83,11 @@ try {
   await db.exec(fixedPenalty);
   const fixedPenaltyResult = await db.exec(await readFile(new URL("../supabase/tests/fixed_quiz_penalty.sql", import.meta.url), "utf8"));
   console.log(fixedPenaltyResult.at(-1).rows[0].result);
+  const configurablePoints = await readFile(new URL("../supabase/migrations/202611270003_configurable_quiz_points.sql", import.meta.url), "utf8");
+  await db.exec(configurablePoints);
+  await db.exec(configurablePoints);
+  const configurableResult = await db.exec(await readFile(new URL("../supabase/tests/configurable_quiz_points.sql", import.meta.url), "utf8"));
+  console.log(configurableResult.at(-1).rows[0].result);
 } catch (error) {
   console.error(error.message);
   if (error.detail) console.error(error.detail);

@@ -712,3 +712,24 @@ returned». Commit `9b5f07a` ble pushet fra VS Code til `origin/main`; grafen
 viste deretter `main, origin/main` på samme commit og ingen utgående endringer.
 Vercel og visuell appkontroll ble ikke åpnet. Martins øvrige lokale filer
 nevnt over ble holdt utenfor.
+
+### 27. november 2026: Justert skrapelodd og frie quizpoeng
+
+Martin viste at tekst og bilde i et åpnet skrapelodd fikk for stor avstand.
+`scratch-prize` samler nå innholdet midt i kortet med åtte pikslers mellomrom.
+I quizredigeringen er både «Poeng for riktig svar» og «Minuspoeng for feil
+svar» valglister fra 0 til 5, side ved side også på mobil. Standardverdiene
+er 1 poeng og 0 minuspoeng. Gamle spørsmål med `penalty: true` beholder ett
+minuspoeng; gamle `false` beholder null. Delpoeng trekker den valgte
+minusverdien per feil valgt alternativ. Riktige svar kan gi null poeng.
+
+Lokal modellvalidering og poengberegning er oppdatert. Ny databaseoppdatering
+`supabase/migrations/202611270003_configurable_quiz_points.sql` bruker samme
+regler i `submit_luke_answer`, uten å endre eksisterende spørsmålskoder eller
+lagrede svar. Isolert databaseprøve dekker 0 poeng, 5 minuspoeng, delpoeng
+og gamle boolske minusverdier. `npm run check` besto 27. november med
+TypeScript, 115 enhetstester, isolert SQL-prøve og produksjonsbygg.
+Migrasjonen `202611270003` ble kjørt i Supabase SQL Editor i prosjekt
+`rybrqiicknqjmoimiegx` med resultat «Success. No rows returned». Status
+for push føres her etter utførelse. Martins øvrige lokale filer holdes
+utenfor.

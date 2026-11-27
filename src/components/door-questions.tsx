@@ -261,10 +261,14 @@ export function DoorQuestionsEditor({
             <div className="quiz-scoring-fields">
               <label>Poeng for riktig svar
                 <select value={question.points ?? 1} onChange={event=>change(index,{points:Number(event.target.value)})}>
-                  {[1,2,3,4,5].map(points=><option key={points} value={points}>{points} poeng</option>)}
+                  {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} poeng</option>)}
                 </select>
               </label>
-              <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.penalty} onChange={event=>change(index,{penalty:event.target.checked})}/>Feil svar gir 1 minuspoeng</label>
+              <label>Minuspoeng for feil svar
+                <select value={question.penalty === true ? 1 : question.penalty || 0} onChange={event=>change(index,{penalty:Number(event.target.value)})}>
+                  {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} minuspoeng</option>)}
+                </select>
+              </label>
               {!text && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/>Gi delpoeng for hvert riktig valgt alternativ</label>}
             </div>
             <label>
