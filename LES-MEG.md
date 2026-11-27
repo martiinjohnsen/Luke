@@ -730,6 +730,7 @@ lagrede svar. Isolert databaseprøve dekker 0 poeng, 5 minuspoeng, delpoeng
 og gamle boolske minusverdier. `npm run check` besto 27. november med
 TypeScript, 115 enhetstester, isolert SQL-prøve og produksjonsbygg.
 Migrasjonen `202611270003` ble kjørt i Supabase SQL Editor i prosjekt
-`rybrqiicknqjmoimiegx` med resultat «Success. No rows returned». Status
-for push føres her etter utførelse. Martins øvrige lokale filer holdes
-utenfor.
+`rybrqiicknqjmoimiegx` med resultat «Success. No rows returned».
+Commit `02c6ed7` ble pushet fra VS Code til `origin/main`, som viste ingen
+utgående commit etterpå. Vercel og appens visuelle visning ble ikke åpnet.
+Martins øvrige lokale filer ble holdt utenfor.
