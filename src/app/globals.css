@@ -9459,7 +9459,7 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .question-edit-card > .add-option { margin: 8px 0 0; }
 @media (max-width: 600px) {
   .answer-options-editor { gap: 6px; margin-bottom: 8px; }
-  .quiz-scoring-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; margin: 12px 0 14px; }
+  .quiz-scoring-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 12px 0 14px; }
   .quiz-scoring-fields > label:not(.quiz-scoring-check) { min-width: 0; }
   .quiz-scoring-fields select { width: 100%; padding-right: 32px; background-position: right 10px center; }
   .quiz-scoring-check { grid-column: 1 / -1; min-height: 26px; }
@@ -9475,6 +9475,8 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .scratch-surface { position: relative; width: min(100%, 480px); min-height: 220px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); }
 .scratch-prize { display: grid; align-content: center; justify-items: center; grid-auto-rows: max-content; gap: 8px; width: 100%; min-height: 220px; padding: 24px; text-align: center; }
 .scratch-prize p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.scratch-prize.is-text-only p { font-size: clamp(28px, 7vw, 38px); line-height: 1.2; font-weight: 600; }
+.scratch-prize.is-text-only.is-short-text p { font-size: clamp(42px, 11vw, 64px); }
 .scratch-prize img { max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; }
 .scratch-surface canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .scratch-surface canvas.is-revealed { opacity: 0; pointer-events: none; transition: opacity .45s ease-out; }

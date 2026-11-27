@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MediaImage } from "./media";
 
 export function ScratchCard({ text, image }: { text: string; image: string }) {
+  const shortText = !image && text.trim().length <= 24;
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
@@ -29,6 +30,21 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
       context.fillStyle = theme;
       context.fillRect(0, 0, bounds.width, bounds.height);
       context.globalAlpha = 1;
+      const sheen = context.createLinearGradient(0, 0, bounds.width, bounds.height);
+      sheen.addColorStop(0, "#ffffff38");
+      sheen.addColorStop(0.5, "#ffffff08");
+      sheen.addColorStop(1, "#ffffff26");
+      context.fillStyle = sheen;
+      context.fillRect(0, 0, bounds.width, bounds.height);
+      let grain = 52711;
+      for (let y = 0; y < bounds.height; y += 3) {
+        for (let x = 0; x < bounds.width; x += 3) {
+          grain = (Math.imul(grain, 1664525) + 1013904223) >>> 0;
+          const shade = grain & 255;
+          context.fillStyle = shade < 128 ? "#ffffff22" : "#3b30421c";
+          context.fillRect(x + (grain % 3), y + ((grain >>> 8) % 3), 1, 1);
+        }
+      }
       context.strokeStyle = theme;
       context.lineWidth = 1.7;
       context.lineCap = "round";
@@ -78,11 +94,11 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
       sampled++;
       if (data[(y * width + x) * 4 + 3] < 16) cleared++;
     }
-    if (sampled > 0 && cleared / sampled >= 0.92) setRevealed(true);
+    if (sampled > 0 && cleared / sampled >= 0.68) setRevealed(true);
   };
   return <section className="scratch-card" aria-label="Skrapelodd">
     <div className="scratch-surface">
-      <div className="scratch-prize">{image && <MediaImage src={image} alt="Overraskelsen i skrapeloddet"/>}{text && <p>{text}</p>}</div>
+      <div className={`scratch-prize${image ? "" : " is-text-only"}${shortText ? " is-short-text" : ""}`}>{image && <MediaImage src={image} alt="Overraskelsen i skrapeloddet"/>}{text && <p>{text}</p>}</div>
       <canvas ref={canvas} className={revealed ? "is-revealed" : ""} aria-hidden={revealed} aria-label="Skrap med finger eller mus for å vise innholdet" onPointerDown={event=>{drawing.current=true;event.currentTarget.setPointerCapture(event.pointerId);scratch(event);}} onPointerMove={scratch} onPointerUp={finish} onPointerCancel={finish}/>
     </div>
     {!revealed && <button type="button" className="text-link" onClick={()=>setRevealed(true)}>Vis innhold uten å skrape</button>}

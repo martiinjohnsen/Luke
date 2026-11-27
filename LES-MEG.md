@@ -734,3 +734,15 @@ Migrasjonen `202611270003` ble kjørt i Supabase SQL Editor i prosjekt
 Commit `02c6ed7` ble pushet fra VS Code til `origin/main`, som viste ingen
 utgående commit etterpå. Vercel og appens visuelle visning ble ikke åpnet.
 Martins øvrige lokale filer ble holdt utenfor.
+
+### 27. november 2026: Mobilvalg og matt skrapeflate
+
+Martin viste at de to poenglistene ble for trange side ved side på iPhone.
+De ligger nå under hverandre i mobilvisning. Tekst uten bilde i skrapeloddet
+får større skrift, og kort tekst får enda større skrift. Skrapeflaten får
+diskré glans og et deterministisk kornmønster i kalenderens temafarge, som
+skal minne mer om et fysisk skrapelodd. Resten av laget tones bort etter at
+68 % av overflaten er skrapt, målt på selve lerretet når man slipper.
+Ingen databaseendring er nødvendig. `npm run check` besto 27. november med
+TypeScript, 115 enhetstester, isolerte databasetester og produksjonsbygg.
+Status for push føres her etter utførelse. Andre lokale filer holdes utenfor.
