@@ -932,7 +932,7 @@ ble kontrollert der. Tynt skjerf er fjernet fra valgene. Eldre lagrede
 avatarer med tynt skjerf vises som klassisk skjerf, uten å endre lagrede
 profiler. Tykt skjerf har nå mykere bølgekant, diskret strikkemønster og
 frynser. Snømannens runde overkropp er trukket opp bak hodet for en tydelig
-forbindelse. Alvenes ører bruker samme hudtone som ansiktet, og
+forbindelse og avrundet nederst etter kontroll i publisert app. Alvenes ører bruker samme hudtone som ansiktet, og
 pepperkakemannens armer bruker samme farge som hodet. Bevegelse i avatarens
 valgkort er slått av.
 
@@ -943,4 +943,8 @@ bruker, også i stor visning; nettleserklikk ble brukt til å kontrollere
 dialogen og levende figurkort. `npm run check` besto med TypeScript,
 115 enhetstester, isolerte databaseprøver og produksjonsbygg. Ingen ny
 databasemigrasjon trengs. Koden og notatene er pushet til `origin/main` via
-VS Code. Publisert visning etter denne siste pushen må bekreftes.
+VS Code. Etter utrulling ble den publiserte appen lastet på nytt: «Tynt skjerf»
+var borte, tykt skjerf ble kontrollert på flere figurer, og figurkortene
+oppdaterte seg ved bytte av figur. Siste avrunding av snømannskroppen ble
+kontrollert i den lokale matrisen. Publisert visning med denne siste formen
+ble kontrollert etter utrulling.
