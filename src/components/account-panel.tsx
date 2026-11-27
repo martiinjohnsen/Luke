@@ -159,7 +159,7 @@ export function AccountPanel() {
               Lagre navn <Icon name="check" size={17} />
             </button>
           </form>
-          <div className="account-avatar-action"><AvatarFigure value={account.avatar} seed={account.user.id} title="Avataren din"/><div><strong>Din avatar</strong><p>Gi figuren din et vinterantrekk som følger deg i kalenderne.</p><button type="button" className="button secondary" onClick={()=>{setAvatarDraft(account.avatar ?? defaultAvatar(account.user!.id));setAvatarOpen(true);}}>Rediger avatar<Icon name="edit" size={16}/></button></div></div>
+          <div className="account-avatar-action"><AvatarFigure value={account.avatar} seed={account.user.id} title="Avataren din"/><div><strong>Din avatar</strong><p>Velg figur, farge og tilbehør som følger deg i kalenderne.</p><button type="button" className="button secondary" onClick={()=>{setAvatarDraft(account.avatar ?? defaultAvatar(account.user!.id));setAvatarOpen(true);}}>Rediger avatar<Icon name="edit" size={16}/></button></div></div>
           <div className="account-action-row">
             <button
               className="button secondary"

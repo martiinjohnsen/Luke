@@ -829,3 +829,17 @@ til å glede seg til jul.», men kan redigeres før kalenderen opprettes. Den
 valgte teksten lagres direkte i den nye kalenderen og vises deretter i
 kalenderinnstillingene. Eksisterende kall til `createCalendar` beholder
 standardteksten.
+
+### 27. november 2026: Tilpassede avatarvalg og naturlige kropper
+
+Genser og gensermønster vises nå bare på nisse og alv. Snømann, reinsdyr,
+pepperkakemann, isbjørn og pingvin har egne naturlige overkropper. Briller
+vises og kan velges bare for nissen. Feltet «Genserfarge» heter nå «Farge»:
+det styrer genseren der den finnes, og dessuten skjerf, lue og pepperkakens
+sløyfe. Det separate skjerfvalget er fjernet fra redigeringen; figurene
+utenom pepperkaken bruker et bredere skjerf som skjuler overgangen mellom
+hode og kropp. Eksisterende lagrede avatarer er kompatible fordi databasefeltene
+fortsatt aksepteres. Valg som ikke passer figuren ignoreres ved tegning.
+Ingen databaseoppdatering er nødvendig.
+TypeScript-sjekk og produksjonsbygg besto; alle sju figurene ble kontrollert
+i en lokal SVG-forhåndsvisning.
