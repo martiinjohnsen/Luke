@@ -23,13 +23,20 @@ test('three independent images keep draggable order, remaining counts and attach
   assert.equal(blockDoor(door,'image:2').imageAlt,'Bilde 2');assert.equal(remainingBlocks(door,'image'),0);
   assert.equal(addDoorBlock(removed,'image',{image:'data:image/png;base64,AAAA'})!.id,'image:2');
 });
-test('scratch card survives a calendar round-trip and requires hidden content',()=>{
+test('three scratch cards keep their content through a calendar round-trip',()=>{
   const calendar=make();
-  const door=addDoorBlock(emptyDoor(1),'scratch',{scratch:{text:'Hemmelighet',image:''}})!.door;
+  let door=emptyDoor(1);
+  for(let n=1;n<=3;n++) {
+    door=addDoorBlock(door,'scratch',{scratch:{text:`Hemmelighet ${n}`,image:''}})!.door;
+    assert.equal(remainingBlocks(door,'scratch'),3-n);
+  }
+  assert.equal(addDoorBlock(door,'scratch',{}),null);
   calendar.doors[0]=door;
   assert.equal(isDoorComplete(door),true);
   assert.equal(isCalendar(calendar),true);
-  assert.equal(parseBackup(JSON.stringify({...initialData(),calendars:[calendar]})).calendars[0].doors[0].scratch?.text,'Hemmelighet');
+  const restored=parseBackup(JSON.stringify({...initialData(),calendars:[calendar]})).calendars[0].doors[0];
+  assert.deepEqual(doorBlockOrder(restored),['scratch','scratch:2','scratch:3']);
+  assert.deepEqual(doorBlockOrder(restored).map(id=>blockDoor(restored,id).scratch?.text),['Hemmelighet 1','Hemmelighet 2','Hemmelighet 3']);
   assert.ok(validateDoor(patchDoorBlock(door,'scratch',{scratch:{text:'',image:''}})).scratch);
 });
 test('quiz points handle partial matches, wrong options and old one-point answers',()=>{
@@ -86,16 +93,16 @@ test('leaderboard ties share a rank and source snapshots retain their original o
   const p=(id:string,correct:number)=>({id,name:id,summary:{total:4,correct,answered:4,unlocked:4,days:[]},self:false,opened:[],openedCount:0,joinedAt:''}) satisfies Participant;
   const people=[p('C',1),p('B',3),p('A',3)];assert.deepEqual(leaderboard(people).map(({person,rank})=>[person.id,rank]),[['A',1],['B',1],['C',3]]);assert.deepEqual(people.map(p=>p.id),['C','B','A']);
 });
-test('only gifts, images and audio allow three boxes while other add-menu types allow one',()=>{
+test('gifts, images, audio and scratch cards allow three boxes while other add-menu types allow one',()=>{
   const c=make();let d=emptyDoor(1);
   const patches={
     giftcard:{giftCard:{merchant:'Butikk',amount:100,currency:'NOK',code:'CODE',url:'',expiresOn:''}},
     image:{image:'data:image/png;base64,AAAA'},audio:{audio:'data:audio/mp4;base64,AAAA'},
     video:{videoUrl:'https://www.youtube.com/watch?v=dQw4w9WgXcQ'},
-    link:{link:{label:'Lenke',url:'https://example.com'}},quiz:{questions:[question]},activity:{activity:{title:'Tur',body:'Ta en tur'}}
+    link:{link:{label:'Lenke',url:'https://example.com'}},quiz:{questions:[question]},activity:{activity:{title:'Tur',body:'Ta en tur'}},scratch:{scratch:{text:'Hemmelig',image:''}}
   } satisfies Record<string,Partial<typeof d>>;
   for(const kind of Object.keys(patches) as (keyof typeof patches)[]) for(let n=0;n<blockLimit(kind);n++) d=addDoorBlock(d,kind,structuredClone(patches[kind]))!.door;
-  c.doors[0]=d;assert.equal(doorBlockOrder(d).length,13);assert.equal(isCalendar(c),true);assert.equal(isDoorComplete(d),true);assert.deepEqual(validateDoor(d),{});
+  c.doors[0]=d;assert.equal(doorBlockOrder(d).length,16);assert.equal(isCalendar(c),true);assert.equal(isDoorComplete(d),true);assert.deepEqual(validateDoor(d),{});
   assert.deepEqual(parseBackup(JSON.stringify({...initialData(),calendars:[c]})).calendars[0].doors[0],d);
   assert.equal(calendarCollection(c,[1],24).length,12);
   for(const kind of Object.keys(patches) as (keyof typeof patches)[]) {assert.equal(remainingBlocks(d,kind),0);assert.equal(addDoorBlock(d,kind,{}),null);}

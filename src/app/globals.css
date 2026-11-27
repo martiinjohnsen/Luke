@@ -9448,7 +9448,14 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .door-editor-status { display: flex; justify-content: flex-end; margin: 0 0 12px; }
 .door-navigation { display: flex; gap: 8px; align-items: center; margin: 0 auto; }
 .door-navigation .button { min-width: 94px; justify-content: center; }
-@media (max-width: 600px) { .door-navigation { order: 3; width: 100%; justify-content: center; margin: 4px 0 0; } .door-navigation .button { flex: 1; } }
+@media (max-width: 600px) {
+  .dialog-footer > .dialog-actions:has(.door-navigation) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .dialog-actions:has(.door-navigation) > .button { min-width: 0; justify-content: center; }
+  .dialog-actions:has(.door-navigation) > .button:last-child { grid-column: 2; grid-row: 1; }
+  .door-navigation { grid-column: 1 / -1; grid-row: 2; justify-content: center; width: 100%; margin: 0; }
+  .door-navigation .button { width: 42px; min-width: 42px; min-height: 38px; padding: 8px; }
+  .door-navigation .button span { display: none; }
+}
 .quiz-scoring-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 12px 0 16px; }
 .quiz-overview-stats.has-points > div:first-child { grid-column: 1 / -1; min-height: 90px; }
 .quiz-scoring-fields > label { margin: 0; }
@@ -9467,8 +9474,11 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .quiz-comment-upload { width: fit-content; margin-top: 8px; }
 .quiz-comment-image { display: grid; gap: 8px; justify-items: start; margin-top: 10px; }
 .quiz-comment-image img, .quiz-author-comment img { max-width: min(100%, 380px); max-height: 260px; object-fit: contain; border-radius: 12px; }
-.scratch-editor { display: grid; gap: 10px; }
-.scratch-editor > label:not(.button) { display: grid; gap: 6px; }
+.scratch-editor { display: grid; gap: 8px; }
+.scratch-editor > .field-help { margin: 0 0 2px; }
+.scratch-editor > label { margin: 0; }
+.scratch-editor > label:not(.button) { display: block; }
+.scratch-editor textarea { margin-top: 6px; }
 .scratch-editor img { max-width: min(100%, 360px); max-height: 240px; object-fit: contain; border-radius: 12px; }
 .scratch-editor > .button { width: fit-content; }
 .scratch-card { display: grid; gap: 10px; justify-items: center; width: 100%; }

@@ -748,3 +748,16 @@ TypeScript, 115 enhetstester, isolerte databasetester og produksjonsbygg.
 Commit `501a910` ble pushet fra VS Code til `origin/main`, og Git-grafen
 viste deretter `main, origin/main`. Vercel og visuell appkontroll ble ikke
 åpnet. Andre lokale filer ble holdt utenfor.
+
+### 27. november 2026: Flere skrapelodd og mobilnavigasjon
+
+Hver luke kan nå ha opptil tre uavhengige skrapelodd. Hvert lodd beholder
+sin egen tekst eller sitt eget bilde ved lagring og sikkerhetskopi. Avstandene
+inne i redigeringen av skrapelodd er redusert. På mobil ligger Forrige og
+Neste som små pilknapper midt på en egen rad under Avbryt og Lagre luke, slik
+at de ikke skyves utenfor skjermen. Knappene har tilgjengelige navn.
+
+Ingen databaseoppdatering trengs: eksisterende støtte for ekstra innholdsbokser
+omfatter allerede skrapelodd. `npm run check` besto med TypeScript,
+115 enhetstester, isolerte databaseprøver og produksjonsbygg. Ingen visuell
+gjennomgang av appen ble gjort. Martins andre lokale filer ble holdt utenfor.

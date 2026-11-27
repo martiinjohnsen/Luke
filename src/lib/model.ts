@@ -572,7 +572,7 @@ export function patchDoorBlock(door:Door,id:DoorBlockId,patch:Partial<Door>):Doo
   return id.includes(":") ? {...door,extra:{...door.extra,[id]:{...blockDoor(door,id),...patch}}} : {...door,...patch};
 }
 export function blockLimit(kind:RepeatableBlockKind):number {
-  return ["giftcard","image","audio"].includes(kind) ? 3 : 1;
+  return ["giftcard","image","audio","scratch"].includes(kind) ? 3 : 1;
 }
 export function remainingBlocks(door:Door,kind:RepeatableBlockKind):number {
   return Math.max(0,blockLimit(kind)-doorBlockOrder(door).filter(id=>blockKind(id)===kind).length);

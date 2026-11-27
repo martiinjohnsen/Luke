@@ -472,8 +472,8 @@ export function DoorEditor({
             Avbryt
           </button>
           <div className="door-navigation" aria-label="Bytt luke">
-            <button type="button" className="button secondary small-button" disabled={door.day <= 1 || uploading || audioBusy} onClick={() => save(door.day - 1)}><Icon name="back" size={15}/>Forrige</button>
-            <button type="button" className="button secondary small-button" disabled={door.day >= 24 || uploading || audioBusy} onClick={() => save(door.day + 1)}>Neste<Icon name="arrow" size={15}/></button>
+            <button type="button" className="button secondary small-button" aria-label="Forrige luke" disabled={door.day <= 1 || uploading || audioBusy} onClick={() => save(door.day - 1)}><Icon name="back" size={15}/><span>Forrige</span></button>
+            <button type="button" className="button secondary small-button" aria-label="Neste luke" disabled={door.day >= 24 || uploading || audioBusy} onClick={() => save(door.day + 1)}><span>Neste</span><Icon name="arrow" size={15}/></button>
           </div>
           <button
             type="button"
