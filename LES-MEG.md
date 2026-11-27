@@ -992,3 +992,18 @@ Alle 486 kombinasjoner av figur, hodeplagg og halsplagg er rendret lokalt;
 særlig de berørte figurene er gjennomgått visuelt. `npm run check` besto med
 TypeScript, 115 enhetstester, isolerte databaseprøver og produksjonsbygg.
 Ingen databasemigrasjon trengs.
+
+### 27. november 2026: Presisering etter ny visuell tilbakemelding
+
+Martin viste at pepperkakemannen fortsatt skal ha ett synlig bitt i det ellers
+runde hodet. Bittet er lagt på høyre side nedenfor luekanten, og skjerfet er
+løftet litt. Julenissens skjerf er løftet fra under skjegget til nedre del av
+skjegget. På alvene ligger rød krage bak hår og ansikt, mens skjerfenden
+tegnes tydelig foran kragen. Alvenes hodeplagg er flyttet lenger ned, og
+flosshatten er bredere ved bunnen så hodet ikke synes på hver side av hatten.
+Nissemors sidehår er sammenhengende uten hudfargede ører som brøt hårkanten.
+
+Alle 486 figur-, hodeplagg- og halsplaggkombinasjoner ble rendret lokalt på
+nytt. Matrisene for alv, alvekvinne, pepperkakemann og nissemor ble
+kontrollert visuelt. `npm run check` besto: TypeScript, 115 enhetstester,
+isolerte databaseprøver og produksjonsbygg. Ingen databasemigrasjon trengs.
