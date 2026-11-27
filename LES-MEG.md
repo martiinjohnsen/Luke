@@ -966,5 +966,6 @@ halsplaggkombinasjoner ble rendret på nytt; særlig de seks berørte figurene
 ble kontrollert i en forstørret oversikt. `npm run check` besto med
 TypeScript, 115 enhetstester, isolerte databaseprøver og produksjonsbygg.
 Ingen databasemigrasjon trengs. Den publiserte appen ble kontrollert i stor
-forhåndsvisning med pepperkakemann, alv og snømann. Siste justering av
-snømannen må kontrolleres etter utrulling.
+forhåndsvisning med pepperkakemann, alv og snømann. Etter siste utrulling
+ble snømannen kontrollert på nytt både uten halsplagg og med tykt skjerf;
+hodet og kroppen henger sammen, og figurkortene oppdateres med valgene.
