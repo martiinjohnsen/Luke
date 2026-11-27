@@ -44,7 +44,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <path d="M77 110q13 11 26 0" fill="none" stroke="#a66c68" strokeWidth="3" strokeLinecap="round"/>
     </>}
     {snow && <>
-      <path d="M47 178q4-39 28-45h30q24 6 28 45Z" fill="#f4f9f7"/>
+      <path d="M47 178q4-52 28-59h30q24 7 28 59Z" fill="#f4f9f7"/>
       <circle cx="90" cy="79" r="45" fill="#fff"/>
       <path d="M52 155 34 143m94 12 18-12" fill="none" stroke="#906d54" strokeWidth="5" strokeLinecap="round"/>
       <circle cx="73" cy="75" r="5" fill={ink}/><circle cx="107" cy="75" r="5" fill={ink}/>

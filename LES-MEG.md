@@ -948,3 +948,23 @@ var borte, tykt skjerf ble kontrollert på flere figurer, og figurkortene
 oppdaterte seg ved bytte av figur. Siste avrunding av snømannskroppen ble
 kontrollert i den lokale matrisen. Publisert visning med denne siste formen
 ble kontrollert etter utrulling.
+
+### 27. november 2026: Ny passform etter konkrete skjermbilder
+
+Martin viste at forrige visuelle gjennomgang ikke fanget flere feil i stor
+forhåndsvisning. Skjerf og andre halsplagg satt for lavt på pepperkakemann,
+alver, julenisse og nissekvinne. Høyden er nå justert per figur for alle
+halsplagg. På begge alver er skjerfene mindre og lagt bak den røde kragen.
+Pepperkakemannens kropp og armer bruker samme geometri som pingvinens, og
+nisseluen er bredere slik at hodet dekkes. Snømannens kropp har igjen samme
+avskårne form nederst som de andre figurene, i tråd med Martins siste
+tilbakemelding. Ved kontroll i den publiserte appen ble det oppdaget et
+mellomrom mellom snømannens hode og den nye kroppen. Overkanten ble løftet
+slik at hodet overlapper kroppen, også uten halsplagg. Lokale matriser med
+alle 486 figur-, hodeplagg- og
+halsplaggkombinasjoner ble rendret på nytt; særlig de seks berørte figurene
+ble kontrollert i en forstørret oversikt. `npm run check` besto med
+TypeScript, 115 enhetstester, isolerte databaseprøver og produksjonsbygg.
+Ingen databasemigrasjon trengs. Den publiserte appen ble kontrollert i stor
+forhåndsvisning med pepperkakemann, alv og snømann. Siste justering av
+snømannen må kontrolleres etter utrulling.
