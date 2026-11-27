@@ -12,7 +12,7 @@ export const avatarLabels: Record<keyof Avatar, Record<string,string>> = {
   sweater: {knit:"Strikk",stripes:"Striper",stars:"Stjerner",cardigan:"Kardigan",hearts:"Hjerter",snowflakes:"Snøfnugg"},
   color: {berry:"Vinterbær",forest:"Granskog",plum:"Advent",navy:"Midnatt",cocoa:"Kakao",gold:"Honning"},
   scarf: {none:"Uten skjerf",berry:"Rødt",forest:"Grønt",plum:"Lilla",gold:"Gull",ice:"Isblått"},
-  glasses: {none:"Uten briller",round:"Runde",square:"Kantete",star:"Stjernebriller"},
+  glasses: {none:"Uten briller",round:"Runde",square:"Kantete",star:"Spisse"},
   hat: {none:"Uten lue",santa:"Nisselue",beanie:"Vinterlue",earmuffs:"Ørevarmere",crown:"Julekrone"},
 };
 export function isAvatar(value:unknown):value is Avatar {

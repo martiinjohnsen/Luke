@@ -784,3 +784,16 @@ SQL Editor for prosjekt `rybrqiicknqjmoimiegx` med «Success. No rows returned»
 `npm run check` besto med TypeScript, 115 enhetstester, isolerte
 databaseprøver og produksjonsbygg. Ingen visuell appgjennomgang ble gjort.
 Martins øvrige lokale filer er holdt utenfor.
+
+### 27. november 2026: Enklere og tydeligere avatarfigurer
+
+Avatarillustrasjonene er tegnet på nytt med færre former og uten tunge
+konturer. De fire figurene har nå ulike silhuetter og kropper: en bred nisse
+med større skjegg og bart, en rund snømann med gulrotnese, et reinsdyr med
+gevir, ører og mule, og en mindre alv med spisse ører. Brillene er forenklet;
+det tidligere valget «Stjernebriller» vises nå som «Spisse» briller. Valgkortene
+for figur viser karakteren uten tilbehør, mens den store forhåndsvisningen
+fortsatt viser alle valgene sammen. Lagrede avatarvalg er kompatible med den
+nye tegningen. Ingen databaseendring trengs.
+TypeScript-sjekk og produksjonsbygg besto. Ingen full visuell appgjennomgang
+ble gjort.
