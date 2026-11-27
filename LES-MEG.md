@@ -843,3 +843,27 @@ fortsatt aksepteres. Valg som ikke passer figuren ignoreres ved tegning.
 Ingen databaseoppdatering er nødvendig.
 TypeScript-sjekk og produksjonsbygg besto; alle sju figurene ble kontrollert
 i en lokal SVG-forhåndsvisning.
+
+### 27. november 2026: Hodeplagg og halsplagg per figur
+
+Martins nye retning erstatter genser- og brillevalg med fire synlige grupper:
+Figur, Farge, Hodeplagg og Halsplagg. Nissen har fast rød drakt og alven fast
+grønn drakt; de andre beholder naturlige kropper. Snømannkroppen er nå flat
+nederst og armene sitter lavere. Pingvinen har enklere svart/hvit kropp og
+ansikt. Flosshatten er tegnet om, og flere hodeplagg er lagt til: beret,
+vinterhette, festhatt og lue med dusk. Fargene inkluderer nå svart, isblå,
+vinterrosa, champagne, terrakotta og sølv. Fargen styrer hode- og halsplagg.
+Halsplagg kan være klassisk, tykt eller tynt skjerf, sløyfe, slips, halsduk,
+høy krage eller ingen. Pepperkakemannen bruker de samme valgene.
+
+Lagringsformatet beholder seks felter, slik at gamle avatarer leses. Gamle
+skjerfverdier tegnes som tilsvarende halsplagg; genser- og brillefeltene
+ignoreres i tegningen. Ny validering for farger og tilbehør ligger i
+`supabase/migrations/202611270006_avatar_accessories.sql`. Den ble kjørt i
+Supabase SQL Editor for produksjonsprosjektet `rybrqiicknqjmoimiegx` og viste
+«Success. No rows returned». Isolert databasetest ligger i
+`supabase/tests/avatar_accessories.sql`. `npm run check` besto med TypeScript,
+enhetstester, isolerte databaseprøver og produksjonsbygg. Alle sju figurene
+ble kontrollert i en lokal SVG-forhåndsvisning. Martin kan gjøre den endelige
+visuelle gjennomgangen på nettsiden. Kode og dokumentasjon er pushet til
+`origin/main` via VS Code. Vercel-status og levende nettside er ikke kontrollert.
