@@ -6,6 +6,7 @@ import {leaderboard,participantPoints,type Participants,type Participant} from '
 import {useAccount} from './account-provider';
 import {useStore} from './provider';
 import {Icon} from './icons';
+import {AvatarFigure} from './avatar';
 import {PersonFilters} from './person-filters';
 import {CalendarOverview} from './calendar-overview';
 export function useParticipants(calendarId:string,enabled=true) {
@@ -37,7 +38,17 @@ export function useParticipants(calendarId:string,enabled=true) {
 export function QuizLeaderboard({people}:{people:readonly Participant[]}) {
   if(people.length<2 || !people.some(person=>person.summary.total)) return null;
   const ranked=leaderboard(people);
-  return <section className="quiz-leaderboard" aria-label="Ledertavle"><h3>Ledertavle</h3><div className="quiz-podium" aria-label="Lederpall">{[1,2,3].map(place=>{const entry=ranked[place-1];return <div key={place} className={`quiz-podium-place podium-${place}`}><span className="podium-medal">{place}.</span><strong>{entry?.person.name ?? "Ledig plass"}</strong><span>{entry ? `${participantPoints(entry.person)} poeng` : "–"}</span></div>;})}</div><ol>{ranked.map(({person,rank})=><li key={person.id} className={person.self ? 'is-self' : ''}><span className="leaderboard-rank">{rank}</span><span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}<small>{person.summary.answered} av {person.summary.total} besvart</small></span><strong>{participantPoints(person)}<span> poeng</span></strong></li>)}</ol></section>;
+  const longest=ranked.reduce((best,entry)=>(entry.person.bestStreak ?? 0)>(best?.bestStreak ?? 0)?entry.person:best,null as Participant|null);
+  const answered=ranked.reduce((sum,{person})=>sum+person.summary.answered,0);
+  return <section className="quiz-leaderboard" aria-label="Ledertavle">
+    <h3>Ledertavle</h3>
+    <div className="quiz-key-numbers"><div><small>Spørsmål i kalenderen</small><strong>{ranked[0]?.person.summary.total ?? 0}</strong></div><div><small>Svar levert</small><strong>{answered}</strong></div><div><small>Lengste rekke med riktige svar</small><strong><Icon name="flame" size={19}/>{longest?.bestStreak ? `${longest.name} · ${longest.bestStreak}` : "Ingen ennå"}</strong></div></div>
+    <div className="quiz-podium" aria-label="Lederpall">{[1,2,3].map(place=>{const entry=ranked[place-1];return <div key={place} className={`quiz-podium-place podium-${place}`}>
+      <div className="podium-character">{entry && <AvatarFigure value={entry.person.avatar} seed={entry.person.name} title={`Avatar for ${entry.person.name}`}/>}</div>
+      <div className="podium-step"><span className="podium-medal">{entry?.rank ?? place}.</span><strong>{entry?.person.name ?? "Ledig plass"}</strong><span>{entry ? `${participantPoints(entry.person)} poeng` : "–"}</span>{!!entry?.person.streak && <small><Icon name="flame" size={14}/>{entry.person.streak} på rad</small>}</div>
+    </div>;})}</div>
+    <ol>{ranked.map(({person,rank})=><li key={person.id} className={person.self ? 'is-self' : ''}><span className="leaderboard-rank">{rank}</span><AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name}/><span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}<small>{person.summary.answered} av {person.summary.total} besvart</small></span><span className="leaderboard-streak" title={`${person.streak ?? 0} riktige svar på rad`}><Icon name="flame" size={16}/>{person.streak ?? 0}</span><strong>{participantPoints(person)}<span> poeng</span></strong></li>)}</ol>
+  </section>;
 }
 export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventCalendar;onOpenDoor:(day:number)=>void;source:ReturnType<typeof useParticipants>}) {
   const {data,error,refresh}=source,{user}=useAccount(),store=useStore();
@@ -64,7 +75,7 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
     } catch(error){setFailure(authMessage(error));}finally{setRemoving(null);}
   }
   return <section className="calendar-participants">
-    <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
+    <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{people.length ? <AvatarFigure className="participants-preview-avatar" value={people[0].avatar} seed={people[0].name}/> : <Icon name="user" size={18}/>}<strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
     {expanded && <div className="participants-content">
       {(failure || error) && <p className="form-error" role="alert">{failure || error}<button className="text-link" type="button" onClick={()=>void refresh()}>Prøv igjen</button></p>}
       {calendar.access!=="collaborator" && recipientCount>1 && <div className="participants-quiz-action"><button className="button secondary participants-quiz-button" type="button" onClick={()=>setGroupOverview(true)}><Icon name="quiz" size={18}/><span>Se felles quizoversikt</span><Icon name="arrow" size={17}/></button></div>}
@@ -73,7 +84,7 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
         {!visiblePeople.length && <p className="field-help">{activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
         <ul className="participant-list">
           {visiblePeople.map(p=><li key={p.id}>
-            <header className="participant-card-heading"><div><strong>{p.name}</strong>{p.email && <span className="participant-email">{p.email}</span>}</div>
+            <header className="participant-card-heading"><AvatarFigure className="participant-avatar" value={p.avatar} seed={p.name}/><div><strong>{p.name}</strong>{p.email && <span className="participant-email">{p.email}</span>}</div>
               {calendar.access !== "collaborator" && <button className="icon-button" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p)}><Icon name="trash" size={16}/></button>}
             </header>
             {p.role==="collaborator" ? <p className="participant-progress">Samarbeidspartner · kan redigere kalenderen</p> : <><p className="participant-progress">{p.openedCount} av 24 luker åpnet</p>

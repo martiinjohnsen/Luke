@@ -1,6 +1,7 @@
 import type { quizSummary } from './quiz-progress.ts';
 import type { QuizProgress } from './quiz-progress.ts';
-export type Participant={id:string;name:string;email?:string;role?:'recipient'|'collaborator';self:boolean;joinedAt:string;openedCount:number;opened:number[];answers?:QuizProgress;summary:ReturnType<typeof quizSummary>};
+import type { Avatar } from './avatar.ts';
+export type Participant={id:string;name:string;email?:string;role?:'recipient'|'collaborator';self:boolean;joinedAt:string;openedCount:number;opened:number[];avatar?:Avatar|null;streak?:number;bestStreak?:number;answers?:QuizProgress;summary:ReturnType<typeof quizSummary>};
 export type Participants={owner:boolean;available:number;participants:Participant[]};
 export const participantPoints=(person:Participant)=>person.summary.points ?? person.summary.correct;
 /** Equal scores share a position. Answer speed and participation never break a tie. */

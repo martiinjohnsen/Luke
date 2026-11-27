@@ -14,7 +14,7 @@ function answerText(question: QuizQuestion, attempt: QuizResponse | undefined) {
 export function GroupQuizOverview({calendar, people, available}:{calendar:AdventCalendar;people:readonly Participant[];available:number}) {
   const [selection,setSelection]=useState<{day:number;id:string}|null>(null);
   const days=calendar.doors.slice().sort((a,b)=>a.day-b.day).map(door=>({day:door.day,questions:questionsForDoor(door,calendar).filter(isQuestionComplete)})).filter(item=>item.questions.length);
-  const total=days.reduce((sum,day)=>sum+day.questions.length*people.length,0);
+  const total=people.reduce((sum,person)=>sum+person.summary.total,0);
   const answered=people.reduce((sum,person)=>sum+person.summary.answered,0);
   const selectedPerson=people.find(person=>person.id===selection?.id);
   const selectedDay=days.find(day=>day.day===selection?.day);

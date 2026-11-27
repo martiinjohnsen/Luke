@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
+import { AvatarFigure } from "./avatar";
 import { BrandLogo } from "./brand";
 import { useAccount } from "./account-provider";
 import { useStore } from "./provider";
@@ -34,7 +35,7 @@ const links: { href: string; name: string; mobile: string; icon: IconName }[] =
   ];
 export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { user } = useAccount();
+  const { user, avatar } = useAccount();
   const path = usePathname(),
     { status, cloud, requireAccount } = useStore();
   const [newCalendar, setNewCalendar] = useState(false),
@@ -197,7 +198,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 aria-label={user ? "Åpne konto og innstillinger" : "Logg inn"}
                 aria-current={active === "/settings" ? "page" : undefined}
               >
-                {user ? <Icon name="user" size={21} /> : "Logg inn"}
+                {user ? <AvatarFigure value={avatar} seed={user.id}/> : "Logg inn"}
               </Link>
             </div>
           </header>
@@ -216,7 +217,7 @@ export function Shell({ children }: { children: ReactNode }) {
               aria-current={active === link.href ? "page" : undefined}
               className={active === link.href ? "active" : ""}
             >
-              <Icon name={link.icon} size={21} />
+              {link.href==="/settings" && user ? <AvatarFigure value={avatar} seed={user.id}/> : <Icon name={link.icon} size={21} />}
               <span>{link.href === "/settings" && !user ? "Logg inn" : link.mobile}</span>
             </Link>
           ))}

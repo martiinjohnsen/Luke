@@ -6,6 +6,9 @@ import { useAccount } from "./account-provider";
 import { useStore } from "./provider";
 import { authMessage, supabase } from "@/lib/cloud/client";
 import { Icon } from "./icons";
+import { defaultAvatar, type Avatar } from "@/lib/avatar";
+import { AvatarFigure } from "./avatar";
+import { AvatarPicker } from "./avatar-picker";
 export function AccountPanel() {
   const account = useAccount(),
     store = useStore();
@@ -34,6 +37,8 @@ export function AccountPanel() {
   const [name, setName] = useState(store.data.preferences.name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [avatarOpen,setAvatarOpen]=useState(false);
+  const [avatarDraft,setAvatarDraft]=useState<Avatar>(()=>defaultAvatar(account.user?.id ?? "luke"));
   useEffect(() => {
     setName(store.data.preferences.name);
   }, [store.data.preferences.name]);
@@ -82,9 +87,7 @@ export function AccountPanel() {
       aria-labelledby="account-title"
     >
       <div className="settings-card-heading">
-        <span className="soft-icon">
-          <Icon name="user" size={25} />
-        </span>
+        <span className="soft-icon account-avatar-icon">{account.user ? <AvatarFigure value={account.avatar} seed={account.user.id}/> : <Icon name="user" size={25} />}</span>
         <div>
           <h2 id="account-title">
             {account.user ? "Kontoen din" : "Velkommen til Luke"}
@@ -156,6 +159,7 @@ export function AccountPanel() {
               Lagre navn <Icon name="check" size={17} />
             </button>
           </form>
+          <div className="account-avatar-action"><AvatarFigure value={account.avatar} seed={account.user.id} title="Avataren din"/><div><strong>Din avatar</strong><p>Gi figuren din et vinterantrekk som følger deg i kalenderne.</p><button type="button" className="button secondary" onClick={()=>{setAvatarDraft(account.avatar ?? defaultAvatar(account.user!.id));setAvatarOpen(true);}}>Rediger avatar<Icon name="edit" size={16}/></button></div></div>
           <div className="account-action-row">
             <button
               className="button secondary"
@@ -181,6 +185,7 @@ export function AccountPanel() {
           {error || account.error}
         </p>
       )}
+      {avatarOpen && <AvatarPicker value={avatarDraft} onChange={setAvatarDraft} busy={busy} error={error} onClose={()=>setAvatarOpen(false)} onSave={()=>void action(async()=>{await account.saveAvatar(avatarDraft);setAvatarOpen(false);store.toast("Avataren din er oppdatert.");})}/>}
     </section>
   );
 }

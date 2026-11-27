@@ -761,3 +761,26 @@ Ingen databaseoppdatering trengs: eksisterende støtte for ekstra innholdsbokser
 omfatter allerede skrapelodd. `npm run check` besto med TypeScript,
 115 enhetstester, isolerte databaseprøver og produksjonsbygg. Ingen visuell
 gjennomgang av appen ble gjort. Martins andre lokale filer ble holdt utenfor.
+
+### 27. november 2026: Quizoversikt, streak og avatarer
+
+Fellesoversikten heter nå «Quizoversikt» og har ikke lenger en enslig fane.
+Lederlisten får et trappeformet podium i Luke-farger, avatarer, nåværende
+rekke med riktige svar og nøkkeltall for lengste rekke. Antall spørsmål,
+svar og poeng kommer fra lagrede svar per mottaker. En ubesvart oppgave
+avbryter ikke en rekke; et feil svar gjør det.
+
+Kontoen viser brukerens avatar og har «Rediger avatar». Redigeringen åpner
+en egen boks med stor forhåndsvisning som oppdateres straks et valg endres.
+Man kan velge julenisse, snømann, reinsdyr eller alv, samt ulike gensere,
+farger, skjerf, briller og hodeplagg. Nye brukere får en stabilt randomisert
+startavatar. Den vises også i profilknapper, ved kalenderdeltakere og på
+lederpodiummet.
+
+Databasen lagrer avatarvalget på profilen og returnerer avatar samt nåværende
+og lengste riktige rekke i `get_luke_participants`. Migrasjonen
+`supabase/migrations/202611270004_avatar_streaks.sql` ble kjørt i Supabase
+SQL Editor for prosjekt `rybrqiicknqjmoimiegx` med «Success. No rows returned».
+`npm run check` besto med TypeScript, 115 enhetstester, isolerte
+databaseprøver og produksjonsbygg. Ingen visuell appgjennomgang ble gjort.
+Martins øvrige lokale filer er holdt utenfor.

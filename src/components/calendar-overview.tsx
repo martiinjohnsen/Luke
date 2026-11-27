@@ -47,13 +47,13 @@ export function CalendarOverview({
   );
   const kinds = Object.keys(contentLabels) as Exclude<KeepsakeFilter, "all">[];
   return (
-    <Dialog title="Kalenderoversikt" onClose={onClose} wide>
+    <Dialog title={groupOwner ? "Quizoversikt" : "Kalenderoversikt"} onClose={onClose} wide>
       <div className="calendar-overview">
         <p className="overview-intro">{groupOwner ? "Følg poengene og svarene til alle mottakerne, dag for dag." : "Gavekort, bilder, lydhilsener og lenker fra lukene du har åpnet, samlet på ett sted."}</p>
-        {!contentOnly && <div className="overview-sections" role="group" aria-label="Velg oversikt">
-          {!groupOwner && <button type="button" aria-pressed={section === "content"} onClick={() => setSection("content")}>
+        {!contentOnly && !groupOwner && <div className="overview-sections" role="group" aria-label="Velg oversikt">
+          <button type="button" aria-pressed={section === "content"} onClick={() => setSection("content")}>
             <Icon name="gift" size={17} />Innhold <span>{items.length}</span>
-          </button>}
+          </button>
           <button type="button" aria-pressed={section === "quiz"} onClick={() => setSection("quiz")}>
             <Icon name="quiz" size={17} />Quizoversikt
           </button>
@@ -61,7 +61,7 @@ export function CalendarOverview({
         {!contentOnly && section === "quiz" ? (
           <section aria-label="Quizoversikt">
             {leaderboard}
-            {summary.total > 0 ? (
+            {(groupOwner ? ownerPeople!.some(person=>person.summary.total>0) : summary.total>0) ? (
               groupOwner ? <GroupQuizOverview calendar={calendar} people={ownerPeople!} available={available}/> : <QuizOverview summary={summary} />
             ) : (
               <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen quiz i denne kalenderen ennå</h3><p>Hvis avsender legger til spørsmål, finner du framdrift og resultater her.</p></div>

@@ -35,7 +35,8 @@ export type IconName =
   | "star"
   | "edit"
   | "external"
-  | "cloud";
+  | "cloud"
+  | "flame";
 const paths: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></>,
   monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
@@ -172,6 +173,7 @@ const paths: Record<IconName, React.ReactNode> = {
   edit: <path d="m15 4 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z" />,
   external: <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />,
   cloud: <path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.5 5.5 0 0 1 0 11H6Z" />,
+  flame: <path d="M12 22c-4.2 0-7-2.8-7-7 0-2.8 1.5-5 3.2-6.5.1 2.1 1 3 1.8 3.3C9.6 8.4 11 5.1 14 2c-.1 3.8 2.4 5.1 4.1 7.5A9.8 9.8 0 0 1 19 15c0 4.2-2.8 7-7 7Zm0-2c2.6 0 4-1.5 4-3.8 0-1.3-.6-2.4-1.7-3.4-.2 1.6-1 2.5-2.2 3.1-.4-1-1-1.7-1.9-2.4-.3 1.2-2.2 2.2-2.2 3.7C8 18.5 9.4 20 12 20Z" />,
 };
 export function Icon({
   name,
