@@ -8,7 +8,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
   const santa=a.character==="santa", santaWoman=a.character==="mrs_claus", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", elfWoman=a.character==="elf_woman", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
   const headTop=deer?39:bear?39:santa?34:39;
   const hatScale=deer?.82:(elf||elfWoman)?.82:cookie?.94:bear?.91:penguin?.9:santaWoman?.96:1;
-  const neckY=snow?125:deer?143:(elf||elfWoman)?132:cookie?136:bear?132:penguin?136:santaWoman?132:santa?145:139;
+  const neckY=snow?125:deer?143:(elf||elfWoman)?132:cookie?134:bear?132:penguin?136:santaWoman?132:santa?145:139;
   const neckScale=snow?.88:deer?1.07:(elf||elfWoman)?.76:cookie?1.04:bear?.91:penguin?.91:santaWoman?.92:santa?1.2:1;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
@@ -124,7 +124,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       {neckStyle==="thin" && <><path d="M62-6q28 10 56 0l-3 8q-25 7-50 0Z"/><path d="M109 1h7l-1 24h-7Z"/></>}
       {neckStyle==="bow" && <><path d="M89 1Q62-13 63 2q0 13 26 6 26 7 27-6 1-15-27-1Z"/><circle cx="90" cy="5" r="6"/><path d="M68 4q9-2 15 1m29-1q-9-2-15 1" stroke={cream} strokeWidth="1.7" fill="none" opacity=".65"/></>}
       {neckStyle==="tie" && <><path d="M64-7q26 10 52 0l-7 10H71Z"/><path d="M82 3h16l-8 11Z"/><path d="m85 14h10l5 22-10 8-10-8Z"/></>}
-      {neckStyle==="kerchief" && <><path d={santa?"M46-5q44 20 88 0L90 28Z":cookie?"M54-5q36 16 72 0L90 27Z":"M59-8q31 12 62 0L90 27Z"}/><path d={santa?"M58 6q32 10 64 0":"M66 1q24 8 48 0"} stroke={cream} strokeWidth="2.2" fill="none" opacity=".8"/></>}
+      {neckStyle==="kerchief" && <><path d={santa?"M52-5q38 15 76 0L90 28Z":cookie?"M60-3q30 11 60 0L90 27Z":"M59-8q31 12 62 0L90 27Z"}/><path d={santa?"M61 4q29 9 58 0":cookie?"M67 4q23 7 46 0":"M66 1q24 8 48 0"} stroke={cream} strokeWidth="2.2" fill="none" opacity=".8"/></>}
     </g>}
 
     {(elf||elfWoman) && ["classic","thick"].includes(neckStyle) && <><path d="m53 135 37 23 37-23-10-10-27 17-27-17Z" fill="#b94950"/><path d="M107 145h8l-2 17h-8Z" fill={neckColor}/></>}
