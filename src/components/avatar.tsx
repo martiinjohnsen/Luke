@@ -30,17 +30,17 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
     {santaWoman && <>
       <path d="M43 178q3-37 28-49h38q25 12 28 49Z" fill="#b64f57"/>
       <path d="M90 142v36M52 171h76" stroke={cream} strokeWidth="5"/>
-      <path d="M49 72q-4-38 41-39 45 1 41 39l-5 66q-15 17-36 18-21-1-36-18Z" fill="#f5f2e9"/>
+      <path d="M49 80q-3-47 41-48 44 1 41 48l-4 47-12 2 4-38H61l4 38-12-2Z" fill="#f5f2e9"/>
       <ellipse cx="90" cy="83" rx="43" ry="48" fill={skin}/>
       <path d="M47 80q-3-42 43-47 46 5 43 47-13-21-24-23-16 13-39 8-15 0-23 15Z" fill="#f8f5ed"/>
-      <path d="M49 83q-4 39 9 52l9 8-5-43Zm82 0q4 39-9 52l-9 8 5-43Z" fill="#f8f5ed"/>
+      <path d="M49 83q-3 24 4 43l11 5-4-37Zm82 0q3 24-4 43l-11 5 4-37Z" fill="#f8f5ed"/>
       <circle cx="59" cy="96" r="8" fill={skin}/><circle cx="121" cy="96" r="8" fill={skin}/>
       <path d="M64 76q10-6 19 0m14 0q9-6 19 0" fill="none" stroke="#eee8dc" strokeWidth="4" strokeLinecap="round"/>
-      <circle cx="73" cy="83" r="4" fill={ink}/><circle cx="107" cy="83" r="4" fill={ink}/>
+      <ellipse cx="73" cy="82" rx="5.3" ry="6.5" fill="white"/><ellipse cx="107" cy="82" rx="5.3" ry="6.5" fill="white"/>
+      <circle cx="74" cy="83" r="3" fill={ink}/><circle cx="106" cy="83" r="3" fill={ink}/>
       <circle cx="61" cy="99" r="7" fill="#e99fa3"/><circle cx="119" cy="99" r="7" fill="#e99fa3"/>
       <circle cx="90" cy="96" r="4" fill="#d79383"/>
       <path d="M77 110q13 11 26 0" fill="none" stroke="#a66c68" strokeWidth="3" strokeLinecap="round"/>
-      <path d="M64 132q26 16 52 0" fill="none" stroke={cream} strokeWidth="9" strokeLinecap="round"/>
     </>}
     {snow && <>
       <path d="M50 178q-2-37 18-52 10-7 22-7t22 7q20 15 18 52Z" fill="#f4f9f7"/>

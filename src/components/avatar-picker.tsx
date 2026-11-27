@@ -19,7 +19,7 @@ export function AvatarPicker({value,onChange,onSave,onClose,busy,error}:{value:A
       <figure className="avatar-preview appearance-preview"><AvatarFigure value={value} title="Forhåndsvisning av avataren din"/><figcaption>{avatarLabels.character[value.character]}</figcaption></figure>
       <fieldset className="appearance-fieldset"><legend>Figur</legend><div className="avatar-options avatar-options-character">
         {avatarChoices.character.map(option=><button type="button" key={option} className={`avatar-option${value.character===option?" selected":""}`} aria-pressed={value.character===option} onClick={()=>onChange({...value,character:option})}>
-          <AvatarFigure value={{...value,character:option,hat:option==="snowman"?"tophat":option==="polar_bear"?"beanie":option==="santa"||option==="mrs_claus"||option==="elf"||option==="elf_woman"||option==="penguin"?"santa":"none"}}/><span>{avatarLabels.character[option]}</span>{value.character===option && <Icon name="check" size={15}/>}
+          <AvatarFigure value={{...value,character:option}}/><span>{avatarLabels.character[option]}</span>{value.character===option && <Icon name="check" size={15}/>}
         </button>)}
       </div></fieldset>
       <fieldset className="appearance-fieldset"><legend>Hodeplagg</legend><div className="avatar-options avatar-options-hat">

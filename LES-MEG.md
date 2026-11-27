@@ -911,3 +911,15 @@ at begge nye figurer kan lagres og at ukjente figurer avvises. `npm run check`
 besto med TypeScript, 115 enhetstester, isolerte databaseprøver og
 produksjonsbygg. Migrasjonen ble kjørt i Supabase SQL Editor for produksjonsprosjektet
 `rybrqiicknqjmoimiegx` og viste «Success. No rows returned». Koden og notatene er pushet til `origin/main` via VS Code.
+
+### 27. november 2026: Rettet nissekvinnens hår og levende figurkort
+
+Den hvite hårformen gikk tidligere under nissekvinnens hake og kunne ligne
+skjegg, særlig med skjerf. Håret er nå begrenset til toppen og sidene av
+ansiktet. Øynene har samme hvite oval og pupillform som julenissen. Alle sju
+halsplagg er kontrollert på nissekvinnen i stor lokal SVG-forhåndsvisning.
+Figurkortene viser nå brukerens valgte hodeplagg, halsplagg og plaggfarger i
+stedet for faste hatter. Dermed oppdateres bildene i figurvalget mens man
+redigerer. `npm run check` besto igjen med TypeScript, 115 enhetstester,
+isolerte databaseprøver og produksjonsbygg. Denne rettingen krever ingen ny
+databasemigrasjon. Koden og notatene er pushet til `origin/main` via VS Code.
