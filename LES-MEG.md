@@ -708,5 +708,7 @@ eller mus; knappen for direkte visning er beholdt for tilgjengelighet.
 isolerte databasetester inkludert ny minuspoengprøve, og produksjonsbygg.
 Migrasjonen `202611270002` ble kjørt i Supabase SQL Editor for
 produksjonsprosjekt `rybrqiicknqjmoimiegx` og viste «Success. No rows
-returned». Status for Git-push oppdateres etter publisering. Martins øvrige
-lokale filer nevnt over skal holdes utenfor.
+returned». Commit `9b5f07a` ble pushet fra VS Code til `origin/main`; grafen
+viste deretter `main, origin/main` på samme commit og ingen utgående endringer.
+Vercel og visuell appkontroll ble ikke åpnet. Martins øvrige lokale filer
+nevnt over ble holdt utenfor.
