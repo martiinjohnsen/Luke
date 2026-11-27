@@ -4,11 +4,14 @@ const colors = { berry:"#bd5961", forest:"#368064", plum:"#836ca2", navy:"#4e6a9
 const cream = "#fffaf0", ink = "#352f38", skin = "#f4c49c";
 
 export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avatar|null;seed?:string;className?:string;title?:string}) {
-  const a=value??defaultAvatar(seed), coat=colors[a.color];
+  const a=value??defaultAvatar(seed), neckColor=colors[a.color], hatColor=colors[a.hatColor??a.color];
   const santa=a.character==="santa", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
-  const headTop=santa?34:snow?37:deer?37:elf?44:32;
-  const neckY=snow?124:deer?147:elf?138:cookie?142:bear?136:penguin?139:151;
-  const neckStyle=({berry:"classic",forest:"thick",plum:"thin",gold:"bow",ice:"tie"} as Record<string,string>)[a.scarf]??a.scarf;
+  const headTop=deer?39:bear?39:34;
+  const hatScale=deer?.82:elf?.85:cookie?.86:bear?.91:penguin?.94:1;
+  const neckY=snow?125:deer?147:elf?136:cookie?141:bear?132:penguin?136:147;
+  const neckScale=snow?.88:deer?.97:elf?.86:cookie?.82:bear?.91:penguin?.91:1;
+  const neckStyle=({berry:"classic",forest:"thick",plum:"thin",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
+  const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
   return <svg className={"avatar-figure "+className} viewBox="0 0 180 180" role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {santa && <>
       <path d="M32 178q3-42 33-51h50q30 9 33 51Z" fill="#b64f57"/>
@@ -75,14 +78,14 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
     {penguin && <>
       <path d="M47 178q4-39 28-45h30q24 6 28 45Z" fill="#30323b"/>
       <path d="M74 147q16-8 32 0l11 31H63Z" fill="#fffdf6"/>
-      <path d="M48 146q-16 11-17 29l16-6m85-23q16 11 17 29l-16-6" fill="#30323b"/>
+      <path d="M66 145Q42 151 34 173l18-5q7-12 20-15Zm48 0q24 6 32 28l-18-5q-7-12-20-15Z" fill="#30323b"/>
       <ellipse cx="90" cy="86" rx="47" ry="52" fill="#30323b"/>
       <path d="M89 55Q63 42 55 64q-11 31 3 51 10 16 31 23 21-7 31-23 14-20 3-51-8-22-34-9Z" fill="#fffdf6"/>
       <circle cx="73" cy="81" r="5" fill={ink}/><circle cx="107" cy="81" r="5" fill={ink}/>
       <path d="m77 98 13 13 13-13-13-4Z" fill="#e7a14f"/>
     </>}
     {cookie && <>
-      <path d="M56 178q-2-22 10-34l-27 11-8-19 35-22 48 1 35 21-8 19-27-11q12 12 10 34Z" fill="#cf8f46"/>
+      <path d="M56 178q-2-14 10-23l-30 14-8-16 42-22h40l42 22-8 16-30-14q12 9 10 23Z" fill="#cf8f46"/>
       <path d="M46 82c0-29 18-48 46-48 15 0 25 5 33 14-7 5-6 13 2 17-7 5-6 12 2 16 4 32-13 59-38 59-28 0-45-23-45-58Z" fill="#d99a4b"/>
       <path d="M61 72q2-10 12-10m35 0q10 0 12 10" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round"/>
       <circle cx="72" cy="83" r="5" fill={ink}/><circle cx="108" cy="83" r="5" fill={ink}/>
@@ -90,26 +93,24 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <path d="M70 107q20 23 40 0-20-8-40 0Z" fill="none" stroke={cream} strokeWidth="5" strokeLinejoin="round"/>
     </>}
 
-    {neckStyle!=="none" && <g transform={`translate(0 ${neckY})`} fill={coat}>
-      {neckStyle==="classic" && <><path d="M54-11q36 16 72 0l-7 21q-29 12-58 0Z"/><path d="M110 7h12l-2 31h-13Z"/></>}
-      {neckStyle==="thick" && <><path d="M51-15q39 18 78 0l-8 28q-31 14-62 0Z"/><path d="M109 12h17l-3 37h-17Z"/><path d="M58 2q32 12 64 0" stroke={cream} strokeWidth="2" fill="none" opacity=".75"/></>}
-      {neckStyle==="thin" && <><path d="M55-7q35 14 70 0l-4 10q-31 9-62 0Z"/><path d="M112 1h8l-1 37h-8Z"/></>}
-      {neckStyle==="bow" && <><path d="M89 2Q57-20 57 0q0 18 32 7Q121 18 123 0q0-20-34 2Z"/><circle cx="90" cy="5" r="7"/><path d="M64 4q11-3 20 1m32-1q-11-3-20 1" stroke={cream} strokeWidth="2" fill="none" opacity=".7"/></>}
-      {neckStyle==="tie" && <><path d="M61-10q29 15 58 0l-13 17H74Z"/><path d="M81 7h18l-9 11Z"/><path d="m85 18 10 0 6 30-11 10-11-10Z"/></>}
-      {neckStyle==="kerchief" && <><path d="M52-11q38 18 76 0L90 38Z"/><path d="M65 1q25 9 50 0" stroke={cream} strokeWidth="2.5" fill="none" opacity=".8"/></>}
-      {neckStyle==="collar" && <><path d="M55-13q35 15 70 0l-7 24q-28 10-56 0Z"/><path d="M62 8q28 9 56 0" stroke={cream} strokeWidth="3" fill="none" opacity=".8"/></>}
+    {neckStyle!=="none" && <g transform={`translate(90 ${neckY}) scale(${neckScale}) translate(-90 0)`} fill={neckColor}>
+      {neckStyle==="classic" && <><path d="M58-9q32 13 64 0l-5 16q-27 10-54 0Z"/><path d="M108 5h11l-2 24h-11Z"/></>}
+      {neckStyle==="thick" && <><path d="M55-12q35 15 70 0l-7 23q-28 11-56 0Z"/><path d="M108 9h13l-2 29h-13Z"/><path d="M62 0q28 10 56 0" stroke={cream} strokeWidth="2" fill="none" opacity=".72"/></>}
+      {neckStyle==="thin" && <><path d="M62-6q28 10 56 0l-3 8q-25 7-50 0Z"/><path d="M109 1h7l-1 24h-7Z"/></>}
+      {neckStyle==="bow" && <><path d="M89 1Q62-13 63 2q0 13 26 6 26 7 27-6 1-15-27-1Z"/><circle cx="90" cy="5" r="6"/><path d="M68 4q9-2 15 1m29-1q-9-2-15 1" stroke={cream} strokeWidth="1.7" fill="none" opacity=".65"/></>}
+      {neckStyle==="tie" && <><path d="M64-7q26 10 52 0l-7 10H71Z"/><path d="M82 3h16l-8 11Z"/><path d="m85 14h10l5 22-10 8-10-8Z"/></>}
+      {neckStyle==="kerchief" && <><path d="M59-8q31 12 62 0L90 27Z"/><path d="M66 1q24 8 48 0" stroke={cream} strokeWidth="2.2" fill="none" opacity=".8"/></>}
     </g>}
 
-    {a.hat!=="none" && <g transform={"translate(90 "+headTop+") translate(-90 -34)"}>
-      {a.hat==="santa" && <><path d="M48 58Q48 8 94 12q32 2 46 43l-19-5q-37-18-73 8Z" fill={coat}/><path d="M48 56q40-22 80-2" fill="none" stroke={cream} strokeWidth="11" strokeLinecap="round"/><circle cx="140" cy="55" r="10" fill={cream}/></>}
-      {a.hat==="beanie" && <><path d="M48 55q0-41 42-41t42 41Z" fill={coat}/><path d="M49 55h82" stroke={cream} strokeWidth="10" strokeLinecap="round"/><circle cx="90" cy="12" r="8" fill={cream}/></>}
-      {a.hat==="earmuffs" && <><path d="M47 80q0-57 43-57t43 57" fill="none" stroke={coat} strokeWidth="8"/><rect x="39" y="72" width="15" height="25" rx="7" fill={coat}/><rect x="126" y="72" width="15" height="25" rx="7" fill={coat}/></>}
-      {a.hat==="crown" && <path d="m49 55-5-26 24 10 22-23 22 23 24-10-5 26Z" fill={coat} stroke={cream} strokeWidth="3"/>}
-      {a.hat==="tophat" && <><path d="M62 49 67 8h46l5 41Z" fill={coat}/><rect x="63" y="38" width="54" height="7" fill={cream}/><path d="M45 50q45 7 90 0" fill="none" stroke={coat} strokeWidth="9" strokeLinecap="round"/></>}
-      {a.hat==="beret" && <><path d="M45 50q7-31 45-33 39-1 46 33Z" fill={coat}/><path d="M42 52q48 9 96 0" fill="none" stroke={coat} strokeWidth="8" strokeLinecap="round"/><path d="M87 18q3-11 9-12" fill="none" stroke={coat} strokeWidth="5" strokeLinecap="round"/></>}
-      {a.hat==="hood" && <><path d="M42 79Q36 9 90 9t48 70l-13-19q-8-28-35-28T55 60Z" fill={coat}/><path d="M54 60q7-34 36-34t36 34" fill="none" stroke={cream} strokeWidth="5"/></>}
-      {a.hat==="party" && <><path d="M58 53 91 6l31 47Z" fill={coat}/><path d="M53 54q37 8 74 0" fill="none" stroke={cream} strokeWidth="7" strokeLinecap="round"/><circle cx="91" cy="7" r="7" fill={cream}/></>}
-      {a.hat==="wintercap" && <><path d="M48 55q0-41 42-41t42 41Z" fill={coat}/><path d="M49 55h82" stroke={cream} strokeWidth="10" strokeLinecap="round"/><circle cx="90" cy="10" r="11" fill={coat}/></>}
+    {hatStyle!=="none" && <g transform={`translate(90 ${headTop}) scale(${hatStyle==="earmuffs"?1:hatScale}) translate(-90 -34)`}>
+      {hatStyle==="santa" && <><path d="M43 54Q44 10 91 11q34 0 50 40l-19-4q-37-15-79 7Z" fill={hatColor}/><path d="M43 54q42-19 84-2" fill="none" stroke={cream} strokeWidth="11" strokeLinecap="round"/><circle cx="141" cy="53" r="10" fill={cream}/></>}
+      {hatStyle==="beanie" && <><path d="M43 56q0-43 47-43t47 43Z" fill={hatColor}/><path d="M44 55h92" stroke={cream} strokeWidth="10" strokeLinecap="round"/></>}
+      {hatStyle==="earmuffs" && <><path d="M45 78q0-55 45-55t45 55" fill="none" stroke={hatColor} strokeWidth="7"/><rect x="38" y="70" width="15" height="25" rx="7" fill={hatColor}/><rect x="127" y="70" width="15" height="25" rx="7" fill={hatColor}/></>}
+      {hatStyle==="crown" && <path d="m42 56-4-27 28 10 24-23 24 23 28-10-4 27Z" fill={hatColor} stroke={cream} strokeWidth="3"/>}
+      {hatStyle==="tophat" && <><path d="M55 51 61 6h58l6 45Z" fill={hatColor}/><rect x="56" y="39" width="68" height="8" fill={cream}/><path d="M33 52q57 7 114 0" fill="none" stroke={hatColor} strokeWidth="10" strokeLinecap="round"/></>}
+      {hatStyle==="beret" && <><path d="M42 56Q46 20 85 16q44-5 53 40Z" fill={hatColor}/><rect x="40" y="50" width="100" height="10" rx="5" fill={hatColor}/><path d="M88 18q2-10 8-13" fill="none" stroke={hatColor} strokeWidth="5" strokeLinecap="round"/></>}
+      {hatStyle==="hood" && <><path d="M41 82Q35 9 90 9t49 73l-13-19q-8-31-36-31T54 63Z" fill={hatColor}/><path d="M53 62q8-36 37-36t37 36" fill="none" stroke={cream} strokeWidth="5"/></>}
+      {hatStyle==="party" && <><path d="M56 55 90 4l34 51Z" fill={hatColor}/><path d="M43 54q47 8 94 0" fill="none" stroke={cream} strokeWidth="7" strokeLinecap="round"/><circle cx="90" cy="5" r="7" fill={cream}/></>}
     </g>}
   </svg>;
 }

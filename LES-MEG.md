@@ -867,3 +867,29 @@ enhetstester, isolerte databaseprøver og produksjonsbygg. Alle sju figurene
 ble kontrollert i en lokal SVG-forhåndsvisning. Martin kan gjøre den endelige
 visuelle gjennomgangen på nettsiden. Kode og dokumentasjon er pushet til
 `origin/main` via VS Code. Vercel-status og levende nettside er ikke kontrollert.
+
+### 27. november 2026: Tilpasset passform og to plaggfarger
+
+Martin påpekte konkrete feil i de nye avatarene: pingvinvinger løsnet fra
+kroppen, pepperkakearmer satt for høyt, halsplagg var for store på flere
+figurer, flosshatten var for smal, og bereten hadde et synlig mellomrom.
+Vingene og armene er festet lavere på kroppene. Halsplaggene er tegnet om
+med kortere haler og en egen skala og høyde per figur. Hodeplaggene er tegnet
+om med egen størrelse per hode, bredere flosshatt og tett beret. Valgene
+«Høy krage» og «Lue med dusk» er fjernet fra redigeringen; eldre lagrede
+avatarer med disse verdiene vises som tykt skjerf og vanlig vinterlue.
+
+Redigeringen viser nå Figur, Hodeplagg, Farge på hodeplagg, Halsplagg og
+Farge på halsplagg. Hodeplaggfargen lagres som valgfritt `hatColor`, mens
+eksisterende `color` er halsplaggfargen. Gamle seksfelts-avatarer leses som
+før og bruker gammel farge på begge plagg inntil den redigeres. Ny
+databasevalidering ligger i `supabase/migrations/202611270007_avatar_separate_colors.sql`.
+Den isolerte prøven verifiserer separate farger, gamle profiler og avvisning
+av ugyldig farge. `npm run check` besto med TypeScript, enhetstester,
+isolerte databaseprøver og produksjonsbygg. To lokale SVG-matriser viste
+alle 63 hodeplaggkombinasjoner og alle 49 halsplaggkombinasjoner. Migrasjonen
+ble kjørt i Supabase SQL Editor for produksjonsprosjektet
+`rybrqiicknqjmoimiegx` og viste «Success. No rows returned». Vercel og
+sluttvisningen på nettsiden er ikke kontrollert; Martin kan gjøre den
+endelige vurderingen av uttrykket der. Koden og notatene er pushet til
+`origin/main` via VS Code.
