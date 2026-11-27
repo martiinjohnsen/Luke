@@ -26,7 +26,9 @@ const category = (item: Keepsake) => item.kind === "video" ? "link" : item.kind;
 
 export function CalendarOverview({
   calendar, opened, available, summary, onClose, onOpenDoor, leaderboard, ownerPeople,
+  contentOnly = false,
 }: {
+  contentOnly?: boolean;
   leaderboard?:ReactNode;
   ownerPeople?:readonly Participant[];
   calendar: AdventCalendar;
@@ -48,15 +50,15 @@ export function CalendarOverview({
     <Dialog title="Kalenderoversikt" onClose={onClose} wide>
       <div className="calendar-overview">
         <p className="overview-intro">{groupOwner ? "Følg poengene og svarene til alle mottakerne, dag for dag." : "Gavekort, bilder, lydhilsener og lenker fra lukene du har åpnet, samlet på ett sted."}</p>
-        <div className="overview-sections" role="group" aria-label="Velg oversikt">
+        {!contentOnly && <div className="overview-sections" role="group" aria-label="Velg oversikt">
           {!groupOwner && <button type="button" aria-pressed={section === "content"} onClick={() => setSection("content")}>
             <Icon name="gift" size={17} />Innhold <span>{items.length}</span>
           </button>}
           <button type="button" aria-pressed={section === "quiz"} onClick={() => setSection("quiz")}>
             <Icon name="quiz" size={17} />Quizoversikt
           </button>
-        </div>
-        {section === "quiz" ? (
+        </div>}
+        {!contentOnly && section === "quiz" ? (
           <section aria-label="Quizoversikt">
             {leaderboard}
             {summary.total > 0 ? (

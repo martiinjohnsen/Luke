@@ -642,3 +642,38 @@ hvit farge. Tittelen har nå eksplisitt mørk farge på den lyse overflaten.
 Endringene er bare i `calendar-participants.tsx` og `globals.css`.
 `npm run check` besto med TypeScript, 113 enhetstester, isolerte
 databasetester og produksjonsbygg. Ingen SQL-endring er nødvendig.
+
+### 27. november 2026: Redigering av luker, quizpoeng og skrapelodd
+
+Martin ba om disse endringene, samt de avbrutte ønskene fra forrige melding:
+«Gi hilsen» høyere opp på mobil, «Se felles quizoversikt» venstrejustert på
+PC, og bare mottatt innhold uten quizfaner i den enkelte deltakerens «Se
+oversikt». I lukeredigeringen er statusen flyttet øverst, mens «Forrige» og
+«Neste» nederst lagrer gjeldende luke og åpner naboluken. Quizspørsmål har
+1–5 poeng, valgfritt minuspoeng og valgfri delpoeng ved flervalg. Med tre
+poeng, tre riktige valg og minuspoeng gir to riktige og ett feil valg ett
+poeng. Bildet til «Kommentar etter svaret» vises først etter at svaret er
+levert. Ny innholdsboks «Skrapelodd» kan skjule tekst og/eller bilde bak et
+skrapelag, med en tilgjengelig knapp som viser innholdet direkte.
+
+Endret lokalt: komponentene for kalenderoversikt, deltakere, lukeeditor,
+quizeditor, quizavspilling, personlig quizoversikt, gruppequiz og mottakervisning, `src/lib/model.ts`,
+`door-validation.ts`, `quiz-progress.ts`, `participants.ts`, mediehåndtering
+og `src/app/globals.css`. Ny `scratch-card.tsx`. Ny databaseoppdatering:
+`supabase/migrations/202611270001_quiz_points_scratch.sql`. Den beholder
+gamle spørsmålsnøkler, lagrer og summerer poeng på serveren, skjuler
+kommentarbilder før svar og godtar skrapelodd/media. Den kjøres to ganger i
+isolert PGlite-test, med egen prøve i `supabase/tests/quiz_points_scratch.sql`.
+`npm run check` besto 27. november: TypeScript, 115 enhetstester,
+databasetester og produksjonsbygg. Ingen faktisk deltakersvar eller
+produksjonsdata ble endret i disse testene.
+
+Status: SQL-oppdateringen ble kjørt i produksjonsprosjekt
+`rybrqiicknqjmoimiegx` 27. november via Supabase SQL Editor og viste
+«Success. No rows returned». Chrome ble styrt som native app fordi
+nettleserfanetilgangen svarte «browser access host is unavailable».
+Kodepublisering skjer via VS Code etter denne databaseoppdateringen.
+Urelaterte lokale endringer i `.gitignore`, `README.md`,
+`CLAUDE.md`, `START-HER.md` og `START-LUKE.command` skal fortsatt ikke
+tas med i denne publiseringen. Martin ønsker å kontrollere vanlig utseende
+og bruk selv, så ikke åpne alle skjermbilder i Chrome som standard.

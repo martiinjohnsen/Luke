@@ -4,6 +4,7 @@ import {
   correctChoices,
   isQuestionComplete,
   isQuizResponseCorrect,
+  quizQuestionScore,
   questionsForDoor,
   type AdventCalendar,
   type Door,
@@ -13,6 +14,7 @@ import {
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
 import { authMessage } from "@/lib/cloud/client";
+import { MediaImage } from "./media";
 export function DoorQuizPlayer({
   door,
   calendar,
@@ -71,10 +73,12 @@ function QuestionPlayer({
   const explanation = question.remote
     ? attempt?.result?.explanation
     : question.explanation;
+  const explanationImage = question.remote ? attempt?.result?.explanationImage : question.explanationImage;
   const choices =
     attempt?.answers ??
     (attempt?.answer !== undefined ? [attempt.answer] : selected);
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
+  const score = attempt ? quizQuestionScore(question, attempt) : 0;
   return (
     <form
       className="quiz-play-question"
@@ -173,6 +177,7 @@ function QuestionPlayer({
           <p className="quiz-result-status">
             {right ? "Riktig svar!" : "Ikke helt riktig"}
           </p>
+          <p>{score > 0 ? `+${score}` : score} poeng</p>
           {textQuestion && !right && (
             <p className="quiz-correct-text">
               Et godkjent svar:{" "}
@@ -183,10 +188,11 @@ function QuestionPlayer({
               </strong>
             </p>
           )}
-          {explanation && (
+          {(explanation || explanationImage) && (
             <div className="quiz-author-comment">
               <strong>Kommentar fra {sender || "avsender"}</strong>
-              <p>{explanation}</p>
+              {explanation && <p>{explanation}</p>}
+              {explanationImage && <MediaImage src={explanationImage} alt="Bilde til kommentaren"/>}
             </div>
           )}
         </div>

@@ -54,6 +54,21 @@ export async function prepareWorkspaceMedia(data: AppData, userId: string, versi
         if (source && !mediaBelongsTo(source,calendar.id,door.day,"door"))
           payload[kind] = await uploadMedia(await downloadMedia(source,userId), { userId,calendarId:calendar.id,day:door.day,scope:"door" });
       }
+      for (const payload of doorPayloads(next)) {
+        const scratchImage=payload.scratch?.image;
+        if (scratchImage && !mediaBelongsTo(scratchImage,calendar.id,door.day,"door"))
+          payload.scratch={...payload.scratch!,image:await uploadMedia(await downloadMedia(scratchImage,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"})};
+        if (payload.questions?.some(question=>question.explanationImage)) {
+          const questions=[];
+          for (const question of payload.questions) {
+            const source=question.explanationImage;
+            questions.push(source && !mediaBelongsTo(source,calendar.id,door.day,"door")
+              ? {...question,explanationImage:await uploadMedia(await downloadMedia(source,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"})}
+              : question);
+          }
+          payload.questions=questions;
+        }
+      }
       doors.push(next);
     }
     calendars.push({ ...calendar, doors });

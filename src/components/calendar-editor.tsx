@@ -123,6 +123,7 @@ export function CalendarEditor({ id }: { id: string }) {
     { kind: "link", icon: "external", one: "lenke", many: "lenker" },
     { kind: "quiz", icon: "quiz", one: "quiz", many: "quizer" },
     { kind: "activity", icon: "heart", one: "opplevelse", many: "opplevelser" },
+    { kind: "scratch", icon: "gift", one: "skrapelodd", many: "skrapelodd" },
   ];
   const doors = calendar.doors.filter(
     (door) =>
@@ -139,14 +140,14 @@ export function CalendarEditor({ id }: { id: string }) {
     setSettings(false);
     setSettingsDirty(false);
   }
-  function saveDoor(door: Door) {
+  function saveDoor(door: Door, nextDay?: number) {
     if (
       !store.update(id, {
         doors: calendar!.doors.map((d) => (d.day === door.day ? door : d)),
       })
     )
       return;
-    setEditing(null);
+    setEditing(nextDay ?? null);
     store.toast(`Luke ${door.day} er lagret.`);
   }
   return (

@@ -59,6 +59,7 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   quiz: "quiz",
   link: "external",
   activity: "heart",
+  scratch: "gift",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -69,7 +70,7 @@ export function DoorEditor({
 }: {
   door: Door;
   calendar: AdventCalendar;
-  onSave: (door: Door) => void;
+  onSave: (door: Door, nextDay?: number) => void;
   onClose: () => void;
 }) {
   const { user } = useAccount();
@@ -149,6 +150,7 @@ export function DoorEditor({
     if(block==="video") patch.videoUrl="";
     if(block==="link") patch.link={label:"Åpne lenken",url:""};
     if(block==="activity") patch.activity={title:"",body:""};
+    if(block==="scratch") patch.scratch={text:"",image:""};
     const added=addDoorBlock(draft,block,patch);if(!added) return;
     setDraft(added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
@@ -156,7 +158,7 @@ export function DoorEditor({
   function changeBlock(id:DoorBlockId,patch:Partial<Door>) {setError("");setDraft(previous=>patchDoorBlock(previous,id,patch));}
   function blockBusy(id:DoorBlockId,busy:boolean) {if(busy) audioTasks.current.add(id);else audioTasks.current.delete(id);setAudioBusy(audioTasks.current.size>0);}
   function remove(block: DoorBlockId) {
-    if (blockKind(block) === "image" && uploadingId.current===block) {
+    if ((blockKind(block) === "image" || blockKind(block) === "scratch") && uploadingId.current===block) {
       uploadToken.current++;
       setUploading(false);
     }
@@ -176,7 +178,7 @@ export function DoorEditor({
       if (alive.current && uploadToken.current === token)
         setDraft((previous) =>
           doorBlockOrder(previous).includes(id)
-            ? patchDoorBlock(previous,id,{image})
+            ? patchDoorBlock(previous,id,blockKind(id)==="scratch" ? {scratch:{...blockDoor(previous,id).scratch!,image}} : {image})
             : previous,
         );
     } catch (error) {
@@ -188,9 +190,21 @@ export function DoorEditor({
       if (alive.current && uploadToken.current === token) setUploading(false);
     }
   }
-  function save() {
+  async function uploadQuestionImage(file:File|undefined,id:DoorBlockId,index:number) {
+    if(!file) return;
+    const token=++uploadToken.current;setUploading(true);setError("");
+    try {
+      if(!user) throw new Error("Logg inn før du legger til bilder.");
+      const compressed=await compressImage(file);
+      await store.syncNow();
+      const image=await uploadMedia(await (await fetch(compressed)).blob(),{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"});
+      if(alive.current && token===uploadToken.current) setDraft(previous=>patchDoorBlock(previous,id,{questions:(blockDoor(previous,id).questions ?? []).map((question,i)=>i===index ? {...question,explanationImage:image} : question)}));
+    } catch(error) {if(alive.current && token===uploadToken.current) setError(error instanceof Error ? error.message : "Bildet kunne ikke åpnes.");}
+    finally {if(alive.current && token===uploadToken.current) setUploading(false);}
+  }
+  function save(nextDay?: number) {
     if (!validate() || uploading || audioBusy) return;
-    onSave({ ...draft, contentOrder: order, videoUrl: draft.videoUrl?.trim() });
+    onSave({ ...draft, contentOrder: order, videoUrl: draft.videoUrl?.trim() }, nextDay);
   }
   function renderBlock(id:DoorBlockId):ReactNode {
     const block=blockKind(id),draft={...blockDoor(rootDraft,id),extra:undefined},issues=issuesForBlock(allIssues,id);
@@ -387,6 +401,8 @@ export function DoorEditor({
               issues={issues}
               value={draft.questions ?? []}
               onChange={(questions) => change({ questions })}
+              onImage={(index,file) => void uploadQuestionImage(file,id,index)}
+              uploading={uploading}
             />
           </div>
         );
@@ -432,6 +448,15 @@ export function DoorEditor({
             </label>
           </>
         );
+      case "scratch":
+        return <div className="scratch-editor">
+          <p className="field-help">Mottakeren skraper fram teksten eller bildet med finger eller mus.</p>
+          <label>Skjult tekst<span className="optional">Tekst eller bilde</span><textarea rows={3} maxLength={3000} value={draft.scratch?.text ?? ""} onChange={event=>change({scratch:{text:event.target.value,image:draft.scratch?.image ?? ""}})}/></label>
+          {draft.scratch?.image && <MediaImage src={draft.scratch.image} alt="Bilde bak skrapeloddet"/>}
+          <label className="button secondary small-button">{draft.scratch?.image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{void upload(event.target.files?.[0]);event.target.value="";}}/></label>
+          {draft.scratch?.image && <button type="button" className="button secondary small-button" onClick={()=>change({scratch:{text:draft.scratch?.text ?? "",image:""}})}>Fjern bilde</button>}
+          <FieldError issues={issues} field="scratch" />
+        </div>;
       case "effect":
         return null;
     }
@@ -446,12 +471,13 @@ export function DoorEditor({
           <button type="button" className="button secondary" onClick={close}>
             Avbryt
           </button>
-          <span className="pill">
-            {isDoorComplete(draft) ? "Klar" : "Under arbeid"}
-          </span>
+          <div className="door-navigation" aria-label="Bytt luke">
+            <button type="button" className="button secondary small-button" disabled={door.day <= 1 || uploading || audioBusy} onClick={() => save(door.day - 1)}><Icon name="back" size={15}/>Forrige</button>
+            <button type="button" className="button secondary small-button" disabled={door.day >= 24 || uploading || audioBusy} onClick={() => save(door.day + 1)}>Neste<Icon name="arrow" size={15}/></button>
+          </div>
           <button
             type="button"
-            onClick={save}
+            onClick={() => save()}
             className="button primary"
             disabled={uploading || audioBusy}
           >
@@ -465,6 +491,7 @@ export function DoorEditor({
       )}
     >
       <div className="door-editor block-door-editor">
+        <div className="door-editor-status"><span className="pill">{isDoorComplete(draft) ? "Klar" : "Under arbeid"}</span></div>
         {discard && (
           <div className="discard-notice" role="alert">
             <strong>{Object.keys(allIssues).length

@@ -3,6 +3,7 @@ import { correctChoices, type QuizQuestion } from "@/lib/model";
 import type { DoorIssues } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
+import { MediaImage } from "./media";
 export function blankQuestion(
   type: "choice" | "text" = "choice",
 ): QuizQuestion {
@@ -28,10 +29,14 @@ export function DoorQuestionsEditor({
   value,
   onChange,
   issues = {},
+  onImage,
+  uploading = false,
 }: {
   value: QuizQuestion[];
   issues?: DoorIssues;
   onChange: (value: QuizQuestion[]) => void;
+  onImage?: (index: number, file?: File) => void;
+  uploading?: boolean;
 }) {
   function change(index: number, patch: Partial<QuizQuestion>) {
     onChange(
@@ -121,6 +126,10 @@ export function DoorQuestionsEditor({
                             ...next,
                             title: q.title,
                             explanation: q.explanation,
+                            explanationImage: q.explanationImage,
+                            points: q.points,
+                            penalty: q.penalty,
+                            partialCredit: q.partialCredit,
                           }
                           : q,
                       ),
@@ -249,6 +258,15 @@ export function DoorQuestionsEditor({
                 )}
               </>
             )}
+            <div className="quiz-scoring-fields">
+              <label>Poeng for riktig svar
+                <select value={question.points ?? 1} onChange={event=>change(index,{points:Number(event.target.value)})}>
+                  {[1,2,3,4,5].map(points=><option key={points} value={points}>{points} {points===1 ? "poeng" : "poeng"}</option>)}
+                </select>
+              </label>
+              <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.penalty} onChange={event=>change(index,{penalty:event.target.checked})}/>Feil svar gir minuspoeng</label>
+              {!text && correct.length > 1 && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/>Gi delpoeng for riktige valg</label>}
+            </div>
             <label>
               Kommentar etter svaret<span className="optional">Valgfritt</span>
               <textarea
@@ -261,6 +279,8 @@ export function DoorQuestionsEditor({
                 }
               />
             </label>
+            {question.explanationImage && <div className="quiz-comment-image"><MediaImage src={question.explanationImage} alt="Bilde til kommentar etter svaret"/><button type="button" className="button secondary small-button" onClick={()=>change(index,{explanationImage:undefined})}>Fjern bilde</button></div>}
+            {onImage && <label className="button secondary small-button quiz-comment-upload">{uploading ? "Laster opp …" : question.explanationImage ? "Bytt kommentarbilde" : "Legg til bilde til kommentaren"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(index,event.target.files?.[0]);event.target.value="";}}/></label>}
           </section>
         );
       })}

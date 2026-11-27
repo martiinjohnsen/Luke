@@ -36,6 +36,7 @@ import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, VideoBlock } from "./door-content";
 import { MediaImage, AudioPlayer } from "./media";
+import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
 import { useGreetings, type PreviewGreeting } from "./greetings-provider";
 import {
@@ -585,6 +586,8 @@ function DoorViewer({
                     <p>{payload.activity.body}</p>
                   </section>
                 ) : null;
+              case "scratch":
+                return payload.scratch ? <ScratchCard key={block} text={payload.scratch.text} image={payload.scratch.image}/> : null;
               default:
                 return null;
             }

@@ -76,6 +76,10 @@ export interface QuizQuestion {
   options: string[];
   answerIndex: number;
   explanation: string;
+  points?: number;
+  penalty?: boolean;
+  partialCredit?: boolean;
+  explanationImage?: string;
 }
 export interface CalendarQuiz {
   title: string;
@@ -90,6 +94,7 @@ export const DOOR_BLOCKS = [
   "link",
   "quiz",
   "activity",
+  "scratch",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -104,6 +109,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   link: "Lenke",
   quiz: "Quiz",
   activity: "Opplevelse",
+  scratch: "Skrapelodd",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -112,6 +118,9 @@ export interface QuizResponse {
     correctAnswers?: number[];
     acceptedAnswer?: string;
     explanation?: string;
+    explanationImage?: string;
+    points?: number;
+    score?: number;
   };
   answer?: number;
   answers?: number[];
@@ -135,6 +144,7 @@ export interface Door {
   contentOrder?: DoorBlockId[];
   extra?: Partial<Record<ExtraBlockId,Door>>;
   activity?: { title: string; body: string };
+  scratch?: { text: string; image: string };
 }
 export interface AdventCalendar {
   remote?: boolean;
@@ -471,6 +481,20 @@ export function isQuizResponseCorrect(
   );
   return JSON.stringify(selected) === JSON.stringify(correctChoices(question));
 }
+export function quizQuestionScore(question: QuizQuestion, response: QuizResponse): number {
+  if (!validQuizResponse(question, response)) return 0;
+  if (question.remote && typeof response.result?.score === "number") return response.result.score;
+  const points = question.points ?? 1;
+  if (question.remote && response.result) return response.result.correct ? points : 0;
+  if (isQuizResponseCorrect(question, response)) return points;
+  if (question.type === "text") return question.penalty ? -points : 0;
+  const correct = correctChoices(question);
+  const selected = response.answers ?? (response.answer === undefined ? [] : [response.answer]);
+  if (!question.partialCredit || correct.length < 2) return question.penalty ? -points : 0;
+  const hits = selected.filter(index => correct.includes(index)).length;
+  const misses = selected.length - hits;
+  return Math.max(-points, Math.round((hits - (question.penalty ? misses : 0)) * points / correct.length * 100) / 100);
+}
 function isQuestion(value: unknown): value is QuizQuestion {
   if (
     !record(value) ||
@@ -481,6 +505,10 @@ function isQuestion(value: unknown): value is QuizQuestion {
     !Number.isInteger(value.answerIndex)
   )
     return false;
+  if (value.points !== undefined && (!Number.isInteger(value.points) || Number(value.points) < 1 || Number(value.points) > 5)) return false;
+  if (value.penalty !== undefined && typeof value.penalty !== "boolean") return false;
+  if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
+  if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (
     value.remote !== undefined &&
     (!record(value.remote) ||
@@ -584,6 +612,7 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   )
     inferred.push("quiz");
   if (door.activity) inferred.push("activity");
+  if (door.scratch) inferred.push("scratch");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -620,6 +649,7 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   }
   if (block === "giftcard") delete next.giftCard;
   if (block === "activity") delete next.activity;
+  if (block === "scratch") delete next.scratch;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -646,6 +676,8 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       );
     case "activity":
       return Boolean(door.activity?.title.trim() && door.activity.body.trim());
+    case "scratch":
+      return Boolean(door.scratch?.text.trim() || door.scratch?.image);
     case "effect":
       return true;
   }
@@ -773,17 +805,17 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && (/^(giftcard|image|audio|video|link|quiz|activity)(:[23])?$/.test(block) || block==="effect"),
+          typeof block==="string" && (/^(giftcard|image|audio|video|link|quiz|activity|scratch)(:[23])?$/.test(block) || block==="effect"),
         ))
     )
       return false;
     if(door.extra!==undefined) {
       if(!record(door.extra) || Object.keys(door.extra).length>14) return false;
       for(const [id,payload] of Object.entries(door.extra)) {
-        if(!/^(giftcard|image|audio|video|link|quiz|activity):[23]$/.test(id) || !record(payload) || payload.day!==door.day || payload.extra!==undefined ||
+        if(!/^(giftcard|image|audio|video|link|quiz|activity|scratch):[23]$/.test(id) || !record(payload) || payload.day!==door.day || payload.extra!==undefined ||
           payload.kind!=="message" || payload.title!=="" || payload.body!=="" ||
           !Array.isArray(payload.contentOrder) || payload.contentOrder.length!==1 || payload.contentOrder[0]!==id.split(":")[0]) return false;
-        const fields:Record<string,string[]>={giftcard:["giftCard"],image:["image","imageAlt"],audio:["audio"],video:["videoUrl"],link:["link"],quiz:["questions"],activity:["activity"]};
+        const fields:Record<string,string[]>={giftcard:["giftCard"],image:["image","imageAlt"],audio:["audio"],video:["videoUrl"],link:["link"],quiz:["questions"],activity:["activity"],scratch:["scratch"]};
         const allowed=new Set(["day","kind","title","body","contentOrder",...fields[id.split(":")[0]]]);
         if(Object.keys(payload).some(key=>!allowed.has(key))) return false;
         const child={...payload,contentOrder:[id.split(":")[0]]};
@@ -799,6 +831,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         !string(door.activity.body, 3000))
     )
       return false;
+    if (door.scratch !== undefined && (!record(door.scratch) || !string(door.scratch.text, 3000) || !string(door.scratch.image, 3000) || (door.scratch.image && !isImageSource(door.scratch.image)))) return false;
     if (
       door.questions !== undefined &&
       (!Array.isArray(door.questions) ||

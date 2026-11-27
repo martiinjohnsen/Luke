@@ -2,6 +2,7 @@ import {
   correctChoices,
   isQuestionComplete,
   isQuizResponseCorrect,
+  quizQuestionScore,
   questionsForDoor,
   validQuizResponse,
   type AdventCalendar,
@@ -10,6 +11,7 @@ import {
 } from "./model.ts";
 export type QuizAttempt = QuizResponse;
 export type QuizProgress = Record<string, QuizAttempt>;
+export type QuizSummary = { total:number; answered:number; correct:number; points?:number; unlocked:number; days:{day:number;total:number;answered:number;correct:number;points?:number;locked:boolean}[] };
 export function questionKey(
   day: number,
   index: number,
@@ -91,11 +93,12 @@ export function quizSummary(
   calendar: AdventCalendar,
   progress: QuizProgress,
   available = 24,
-) {
+ ): QuizSummary {
   let total = 0,
     answered = 0,
     correct = 0,
-    unlocked = 0;
+    unlocked = 0,
+    points = 0;
   const days = calendar.doors
     .slice()
     .sort((a, b) => a.day - b.day)
@@ -104,6 +107,7 @@ export function quizSummary(
         isQuestionComplete,
       );
       let dayAnswered = 0,
+        dayPoints = 0,
         dayCorrect = 0;
       const hiddenCount =
         calendar.remote && door.day > available
@@ -120,6 +124,8 @@ export function quizSummary(
         if (!attempt || !validQuizResponse(question, attempt)) return;
         answered++;
         dayAnswered++;
+        dayPoints += quizQuestionScore(question, attempt);
+        points += quizQuestionScore(question, attempt);
         if (isQuizResponseCorrect(question, attempt)) {
           correct++;
           dayCorrect++;
@@ -130,9 +136,10 @@ export function quizSummary(
         total: questions.length + hiddenCount,
         answered: dayAnswered,
         correct: dayCorrect,
+        points: dayPoints,
         locked: door.day > available,
       };
     })
     .filter((day) => day.total > 0);
-  return { total, answered, correct, unlocked, days };
+  return { total, answered, correct, points, unlocked, days };
 }

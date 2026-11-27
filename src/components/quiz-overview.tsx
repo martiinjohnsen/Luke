@@ -10,7 +10,8 @@ export function QuizOverview({
     : 0;
   return (
     <div className="quiz-dashboard">
-      <dl className="quiz-overview-stats">
+      <dl className={`quiz-overview-stats${summary.points !== undefined ? " has-points" : ""}`}>
+        {summary.points !== undefined && <div><dt>Poeng</dt><dd>{summary.points}</dd></div>}
         <div>
           <dt>Riktige svar</dt>
           <dd>{summary.correct}<span> / {summary.total}</span></dd>

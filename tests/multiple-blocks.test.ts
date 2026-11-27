@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyDoor,addDoorBlock,patchDoorBlock,removeDoorBlock,doorBlockOrder,blockDoor,remainingBlocks,isCalendar,createCalendar,questionsForDoor,blockQuestionOffset,isDoorComplete,parseBackup,blockLimit,type Door} from '../src/lib/model.ts';
+import {emptyDoor,addDoorBlock,patchDoorBlock,removeDoorBlock,doorBlockOrder,blockDoor,remainingBlocks,isCalendar,createCalendar,questionsForDoor,blockQuestionOffset,isDoorComplete,parseBackup,blockLimit,quizQuestionScore,type Door} from '../src/lib/model.ts';
 import {initialData} from '../src/lib/templates.ts';
 import {ownedDocument} from '../src/lib/cloud/workspace.ts';
 import {questionKey,quizSummary} from '../src/lib/quiz-progress.ts';
@@ -22,6 +22,23 @@ test('three independent images keep draggable order, remaining counts and attach
   const removed=removeDoorBlock(door,'image:2');assert.deepEqual(doorBlockOrder(removed),['image:3','image']);assert.equal(remainingBlocks(removed,'image'),1);
   assert.equal(blockDoor(door,'image:2').imageAlt,'Bilde 2');assert.equal(remainingBlocks(door,'image'),0);
   assert.equal(addDoorBlock(removed,'image',{image:'data:image/png;base64,AAAA'})!.id,'image:2');
+});
+test('scratch card survives a calendar round-trip and requires hidden content',()=>{
+  const calendar=make();
+  const door=addDoorBlock(emptyDoor(1),'scratch',{scratch:{text:'Hemmelighet',image:''}})!.door;
+  calendar.doors[0]=door;
+  assert.equal(isDoorComplete(door),true);
+  assert.equal(isCalendar(calendar),true);
+  assert.equal(parseBackup(JSON.stringify({...initialData(),calendars:[calendar]})).calendars[0].doors[0].scratch?.text,'Hemmelighet');
+  assert.ok(validateDoor(patchDoorBlock(door,'scratch',{scratch:{text:'',image:''}})).scratch);
+});
+test('quiz points handle partial matches, wrong options and old one-point answers',()=>{
+  const q={...question,options:['A','B','C','D'],correctAnswers:[0,1,2],points:3,partialCredit:true,penalty:true};
+  assert.equal(quizQuestionScore(q,{answers:[0,1,3]}),1);
+  assert.equal(quizQuestionScore(q,{answers:[0,1,2]}),3);
+  assert.equal(quizQuestionScore({...q,partialCredit:false},{answers:[0,1,3]}),-3);
+  assert.equal(quizQuestionScore(question,{answer:0}),1);
+  assert.equal(questionKey(1,0,q),questionKey(1,0,{...q,points:5,penalty:false,partialCredit:false,explanationImage:'luke-media:fake'}));
 });
 test('previously saved additional quiz boxes preserve original question keys and use fixed offsets despite visual reorders',()=>{
   const calendar=make();const original={...emptyDoor(1),questions:[question]};const key=questionKey(1,0,question);

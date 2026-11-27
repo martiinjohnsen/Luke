@@ -43,6 +43,9 @@ function validateSingleDoor(door:Door):DoorIssues {
         if (!door.activity?.title.trim()) issues["activity-title"] = "Gi opplevelsen et navn.";
         if (!door.activity?.body.trim()) issues["activity-body"] = "Beskriv hva opplevelsen går ut på.";
         break;
+      case "scratch":
+        if (!door.scratch?.text.trim() && !door.scratch?.image) issues.scratch = "Skriv en tekst eller legg til et bilde bak skrapefeltet.";
+        break;
       case "giftcard": {
         const gift = door.giftCard;
         if (!gift?.merchant.trim()) issues["gift-merchant"] = "Skriv hvilken butikk eller tjeneste gavekortet gjelder.";

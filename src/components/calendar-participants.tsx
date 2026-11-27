@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {AdventCalendar} from '@/lib/model';
 import {authMessage,rpcForUser,supabase} from '@/lib/cloud/client';
-import {leaderboard,type Participants,type Participant} from '@/lib/participants';
+import {leaderboard,participantPoints,type Participants,type Participant} from '@/lib/participants';
 import {useAccount} from './account-provider';
 import {useStore} from './provider';
 import {Icon} from './icons';
@@ -37,7 +37,7 @@ export function useParticipants(calendarId:string,enabled=true) {
 export function QuizLeaderboard({people}:{people:readonly Participant[]}) {
   if(people.length<2 || !people.some(person=>person.summary.total)) return null;
   const ranked=leaderboard(people);
-  return <section className="quiz-leaderboard" aria-label="Ledertavle"><h3>Ledertavle</h3><div className="quiz-podium" aria-label="Lederpall">{[1,2,3].map(place=>{const entry=ranked[place-1];return <div key={place} className={`quiz-podium-place podium-${place}`}><span className="podium-medal">{place}.</span><strong>{entry?.person.name ?? "Ledig plass"}</strong><span>{entry ? `${entry.person.summary.correct} poeng` : "–"}</span></div>;})}</div><ol>{ranked.map(({person,rank})=><li key={person.id} className={person.self ? 'is-self' : ''}><span className="leaderboard-rank">{rank}</span><span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}<small>{person.summary.answered} av {person.summary.total} besvart</small></span><strong>{person.summary.correct}<span> poeng</span></strong></li>)}</ol></section>;
+  return <section className="quiz-leaderboard" aria-label="Ledertavle"><h3>Ledertavle</h3><div className="quiz-podium" aria-label="Lederpall">{[1,2,3].map(place=>{const entry=ranked[place-1];return <div key={place} className={`quiz-podium-place podium-${place}`}><span className="podium-medal">{place}.</span><strong>{entry?.person.name ?? "Ledig plass"}</strong><span>{entry ? `${participantPoints(entry.person)} poeng` : "–"}</span></div>;})}</div><ol>{ranked.map(({person,rank})=><li key={person.id} className={person.self ? 'is-self' : ''}><span className="leaderboard-rank">{rank}</span><span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}<small>{person.summary.answered} av {person.summary.total} besvart</small></span><strong>{participantPoints(person)}<span> poeng</span></strong></li>)}</ol></section>;
 }
 export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventCalendar;onOpenDoor:(day:number)=>void;source:ReturnType<typeof useParticipants>}) {
   const {data,error,refresh}=source,{user}=useAccount(),store=useStore();
@@ -82,7 +82,7 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
         </ul>
       </>}
     </div>}
-    {person && data && <CalendarOverview calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}} leaderboard={<QuizLeaderboard people={people.filter(p=>p.role!=="collaborator")}/>}/>}
+    {person && data && <CalendarOverview contentOnly calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}}/>}
     {groupOverview && data && <CalendarOverview calendar={calendar} opened={[]} available={data.available} summary={people.find(p=>p.role!=="collaborator")?.summary ?? {total:0,answered:0,correct:0,unlocked:0,days:[]}} onClose={()=>setGroupOverview(false)} onOpenDoor={day=>{setGroupOverview(false);onOpenDoor(day);}} ownerPeople={people.filter(p=>p.role!=="collaborator")} leaderboard={<QuizLeaderboard people={people.filter(p=>p.role!=="collaborator")}/>}/>}
   </section>;
 }
