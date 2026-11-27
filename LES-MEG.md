@@ -893,3 +893,21 @@ ble kjørt i Supabase SQL Editor for produksjonsprosjektet
 sluttvisningen på nettsiden er ikke kontrollert; Martin kan gjøre den
 endelige vurderingen av uttrykket der. Koden og notatene er pushet til
 `origin/main` via VS Code.
+
+### 27. november 2026: Større pepperkake og to nye figurer
+
+Pepperkakemannen har bredere og høyere overkropp med to lyse knapper.
+Pingvinvingene sitter høyere og er større. Alvekroppen går nå opp bak hodet,
+og festhatten er bredere slik at hodet ikke stikker ut på sidene. Nissekvinne
+og alvekvinne er lagt til som egne figurer med egne ansikter, hår og kropper.
+Alle ni figurer er gjennomgått i lokale matriser med ni hodeplagg og sju
+halsplagg, også de to nye figurene.
+
+Fargene vises nå som rene fargeprøver rett under valgene for hodeplagg og
+halsplagg. Fargenes navn finnes fortsatt som tilgjengelige etiketter og
+verktøytips. Den nye figurtillatelsen ligger i
+`supabase/migrations/202611270008_avatar_women.sql`; isolert prøve verifiserer
+at begge nye figurer kan lagres og at ukjente figurer avvises. `npm run check`
+besto med TypeScript, 115 enhetstester, isolerte databaseprøver og
+produksjonsbygg. Migrasjonen ble kjørt i Supabase SQL Editor for produksjonsprosjektet
+`rybrqiicknqjmoimiegx` og viste «Success. No rows returned». Koden og notatene er pushet til `origin/main` via VS Code.

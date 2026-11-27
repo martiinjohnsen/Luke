@@ -9730,6 +9730,11 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .avatar-option > svg:last-child { flex: 0 0 auto; color: var(--primary); }
 .avatar-options-character .avatar-option { flex-direction: column; min-height: 100px; }
 .avatar-swatch { width: 22px; height: 22px; border: 1px solid #0001; border-radius: 50%; flex: 0 0 auto; }
+.avatar-color-strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+.avatar-color-choice { width: 37px; height: 37px; display: grid; place-items: center; padding: 3px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; }
+.avatar-color-choice.selected { border-color: var(--primary); background: var(--primary-pale); }
+.avatar-color-choice:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.avatar-color-choice .avatar-swatch { width: 27px; height: 27px; }
 .avatar-swatch-berry { background: #ad5966; } .avatar-swatch-forest { background: #426a5a; } .avatar-swatch-plum { background: #76608b; } .avatar-swatch-navy { background: #465b7d; } .avatar-swatch-cocoa { background: #88634d; } .avatar-swatch-gold { background: #ba8d4d; }
 .avatar-swatch-black { background: #35343d; } .avatar-swatch-ice { background: #718a9e; } .avatar-swatch-rose { background: #b77f99; } .avatar-swatch-champagne { background: #c2a46e; } .avatar-swatch-terracotta { background: #b76e4e; } .avatar-swatch-silver { background: #8d969e; }
 .participant-avatar { width: 41px; height: 44px; flex: 0 0 41px; border-radius: 10px; background: var(--primary-pale); }

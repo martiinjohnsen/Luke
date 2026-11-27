@@ -39,7 +39,7 @@ try {
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -104,6 +104,10 @@ try {
   await db.exec(separateColors);
   const separateColorsResult = await db.exec(await readFile(new URL("../supabase/tests/avatar_separate_colors.sql", import.meta.url), "utf8"));
   console.log(separateColorsResult.at(-1).rows[0].result);
+  const avatarWomen = await readFile(new URL("../supabase/migrations/202611270008_avatar_women.sql", import.meta.url), "utf8");
+  await db.exec(avatarWomen);
+  const avatarWomenResult = await db.exec(await readFile(new URL("../supabase/tests/avatar_women.sql", import.meta.url), "utf8"));
+  console.log(avatarWomenResult.at(-1).rows[0].result);
 } catch (error) {
   console.error(error.message);
   if (error.detail) console.error(error.detail);

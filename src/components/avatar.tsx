@@ -5,11 +5,11 @@ const cream = "#fffaf0", ink = "#352f38", skin = "#f4c49c";
 
 export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avatar|null;seed?:string;className?:string;title?:string}) {
   const a=value??defaultAvatar(seed), neckColor=colors[a.color], hatColor=colors[a.hatColor??a.color];
-  const santa=a.character==="santa", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
+  const santa=a.character==="santa", santaWoman=a.character==="mrs_claus", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", elfWoman=a.character==="elf_woman", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
   const headTop=deer?39:bear?39:34;
-  const hatScale=deer?.82:elf?.85:cookie?.86:bear?.91:penguin?.94:1;
-  const neckY=snow?125:deer?147:elf?136:cookie?141:bear?132:penguin?136:147;
-  const neckScale=snow?.88:deer?.97:elf?.86:cookie?.82:bear?.91:penguin?.91:1;
+  const hatScale=deer?.82:(elf||elfWoman)?.85:cookie?.86:bear?.91:penguin?.94:1;
+  const neckY=snow?125:deer?147:(elf||elfWoman)?136:cookie?141:bear?132:penguin?136:santaWoman?139:147;
+  const neckScale=snow?.88:deer?.97:(elf||elfWoman)?.86:cookie?.82:bear?.91:penguin?.91:santaWoman?.92:1;
   const neckStyle=({berry:"classic",forest:"thick",plum:"thin",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
   return <svg className={"avatar-figure "+className} viewBox="0 0 180 180" role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
@@ -26,6 +26,21 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <circle cx="90" cy="93" r="8" fill="#db8d80"/>
       <path d="M90 100q-17-9-26 1-4 8 7 11 9 1 19-8 10 9 19 8 11-3 7-11-9-10-26-1Z" fill="white"/>
       <path d="M84 121q6 4 12 0" fill="none" stroke="#9b625d" strokeWidth="3" strokeLinecap="round"/>
+    </>}
+    {santaWoman && <>
+      <path d="M43 178q3-37 28-49h38q25 12 28 49Z" fill="#b64f57"/>
+      <path d="M90 142v36M52 171h76" stroke={cream} strokeWidth="5"/>
+      <path d="M49 72q-4-38 41-39 45 1 41 39l-5 66q-15 17-36 18-21-1-36-18Z" fill="#f5f2e9"/>
+      <ellipse cx="90" cy="83" rx="43" ry="48" fill={skin}/>
+      <path d="M47 80q-3-42 43-47 46 5 43 47-13-21-24-23-16 13-39 8-15 0-23 15Z" fill="#f8f5ed"/>
+      <path d="M49 83q-4 39 9 52l9 8-5-43Zm82 0q4 39-9 52l-9 8 5-43Z" fill="#f8f5ed"/>
+      <circle cx="59" cy="96" r="8" fill={skin}/><circle cx="121" cy="96" r="8" fill={skin}/>
+      <path d="M64 76q10-6 19 0m14 0q9-6 19 0" fill="none" stroke="#eee8dc" strokeWidth="4" strokeLinecap="round"/>
+      <circle cx="73" cy="83" r="4" fill={ink}/><circle cx="107" cy="83" r="4" fill={ink}/>
+      <circle cx="61" cy="99" r="7" fill="#e99fa3"/><circle cx="119" cy="99" r="7" fill="#e99fa3"/>
+      <circle cx="90" cy="96" r="4" fill="#d79383"/>
+      <path d="M77 110q13 11 26 0" fill="none" stroke="#a66c68" strokeWidth="3" strokeLinecap="round"/>
+      <path d="M64 132q26 16 52 0" fill="none" stroke={cream} strokeWidth="9" strokeLinecap="round"/>
     </>}
     {snow && <>
       <path d="M50 178q-2-37 18-52 10-7 22-7t22 7q20 15 18 52Z" fill="#f4f9f7"/>
@@ -51,12 +66,14 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <ellipse cx="90" cy="106" rx="15" ry="12" fill="#c64e55"/>
       <path d="M81 126q9 8 18 0" fill="none" stroke="#795247" strokeWidth="3" strokeLinecap="round"/>
     </>}
-    {elf && <>
-      <path d="M48 178q4-38 28-44h28q24 6 28 44Z" fill="#348263"/>
-      <path d="m53 139 37 19 37-19-10-8-27 14-27-14Z" fill="#b94950"/><path d="M90 153v25" stroke={cream} strokeWidth="4"/>
+    {(elf||elfWoman) && <>
+      <path d="M48 178q3-43 27-54h30q24 11 27 54Z" fill="#348263"/>
+      {elfWoman && <path d="M50 91q-8-53 40-55 48 2 40 55l4 56-25-7-19-9-19 9-25 7Z" fill="#805041"/>}
+      <path d="m53 135 37 23 37-23-10-10-27 17-27-17Z" fill="#b94950"/><path d="M90 153v25" stroke={cream} strokeWidth="4"/>
       <path d="M56 83 25 67l12 36 20-6m67-14 31-16-12 36-20-6" fill="#efbd96"/>
       <ellipse cx="90" cy="87" rx="40" ry="46" fill={skin}/>
-      <path d="M51 70q5-36 39-36t39 36q-19-16-39-9-20-7-39 9Z" fill="#754a3f"/>
+      <path d="M51 70q5-36 39-36t39 36q-19-16-39-9-20-7-39 9Z" fill={elfWoman?"#805041":"#754a3f"}/>
+      {elfWoman && <><path d="M50 67q-4 31 5 59l9 13-5-55Zm80 0q4 31-5 59l-9 13 5-55Z" fill="#805041"/><path d="M67 50q22 15 45 0" fill="none" stroke="#805041" strokeWidth="9" strokeLinecap="round"/></>}
       <ellipse cx="73" cy="83" rx="5" ry="6" fill="white"/><ellipse cx="107" cy="83" rx="5" ry="6" fill="white"/>
       <circle cx="74" cy="84" r="3" fill={ink}/><circle cx="106" cy="84" r="3" fill={ink}/>
       <circle cx="61" cy="99" r="7" fill="#e99e9f"/><circle cx="119" cy="99" r="7" fill="#e99e9f"/>
@@ -78,19 +95,20 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
     {penguin && <>
       <path d="M47 178q4-39 28-45h30q24 6 28 45Z" fill="#30323b"/>
       <path d="M74 147q16-8 32 0l11 31H63Z" fill="#fffdf6"/>
-      <path d="M66 145Q42 151 34 173l18-5q7-12 20-15Zm48 0q24 6 32 28l-18-5q-7-12-20-15Z" fill="#30323b"/>
+      <path d="M67 136Q42 138 28 167l22-6q8-17 23-17Zm46 0q25 2 39 31l-22-6q-8-17-23-17Z" fill="#30323b"/>
       <ellipse cx="90" cy="86" rx="47" ry="52" fill="#30323b"/>
       <path d="M89 55Q63 42 55 64q-11 31 3 51 10 16 31 23 21-7 31-23 14-20 3-51-8-22-34-9Z" fill="#fffdf6"/>
       <circle cx="73" cy="81" r="5" fill={ink}/><circle cx="107" cy="81" r="5" fill={ink}/>
       <path d="m77 98 13 13 13-13-13-4Z" fill="#e7a14f"/>
     </>}
     {cookie && <>
-      <path d="M56 178q-2-14 10-23l-30 14-8-16 42-22h40l42 22-8 16-30-14q12 9 10 23Z" fill="#cf8f46"/>
+      <path d="M43 178q-2-21 14-37l-30 17-8-16 47-26h48l47 26-8 16-30-17q16 16 14 37Z" fill="#cf8f46"/>
       <path d="M46 82c0-29 18-48 46-48 15 0 25 5 33 14-7 5-6 13 2 17-7 5-6 12 2 16 4 32-13 59-38 59-28 0-45-23-45-58Z" fill="#d99a4b"/>
       <path d="M61 72q2-10 12-10m35 0q10 0 12 10" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round"/>
       <circle cx="72" cy="83" r="5" fill={ink}/><circle cx="108" cy="83" r="5" fill={ink}/>
       <circle cx="57" cy="101" r="9" fill="#ee9ca4"/><circle cx="123" cy="101" r="9" fill="#ee9ca4"/>
       <path d="M70 107q20 23 40 0-20-8-40 0Z" fill="none" stroke={cream} strokeWidth="5" strokeLinejoin="round"/>
+      <circle cx="90" cy="158" r="3.7" fill={cream}/><circle cx="90" cy="174" r="3.7" fill={cream}/>
     </>}
 
     {neckStyle!=="none" && <g transform={`translate(90 ${neckY}) scale(${neckScale}) translate(-90 0)`} fill={neckColor}>
@@ -110,7 +128,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       {hatStyle==="tophat" && <><path d="M55 51 61 6h58l6 45Z" fill={hatColor}/><rect x="56" y="39" width="68" height="8" fill={cream}/><path d="M33 52q57 7 114 0" fill="none" stroke={hatColor} strokeWidth="10" strokeLinecap="round"/></>}
       {hatStyle==="beret" && <><path d="M42 56Q46 20 85 16q44-5 53 40Z" fill={hatColor}/><rect x="40" y="50" width="100" height="10" rx="5" fill={hatColor}/><path d="M88 18q2-10 8-13" fill="none" stroke={hatColor} strokeWidth="5" strokeLinecap="round"/></>}
       {hatStyle==="hood" && <><path d="M41 82Q35 9 90 9t49 73l-13-19q-8-31-36-31T54 63Z" fill={hatColor}/><path d="M53 62q8-36 37-36t37 36" fill="none" stroke={cream} strokeWidth="5"/></>}
-      {hatStyle==="party" && <><path d="M56 55 90 4l34 51Z" fill={hatColor}/><path d="M43 54q47 8 94 0" fill="none" stroke={cream} strokeWidth="7" strokeLinecap="round"/><circle cx="90" cy="5" r="7" fill={cream}/></>}
+      {hatStyle==="party" && <><path d="M35 58 90 4l55 54Z" fill={hatColor}/><path d="M35 57q55 9 110 0" fill="none" stroke={cream} strokeWidth="8" strokeLinecap="round"/><circle cx="90" cy="5" r="7" fill={cream}/></>}
     </g>}
   </svg>;
 }
