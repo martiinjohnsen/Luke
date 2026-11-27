@@ -33,5 +33,5 @@ export function defaultAvatar(seed:string):Avatar {
     return avatarChoices[key][hash%avatarChoices[key].length] as (typeof avatarChoices)[K][number];
   };
   const character=pick("character"), color=pick("color"), hatColor=pick("color");
-  return {character,sweater:"knit",color,hatColor,scarf:(["classic","thick","thin","bow","tie","kerchief"] as const)[hash%6],glasses:"none",hat:(["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const)[hash%9]};
+  return {character,sweater:"knit",color,hatColor,scarf:(["classic","thick","bow","tie","kerchief"] as const)[hash%5],glasses:"none",hat:(["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const)[hash%9]};
 }

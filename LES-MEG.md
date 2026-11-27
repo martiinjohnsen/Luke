@@ -923,3 +923,24 @@ stedet for faste hatter. Dermed oppdateres bildene i figurvalget mens man
 redigerer. `npm run check` besto igjen med TypeScript, 115 enhetstester,
 isolerte databaseprøver og produksjonsbygg. Denne rettingen krever ingen ny
 databasemigrasjon. Koden og notatene er pushet til `origin/main` via VS Code.
+
+### 27. november 2026: Full avatarpassform og tykkere ullskjerf
+
+Etter Martins ønske ble avatarredigeringen åpnet i den installerte Luke-appen
+på den publiserte nettsiden. Dialogen, figurkortene og stor forhåndsvisning
+ble kontrollert der. Tynt skjerf er fjernet fra valgene. Eldre lagrede
+avatarer med tynt skjerf vises som klassisk skjerf, uten å endre lagrede
+profiler. Tykt skjerf har nå mykere bølgekant, diskret strikkemønster og
+frynser. Snømannens runde overkropp er trukket opp bak hodet for en tydelig
+forbindelse. Alvenes ører bruker samme hudtone som ansiktet, og
+pepperkakemannens armer bruker samme farge som hodet. Bevegelse i avatarens
+valgkort er slått av.
+
+En lokal SVG-matrise ble rendret og visuelt gjennomgått for hver av de ni
+figurene med alle ni hodeplagg og alle seks tilgjengelige halsplagg: 486
+kombinasjoner. Dette er kontroll av de samme SVG-komponentene som nettsiden
+bruker, også i stor visning; nettleserklikk ble brukt til å kontrollere
+dialogen og levende figurkort. `npm run check` besto med TypeScript,
+115 enhetstester, isolerte databaseprøver og produksjonsbygg. Ingen ny
+databasemigrasjon trengs. Koden og notatene er pushet til `origin/main` via
+VS Code. Publisert visning etter denne siste pushen må bekreftes.

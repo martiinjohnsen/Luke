@@ -6,9 +6,9 @@ import { Icon } from "./icons";
 
 export function AvatarPicker({value,onChange,onSave,onClose,busy,error}:{value:Avatar;onChange:(value:Avatar)=>void;onSave:()=>void;onClose:()=>void;busy:boolean;error?:string}) {
   const headwear=["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const;
-  const neckwear=["none","classic","thick","thin","bow","tie","kerchief"] as const;
+  const neckwear=["none","classic","thick","bow","tie","kerchief"] as const;
   const selectedHat=value.hat==="wintercap"?"beanie":value.hat;
-  const selectedNeck=({berry:"classic",forest:"thick",plum:"thin",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[value.scarf]??value.scarf;
+  const selectedNeck=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[value.scarf]??value.scarf;
   const colors=(field:"hatColor"|"color",label:string)=><div className="avatar-color-strip" role="group" aria-label={label}>
     {avatarChoices.color.map(option=><button type="button" key={option} title={avatarLabels.color[option]} aria-label={`${label}: ${avatarLabels.color[option]}`} className={`avatar-color-choice${(field==="hatColor"?(value.hatColor??value.color):value.color)===option?" selected":""}`} aria-pressed={(field==="hatColor"?(value.hatColor??value.color):value.color)===option} onClick={()=>onChange(field==="hatColor"?{...value,hatColor:option}:{...value,hatColor:value.hatColor??value.color,color:option})}>
       <span className={`avatar-swatch avatar-swatch-${option}`}/>

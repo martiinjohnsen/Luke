@@ -10,7 +10,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
   const hatScale=deer?.82:(elf||elfWoman)?.85:cookie?.86:bear?.91:penguin?.94:1;
   const neckY=snow?125:deer?147:(elf||elfWoman)?136:cookie?141:bear?132:penguin?136:santaWoman?139:147;
   const neckScale=snow?.88:deer?.97:(elf||elfWoman)?.86:cookie?.82:bear?.91:penguin?.91:santaWoman?.92:1;
-  const neckStyle=({berry:"classic",forest:"thick",plum:"thin",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
+  const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
   return <svg className={"avatar-figure "+className} viewBox="0 0 180 180" role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {santa && <>
@@ -43,7 +43,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <path d="M77 110q13 11 26 0" fill="none" stroke="#a66c68" strokeWidth="3" strokeLinecap="round"/>
     </>}
     {snow && <>
-      <path d="M50 178q-2-37 18-52 10-7 22-7t22 7q20 15 18 52Z" fill="#f4f9f7"/>
+      <path d="M48 178Q45 138 68 117q22-15 44 0 23 21 20 61Z" fill="#f4f9f7"/>
       <circle cx="90" cy="79" r="45" fill="#fff"/>
       <path d="M52 155 34 143m94 12 18-12" fill="none" stroke="#906d54" strokeWidth="5" strokeLinecap="round"/>
       <circle cx="73" cy="75" r="5" fill={ink}/><circle cx="107" cy="75" r="5" fill={ink}/>
@@ -70,7 +70,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <path d="M48 178q3-43 27-54h30q24 11 27 54Z" fill="#348263"/>
       {elfWoman && <path d="M50 91q-8-53 40-55 48 2 40 55l4 56-25-7-19-9-19 9-25 7Z" fill="#805041"/>}
       <path d="m53 135 37 23 37-23-10-10-27 17-27-17Z" fill="#b94950"/><path d="M90 153v25" stroke={cream} strokeWidth="4"/>
-      <path d="M56 83 25 67l12 36 20-6m67-14 31-16-12 36-20-6" fill="#efbd96"/>
+      <path d="M56 83 25 67l12 36 20-6m67-14 31-16-12 36-20-6" fill={skin}/>
       <ellipse cx="90" cy="87" rx="40" ry="46" fill={skin}/>
       <path d="M51 70q5-36 39-36t39 36q-19-16-39-9-20-7-39 9Z" fill={elfWoman?"#805041":"#754a3f"}/>
       {elfWoman && <><path d="M50 67q-4 31 5 59l9 13-5-55Zm80 0q4 31-5 59l-9 13 5-55Z" fill="#805041"/><path d="M67 50q22 15 45 0" fill="none" stroke="#805041" strokeWidth="9" strokeLinecap="round"/></>}
@@ -102,7 +102,7 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
       <path d="m77 98 13 13 13-13-13-4Z" fill="#e7a14f"/>
     </>}
     {cookie && <>
-      <path d="M43 178q-2-21 14-37l-30 17-8-16 47-26h48l47 26-8 16-30-17q16 16 14 37Z" fill="#cf8f46"/>
+      <path d="M43 178q-2-21 14-37l-30 17-8-16 47-26h48l47 26-8 16-30-17q16 16 14 37Z" fill="#d99a4b"/>
       <path d="M46 82c0-29 18-48 46-48 15 0 25 5 33 14-7 5-6 13 2 17-7 5-6 12 2 16 4 32-13 59-38 59-28 0-45-23-45-58Z" fill="#d99a4b"/>
       <path d="M61 72q2-10 12-10m35 0q10 0 12 10" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round"/>
       <circle cx="72" cy="83" r="5" fill={ink}/><circle cx="108" cy="83" r="5" fill={ink}/>
@@ -113,7 +113,12 @@ export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avat
 
     {neckStyle!=="none" && <g transform={`translate(90 ${neckY}) scale(${neckScale}) translate(-90 0)`} fill={neckColor}>
       {neckStyle==="classic" && <><path d="M58-9q32 13 64 0l-5 16q-27 10-54 0Z"/><path d="M108 5h11l-2 24h-11Z"/></>}
-      {neckStyle==="thick" && <><path d="M55-12q35 15 70 0l-7 23q-28 11-56 0Z"/><path d="M108 9h13l-2 29h-13Z"/><path d="M62 0q28 10 56 0" stroke={cream} strokeWidth="2" fill="none" opacity=".72"/></>}
+      {neckStyle==="thick" && <>
+        <path d="M55-12q35 15 70 0l-4 19q-4 9-11 5-5 8-12 3-7 7-14 1-7 6-14 0-7 4-12-4Z"/>
+        <path d="M106 11h16l-2 26h-16Z"/>
+        <path d="M104 37v5m5-5v5m6-5v5m5-5v5" fill="none" stroke={neckColor} strokeWidth="2.5" strokeLinecap="round"/>
+        <path d="M63 0q27 10 54 0m-45 7 3 2m11 1 3 2m11-2 3 2m10-4 2 1" stroke={cream} strokeWidth="2" strokeLinecap="round" fill="none" opacity=".72"/>
+      </>}
       {neckStyle==="thin" && <><path d="M62-6q28 10 56 0l-3 8q-25 7-50 0Z"/><path d="M109 1h7l-1 24h-7Z"/></>}
       {neckStyle==="bow" && <><path d="M89 1Q62-13 63 2q0 13 26 6 26 7 27-6 1-15-27-1Z"/><circle cx="90" cy="5" r="6"/><path d="M68 4q9-2 15 1m29-1q-9-2-15 1" stroke={cream} strokeWidth="1.7" fill="none" opacity=".65"/></>}
       {neckStyle==="tie" && <><path d="M64-7q26 10 52 0l-7 10H71Z"/><path d="M82 3h16l-8 11Z"/><path d="m85 14h10l5 22-10 8-10-8Z"/></>}
