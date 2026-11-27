@@ -797,3 +797,26 @@ fortsatt viser alle valgene sammen. Lagrede avatarvalg er kompatible med den
 nye tegningen. Ingen databaseendring trengs.
 TypeScript-sjekk og produksjonsbygg besto. Ingen full visuell appgjennomgang
 ble gjort.
+
+### 27. november 2026: Avatarer etter nye figurreferanser
+
+Avatarene er tegnet på nytt etter Martins referanser, med store runde
+ansikter og bare litt overkropp. Nissen har et tydelig hvitt skjegg, snømannen
+har snøhode, gulrotnese og valgfri flosshatt, reinsdyret har gevir, ører og
+rød nese, og alven har spisse ører, nisselue og liten genser. Pepperkakemann
+er lagt til som femte figur med bitt i hodet, glasursmil, rosa kinn og sløyfe.
+Isbjørn og pingvin er også lagt til etter den siste referansen. Genserfarge
+og mønster er synlige på alle sju uten å dekke ansiktene.
+Figurkortene viser gjenkjennelige varianter; den store forhåndsvisningen
+viser brukerens faktiske valg. Brillene ble kontrollert i en lokal SVG-
+forhåndsvisning sammen med figurene.
+
+Ny databaseoppdatering er `supabase/migrations/202611270005_gingerbread_avatar.sql`.
+Den utvider valideringen av avatarvalg med pepperkakemann, isbjørn, pingvin
+og flosshatt,
+mens gamle valg beholdes. En isolert databaseprøve verifiserer at begge
+nye typer valg kan lagres. Ingen eksisterende avatarer må konverteres.
+Migrasjonen ble kjørt i Supabase SQL Editor for prosjekt
+`rybrqiicknqjmoimiegx` med «Success. No rows returned». `npm run check`
+besto med TypeScript, 115 enhetstester, isolerte databaseprøver og
+produksjonsbygg. De sju figurene ble også samlet i en lokal SVG-forhåndsvisning.

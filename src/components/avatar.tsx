@@ -1,75 +1,119 @@
 import { defaultAvatar, type Avatar } from "@/lib/avatar";
 
-const colors = { berry:"#ad5966", forest:"#426a5a", plum:"#76608b", navy:"#465b7d", cocoa:"#88634d", gold:"#ba8d4d", ice:"#83aeba" };
-const cream = "#fff8ea", ink = "#493f4c";
+const colors = { berry:"#bd5961", forest:"#368064", plum:"#836ca2", navy:"#4e6a91", cocoa:"#956e56", gold:"#d29a4e", ice:"#7db4bf" };
+const cream = "#fffaf0", ink = "#352f38", skin = "#f4c49c";
 
 export function AvatarFigure({value,seed="luke",className="",title}:{value?:Avatar|null;seed?:string;className?:string;title?:string}) {
   const a=value??defaultAvatar(seed), coat=colors[a.color], scarf=a.scarf==="none"?"":colors[a.scarf];
-  const santa=a.character==="santa", snowman=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf";
-  const eyeY=elf?89:snowman?67:deer?72:77;
-  return <svg className={`avatar-figure ${className}`} viewBox="0 0 160 170" role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
+  const santa=a.character==="santa", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
+  const eyeY=santa?74:snow?74:deer?79:elf?83:bear?80:77;
+  const headTop=santa?34:snow?37:deer?37:elf?44:32;
+  return <svg className={"avatar-figure "+className} viewBox="0 0 180 180" role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {santa && <>
-      <path d="M16 165c2-34 14-52 41-57h46c27 5 39 23 41 57Z" fill={coat}/>
-      <path d="M29 153c6-17 14-24 26-27m76 27c-6-17-14-24-26-27" fill="none" stroke={cream} strokeWidth="7" strokeLinecap="round" opacity=".55"/>
-      <ellipse cx="80" cy="69" rx="35" ry="39" fill="#eac09d"/>
-      <path d="M44 80c1 39 15 66 36 66s35-27 36-66c-11 9-23 11-36 11s-25-2-36-11Z" fill={cream}/>
-      <path d="M55 72q10-7 18-2m14 0q8-5 18 2" fill="none" stroke="#f0e0c9" strokeWidth="6" strokeLinecap="round"/>
-      <circle cx="67" cy="77" r="2.5" fill={ink}/><circle cx="93" cy="77" r="2.5" fill={ink}/>
-      <ellipse cx="80" cy="91" rx="6" ry="5" fill="#cf9d83"/>
-      <path d="M80 95c-8-8-21-4-22 4 0 7 12 8 22-2 10 10 22 9 22 2-1-8-14-12-22-4Z" fill="#fffdf5"/>
-      <path d="M76 115q4 3 8 0" fill="none" stroke="#dbc8ad" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M32 178q3-42 33-51h50q30 9 33 51Z" fill={coat}/>
+      <path d="M90 132v46" stroke={cream} strokeWidth="9"/>
+      <circle cx="90" cy="78" r="45" fill={skin}/>
+      <circle cx="52" cy="94" r="10" fill={skin}/><circle cx="128" cy="94" r="10" fill={skin}/>
+      <path d="M44 96q-1 49 46 52 47-3 46-52-13 10-46 10T44 96Z" fill="white"/>
+      <path d="M55 68q11-7 22-1m26 0q11-6 22 1" fill="none" stroke="#fff9ed" strokeWidth="8" strokeLinecap="round"/>
+      <ellipse cx="73" cy="77" rx="5.3" ry="6.5" fill="white"/><ellipse cx="107" cy="77" rx="5.3" ry="6.5" fill="white"/>
+      <circle cx="74" cy="78" r="3" fill={ink}/><circle cx="106" cy="78" r="3" fill={ink}/>
+      <circle cx="59" cy="93" r="7" fill="#e7a0a0" opacity=".72"/><circle cx="121" cy="93" r="7" fill="#e7a0a0" opacity=".72"/>
+      <circle cx="90" cy="93" r="8" fill="#db8d80"/>
+      <path d="M90 100q-17-9-26 1-4 8 7 11 9 1 19-8 10 9 19 8 11-3 7-11-9-10-26-1Z" fill="white"/>
+      <path d="M84 121q6 4 12 0" fill="none" stroke="#9b625d" strokeWidth="3" strokeLinecap="round"/>
     </>}
-    {snowman && <>
-      <circle cx="80" cy="130" r="47" fill="#ecf3f2"/>
-      <path d="M36 146c5-28 21-43 44-43s39 15 44 43l4 19H32Z" fill={coat}/>
-      <circle cx="80" cy="66" r="36" fill="#fbfbf5"/>
-      <circle cx="67" cy="67" r="3" fill={ink}/><circle cx="93" cy="67" r="3" fill={ink}/>
-      <path d="m79 73 20 7-20 3Z" fill="#dc9258"/>
-      <path d="M71 91q9 7 18 0" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round"/>
-      <circle cx="80" cy="129" r="3" fill={cream}/><circle cx="80" cy="148" r="3" fill={cream}/>
+    {snow && <>
+      <circle cx="90" cy="143" r="39" fill="#f4f9f7"/>
+      <path d="M54 157q13-23 36-23t36 23l5 21H49Z" fill={coat}/>
+      <circle cx="90" cy="79" r="45" fill="#fff"/>
+      <path d="M53 145 35 131m90 14 20-14" fill="none" stroke="#906d54" strokeWidth="5" strokeLinecap="round"/>
+      <circle cx="73" cy="75" r="5" fill={ink}/><circle cx="107" cy="75" r="5" fill={ink}/>
+      <path d="m87 81 26 9-26 4Z" fill="#e59850"/>
+      <path d="M70 106q20 18 40 0" fill="none" stroke={ink} strokeWidth="4" strokeLinecap="round"/>
     </>}
     {deer && <>
-      <path d="M35 59 25 24m8 24-15-12m16 9 7-25M125 59l10-35m-8 24 15-12m-16 9-7-25" fill="none" stroke="#735442" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M32 165c1-33 13-51 37-56h22c24 5 36 23 37 56Z" fill={coat}/>
-      <path d="M51 49 27 38l5 30 19-3m58-16 24-11-5 30-19-3" fill="#a87858"/>
-      <path d="M43 50 35 47l3 13 10-2m69-8 8-3-3 13-10-2" fill="#d5a894"/>
-      <path d="M80 31c29 0 40 19 38 49-2 32-18 48-38 48S44 112 42 80C40 50 51 31 80 31Z" fill="#a87858"/>
-      <path d="M59 104c0-12 9-20 21-20s21 8 21 20c0 15-9 25-21 25s-21-10-21-25Z" fill="#e8c4a5"/>
-      <circle cx="65" cy="72" r="3" fill={ink}/><circle cx="95" cy="72" r="3" fill={ink}/>
-      <ellipse cx="80" cy="98" rx="8" ry="6" fill="#734852"/>
-      <path d="M75 111q5 4 10 0" fill="none" stroke="#815b4d" strokeWidth="2" strokeLinecap="round"/>
+      <path d="M56 56q-15-12-17-38m11 25L29 30m20 7 1-19m74 38q15-12 17-38m-11 25 21-13m-20 7-1-19" fill="none" stroke="#77513c" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M46 178q3-35 23-42h42q20 7 23 42Z" fill={coat}/>
+      <path d="M55 63 24 49q-1 29 30 33m71-19 31-14q1 29-30 33" fill="#a96847"/>
+      <path d="M45 60 31 55q1 15 20 19m84-14 14-5q-1 15-20 19" fill="#edb8a3"/>
+      <path d="M90 37c31 0 46 25 46 56 0 34-20 55-46 55S44 127 44 93c0-31 15-56 46-56Z" fill="#c88b53"/>
+      <path d="M90 39q-10 21-11 42l11 11 11-11q-1-21-11-42Z" fill="#e2a66a" opacity=".65"/>
+      <circle cx="71" cy="82" r="5" fill="white"/><circle cx="109" cy="82" r="5" fill="white"/>
+      <circle cx="72" cy="83" r="3.5" fill={ink}/><circle cx="108" cy="83" r="3.5" fill={ink}/>
+      <circle cx="59" cy="100" r="8" fill="#e8a1a3"/><circle cx="121" cy="100" r="8" fill="#e8a1a3"/>
+      <ellipse cx="90" cy="116" rx="26" ry="19" fill="#eed2ae"/>
+      <ellipse cx="90" cy="106" rx="15" ry="12" fill="#c64e55"/>
+      <path d="M81 126q9 8 18 0" fill="none" stroke="#795247" strokeWidth="3" strokeLinecap="round"/>
     </>}
     {elf && <>
-      <path d="M42 165c2-28 13-42 33-45h10c20 3 31 17 33 45Z" fill={coat}/>
-      <path d="m51 130 29 17 29-17-10-7-19 11-19-11Z" fill={cream}/>
-      <path d="M52 82 23 65l11 35 20-6m54-12 29-17-11 35-20-6" fill="#e7b78f"/>
-      <path d="M48 64c0-22 14-35 32-35s32 13 32 35v28c0 22-14 37-32 37S48 114 48 92Z" fill="#edc5a1"/>
-      <path d="M48 67q9-34 32-34t32 34q-14-13-32-13T48 67Z" fill="#664f4a"/>
-      <circle cx="68" cy="89" r="2.5" fill={ink}/><circle cx="92" cy="89" r="2.5" fill={ink}/>
-      <path d="M76 105q4 4 8 0" fill="none" stroke="#b97973" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M48 178q4-38 28-44h28q24 6 28 44Z" fill={coat}/>
+      <path d="m53 139 37 19 37-19-10-8-27 14-27-14Z" fill="#d54852"/>
+      <path d="M56 83 25 67l12 36 20-6m67-14 31-16-12 36-20-6" fill="#efbd96"/>
+      <ellipse cx="90" cy="87" rx="40" ry="46" fill={skin}/>
+      <path d="M51 70q5-36 39-36t39 36q-19-16-39-9-20-7-39 9Z" fill="#754a3f"/>
+      <ellipse cx="73" cy="83" rx="5" ry="6" fill="white"/><ellipse cx="107" cy="83" rx="5" ry="6" fill="white"/>
+      <circle cx="74" cy="84" r="3" fill={ink}/><circle cx="106" cy="84" r="3" fill={ink}/>
+      <circle cx="61" cy="99" r="7" fill="#e99e9f"/><circle cx="119" cy="99" r="7" fill="#e99e9f"/>
+      <circle cx="90" cy="95" r="3" fill="#c98d78"/>
+      <path d="M80 108q10 9 20 0" fill="none" stroke="#a36c61" strokeWidth="3" strokeLinecap="round"/>
     </>}
-    <g transform={santa?"translate(0 11)":undefined}>
-    {a.sweater==="stripes" && <path d="M42 147h76m-66 13h56" stroke={cream} strokeWidth="5" opacity=".78"/>}
-    {a.sweater==="knit" && <path d="M55 145q6-8 12 0t12 0t12 0t12 0" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round" opacity=".8"/>}
-    {a.sweater==="cardigan" && <><path d="M80 130v35" stroke={cream} strokeWidth="7" opacity=".85"/><circle cx="80" cy="148" r="2" fill={ink}/></>}
-    {a.sweater==="stars" && <path d="m80 135 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1Z" fill={cream} opacity=".88"/>}
-    {a.sweater==="hearts" && <path d="M80 158c-18-11-18-21-9-23 4-1 7 1 9 5 2-4 5-6 9-5 9 2 9 12-9 23Z" fill={cream} opacity=".88"/>}
-    {a.sweater==="snowflakes" && <path d="M80 134v25m-12-12h24m-20-8 16 16m0-16-16 16" fill="none" stroke={cream} strokeWidth="3" strokeLinecap="round" opacity=".85"/>}
+    {bear && <>
+      <path d="M48 178q4-36 30-43h24q26 7 30 43Z" fill={coat}/>
+      <circle cx="53" cy="51" r="16" fill="#f8faf7"/><circle cx="127" cy="51" r="16" fill="#f8faf7"/>
+      <circle cx="53" cy="51" r="8" fill="#e9d8d7"/><circle cx="127" cy="51" r="8" fill="#e9d8d7"/>
+      <circle cx="90" cy="85" r="46" fill="#f8faf7"/>
+      <circle cx="72" cy="80" r="5" fill={ink}/><circle cx="108" cy="80" r="5" fill={ink}/>
+      <circle cx="58" cy="98" r="7" fill="#efc0bd"/><circle cx="122" cy="98" r="7" fill="#efc0bd"/>
+      <ellipse cx="90" cy="107" rx="22" ry="17" fill="#fff"/>
+      <path d="M82 101q8-6 16 0l-8 8Z" fill={ink}/>
+      <path d="M90 109v7m-9 0q9 9 18 0" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round"/>
+    </>}
+    {penguin && <>
+      <path d="M47 178q4-37 31-44h24q27 7 31 44Z" fill={coat}/>
+      <ellipse cx="90" cy="88" rx="47" ry="53" fill="#35343d"/>
+      <path d="M90 59q-13-18-29-7-14 10-12 33 0 34 41 52 41-18 41-52 2-23-12-33-16-11-29 7Z" fill="#fffdf6"/>
+      <circle cx="73" cy="80" r="5" fill={ink}/><circle cx="107" cy="80" r="5" fill={ink}/>
+      <circle cx="57" cy="98" r="7" fill="#efbbb8"/><circle cx="123" cy="98" r="7" fill="#efbbb8"/>
+      <path d="m82 92 8 11 8-11Z" fill="#e7a14f"/>
+      <path d="M84 111q6 5 12 0" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round"/>
+    </>}
+    {cookie && <>
+      <path d="M56 178q-2-22 10-34l-27 11-8-19 35-22 48 1 35 21-8 19-27-11q12 12 10 34Z" fill="#cf8f46"/>
+      <path d="M53 164q14-14 37-14t37 14l3 14H50Z" fill={coat}/>
+      <path d="M46 82c0-29 18-48 46-48 15 0 25 5 33 14-7 5-6 13 2 17-7 5-6 12 2 16 4 32-13 59-38 59-28 0-45-23-45-58Z" fill="#d99a4b"/>
+      <path d="M61 72q2-10 12-10m35 0q10 0 12 10" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round"/>
+      <circle cx="72" cy="83" r="5" fill={ink}/><circle cx="108" cy="83" r="5" fill={ink}/>
+      <circle cx="57" cy="101" r="9" fill="#ee9ca4"/><circle cx="123" cy="101" r="9" fill="#ee9ca4"/>
+      <path d="M70 107q20 23 40 0-20-8-40 0Z" fill="none" stroke={cream} strokeWidth="5" strokeLinejoin="round"/>
+      <path d="M90 143q-23-17-24-2 1 15 24 4 23 11 24-4-1-15-24 2Z" fill="#cf4c56"/>
+      <circle cx="90" cy="144" r="5" fill="#e85f63"/>
+    </>}
+
+    {/* Motifs stay on the small visible part of each outfit. */}
+    <g opacity=".9">
+      {a.sweater==="stripes" && <path d="M55 164h70m-63 10h56" stroke={cream} strokeWidth="4"/>}
+      {a.sweater==="knit" && <path d="M64 169q6-6 12 0t12 0t12 0t12 0" fill="none" stroke={cream} strokeWidth="3"/>}
+      {a.sweater==="cardigan" && <path d="M90 158v22" stroke={cream} strokeWidth="6"/>}
+      {a.sweater==="stars" && <path d="m90 160 3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1Z" fill={cream}/>}
+      {a.sweater==="hearts" && <path d="M90 177c-13-8-13-15-6-16 3 0 5 2 6 4 1-2 3-4 6-4 7 1 7 8-6 16Z" fill={cream}/>}
+      {a.sweater==="snowflakes" && <path d="M90 160v17m-8-9h16m-14-6 12 12m0-12-12 12" fill="none" stroke={cream} strokeWidth="2.5" strokeLinecap="round"/>}
     </g>
-    {a.glasses!=="none" && <g transform={`translate(80 ${eyeY}) scale(${elf?.78:deer?.9:1}) translate(-80 -70)`} fill="none" stroke={ink} strokeWidth="2.6" strokeLinejoin="round">
-      {a.glasses==="round" && <><circle cx="65" cy="70" r="11"/><circle cx="95" cy="70" r="11"/><path d="M76 68q4-3 8 0"/></>}
-      {a.glasses==="square" && <><rect x="53" y="60" width="24" height="20" rx="5"/><rect x="83" y="60" width="24" height="20" rx="5"/><path d="M77 67q3-2 6 0"/></>}
-      {a.glasses==="star" && <><path d="m51 61 12 3 13-2-2 13q-9 9-19 1Z"/><path d="m109 61-12 3-13-2 2 13q9 9 19 1Z"/><path d="M76 67q4-3 8 0"/></>}
+
+    {a.glasses!=="none" && <g transform={"translate(90 "+eyeY+") scale("+(cookie?.88:elf?.92:1)+") translate(-90 -80)"} fill="none" stroke={ink} strokeWidth="3" strokeLinejoin="round">
+      {a.glasses==="round" && <><circle cx="73" cy="80" r="12"/><circle cx="107" cy="80" r="12"/><path d="M85 77q5-3 10 0"/></>}
+      {a.glasses==="square" && <><rect x="60" y="69" width="26" height="22" rx="6"/><rect x="94" y="69" width="26" height="22" rx="6"/><path d="M86 76h8"/></>}
+      {a.glasses==="star" && <><path d="m59 70 14 4 13-2-3 16q-14 9-23-4Z"/><path d="m121 70-14 4-13-2 3 16q14 9 23-4Z"/><path d="M86 76h8"/></>}
     </g>}
-    {scarf && <>
-      <path d={elf?"M52 119q28 14 56 0l-5 12q-23 9-46 0Z":snowman?"M49 97q31 14 62 0l-5 13q-26 11-52 0Z":deer?"M50 117q30 15 60 0l-5 13q-25 9-50 0Z":"M50 125q30 15 60 0l-5 13q-25 9-50 0Z"} fill={scarf}/>
-      <path d={elf?"M96 127h11v27H96Z":snowman?"M99 106h12v32H99Z":"M99 126h12v30H99Z"} fill={scarf}/>
-    </>}
-    {a.hat!=="none" && <g transform={elf?"translate(80 21) scale(.78) translate(-80 0)":""}>
-      {a.hat==="santa" && <><path d="M42 49Q48 10 89 14q29 0 38 35l-21-7q-34-14-64 7Z" fill="#ad5966"/><path d="M41 49q36-21 76-1" fill="none" stroke={cream} strokeWidth="10" strokeLinecap="round"/><circle cx="127" cy="49" r="9" fill={cream}/></>}
-      {a.hat==="beanie" && <><path d="M42 53q1-38 38-38t38 38Z" fill={coat}/><path d="M43 52h74" stroke={cream} strokeWidth="9" strokeLinecap="round"/><circle cx="80" cy="13" r="7" fill={cream}/></>}
-      {a.hat==="earmuffs" && <><path d="M42 73q0-48 38-48t38 48" fill="none" stroke={coat} strokeWidth="7"/><rect x="34" y="66" width="13" height="22" rx="6" fill={cream}/><rect x="113" y="66" width="13" height="22" rx="6" fill={cream}/></>}
-      {a.hat==="crown" && <><path d="m44 49-5-24 22 10 19-20 19 20 22-10-5 24Z" fill="#e9c77c"/><path d="M44 49h72" stroke="#a68255" strokeWidth="3"/></>}
+
+    {scarf && !cookie && <><path d={snow?"M54 113q36 16 72 0l-7 16q-29 12-58 0Z":deer?"M54 138q36 14 72 0l-7 15q-29 10-58 0Z":elf?"M59 128q31 13 62 0l-5 14q-26 10-52 0Z":bear||penguin?"M51 121q39 16 78 0l-8 15q-31 10-62 0Z":"M53 143q37 14 74 0l-8 14q-29 9-58 0Z"} fill={scarf}/><path d={snow?"M109 125h11l-2 34h-11Z":deer?"M110 148h11l-2 27h-11Z":elf?"M106 138h11l-2 29h-11Z":bear||penguin?"M111 130h12l-2 32h-12Z":"M109 151h11l-2 25h-11Z"} fill={scarf}/></>}
+
+    {a.hat!=="none" && <g transform={"translate(90 "+headTop+") translate(-90 -34)"}>
+      {a.hat==="santa" && <><path d="M48 58Q48 8 94 12q32 2 46 43l-19-5q-37-18-73 8Z" fill="#c3434d"/><path d="M48 56q40-22 80-2" fill="none" stroke={cream} strokeWidth="11" strokeLinecap="round"/><circle cx="140" cy="55" r="10" fill={cream}/></>}
+      {a.hat==="beanie" && <><path d="M48 55q0-41 42-41t42 41Z" fill={coat}/><path d="M49 55h82" stroke={cream} strokeWidth="10" strokeLinecap="round"/><circle cx="90" cy="12" r="8" fill={cream}/></>}
+      {a.hat==="earmuffs" && <><path d="M47 80q0-57 43-57t43 57" fill="none" stroke={coat} strokeWidth="8"/><rect x="39" y="72" width="15" height="25" rx="7" fill={cream}/><rect x="126" y="72" width="15" height="25" rx="7" fill={cream}/></>}
+      {a.hat==="crown" && <path d="m49 55-5-26 24 10 22-23 22 23 24-10-5 26Z" fill="#efc660" stroke="#b48e4c" strokeWidth="3"/>}
+      {a.hat==="tophat" && <><path d="M59 53 63 12h54l4 41Z" fill="#343238"/><path d="M58 43h64" stroke="#bd5961" strokeWidth="7"/><path d="M46 54q44 9 88 0" fill="none" stroke="#343238" strokeWidth="9" strokeLinecap="round"/></>}
     </g>}
   </svg>;
 }

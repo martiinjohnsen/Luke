@@ -9754,7 +9754,7 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 @media(max-width:600px) {
   .avatar-picker { padding: 18px 16px; }
   .avatar-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .avatar-options-character { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .avatar-options-character { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .avatar-options-character .avatar-option { padding: 5px 2px; font-size: 10px; }
   .avatar-option .avatar-figure { width: 40px; height: 45px; }
   .quiz-key-numbers { grid-template-columns: repeat(2,minmax(0,1fr)); }
