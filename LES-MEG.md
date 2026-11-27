@@ -868,7 +868,7 @@ ble kontrollert i en lokal SVG-forhåndsvisning. Martin kan gjøre den endelige
 visuelle gjennomgangen på nettsiden. Kode og dokumentasjon er pushet til
 `origin/main` via VS Code. Vercel-status og levende nettside er ikke kontrollert.
 
-### 27. november 2026: Tilpasset passform og to plaggfarger
+### 27. november 2026: Tilpasset passform og tidligere to plaggfarger
 
 Martin påpekte konkrete feil i de nye avatarene: pingvinvinger løsnet fra
 kroppen, pepperkakearmer satt for høyt, halsplagg var for store på flere
@@ -879,10 +879,10 @@ om med egen størrelse per hode, bredere flosshatt og tett beret. Valgene
 «Høy krage» og «Lue med dusk» er fjernet fra redigeringen; eldre lagrede
 avatarer med disse verdiene vises som tykt skjerf og vanlig vinterlue.
 
-Redigeringen viser nå Figur, Hodeplagg, Farge på hodeplagg, Halsplagg og
-Farge på halsplagg. Hodeplaggfargen lagres som valgfritt `hatColor`, mens
-eksisterende `color` er halsplaggfargen. Gamle seksfelts-avatarer leses som
-før og bruker gammel farge på begge plagg inntil den redigeres. Ny
+Redigeringen viste på dette tidspunktet to separate fargevalg. Dette ble
+senere erstattet av ett fargevalg for begge plagg, slik Martin ba om.
+`hatColor` finnes fortsatt som valgfritt felt av hensyn til eldre data.
+Gamle seksfelts-avatarer leses fortsatt. Ny
 databasevalidering ligger i `supabase/migrations/202611270007_avatar_separate_colors.sql`.
 Den isolerte prøven verifiserer separate farger, gamle profiler og avvisning
 av ugyldig farge. `npm run check` besto med TypeScript, enhetstester,
@@ -903,8 +903,8 @@ og alvekvinne er lagt til som egne figurer med egne ansikter, hår og kropper.
 Alle ni figurer er gjennomgått i lokale matriser med ni hodeplagg og sju
 halsplagg, også de to nye figurene.
 
-Fargene vises nå som rene fargeprøver rett under valgene for hodeplagg og
-halsplagg. Fargenes navn finnes fortsatt som tilgjengelige etiketter og
+Fargene ble vist som rene fargeprøver; de står nå i én felles gruppe etter
+hodeplagg og halsplagg. Fargenes navn finnes fortsatt som tilgjengelige etiketter og
 verktøytips. Den nye figurtillatelsen ligger i
 `supabase/migrations/202611270008_avatar_women.sql`; isolert prøve verifiserer
 at begge nye figurer kan lagres og at ukjente figurer avvises. `npm run check`
@@ -1007,3 +1007,19 @@ Alle 486 figur-, hodeplagg- og halsplaggkombinasjoner ble rendret lokalt på
 nytt. Matrisene for alv, alvekvinne, pepperkakemann og nissemor ble
 kontrollert visuelt. `npm run check` besto: TypeScript, 115 enhetstester,
 isolerte databaseprøver og produksjonsbygg. Ingen databasemigrasjon trengs.
+
+### 27. november 2026: Ett tilbehørsfargevalg og siste ansiktsrettelser
+
+Mobilens bunnmeny viser igjen det vanlige personikonet for Konto, mens
+avatarene fortsatt vises i profilen og på kontosiden. Avatarredigeringen
+har ett fargevalg som styrer både hodeplagg og halsplagg. Eldre profiler
+med ulik `hatColor` kan fortsatt leses; tegningen bruker nå `color` for
+begge plagg, og ved lagring settes `hatColor` lik `color`. Nye standardavatarer
+bruker én farge, og julenissens standardlue er fortsatt rød. Ingen
+databasemigrasjon trengs.
+
+Alvekvinnens rosa kinnsirkler er flyttet inn fra håret og gjort litt mindre.
+Nissemors lyse sidelokker er tegnet sammenhengende fra tinningen til under
+haken. De berørte figurene er kontrollert i stor lokal SVG-oversikt.
+`npm run check` besto med TypeScript, 115 enhetstester, isolerte
+databaseprøver og produksjonsbygg.

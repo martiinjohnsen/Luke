@@ -9711,7 +9711,6 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 
 .avatar-figure { display: block; width: 100%; height: 100%; }
 .topbar .avatar .avatar-figure { width: 32px; height: 32px; }
-.bottom-nav .avatar-figure { width: 29px; height: 29px; margin: -4px auto -3px; }
 .account-avatar-icon { overflow: hidden; padding: 0 !important; }
 .account-avatar-icon .avatar-figure { width: 100%; height: 100%; }
 .account-avatar-action { display: flex; align-items: center; gap: 18px; padding: 16px; margin: 0 0 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--neutral-fill); }

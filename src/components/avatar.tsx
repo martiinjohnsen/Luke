@@ -5,7 +5,7 @@ const colors = { berry:"#bd5961", forest:"#368064", plum:"#836ca2", navy:"#4e6a9
 const cream = "#fffaf0", ink = "#352f38", skin = "#f4c49c";
 
 export function AvatarFigure({value,seed="luke",className="",title,inset=false}:{value?:Avatar|null;seed?:string;className?:string;title?:string;inset?:boolean}) {
-  const a=value??defaultAvatar(seed), neckColor=colors[a.color], hatColor=colors[a.hatColor??a.color];
+  const a=value??defaultAvatar(seed), neckColor=colors[a.color], hatColor=colors[a.color];
   const biteMaskId=useId();
   const santa=a.character==="santa", santaWoman=a.character==="mrs_claus", snow=a.character==="snowman", deer=a.character==="reindeer", elf=a.character==="elf", elfWoman=a.character==="elf_woman", cookie=a.character==="gingerbread", bear=a.character==="polar_bear", penguin=a.character==="penguin";
   const headTop=(elf||elfWoman)?47:deer?39:bear?39:santa?34:39;
@@ -36,11 +36,11 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <path d="M49 80q-3-47 41-48 44 1 41 48l-4 47-12 2 4-38H61l4 38-12-2Z" fill="#f5f2e9"/>
       <ellipse cx="90" cy="83" rx="43" ry="48" fill={skin}/>
       <path d="M47 80q-3-42 43-47 46 5 43 47-13-21-24-23-16 13-39 8-15 0-23 15Z" fill="#f8f5ed"/>
-      <path d="M49 83q-3 27 4 47l13 4-6-40Zm82 0q3 27-4 47l-13 4 6-40Z" fill="#f8f5ed"/>
+      <path d="M49 65Q43 91 50 122q3 10 16 12l-4-16q-5-23-2-38 2-10 10-18Zm82 0q6 26-1 57-3 10-16 12l4-16q5-23 2-38-2-10-10-18Z" fill="#f8f5ed"/>
       <path d="M64 76q10-6 19 0m14 0q9-6 19 0" fill="none" stroke="#eee8dc" strokeWidth="4" strokeLinecap="round"/>
       <ellipse cx="73" cy="82" rx="5.3" ry="6.5" fill="white"/><ellipse cx="107" cy="82" rx="5.3" ry="6.5" fill="white"/>
       <circle cx="74" cy="83" r="3" fill={ink}/><circle cx="106" cy="83" r="3" fill={ink}/>
-      <circle cx="61" cy="99" r="7" fill="#e99fa3"/><circle cx="119" cy="99" r="7" fill="#e99fa3"/>
+      <circle cx="65" cy="99" r="6" fill="#e99fa3"/><circle cx="115" cy="99" r="6" fill="#e99fa3"/>
       <circle cx="90" cy="96" r="4" fill="#d79383"/>
       <path d="M77 110q13 11 26 0" fill="none" stroke="#a66c68" strokeWidth="3" strokeLinecap="round"/>
     </>}
@@ -78,7 +78,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       {elfWoman && <><path d="M50 67q-4 31 5 59l9 13-5-55Zm80 0q4 31-5 59l-9 13 5-55Z" fill="#805041"/><path d="M67 50q22 15 45 0" fill="none" stroke="#805041" strokeWidth="9" strokeLinecap="round"/></>}
       <ellipse cx="73" cy="83" rx="5" ry="6" fill="white"/><ellipse cx="107" cy="83" rx="5" ry="6" fill="white"/>
       <circle cx="74" cy="84" r="3" fill={ink}/><circle cx="106" cy="84" r="3" fill={ink}/>
-      <circle cx="61" cy="99" r="7" fill="#e99e9f"/><circle cx="119" cy="99" r="7" fill="#e99e9f"/>
+      <circle cx={elfWoman?70:61} cy="99" r={elfWoman?6:7} fill="#e99e9f"/><circle cx={elfWoman?110:119} cy="99" r={elfWoman?6:7} fill="#e99e9f"/>
       <circle cx="90" cy="95" r="3" fill="#c98d78"/>
       <path d="M80 108q10 9 20 0" fill="none" stroke="#a36c61" strokeWidth="3" strokeLinecap="round"/>
     </>}

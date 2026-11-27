@@ -217,7 +217,7 @@ export function Shell({ children }: { children: ReactNode }) {
               aria-current={active === link.href ? "page" : undefined}
               className={active === link.href ? "active" : ""}
             >
-              {link.href==="/settings" && user ? <AvatarFigure value={avatar} seed={user.id}/> : <Icon name={link.icon} size={21} />}
+              <Icon name={link.icon} size={21} />
               <span>{link.href === "/settings" && !user ? "Logg inn" : link.mobile}</span>
             </Link>
           ))}

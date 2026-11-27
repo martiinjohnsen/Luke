@@ -185,7 +185,7 @@ export function AccountPanel() {
           {error || account.error}
         </p>
       )}
-      {avatarOpen && <AvatarPicker value={avatarDraft} onChange={setAvatarDraft} busy={busy} error={error} onClose={()=>setAvatarOpen(false)} onSave={()=>void action(async()=>{await account.saveAvatar(avatarDraft);setAvatarOpen(false);store.toast("Avataren din er oppdatert.");})}/>}
+      {avatarOpen && <AvatarPicker value={avatarDraft} onChange={setAvatarDraft} busy={busy} error={error} onClose={()=>setAvatarOpen(false)} onSave={()=>void action(async()=>{await account.saveAvatar({...avatarDraft,hatColor:avatarDraft.color});setAvatarOpen(false);store.toast("Avataren din er oppdatert.");})}/>}
     </section>
   );
 }

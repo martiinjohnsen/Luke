@@ -32,7 +32,7 @@ export function defaultAvatar(seed:string):Avatar {
     hash=Math.imul(hash^ (hash>>>13),16777619)>>>0;
     return avatarChoices[key][hash%avatarChoices[key].length] as (typeof avatarChoices)[K][number];
   };
-  const character=pick("character"), color=pick("color"), hatColor=pick("color");
+  const character=pick("character"), color=pick("color");
   const defaults:Record<Avatar["character"],{hat:Avatar["hat"];scarf:Avatar["scarf"]}>={
     santa:{hat:"santa",scarf:"none"},
     mrs_claus:{hat:"santa",scarf:"none"},
@@ -44,5 +44,6 @@ export function defaultAvatar(seed:string):Avatar {
     polar_bear:{hat:"none",scarf:"classic"},
     penguin:{hat:"none",scarf:"classic"},
   };
-  return {character,sweater:"knit",color,hatColor:character==="santa"?"berry":hatColor,scarf:defaults[character].scarf,glasses:"none",hat:defaults[character].hat};
+  const accessoryColor=character==="santa"?"berry":color;
+  return {character,sweater:"knit",color:accessoryColor,hatColor:accessoryColor,scarf:defaults[character].scarf,glasses:"none",hat:defaults[character].hat};
 }
