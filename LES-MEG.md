@@ -745,4 +745,6 @@ skal minne mer om et fysisk skrapelodd. Resten av laget tones bort etter at
 68 % av overflaten er skrapt, målt på selve lerretet når man slipper.
 Ingen databaseendring er nødvendig. `npm run check` besto 27. november med
 TypeScript, 115 enhetstester, isolerte databasetester og produksjonsbygg.
-Status for push føres her etter utførelse. Andre lokale filer holdes utenfor.
+Commit `501a910` ble pushet fra VS Code til `origin/main`, og Git-grafen
+viste deretter `main, origin/main`. Vercel og visuell appkontroll ble ikke
+åpnet. Andre lokale filer ble holdt utenfor.
