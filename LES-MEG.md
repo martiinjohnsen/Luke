@@ -1270,3 +1270,10 @@ som nissegutten (r 4,4 med hvit glans). Fregnekinnene gjelder nissegutt og
 nissejente, ikke englene (Martins presisering). Den følgende forhåndsvisnings-
 boksen er større: avatar 112 × 118 px, illustrasjon 220 px (mobil 84 × 88 /
 160 px). `npm run check` besto. Ingen SQL. Cachenavn `…-avatar-kids-v39`.
+
+### 28. november 2026: Animasjoner i den lille forhåndsvisningen
+
+Martin vil at den lille boksen med kalenderforsiden skal vise animasjonene
+(snøfall, slede, stjerner osv.), ikke et stillbilde. `appearance-picker.tsx`
+sender nå samme `scene` til miniatyren som til den store forhåndsvisningen.
+`npm run check` besto. Cachenavn `luke-shell-2026-11-28-preview-animations-v40`.

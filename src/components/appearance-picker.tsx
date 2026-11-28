@@ -54,7 +54,7 @@ export function AppearancePicker({
         mini={
           <>
             <span className="sticky-preview-thumb artwork-thumb">
-              <Artwork theme={value.theme} scene={{ ...value.scene, snowfall: false, sleigh: false, wind: false, twinkle: false, storm: false, shootingStars: false, fireworks: false }} />
+              <Artwork theme={value.theme} scene={value.scene} />
             </span>
           </>
         }
