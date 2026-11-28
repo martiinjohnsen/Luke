@@ -68,7 +68,7 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
     {error && <p className="form-error" role="alert">{error}</p>}
   </form></Dialog>;
 }
-export function GreetingInbox({calendarId,participants=[]}:{calendarId:string;participants?:readonly Participant[]}) {
+export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChange}:{calendarId:string;participants?:readonly Participant[];enabled?:boolean;onEnabledChange?:(on:boolean)=>void}) {
   const greetings=useGreetings();
   const [open,setOpen]=useState(false),[error,setError]=useState(""),[visibleCount,setVisibleCount]=useState(12);
   const [sender,setSender]=useState("all");
@@ -82,7 +82,13 @@ export function GreetingInbox({calendarId,participants=[]}:{calendarId:string;pa
   useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setOpen(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
   useEffect(()=>{if(!open || !visibleUnread.length) return;let active=true;void greetings.read(calendarId,visibleUnread).then(()=>{if(active) setError("");}).catch(error=>{if(active) setError(authMessage(error));});return ()=>{active=false;};},[open,calendarId,signature]);
   return <section className="greeting-inbox" id="hilsener">
-    <button type="button" className="button secondary greeting-inbox-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon name="message" size={18}/><strong>Hilsener tilbake</strong><span>{unread.length ? `${unread.length} nye` : items.length || ""}</span><Icon name="chevron" size={16}/></button>
+    <div className={`greeting-inbox-row${onEnabledChange ? " has-switch" : ""}`}>
+      <button type="button" className="button secondary greeting-inbox-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon name="message" size={18}/><strong>Hilsener tilbake</strong><span>{unread.length ? `${unread.length} nye` : items.length || ""}</span><Icon name="chevron" size={16}/></button>
+      {onEnabledChange && <label className="greeting-inbox-switch" title={enabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
+        <span className="greeting-inbox-switch-text">{enabled ? "På" : "Av"}</span>
+        <span className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!enabled} onChange={event=>onEnabledChange(event.target.checked)}/><span className="switch"/></span>
+      </label>}
+    </div>
     {open && <div className="greeting-inbox-content">
       {!!senders.length && <PersonFilters people={senders} value={sender} total={items.length} onChange={id=>{setSender(id);setVisibleCount(12);}} label="Velg hvem hilsenene er fra"/>}
       {(error || greetings.error) && <p className="form-error" role="alert">{error || greetings.error}</p>}

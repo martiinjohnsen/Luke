@@ -1419,3 +1419,10 @@ er smalere (skala 0,7 mot 0,8). Cachenavn `luke-shell-2026-11-28-medal-v50`.
   (`hidden`), så ingenting går tapt. `Dialog` har fått `actions`.
 - «Personer med kalenderen» viser det vanlige profilikonet igjen, ikke en avatar.
 - Ny test for `greetings`. Cachenavn `luke-shell-2026-11-28-door-preview-v51`.
+
+### 28. november 2026: Hilsen-bryteren flyttet inn i «Hilsener tilbake»-raden
+
+Bryteren i topplinjen ødela mobilvisningen. Den ligger nå inne i raden
+«Hilsener tilbake» (`GreetingInbox`, props `enabled`/`onEnabledChange`),
+til venstre for pilen, med «På»/«Av». Topplinjen er som før.
+Cachenavn `luke-shell-2026-11-28-greetings-row-v52`.

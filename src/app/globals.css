@@ -9895,7 +9895,9 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
   .door-preview-toggle { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 50%; }
   .door-preview-toggle > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-/* Av/på for hilsener tilbake i kalenderens topplinje */
-.greetings-switch { display: inline-flex; align-items: center; gap: 9px; margin: 0; padding: 0 12px 0 14px; min-height: 42px; border: 1px solid var(--glass-border); border-radius: 999px; background-color: var(--neutral-fill); background-image: var(--control-sheen); font-size: 13px; font-weight: 500; color: var(--primary-dark); cursor: pointer; white-space: nowrap; }
-.greetings-switch .switch-label { margin: 0; }
-@media (max-width: 600px) { .greetings-switch { min-height: 38px; padding: 0 10px 0 12px; font-size: 12px; } }
+/* Av/på for hilsener tilbake, inne i raden «Hilsener tilbake» */
+.greeting-inbox-row { position: relative; }
+.greeting-inbox-switch { position: absolute; top: 50%; right: 52px; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; }
+.greeting-inbox-switch .switch-label { margin: 0; }
+.greeting-inbox-switch-text { font-size: 12px; color: var(--muted); min-width: 18px; text-align: right; }
+@media (max-width: 600px) { .greeting-inbox-switch { right: 46px; gap: 6px; } }
