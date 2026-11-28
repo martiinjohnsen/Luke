@@ -1,7 +1,8 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   correctChoices,
+  correctOrder,
   isQuestionComplete,
   isQuizResponseCorrect,
   quizQuestionScore,
@@ -65,6 +66,8 @@ function QuestionPlayer({
   const name = useId();
   const [sending, setSending] = useState(false),
     [error, setError] = useState("");
+  if (question.type === "order")
+    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} />;
   const textQuestion = question.type === "text",
     correct = question.remote
       ? (attempt?.result?.correctAnswers ?? [])
@@ -187,6 +190,162 @@ function QuestionPlayer({
                   : question.acceptedAnswers?.[0]}
               </strong>
             </p>
+          )}
+          {(explanation || explanationImage) && (
+            <div className="quiz-author-comment">
+              <strong>Kommentar fra {sender || "avsender"}</strong>
+              {explanation && <p>{explanation}</p>}
+              {explanationImage && <MediaImage src={explanationImage} alt="Bilde til kommentaren"/>}
+            </div>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}
+
+/** Startrekkefølge: tjeneren har allerede stokket delte spørsmål; lokalt stokkes de her, aldri i riktig rekkefølge. */
+function initialOrder(question: QuizQuestion): number[] {
+  const indices = question.options.map((_, index) => index);
+  if (question.remote) return indices;
+  let seed = 2166136261;
+  for (const char of question.title + question.options.join("|")) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+  for (let i = indices.length - 1; i > 0; i--) {
+    seed = Math.imul(seed ^ (seed >>> 13), 16777619) >>> 0;
+    const j = seed % (i + 1);
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  if (indices.every((value, position) => value === position)) indices.push(indices.shift()!);
+  return indices;
+}
+function OrderQuestionPlayer({
+  question,
+  attempt,
+  sender,
+  onAnswer,
+}: {
+  question: QuizQuestion;
+  attempt?: QuizResponse;
+  sender: string;
+  onAnswer: (response: QuizResponse) => void | Promise<void>;
+}) {
+  const [order, setOrder] = useState(() => initialOrder(question));
+  const [sending, setSending] = useState(false), [error, setError] = useState("");
+  const [dragging, setDragging] = useState<number | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  const shown = attempt?.order ?? order;
+  const right = !!attempt && isQuizResponseCorrect(question, attempt);
+  const score = attempt ? quizQuestionScore(question, attempt) : 0;
+  const solution = attempt ? correctOrder(question, attempt) : [];
+  const hits = attempt ? shown.filter((value, position) => solution[position] === value).length : 0;
+  const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
+  const explanationImage = question.remote ? attempt?.result?.explanationImage : question.explanationImage;
+  const locked = !!attempt || sending;
+  function move(from: number, to: number) {
+    if (to < 0 || to >= order.length || from === to) return;
+    setOrder((previous) => {
+      const next = [...previous];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  }
+  function startDrag(event: React.PointerEvent<HTMLElement>, position: number) {
+    if (locked) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(position);
+  }
+  function dragMove(event: React.PointerEvent<HTMLElement>) {
+    if (dragging === null || !list.current) return;
+    const items = [...list.current.children] as HTMLElement[];
+    let target = dragging;
+    items.forEach((item, position) => {
+      const box = item.getBoundingClientRect();
+      if (position < dragging && event.clientY < box.top + box.height / 2) target = Math.min(target, position);
+      if (position > dragging && event.clientY > box.top + box.height / 2) target = Math.max(target, position);
+    });
+    if (target !== dragging) {
+      move(dragging, target);
+      setDragging(target);
+    }
+  }
+  return (
+    <form
+      className="quiz-play-question"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (attempt || sending) return;
+        setSending(true);
+        setError("");
+        try {
+          await onAnswer({ order: [...order] });
+        } catch (error) {
+          setError(authMessage(error));
+        } finally {
+          setSending(false);
+        }
+      }}
+    >
+      <h4>{question.title}</h4>
+      <p className="quiz-instruction">{attempt ? "Din rekkefølge" : "Dra alternativene i riktig rekkefølge, fra første til siste."}</p>
+      <ol ref={list} className={`quiz-order-list${dragging !== null ? " is-dragging" : ""}`}>
+        {shown.map((option, position) => {
+          const state = attempt ? (solution[position] === option ? "is-correct" : "is-incorrect") : "";
+          return (
+            <li key={option} className={`quiz-order-item ${state} ${dragging === position ? "is-lifted" : ""}`}>
+              <span className="quiz-order-place">{position + 1}</span>
+              <span
+                className="quiz-order-text"
+                onPointerDown={(event) => startDrag(event, position)}
+                onPointerMove={dragMove}
+                onPointerUp={() => setDragging(null)}
+                onPointerCancel={() => setDragging(null)}
+              >
+                {question.options[option]}
+              </span>
+              {attempt ? (
+                <Icon name={state === "is-correct" ? "check" : "close"} size={16} />
+              ) : (
+                <span className="quiz-order-controls">
+                  <button type="button" className="icon-button" aria-label={`Flytt «${question.options[option]}» opp`} disabled={locked || position === 0} onClick={() => move(position, position - 1)}>
+                    <Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} />
+                  </button>
+                  <button type="button" className="icon-button" aria-label={`Flytt «${question.options[option]}» ned`} disabled={locked || position === shown.length - 1} onClick={() => move(position, position + 1)}>
+                    <Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} />
+                  </button>
+                  <span
+                    className="quiz-order-handle"
+                    aria-hidden="true"
+                    onPointerDown={(event) => startDrag(event, position)}
+                    onPointerMove={dragMove}
+                    onPointerUp={() => setDragging(null)}
+                    onPointerCancel={() => setDragging(null)}
+                  >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+                  </span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {!attempt && (
+        <button className="button primary quiz-submit" type="submit" disabled={sending}>
+          {sending ? "Sjekker svaret …" : "Send svar"}
+          <Icon name="arrow" size={15} />
+        </button>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {attempt && (
+        <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
+          <p className="quiz-result-status">{right ? "Helt riktig rekkefølge!" : `${hits} av ${shown.length} på riktig plass`}</p>
+          <p>{score > 0 ? `+${score}` : score} poeng</p>
+          {!right && solution.length === shown.length && (
+            <div className="quiz-correct-text">
+              Riktig rekkefølge:
+              <ol className="quiz-order-solution">{solution.map((option) => <li key={option}>{question.options[option]}</li>)}</ol>
+            </div>
           )}
           {(explanation || explanationImage) && (
             <div className="quiz-author-comment">

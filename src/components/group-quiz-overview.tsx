@@ -7,6 +7,10 @@ import type { Participant } from "@/lib/participants";
 function answerText(question: QuizQuestion, attempt: QuizResponse | undefined) {
   if (!attempt) return "Ikke besvart";
   if (attempt.text) return attempt.text;
+  if (question.type === "order") {
+    const sequence = attempt.result?.answerOrder ?? attempt.order ?? [];
+    return sequence.map((index, place) => `${place + 1}. ${question.options[index] ?? "?"}`).join("  ");
+  }
   const choices = attempt.answers ?? (attempt.answer === undefined ? [] : [attempt.answer]);
   return choices.map(index => question.options[index] ?? `Alternativ ${index + 1}`).join(", ");
 }

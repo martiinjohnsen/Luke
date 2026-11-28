@@ -5,8 +5,10 @@ import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
 import { MediaImage } from "./media";
 export function blankQuestion(
-  type: "choice" | "text" = "choice",
+  type: "choice" | "text" | "order" = "choice",
 ): QuizQuestion {
+  if (type === "order")
+    return { type, title: "", options: ["", "", ""], answerIndex: 0, explanation: "" };
   return type === "text"
     ? {
       type,
@@ -57,7 +59,8 @@ export function DoorQuestionsEditor({
     <div className="door-questions-form">
       {value.map((question, index) => {
         const correct = correctChoices(question),
-          text = question.type === "text";
+          kind = question.type ?? "choice",
+          text = kind === "text";
         return (
           <section key={index} className="question-edit-card">
             <header>
@@ -107,29 +110,30 @@ export function DoorQuestionsEditor({
                 [
                   ["choice", "Alternativer"],
                   ["text", "Skriv riktig"],
+                  ["order", "Riktig rekkefølge"],
                 ] as const
               ).map(([type, label]) => (
                 <button
                   key={type}
                   type="button"
-                  aria-pressed={(text ? "text" : "choice") === type}
-                  className={
-                    (text ? "text" : "choice") === type ? "selected" : ""
-                  }
+                  aria-pressed={kind === type}
+                  className={kind === type ? "selected" : ""}
                   onClick={() => {
-                    if ((text ? "text" : "choice") === type) return;
+                    if (kind === type) return;
                     const next = blankQuestion(type);
+                    const keepOptions = type !== "text" && kind !== "text" && question.options.length >= 2;
                     onChange(
                       value.map((q, i) =>
                         i === index
                           ? {
                             ...next,
+                            ...(keepOptions ? { options: q.options } : {}),
                             title: q.title,
                             explanation: q.explanation,
                             explanationImage: q.explanationImage,
                             points: q.points,
                             penalty: q.penalty,
-                            partialCredit: q.partialCredit,
+                            partialCredit: type === "choice" ? q.partialCredit : undefined,
                           }
                           : q,
                       ),
@@ -178,6 +182,68 @@ export function DoorQuestionsEditor({
                   Ett svar eller en svarvariant per linje. Store og små
                   bokstaver teller likt.
                 </p>
+              </>
+            ) : kind === "order" ? (
+              <>
+                <p className="field-help">
+                  Skriv alternativene i riktig rekkefølge, fra første til siste. Mottakeren får dem
+                  stokket og må dra dem på plass. Poeng gis for hver riktig plassering.
+                </p>
+                <div className="answer-options-editor order-options-editor">
+                  {question.options.map((option, i) => (
+                    <div key={i} className="answer-option-row order-option-row">
+                      <span className="order-option-number" aria-hidden="true">{i + 1}</span>
+                      <input
+                        {...validationAttributes(issues, `quiz-${index}-option-${i}`)}
+                        aria-label={`Spørsmål ${index + 1}, plass ${i + 1}`}
+                        maxLength={180}
+                        placeholder={`Plass ${i + 1}`}
+                        value={option}
+                        onChange={(event) =>
+                          change(index, {
+                            options: question.options.map((text, position) =>
+                              position === i ? event.target.value : text,
+                            ),
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Flytt plass ${i + 1} opp`}
+                        disabled={i === 0}
+                        onClick={() => {
+                          const options = [...question.options];
+                          [options[i - 1], options[i]] = [options[i], options[i - 1]];
+                          change(index, { options });
+                        }}
+                      >
+                        <Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Fjern plass ${i + 1}`}
+                        disabled={question.options.length <= 2}
+                        onClick={() => change(index, { options: question.options.filter((_, position) => position !== i) })}
+                      >
+                        <Icon name="close" size={15} />
+                      </button>
+                      <FieldError issues={issues} field={`quiz-${index}-option-${i}`} />
+                    </div>
+                  ))}
+                </div>
+                <FieldError issues={issues} field={`quiz-${index}-correct`} />
+                {question.options.length < 12 && (
+                  <button
+                    type="button"
+                    className="text-link add-option"
+                    onClick={() => change(index, { options: [...question.options, ""] })}
+                  >
+                    <Icon name="plus" size={14} />
+                    Legg til alternativ
+                  </button>
+                )}
               </>
             ) : (
               <>
@@ -259,17 +325,17 @@ export function DoorQuestionsEditor({
               </>
             )}
             <div className="quiz-scoring-fields">
-              <label>Poeng for riktig svar
+              <label>{kind === "order" ? "Poeng for helt riktig rekkefølge" : "Poeng for riktig svar"}
                 <select value={question.points ?? 1} onChange={event=>change(index,{points:Number(event.target.value)})}>
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} poeng</option>)}
                 </select>
               </label>
-              <label>Minuspoeng for feil svar
+              <label>{kind === "order" ? "Minuspoeng per feil plassering" : "Minuspoeng for feil svar"}
                 <select value={question.penalty === true ? 1 : question.penalty || 0} onChange={event=>change(index,{penalty:Number(event.target.value)})}>
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} minuspoeng</option>)}
                 </select>
               </label>
-              {!text && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/>Gi delpoeng for hvert riktig valgt alternativ</label>}
+              {kind === "choice" && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/>Gi delpoeng for hvert riktig valgt alternativ</label>}
             </div>
             <label>
               Kommentar etter svaret<span className="optional">Valgfritt</span>

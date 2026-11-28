@@ -1426,3 +1426,21 @@ Bryteren i topplinjen ødela mobilvisningen. Den ligger nå inne i raden
 «Hilsener tilbake» (`GreetingInbox`, props `enabled`/`onEnabledChange`),
 til venstre for pilen, med «På»/«Av». Topplinjen er som før.
 Cachenavn `luke-shell-2026-11-28-greetings-row-v52`.
+
+### 28. november 2026: Quiztype «Riktig rekkefølge»
+
+- `QuizQuestion.type` kan være `"order"`. Eier skriver alternativene i riktig
+  rekkefølge (2–12, kan flyttes opp/ned i editoren). Svar: `{ order: number[] }`
+  = indekser i alternativene slik mottakeren så dem.
+- Delte kalendere: `luke_safe_questions` stokker alternativene stabilt med
+  `luke_order_perm(nøkkel, n)` (md5-sortering, aldri fasiten som start).
+  `submit_luke_answer` oversetter tilbake, gir poeng per riktig plass
+  (`poeng · treff/n − minuspoeng · feil`, fullt når alt er riktig) og lagrer
+  `correctOrder` (visningsindekser) og `answerOrder` (eierens rekkefølge)
+  i resultatet. `luke_preview_payload` godtar `order` uten å sortere.
+- Lokalt (eierens forhåndsvisning) stokker `door-quiz-player.tsx` selv.
+  Mottaker drar elementene (pekerdra) eller bruker pilknappene.
+- Migrasjonen `202611280004_quiz_order.sql` er kjørt i produksjon FØR push;
+  innholdet er sjekket (`same:true`) og `pg_get_functiondef` viser endringene
+  (true/true/true/true). Tester: `supabase/tests/quiz_order.sql`,
+  `tests/quiz-order.test.ts`. Cachenavn `luke-shell-2026-11-28-quiz-order-v53`.

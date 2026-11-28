@@ -80,7 +80,8 @@ export interface GiftCard {
 }
 export interface QuizQuestion {
   remote?: { key: string; multiple: boolean };
-  type?: "choice" | "text";
+  /** "order": alternativene skrives i riktig rekkefølge og stokkes for mottakeren. */
+  type?: "choice" | "text" | "order";
   correctAnswers?: number[];
   acceptedAnswers?: string[];
   title: string;
@@ -127,6 +128,10 @@ export interface QuizResponse {
   result?: {
     correct: boolean;
     correctAnswers?: number[];
+    /** Riktig rekkefølge som indekser i alternativene mottakeren fikk. */
+    correctOrder?: number[];
+    /** Mottakerens rekkefølge oversatt til eierens (riktige) rekkefølge. */
+    answerOrder?: number[];
     acceptedAnswer?: string;
     explanation?: string;
     explanationImage?: string;
@@ -136,6 +141,8 @@ export interface QuizResponse {
   answer?: number;
   answers?: number[];
   text?: string;
+  /** Rekkefølgen mottakeren satte, som indekser i alternativene slik de ble vist. */
+  order?: number[];
 }
 export interface Door {
   day: number;
@@ -468,6 +475,7 @@ export function validQuizResponse(
       response.text.length <= 300 &&
       Boolean(normalizeAnswer(response.text))
     );
+  if (question.type === "order") return validOrder(response.order, question.options.length);
   const answers =
     response.answers ??
     (response.answer !== undefined ? [response.answer] : []);
@@ -483,12 +491,32 @@ export function validQuizResponse(
     )
   );
 }
+export function validOrder(order: unknown, count: number): order is number[] {
+  return (
+    Array.isArray(order) &&
+    count >= 2 &&
+    order.length === count &&
+    new Set(order).size === count &&
+    order.every((index) => Number.isInteger(index) && index >= 0 && index < count)
+  );
+}
+/** Riktig rekkefølge i indeksene mottakeren ser. Lokalt står alternativene allerede riktig. */
+export function correctOrder(question: QuizQuestion, response?: QuizResponse): number[] {
+  if (question.remote) return response?.result?.correctOrder ?? [];
+  return question.options.map((_, index) => index);
+}
+export function orderHits(question: QuizQuestion, response: QuizResponse): number {
+  const right = correctOrder(question, response);
+  return (response.order ?? []).filter((value, position) => right[position] === value).length;
+}
 export function isQuizResponseCorrect(
   question: QuizQuestion,
   response: QuizResponse,
 ): boolean {
   if (!validQuizResponse(question, response)) return false;
   if (question.remote) return response.result?.correct === true;
+  if (question.type === "order")
+    return response.result ? response.result.correct === true : orderHits(question, response) === question.options.length;
   if (question.type === "text")
     return Boolean(
       question.acceptedAnswers?.some(
@@ -502,12 +530,16 @@ export function isQuizResponseCorrect(
 }
 export function quizQuestionScore(question: QuizQuestion, response: QuizResponse): number {
   if (!validQuizResponse(question, response)) return 0;
-  if (question.remote && typeof response.result?.score === "number") return response.result.score;
+  if ((question.remote || question.type === "order") && typeof response.result?.score === "number") return response.result.score;
   const points = question.points ?? 1;
   const penalty = question.penalty === true ? 1 : typeof question.penalty === "number" ? question.penalty : 0;
   if (question.remote && response.result) return response.result.correct ? points : 0;
   if (isQuizResponseCorrect(question, response)) return points;
   if (question.type === "text") return -penalty;
+  if (question.type === "order") {
+    const count = question.options.length, hits = orderHits(question, response);
+    return Math.round((hits * points / count - penalty * (count - hits)) * 100) / 100;
+  }
   const correct = correctChoices(question);
   const selected = response.answers ?? (response.answer === undefined ? [] : [response.answer]);
   if (!question.partialCredit || correct.length < 2) return -penalty;
@@ -539,7 +571,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
     return false;
   if (
     value.type !== undefined &&
-    !["choice", "text"].includes(String(value.type))
+    !["choice", "text", "order"].includes(String(value.type))
   )
     return false;
   if (value.type === "text")

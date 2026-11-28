@@ -28,6 +28,7 @@ export function questionKey(
   ];
   if (question.type === "text")
     definition.push("text", question.acceptedAnswers);
+  else if (question.type === "order") definition.push("order");
   else if (
     JSON.stringify(correctChoices(question)) !==
     JSON.stringify([question.answerIndex])
@@ -59,8 +60,17 @@ export function parseQuizProgress(raw: string | null): QuizProgress {
           attempt.answer !== undefined,
           attempt.answers !== undefined,
           attempt.text !== undefined,
+          attempt.order !== undefined,
         ].filter(Boolean).length;
         if (fields !== 1) return false;
+        if (attempt.order !== undefined)
+          return (
+            Array.isArray(attempt.order) &&
+            attempt.order.length >= 2 &&
+            attempt.order.length <= 12 &&
+            new Set(attempt.order).size === attempt.order.length &&
+            attempt.order.every((index) => Number.isInteger(index) && index >= 0 && index < attempt.order!.length)
+          );
         if (attempt.text !== undefined)
           return (
             typeof attempt.text === "string" &&
