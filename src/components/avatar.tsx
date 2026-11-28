@@ -287,30 +287,34 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <path d="M90 106v4m-7 1q3.5 4 7 0 3.5 4 7 0" fill="none" stroke={ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
     </>}
 
-    {c==="angel" && <>
+    {(c==="angel"||c==="angel_girl") && <>
       <path d="M48 148C22 142 8 120 12 98c14 14 30 22 44 26ZM132 148c26-6 40-28 36-50-14 14-30 22-44 26Z" fill="#fbf8f2" stroke="#e8dfd2" strokeWidth="1.5"/>
       <path d="M30 128c6 3 12 5 18 6m102-6c-6 3-12 5-18 6" stroke="#e8dfd2" strokeWidth="2" strokeLinecap="round"/>
-      <circle cx="90" cy="83" r="46" fill="#e7c06a"/>
+      {c==="angel_girl" && <path d="M46 86c0-32 18-46 44-46s44 14 44 46l2 46c-8 6-18 4-24-2H68c-6 6-16 8-24 2Z" fill="#e7c06a"/>}
       <path d={bust} fill="#f7f2ea"/>
       <path d="M62 128c16 10 40 10 56 0" fill="none" stroke={gold} strokeWidth="4" strokeLinecap="round"/>
       <circle cx="90" cy="86" r="42" fill={skin}/>
       <path d="M48 82c-2-26 16-40 42-40s44 14 42 40c-6-8-12-10-16-6-4-10-12-12-18-6-6-8-14-8-20 0-6-6-14-4-18 6-4-4-10-2-12 6Z" fill="#e7c06a"/>
+      {c==="angel" && <><circle cx="54" cy="70" r="7" fill="#e7c06a"/><circle cx="126" cy="70" r="7" fill="#e7c06a"/><circle cx="72" cy="46" r="8" fill="#e7c06a"/><circle cx="108" cy="46" r="8" fill="#e7c06a"/><circle cx="90" cy="42" r="8" fill="#e7c06a"/></>}
       <Eyes y={88} dx={16} r={3.9}/>
       <Cheeks y={101} dx={26}/>
       <circle cx="90" cy="97" r="3" fill="#e3a58c"/>
       <Smile y={109} w={8}/>
     </>}
 
-    {c==="santa_kid" && <>
+    {(c==="santa_kid"||c==="santa_girl") && <>
+      {c==="santa_girl" && <><circle cx="44" cy="104" r="13" fill="#b4643a"/><circle cx="136" cy="104" r="13" fill="#b4643a"/><circle cx="50" cy="94" r="4" fill={red}/><circle cx="130" cy="94" r="4" fill={red}/></>}
       <path d={bust} fill={red}/>
       <path d="M50 136c20-12 60-12 80 0l-3 11c-20-10-54-10-74 0Z" fill={cream}/>
       <rect x="85" y="146" width="10" height="34" fill={cream}/>
       <circle cx="90" cy="86" r="42" fill={skin}/>
-      <path d="M48 82c0-28 18-40 42-40s42 12 42 40c-6-8-14-14-24-14l-4-8-8 7c-12 3-24 1-34-5-4 8-10 14-14 20Z" fill="#8a5636"/>
+      {c==="santa_girl"
+        ? <path d="M48 88c-2-30 16-46 42-46s44 16 42 46c-4-10-10-16-18-18-8 2-16 0-24-6-8 6-16 8-24 6-8 2-14 8-18 18Z" fill="#b4643a"/>
+        : <path d="M48 82c0-28 18-40 42-40s42 12 42 40c-6-8-14-14-24-14l-4-8-8 7c-12 3-24 1-34-5-4 8-10 14-14 20Z" fill="#8a5636"/>}
       <Eyes y={88} dx={16} r={4.4}/>
       <circle cx="75" cy="86" r="1.4" fill="#ffffff"/><circle cx="107" cy="86" r="1.4" fill="#ffffff"/>
       <Cheeks y={102} dx={27}/>
-      {[[58,98],[64,102],[60,104],[122,98],[116,102],[120,104]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#c98466"/>)}
+      {c==="santa_kid" && [[58,98],[64,102],[60,104],[122,98],[116,102],[120,104]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#c98466"/>)}
       <path d="M90 94l-3 6h6Z" fill="#e3a58c"/>
       <path d="M81 108q9 9 18 0Z" fill="#a65a5a"/>
     </>}

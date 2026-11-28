@@ -1241,3 +1241,21 @@ Run-knappen (`button` med teksten «Run»), og les resultatet fra sideteksten
 eller `[role=gridcell]`. Bruk aldri innloggingsnøkkelen fra localStorage
 (blokkert av tilgangskontrollen), og send aldri tastetrykk mens Martin jobber
 i en annen app.
+
+### 28. november 2026: Englegutt/-jente og nissegutt/-jente
+
+Martin ønsket navnene Englegutt, Englejente, Nissegutt og Nissejente, og at
+nissebarna står rett etter Julenisse og Nissemor. `angel` heter nå Englegutt
+(korte gullkrøller, uten langt hår) og `santa_kid` heter Nissegutt (uendret
+tegning). Nye figurer: `angel_girl` (Englejente, langt gullhår) og `santa_girl`
+(Nissejente, rødbrunt hår med to musefletter og røde strikk, uten fregner).
+Rekkefølgen i `avatarChoices.character` er nå: julenisse, nissemor, nissegutt,
+nissejente, snømann, reinsdyr, alv, alvekvinne, pepperkakemann, isbjørn,
+pingvin, rev, englegutt, englejente. Nye kontoer lagrer standardavataren ved
+første innlogging, så endret rekkefølge påvirker ikke eksisterende brukere.
+Migrasjon `202611280002_avatar_kids.sql` (godtar `angel_girl`, `santa_girl`),
+isolert test `avatar_kids.sql`. `npm run check` besto. Agenten kjørte
+migrasjonen selv i SQL Editor (`rybrqiicknqjmoimiegx`) med innholdskontroll
+(identisk med filen): «Success. No rows returned». Skrivefri kontroll viste
+true/true for begge nye verdier. Koden ble pushet etter dette. Cachenavn
+`luke-shell-2026-11-28-avatar-kids-v38`.

@@ -1,5 +1,5 @@
 export const avatarChoices = {
-  character: ["santa", "mrs_claus", "snowman", "reindeer", "elf", "elf_woman", "gingerbread", "polar_bear", "penguin", "fox", "angel", "santa_kid"],
+  character: ["santa", "mrs_claus", "santa_kid", "santa_girl", "snowman", "reindeer", "elf", "elf_woman", "gingerbread", "polar_bear", "penguin", "fox", "angel", "angel_girl"],
   sweater: ["knit", "stripes", "stars", "cardigan", "hearts", "snowflakes"],
   color: ["berry", "forest", "plum", "navy", "cocoa", "gold", "black", "ice", "rose", "champagne", "terracotta", "silver"],
   scarf: ["none", "berry", "forest", "plum", "gold", "ice", "classic", "thick", "thin", "bow", "tie", "kerchief", "collar", "bell", "lights", "medal"],
@@ -9,7 +9,7 @@ export const avatarChoices = {
 export type AvatarColor = (typeof avatarChoices.color)[number];
 export type Avatar = { [K in keyof typeof avatarChoices]: (typeof avatarChoices)[K][number] } & {hatColor?:AvatarColor};
 export const avatarLabels: Record<keyof typeof avatarChoices, Record<string,string>> = {
-  character: {santa:"Julenisse",mrs_claus:"Nissemor",snowman:"Snømann",reindeer:"Reinsdyr",elf:"Alv",elf_woman:"Alvekvinne",gingerbread:"Pepperkakemann",polar_bear:"Isbjørn",penguin:"Pingvin",fox:"Rev",angel:"Engel",santa_kid:"Nissebarn"},
+  character: {santa:"Julenisse",mrs_claus:"Nissemor",snowman:"Snømann",reindeer:"Reinsdyr",elf:"Alv",elf_woman:"Alvekvinne",gingerbread:"Pepperkakemann",polar_bear:"Isbjørn",penguin:"Pingvin",fox:"Rev",angel:"Englegutt",angel_girl:"Englejente",santa_kid:"Nissegutt",santa_girl:"Nissejente"},
   sweater: {knit:"Strikk",stripes:"Striper",stars:"Stjerner",cardigan:"Kardigan",hearts:"Hjerter",snowflakes:"Snøfnugg"},
   color: {berry:"Vinterbær",forest:"Granskog",plum:"Advent",navy:"Stjernenatt",cocoa:"Kakao",gold:"Honning",black:"Svart",ice:"Isblå",rose:"Vinterrosa",champagne:"Champagne",terracotta:"Terrakotta",silver:"Sølv"},
   scarf: {none:"Uten halsplagg",berry:"Klassisk skjerf",forest:"Tykt skjerf",plum:"Tynt skjerf",gold:"Sløyfe",ice:"Slips",classic:"Klassisk skjerf",thick:"Tykt skjerf",thin:"Tynt skjerf",bow:"Sløyfe",tie:"Slips",kerchief:"Halsduk",collar:"Høy krage",bell:"Bjelle i bånd",lights:"Julelyslenke",medal:"Medalje"},
