@@ -1391,3 +1391,9 @@ lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.
 Lukkeknappen (×) på forhåndsvisningen som følger med sitter nå inne i
 bildets øvre høyre hjørne som et lite, mørkt og gjennomsiktig merke med
 hvitt kryss, ikke utenfor rammen. Cachenavn `luke-shell-2026-11-28-close-badge-v48`.
+
+### 28. november 2026: Julelyslenke lavere, slips uten krage
+
+Julelyslenken på avatarene er flyttet ned (forskyvning −3 i stedet for −8),
+så den ligger ved halsen. Den hvite kragen på slipset er fjernet.
+Cachenavn `luke-shell-2026-11-28-neck-fix-v49`.

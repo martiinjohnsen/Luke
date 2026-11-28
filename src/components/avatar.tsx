@@ -54,7 +54,6 @@ function Neckwear({style,color}:{style:string;color:string}) {
     <rect x="82" y="129" width="16" height="16" rx="6" fill={dark}/>
   </g>;
   if(style==="tie") return <g>
-    <path d="m68 128 22 12-13 9Zm44 0-22 12 13 9Z" fill={cream}/>
     <path d="M83 131h14l-3 13h-8Z" fill={dark}/>
     <path d="M86 143h8l7 25-11 11-11-11Z" fill={color}/>
   </g>;
@@ -175,7 +174,7 @@ export function AvatarArt({value:a,tint,hatTint,headOnly=false}:{value:Avatar;ti
   const c=a.character;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat;
-  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell"].includes(neckStyle)?-6:neckStyle==="medal"?0:neckStyle==="lights"?-8:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
+  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell"].includes(neckStyle)?-6:neckStyle==="medal"?0:neckStyle==="lights"?-3:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
   return <>
     {hatStyle!=="none" && <Headwear style={hatStyle} color={hatColor} front={false}/>}
 
