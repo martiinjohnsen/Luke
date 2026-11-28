@@ -31,7 +31,8 @@ import { useAccount } from "./account-provider";
 import { authMessage } from "@/lib/cloud/client";
 import { Dialog } from "./dialog";
 import { DoorQuizPlayer } from "./door-quiz-player";
-import { QuizLeaderboard, useParticipants } from "./calendar-participants";
+import { useParticipants } from "./calendar-participants";
+import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, VideoBlock } from "./door-content";
@@ -69,6 +70,7 @@ export function RecipientView({
     [day, setDay] = useState<number | null>(null),
     [now, setNow] = useState(() => new Date()),
     [overviewOpen, setOverviewOpen] = useState(false),
+    [competitionOpen, setCompetitionOpen] = useState(false),
     [transitionDay, setTransitionDay] = useState<number | null>(null),
     [origin, setOrigin] = useState<DoorOrigin>(),
     [lockedAttempt, setLockedAttempt] = useState<{
@@ -324,6 +326,21 @@ export function RecipientView({
           </span>
           <Icon name="arrow" size={18} />
         </button>
+        {summary.total > 0 && (
+          <button
+            className="recipient-quiz-card recipient-overview-card"
+            onClick={() => setCompetitionOpen(true)}
+          >
+            <span className="quiz-card-icon">
+              <Icon name="quiz" size={24} />
+            </span>
+            <span>
+              <strong>Konkurranseoversikt</strong>
+              <span>Ledertavle, utmerkelser og resultatene dine.</span>
+            </span>
+            <Icon name="arrow" size={18} />
+          </button>
+        )}
         <div className="recipient-grid-intro">
           <span>
             {owner && testMode
@@ -400,8 +417,7 @@ export function RecipientView({
       )}{" "}
       {overviewOpen && (
         <CalendarOverview
-          leaderboard={<QuizLeaderboard people={participants.data?.participants ?? []}/>}
-          ownerPeople={owner && participants.data?.owner ? participants.data.participants.filter(p=>p.role!=="collaborator") : undefined}
+          contentOnly
           calendar={calendar}
           opened={opened}
           available={limit}
@@ -411,6 +427,18 @@ export function RecipientView({
             setOverviewOpen(false);
             open(calendar.doors.find(door=>door.day===value)!);
           }}
+        />
+      )}
+      {competitionOpen && (
+        <CompetitionOverview
+          calendar={calendar}
+          people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
+          available={limit}
+          todayCompetition={participants.data?.todayCompetition}
+          summary={summary}
+          answers={answers}
+          onAnswer={answerQuestion}
+          onClose={() => setCompetitionOpen(false)}
         />
       )}
       {day !== null && day <= limit && (

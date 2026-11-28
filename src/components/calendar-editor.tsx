@@ -12,6 +12,7 @@ import { AutoTextarea } from "./auto-textarea";
 import { AppearancePicker } from "./appearance-picker";
 import { OwnerParticipants, useParticipants } from "./calendar-participants";
 import { GreetingInbox } from "./greetings";
+import { CompetitionOverview } from "./competition-overview";
 import {
   completedCount,
   calendarContentSummary,
@@ -51,7 +52,8 @@ export function CalendarEditor({ id }: { id: string }) {
     [filter, setFilter] = useState("all"),
     [editing, setEditing] = useState<number | null>(null),
     [confirmDelete, setConfirmDelete] = useState(false),
-    [share, setShare] = useState(false);
+    [share, setShare] = useState(false),
+    [competition, setCompetition] = useState(false);
   const [shareOrder, setShareOrder] = useState<string>();
   useEffect(() => {
     const query = new URL(location.href).searchParams;
@@ -200,6 +202,23 @@ export function CalendarEditor({ id }: { id: string }) {
           </button>
         </div>
       </div>
+      {calendar.access !== "collaborator" && !!participants.data?.participants.some((person) => person.role !== "collaborator") && (
+        <section className="competition-entry">
+          <button type="button" className="button secondary participants-toggle competition-toggle" onClick={() => setCompetition(true)}>
+            <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong><Icon name="arrow" size={16} />
+          </button>
+        </section>
+      )}
+      {competition && participants.data && (
+        <CompetitionOverview
+          owner
+          calendar={calendar}
+          people={participants.data.participants.filter((person) => person.role !== "collaborator")}
+          available={participants.data.available}
+          todayCompetition={participants.data.todayCompetition}
+          onClose={() => setCompetition(false)}
+        />
+      )}
       <OwnerParticipants calendar={calendar} onOpenDoor={setEditing} source={participants}/>
       <GreetingInbox
         calendarId={calendar.id}

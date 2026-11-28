@@ -542,7 +542,7 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
   if (question.type === "order") {
     if (question.exactOrder) return -penalty;
     const count = question.options.length, hits = orderHits(question, response);
-    return hits * points - penalty * (count - hits);
+    return hits * points - (hits === count ? 0 : penalty);
   }
   const correct = correctChoices(question);
   const selected = response.answers ?? (response.answer === undefined ? [] : [response.answer]);

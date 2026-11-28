@@ -1473,3 +1473,28 @@ står på linje. Cachenavn `luke-shell-2026-11-28-order-align-v55`.
 - Tallene i mottakerens bokser er sentrert.
 - Nytt ikon `scratch` (skrapelodd) brukes i «Legg til» og lukeoversikten.
 - Cachenavn `luke-shell-2026-11-28-order-drag-v56`.
+
+### 28. november 2026: Konkurranseoversikt, utmerkelser og minuspoeng én gang
+
+- «Quizoversikt» heter nå «Konkurranseoversikt» (`competition-overview.tsx`).
+  Eier: egen knapp over «Personer med kalenderen» og «Hilsener tilbake» i
+  redigeringen (knappen inne i personlisten er fjernet). Viser ledertavle,
+  utmerkelser, felles fremdrift og «Svar dag for dag» (`GroupQuizOverview`).
+- Mottaker: eget kort «Konkurranseoversikt» under «Kalenderoversikt»
+  (som nå bare viser innhold). Rekkefølge: pall, ledertavle med merker,
+  felles fremdrift, «Dine resultater» (besvart, poeng, riktige, feil,
+  utmerkelser og egne dager som kan åpnes og viser quizen som i luka).
+  Mottakere ser ikke andres svar dag for dag.
+- Felles fremdrift = dag/24 (avslører ikke antall spørsmål). Undertekst:
+  hvor mange deltakere som har fullført dagens konkurranse (`todayDone`).
+- Utmerkelser (`awards` i `lib/participants.ts`): «Morgenfugl» (lavest snitt
+  minutter fra luka ble tilgjengelig kl. 00 norsk tid til første åpning) og
+  «Lengst quizstreak» (tidligere «Lengste rekke med riktige svar»).
+- Migrasjonen `202611280006_competition_overview.sql`: `luke_progress.opened_at`
+  (første åpningstid per luke; eldre åpninger har ingen tid), ny
+  `open_luke_door`, `get_luke_participants` med `openDelay`, `todayDone`,
+  `todayCompetition`. «Riktig rekkefølge» uten krav: minuspoeng én gang ved
+  feil rekkefølge. Kjørt i produksjon før push, verifisert (5 × true).
+- Editoren for «Riktig rekkefølge» har piler opp/ned og kryss med boks.
+- `quiz-overview.tsx` og `QuizLeaderboard` er fjernet (erstattet).
+- Cachenavn `luke-shell-2026-11-28-competition-v57`.

@@ -295,7 +295,7 @@ export function DoorQuestionsEditor({
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} poeng</option>)}
                 </select>
               </label>
-              <label>{kind === "order" ? (question.exactOrder ? "Minuspoeng for feil rekkefølge" : "Minuspoeng per feil plassering") : "Minuspoeng for feil svar"}
+              <label>{kind === "order" ? "Minuspoeng ved feil rekkefølge" : "Minuspoeng for feil svar"}
                 <select value={question.penalty === true ? 1 : question.penalty || 0} onChange={event=>change(index,{penalty:Number(event.target.value)})}>
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} minuspoeng</option>)}
                 </select>
@@ -377,7 +377,25 @@ function OrderOptionsEditor({ options, questionNumber, issues, issuePrefix, onCh
             />
             <button
               type="button"
-              className="order-edit-remove"
+              className="icon-button order-edit-arrow"
+              aria-label={`Flytt plass ${i + 1} opp`}
+              disabled={i === 0}
+              onClick={() => move(i, i - 1)}
+            >
+              <Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} />
+            </button>
+            <button
+              type="button"
+              className="icon-button order-edit-arrow"
+              aria-label={`Flytt plass ${i + 1} ned`}
+              disabled={i === options.length - 1}
+              onClick={() => move(i, i + 1)}
+            >
+              <Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} />
+            </button>
+            <button
+              type="button"
+              className="icon-button order-edit-remove"
               aria-label={`Fjern plass ${i + 1}`}
               disabled={options.length <= 2}
               onClick={() => onChange(options.filter((_, position) => position !== i))}

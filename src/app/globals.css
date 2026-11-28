@@ -9960,3 +9960,34 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 @media (max-width: 600px) { .order-edit-row { grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; } .order-edit-box > input { font-size: 16px; padding: 9px 8px; } }
 /* Mottaker: tallet midt i boksen */
 .quiz-order-place { display: flex !important; align-items: center; justify-content: center; font: 600 13px/1 var(--font) !important; font-variant-numeric: tabular-nums; padding: 0; }
+
+/* Piler og kryss med boks i «Riktig rekkefølge» */
+.order-edit-box > .icon-button { width: 32px; height: 32px; flex-shrink: 0; margin: 0; }
+.order-edit-box > .order-edit-remove { display: grid; place-items: center; border: 1px solid var(--line); background-color: var(--neutral-fill); background-image: var(--control-sheen); color: var(--primary-dark); box-shadow: var(--control-shadow); border-radius: 10px; }
+.order-edit-box > .order-edit-remove:disabled { opacity: .4; }
+@media (max-width: 600px) { .order-edit-box { gap: 3px; } .order-edit-box > .icon-button { width: 28px; height: 30px; } .order-edit-grip { width: 26px; } }
+/* Konkurranseoversikt */
+.competition-entry { margin: 0 0 12px; }
+.competition-toggle { display: flex; width: 100%; justify-content: flex-start; }
+.competition-toggle > svg:last-child { margin-left: auto; }
+.competition-overview > * + * { margin-top: 22px; }
+.competition-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.competition-awards .award-detail { display: block; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.competition-awards strong span[aria-hidden] { font-size: 17px; }
+.award-badge { display: inline-flex !important; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: color-mix(in srgb, #f4d582 35%, #fff); color: #7a5b22 !important; font-size: 10px !important; }
+.own-results > h3 { margin-bottom: 12px; }
+.own-results-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.own-results-stats > div { padding: 10px 11px; border: 1px solid var(--line); border-radius: 13px; background: #ffffff85; min-width: 0; }
+.own-results-stats dt { font-size: 10px; color: var(--muted); margin: 0 0 4px; }
+.own-results-stats dd { margin: 0; font: 600 17px/1.2 var(--font); color: var(--primary-dark); overflow-wrap: anywhere; }
+.own-results-stats .own-results-awards dd { font-size: 12px; font-weight: 500; }
+.own-results-days { display: flex; flex-direction: column; gap: 8px; }
+.own-results-day { border: 1px solid var(--line); border-radius: 14px; background: #ffffff85; overflow: hidden; }
+.own-results-day > button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; background: transparent; box-shadow: none; text-align: left; cursor: pointer; color: var(--primary-dark); }
+.own-results-day > button > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; }
+.own-results-day > button small { font-size: 11px; color: var(--muted); }
+.own-results-day > button > svg:last-child { margin-left: auto; transition: rotate .2s; }
+.own-results-day.is-open > button > svg:last-child { rotate: 90deg; }
+.own-results-detail { padding: 0 14px 14px; }
+.own-results-detail .door-quiz-player > h3 { display: none; }
+@media (max-width: 600px) { .own-results-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .own-results-stats .own-results-awards { grid-column: 1 / -1; } .competition-awards { grid-template-columns: 1fr; } }

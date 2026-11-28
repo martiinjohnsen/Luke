@@ -35,7 +35,7 @@ do $$ declare answer jsonb; correct jsonb; mapped jsonb; hits integer; begin
   mapped:=answer->'attempt'->'result'->'answerOrder';
   select count(*) into hits from jsonb_array_elements_text(mapped) with ordinality t(v,o) where v::integer=o-1;
   assert not (answer->'attempt'->'result'->>'correct')::boolean,'Starting order is never correct';
-  assert (answer->'attempt'->'result'->>'score')::numeric=hits*3-(3-hits),'Per-position points minus penalty per wrong place';
+  assert (answer->'attempt'->'result'->>'score')::numeric=hits*3-1,'Per-position points, penalty once for a wrong order';
   answer:=public.submit_luke_answer('quiz-order-test',1,3,'{"order":[0,1,2]}'::jsonb);
   assert (answer->'attempt'->'result'->>'score')::numeric=-2,'Exact order: wrong order costs the penalty once';
   begin
