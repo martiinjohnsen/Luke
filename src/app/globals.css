@@ -9941,3 +9941,22 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .answer-option-row.order-option-row > input { margin: 0 !important; align-self: center; }
 .answer-option-row.order-option-row { align-items: stretch; }
 .answer-option-row.order-option-row > .icon-button { align-self: center; }
+
+/* Editor for «Riktig rekkefølge»: samme bokser som mottakeren, tallet til venstre */
+.order-edit-list { display: flex; flex-direction: column; gap: 9px; margin-bottom: 13px; }
+.order-edit-list.is-dragging { user-select: none; -webkit-user-select: none; }
+.order-edit-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; column-gap: 10px; }
+.order-edit-row > .field-error { grid-column: 2; }
+.order-edit-number { display: flex; align-items: center; justify-content: center; height: 26px; font: 600 14px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--muted); }
+.order-edit-box { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 4px 6px 4px 4px; border-radius: 12px; border: 1px solid var(--line); background-color: var(--neutral-fill); background-image: var(--control-sheen); transition: transform .15s ease, box-shadow .15s ease, border-color .2s; }
+.order-edit-box:focus-within { border-color: var(--primary); }
+.order-edit-box.is-lifted { transform: scale(1.015); box-shadow: 0 10px 24px #49305e26; border-color: var(--primary); position: relative; z-index: 1; }
+.order-edit-box > input { flex: 1; min-width: 0; margin: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 10px 10px; font-size: 13px; outline: none; }
+.order-edit-remove, .order-edit-grip { display: grid; place-items: center; width: 32px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; flex-shrink: 0; box-shadow: none; }
+.order-edit-remove:hover:not(:disabled), .order-edit-grip:hover { background: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary-dark); }
+.order-edit-remove:disabled { opacity: .35; cursor: default; }
+.order-edit-grip { cursor: grab; touch-action: none; }
+.order-edit-list.is-dragging .order-edit-grip { cursor: grabbing; }
+@media (max-width: 600px) { .order-edit-row { grid-template-columns: 20px minmax(0, 1fr); column-gap: 8px; } .order-edit-box > input { font-size: 16px; padding: 9px 8px; } }
+/* Mottaker: tallet midt i boksen */
+.quiz-order-place { display: flex !important; align-items: center; justify-content: center; font: 600 13px/1 var(--font) !important; font-variant-numeric: tabular-nums; padding: 0; }

@@ -4,6 +4,7 @@ import type { DoorIssues } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
 import { MediaImage } from "./media";
+import { useRef, useState } from "react";
 export function blankQuestion(
   type: "choice" | "text" | "order" = "choice",
 ): QuizQuestion {
@@ -134,6 +135,7 @@ export function DoorQuestionsEditor({
                             points: q.points,
                             penalty: q.penalty,
                             partialCredit: type === "choice" ? q.partialCredit : undefined,
+                            exactOrder: type === "order" ? q.exactOrder : undefined,
                           }
                           : q,
                       ),
@@ -186,66 +188,16 @@ export function DoorQuestionsEditor({
             ) : kind === "order" ? (
               <>
                 <p className="field-help">
-                  Skriv alternativene i riktig rekkefølge, fra første til siste. Mottakeren får dem
-                  stokket og må dra dem på plass. Poeng gis for hver riktig plassering.
+                  Skriv alternativene i riktig rekkefølge, fra første til siste. Dra dem for å endre
+                  rekkefølgen. Mottakeren får dem stokket og må dra dem på plass.
                 </p>
-                <div className="answer-options-editor order-options-editor">
-                  {question.options.map((option, i) => (
-                    <div key={i} className="answer-option-row order-option-row">
-                      <span className="order-option-number" aria-hidden="true">{i + 1}</span>
-                      <input
-                        {...validationAttributes(issues, `quiz-${index}-option-${i}`)}
-                        aria-label={`Spørsmål ${index + 1}, plass ${i + 1}`}
-                        maxLength={180}
-                        placeholder={`Plass ${i + 1}`}
-                        value={option}
-                        onChange={(event) =>
-                          change(index, {
-                            options: question.options.map((text, position) =>
-                              position === i ? event.target.value : text,
-                            ),
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Flytt plass ${i + 1} opp`}
-                        disabled={i === 0}
-                        onClick={() => {
-                          const options = [...question.options];
-                          [options[i - 1], options[i]] = [options[i], options[i - 1]];
-                          change(index, { options });
-                        }}
-                      >
-                        <Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Flytt plass ${i + 1} ned`}
-                        disabled={i === question.options.length - 1}
-                        onClick={() => {
-                          const options = [...question.options];
-                          [options[i + 1], options[i]] = [options[i], options[i + 1]];
-                          change(index, { options });
-                        }}
-                      >
-                        <Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button"
-                        aria-label={`Fjern plass ${i + 1}`}
-                        disabled={question.options.length <= 2}
-                        onClick={() => change(index, { options: question.options.filter((_, position) => position !== i) })}
-                      >
-                        <Icon name="close" size={15} />
-                      </button>
-                      <FieldError issues={issues} field={`quiz-${index}-option-${i}`} />
-                    </div>
-                  ))}
-                </div>
+                <OrderOptionsEditor
+                  options={question.options}
+                  questionNumber={index + 1}
+                  issues={issues}
+                  issuePrefix={`quiz-${index}`}
+                  onChange={(options) => change(index, { options })}
+                />
                 <FieldError issues={issues} field={`quiz-${index}-correct`} />
                 {question.options.length < 12 && (
                   <button
@@ -338,16 +290,17 @@ export function DoorQuestionsEditor({
               </>
             )}
             <div className="quiz-scoring-fields">
-              <label>{kind === "order" ? "Poeng for helt riktig rekkefølge" : "Poeng for riktig svar"}
+              <label>{kind === "order" ? (question.exactOrder ? "Poeng for helt riktig rekkefølge" : "Poeng per riktig plassering") : "Poeng for riktig svar"}
                 <select value={question.points ?? 1} onChange={event=>change(index,{points:Number(event.target.value)})}>
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} poeng</option>)}
                 </select>
               </label>
-              <label>{kind === "order" ? "Minuspoeng per feil plassering" : "Minuspoeng for feil svar"}
+              <label>{kind === "order" ? (question.exactOrder ? "Minuspoeng for feil rekkefølge" : "Minuspoeng per feil plassering") : "Minuspoeng for feil svar"}
                 <select value={question.penalty === true ? 1 : question.penalty || 0} onChange={event=>change(index,{penalty:Number(event.target.value)})}>
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} minuspoeng</option>)}
                 </select>
               </label>
+              {kind === "order" && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.exactOrder} onChange={event=>change(index,{exactOrder:event.target.checked || undefined})}/>Mottakeren må ha helt riktig rekkefølge for å få poeng</label>}
               {kind === "choice" && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/>Gi delpoeng for hvert riktig valgt alternativ</label>}
             </div>
             <label>
@@ -376,6 +329,82 @@ export function DoorQuestionsEditor({
         <Icon name="plus" size={15} />
         Legg til spørsmål
       </button>
+    </div>
+  );
+}
+
+/** Alternativene i «Riktig rekkefølge»: samme bokser som mottakeren ser, men med skrivefelt. */
+function OrderOptionsEditor({ options, questionNumber, issues, issuePrefix, onChange }: {
+  options: string[];
+  questionNumber: number;
+  issues: DoorIssues;
+  issuePrefix: string;
+  onChange: (options: string[]) => void;
+}) {
+  const [dragging, setDragging] = useState<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  function move(from: number, to: number) {
+    if (to < 0 || to >= options.length || from === to) return;
+    const next = [...options];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    onChange(next);
+  }
+  function dragMove(event: React.PointerEvent<HTMLElement>) {
+    if (dragging === null || !list.current) return;
+    const boxes = [...list.current.querySelectorAll<HTMLElement>(".order-edit-box")];
+    let target = dragging;
+    boxes.forEach((box, position) => {
+      const rect = box.getBoundingClientRect();
+      if (position < dragging && event.clientY < rect.top + rect.height / 2) target = Math.min(target, position);
+      if (position > dragging && event.clientY > rect.top + rect.height / 2) target = Math.max(target, position);
+    });
+    if (target !== dragging) { move(dragging, target); setDragging(target); }
+  }
+  return (
+    <div ref={list} className={`order-edit-list${dragging !== null ? " is-dragging" : ""}`}>
+      {options.map((option, i) => (
+        <div key={i} className="order-edit-row">
+          <span className="order-edit-number" aria-hidden="true">{i + 1}</span>
+          <div className={`order-edit-box${dragging === i ? " is-lifted" : ""}`}>
+            <input
+              {...validationAttributes(issues, `${issuePrefix}-option-${i}`)}
+              aria-label={`Spørsmål ${questionNumber}, plass ${i + 1}`}
+              maxLength={180}
+              placeholder={`Plass ${i + 1}`}
+              value={option}
+              onChange={(event) => onChange(options.map((text, position) => position === i ? event.target.value : text))}
+            />
+            <button
+              type="button"
+              className="order-edit-remove"
+              aria-label={`Fjern plass ${i + 1}`}
+              disabled={options.length <= 2}
+              onClick={() => onChange(options.filter((_, position) => position !== i))}
+            >
+              <Icon name="close" size={14} />
+            </button>
+            <button
+              type="button"
+              className="order-edit-grip"
+              aria-label={`Flytt plass ${i + 1}. Dra, eller bruk pil opp og ned.`}
+              onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); setDragging(i); }}
+              onPointerMove={dragMove}
+              onPointerUp={() => setDragging(null)}
+              onPointerCancel={() => setDragging(null)}
+              onKeyDown={(event) => {
+                const next = event.key === "ArrowUp" ? i - 1 : event.key === "ArrowDown" ? i + 1 : -1;
+                if (next < 0 || next >= options.length) return;
+                event.preventDefault();
+                move(i, next);
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
+            </button>
+          </div>
+          <FieldError issues={issues} field={`${issuePrefix}-option-${i}`} />
+        </div>
+      ))}
     </div>
   );
 }

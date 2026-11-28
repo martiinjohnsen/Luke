@@ -15,11 +15,13 @@ test("order questions are valid calendar content and check positions", () => {
   assert.equal(validQuizResponse(order, { order: [0, 0, 1, 2] }), false);
   assert.equal(validQuizResponse(order, { answers: [0] }), false);
   assert.equal(isQuizResponseCorrect(order, { order: [0, 1, 2, 3] }), true);
-  assert.equal(quizQuestionScore(order, { order: [0, 1, 2, 3] }), 4);
-  // Two in place: 2 * 4/4 - 1 * 2 wrong = 0
-  assert.equal(quizQuestionScore(order, { order: [0, 1, 3, 2] }), 0);
-  // None in place: -4
+  // 4 points per correct position, 1 minus per wrong position
+  assert.equal(quizQuestionScore(order, { order: [0, 1, 2, 3] }), 16);
+  assert.equal(quizQuestionScore(order, { order: [0, 1, 3, 2] }), 6);
   assert.equal(quizQuestionScore(order, { order: [1, 0, 3, 2] }), -4);
+  const exact = { ...order, exactOrder: true };
+  assert.equal(quizQuestionScore(exact, { order: [0, 1, 2, 3] }), 4);
+  assert.equal(quizQuestionScore(exact, { order: [0, 1, 3, 2] }), -1);
 });
 
 test("server results decide order scores for shared calendars and owner overviews", () => {

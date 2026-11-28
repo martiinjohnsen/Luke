@@ -62,7 +62,7 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   quiz: "quiz",
   link: "external",
   activity: "heart",
-  scratch: "gift",
+  scratch: "scratch",
   effect: "sparkles",
 };
 export function DoorEditor({

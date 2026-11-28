@@ -91,6 +91,8 @@ export interface QuizQuestion {
   points?: number;
   penalty?: number | boolean;
   partialCredit?: boolean;
+  /** Bare for "order": true = alle eller ingen poeng; ellers poeng per riktig plassering. */
+  exactOrder?: boolean;
   explanationImage?: string;
 }
 export interface CalendarQuiz {
@@ -534,11 +536,13 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
   const points = question.points ?? 1;
   const penalty = question.penalty === true ? 1 : typeof question.penalty === "number" ? question.penalty : 0;
   if (question.remote && response.result) return response.result.correct ? points : 0;
+  if (question.type === "order" && !question.exactOrder && isQuizResponseCorrect(question, response)) return points * question.options.length;
   if (isQuizResponseCorrect(question, response)) return points;
   if (question.type === "text") return -penalty;
   if (question.type === "order") {
+    if (question.exactOrder) return -penalty;
     const count = question.options.length, hits = orderHits(question, response);
-    return Math.round((hits * points / count - penalty * (count - hits)) * 100) / 100;
+    return hits * points - penalty * (count - hits);
   }
   const correct = correctChoices(question);
   const selected = response.answers ?? (response.answer === undefined ? [] : [response.answer]);
@@ -560,6 +564,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.points !== undefined && (!Number.isInteger(value.points) || Number(value.points) < 0 || Number(value.points) > 5)) return false;
   if (value.penalty !== undefined && typeof value.penalty !== "boolean" && (!Number.isInteger(value.penalty) || Number(value.penalty) < 0 || Number(value.penalty) > 5)) return false;
   if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
+  if (value.exactOrder !== undefined && typeof value.exactOrder !== "boolean") return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (
     value.remote !== undefined &&

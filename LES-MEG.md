@@ -1459,3 +1459,17 @@ Cachenavn `luke-shell-2026-11-28-greetings-row-v52`.
 Tallboksen fyller hele radhøyden, tallet står midt i (sans-serif, tabulære
 tall), og feltet har ikke lenger ekstra toppmarg, så boks, felt og knapper
 står på linje. Cachenavn `luke-shell-2026-11-28-order-align-v55`.
+
+### 28. november 2026: «Riktig rekkefølge» med poeng per plass, dra-editor og skrapeloddikon
+
+- Poeng gis nå per riktig plassering (`poeng · treff − minuspoeng · feil`).
+  Ny avkrysning `exactOrder` («Mottakeren må ha helt riktig rekkefølge»):
+  da gis alle poengene eller minuspoengene én gang. `exactOrder` påvirker ikke
+  spørsmålsnøkler. Migrasjonen `202611280005_quiz_order_scoring.sql` er kjørt
+  i produksjon før push og verifisert (true/true/true).
+- Editoren viser alternativene som dra-bokser som hos mottakeren
+  (`OrderOptionsEditor` i `door-questions.tsx`): nummer til venstre, skrivefelt,
+  kryss og gripehåndtak (dra, eller piltaster på håndtaket).
+- Tallene i mottakerens bokser er sentrert.
+- Nytt ikon `scratch` (skrapelodd) brukes i «Legg til» og lukeoversikten.
+- Cachenavn `luke-shell-2026-11-28-order-drag-v56`.

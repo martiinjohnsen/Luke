@@ -36,7 +36,8 @@ export type IconName =
   | "edit"
   | "external"
   | "cloud"
-  | "flame";
+  | "flame"
+  | "scratch";
 const paths: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></>,
   monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
@@ -86,6 +87,7 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M20 3C9 1 2 6 4 14c1 5 7 7 11 3 4-4 4-9 5-14ZM3 22 15 9" />
     </>
   ),
+  scratch: <><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6 10.5c1.2-1.3 2.4 1.3 3.6 0s2.4 1.3 3.6 0 2.4 1.3 3.6 0M6 14c1.2-1.3 2.4 1.3 3.6 0s2.4 1.3 3.6 0"/><circle cx="18" cy="14.5" r="1.4"/></>,
   gift: (
     <>
       <rect x="3" y="8" width="18" height="4" rx="1" />

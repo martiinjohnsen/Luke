@@ -8,7 +8,8 @@ insert into public.luke_calendars(id,owner_id,document) values
    'questions',jsonb_build_array(
      jsonb_build_object('type','order','title','Rangér','options',jsonb_build_array('A','B','C','D'),'answerIndex',0,'points',4,'penalty',1,'explanation',''),
      jsonb_build_object('type','order','title','Igjen','options',jsonb_build_array('A','B','C'),'answerIndex',0,'points',3,'penalty',1,'explanation',''),
-     jsonb_build_object('title','Vanlig','options',jsonb_build_array('Ja','Nei'),'answerIndex',0,'explanation','')
+     jsonb_build_object('title','Vanlig','options',jsonb_build_array('Ja','Nei'),'answerIndex',0,'explanation',''),
+     jsonb_build_object('type','order','title','Alt eller ingenting','options',jsonb_build_array('A','B','C'),'answerIndex',0,'points',5,'penalty',2,'exactOrder',true,'explanation','')
  )))));
 insert into public.luke_members(calendar_id,user_id) values('quiz-order-test','ef000000-0000-4000-8000-000000000012');
 -- What the recipient receives: shuffled options, never the correct order, no answer data.
@@ -27,14 +28,16 @@ do $$ declare answer jsonb; correct jsonb; mapped jsonb; hits integer; begin
   correct:=to_jsonb(string_to_array(current_setting('test.correct'),',')::integer[]);
   answer:=public.submit_luke_answer('quiz-order-test',1,0,jsonb_build_object('order',correct));
   assert (answer->'attempt'->'result'->>'correct')::boolean,'Correct order is right';
-  assert (answer->'attempt'->'result'->>'score')::numeric=4,'Correct order gives full points';
+  assert (answer->'attempt'->'result'->>'score')::numeric=16,'Correct order gives points for every position';
   assert answer->'attempt'->'result'->'correctOrder'=correct,'Correct order is reported in displayed positions';
   assert answer->'attempt'->'result'->'answerOrder'='[0,1,2,3]'::jsonb,'Answer is mapped to the owner order';
   answer:=public.submit_luke_answer('quiz-order-test',1,1,'{"order":[0,1,2]}'::jsonb);
   mapped:=answer->'attempt'->'result'->'answerOrder';
   select count(*) into hits from jsonb_array_elements_text(mapped) with ordinality t(v,o) where v::integer=o-1;
   assert not (answer->'attempt'->'result'->>'correct')::boolean,'Starting order is never correct';
-  assert (answer->'attempt'->'result'->>'score')::numeric=round(hits::numeric*3/3-(3-hits),2),'Per-position points minus penalty per wrong place';
+  assert (answer->'attempt'->'result'->>'score')::numeric=hits*3-(3-hits),'Per-position points minus penalty per wrong place';
+  answer:=public.submit_luke_answer('quiz-order-test',1,3,'{"order":[0,1,2]}'::jsonb);
+  assert (answer->'attempt'->'result'->>'score')::numeric=-2,'Exact order: wrong order costs the penalty once';
   begin
     perform public.submit_luke_answer('quiz-order-test',1,0,'{"order":[0,0,1,2]}'::jsonb);
   exception when others then null; end;

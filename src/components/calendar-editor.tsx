@@ -123,7 +123,7 @@ export function CalendarEditor({ id }: { id: string }) {
     { kind: "link", icon: "external", one: "lenke", many: "lenker" },
     { kind: "quiz", icon: "quiz", one: "quiz", many: "quizer" },
     { kind: "activity", icon: "heart", one: "opplevelse", many: "opplevelser" },
-    { kind: "scratch", icon: "gift", one: "skrapelodd", many: "skrapelodd" },
+    { kind: "scratch", icon: "scratch", one: "skrapelodd", many: "skrapelodd" },
   ];
   const doors = calendar.doors.filter(
     (door) =>
