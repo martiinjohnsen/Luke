@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { DEFAULT_SCENE, type SceneSettings, type Theme } from "@/lib/model";
-import { ChimneySmoke, SnowCrystals, SkyAurora, SkyDusk, SkyMilkyWay, ChristmasTree, ChurchScene, ForestScene, GingerbreadScene, GingerbreadVillageScene, IglooScene, MarketScene, MountainScene, SceneGingerbreadMan, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
+import { ChimneySmoke, SnowCrystals, SkyAurora, SkyDusk, SkyMilkyWay, ChurchScene, ForestScene, GingerbreadScene, GingerbreadVillageScene, IglooScene, MarketScene, MountainScene, SceneGingerbreadMan, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
 
 function Window({
   x,
@@ -61,7 +61,7 @@ export function Artwork({
     cabin = settings.house === "cabin";
   return (
     <svg
-      className={`artwork theme-${theme} ${settings.blinkingLights ? "lights-blink" : ""} ${settings.wind || settings.storm ? "has-wind" : ""} ${settings.storm ? "is-storm" : ""} ${className}`}
+      className={`artwork theme-${theme} lights-blink ${settings.wind || settings.storm ? "has-wind" : ""} ${settings.storm ? "is-storm" : ""} ${className}`}
       viewBox="0 0 600 380"
       preserveAspectRatio={fit === "cover" ? "xMidYMax slice" : "xMidYMid meet"}
       fill="none"
@@ -354,7 +354,7 @@ export function Artwork({
           )}
         </g>
       )}
-      {settings.smoke && (settings.house === "classic" || settings.house === "townhouse" || settings.house === "mountain") && (
+      {(settings.house === "classic" || settings.house === "townhouse" || settings.house === "mountain") && (
         <ChimneySmoke {...(settings.house === "classic" ? { x: 366, y: 70 } : settings.house === "townhouse" ? { x: 357, y: 60 } : { x: 320, y: 246 })} />
       )}
       {settings.house === "forest" && <ForestScene lights={settings.lights} />}
@@ -414,7 +414,6 @@ export function Artwork({
         />
       )}
       {/* Bakerste rad (føtter ved snøkanten) */}
-      {settings.christmasTree && <ChristmasTree />}
       {settings.skis && <Skis />}
       {settings.presents !== false && (
         <g>
@@ -457,7 +456,7 @@ export function Artwork({
                 style={
                   {
                     animationDelay: `${-((index * 1.73) % 7)}s`,
-                    animationDuration: `${(settings.storm ? 1.1 : 3.1) + ((index * 13) % 26) / 10}s`,
+                    animationDuration: `${(settings.storm ? 1.1 : 4.3) + ((index * 13) % 26) / 10}s`,
                     "--wind-rise": `${-9 - ((index * 11) % 30)}px`,
                   } as CSSProperties
                 }

@@ -22,18 +22,6 @@ export function Reindeer({ x = 474, y = 323, scale = 1, grounded = true }: { x?:
     </g>
   );
 }
-export function ChristmasTree() {
-  return (
-    <g transform="translate(49 327)">
-      <ellipse cy="8" rx="32" ry="5" fill="var(--scene-roof)" opacity=".12" />
-      <path d="M-10-14h20l-3 21H-7Z" fill="#b78069" />
-      <path d="m0-128-21 39h11l-21 36h13l-23 38h82L18-53h13L10-89h11Z" fill="#466c60" strokeLinejoin="round" />
-      <path d="m-10-89 22 8m-30 24 36 9m-45 23 52 6" stroke="#dfc78f" strokeWidth="2.5" strokeLinecap="round" />
-      {[[-6,-99],[7,-77],[-12,-62],[18,-45],[-19,-29],[4,-21]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="4" fill={i%2 ? "#dfbd75" : "#c47d81"} stroke="#f7e9cc" strokeWidth=".8" />)}
-      <path d="m0-140 3 8 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#efd092" stroke="#fff1cf" strokeWidth="1" />
-    </g>
-  );
-}
 export function Skis() {
   return (
     <g transform="translate(222 324)" strokeLinecap="round" strokeLinejoin="round">
@@ -109,9 +97,9 @@ export function SkyMilkyWay() {
 export function SkyAurora() {
   return (
     <g className="scene-aurora">
-      <path d="M-10 120C80 60 150 150 250 90s170-40 250-10 120 20 120 20v40c-60-20-90-20-130-30S350 120 260 150 90 110-10 170Z" fill="#86d9ad" opacity=".42" />
-      <path d="M-10 70C90 30 170 100 280 60s190-40 330 20v30C470 70 380 70 290 100S80 80-10 110Z" fill="#9cc4ee" opacity=".34" style={{ animationDelay: "-4s" }} />
-      <path d="M60 150c80-40 160 10 230-20s150-30 260 0v20c-90-20-170-16-240 12S130 160 60 170Z" fill="#c4f2d3" opacity=".32" style={{ animationDelay: "-2s" }} />
+      <path d="M-10 120C80 60 150 150 250 90s170-40 250-10 120 20 120 20v40c-60-20-90-20-130-30S350 120 260 150 90 110-10 170Z" fill="#86d9ad" opacity=".2" />
+      <path d="M-10 70C90 30 170 100 280 60s190-40 330 20v30C470 70 380 70 290 100S80 80-10 110Z" fill="#9cc4ee" opacity=".14" style={{ animationDelay: "-4s" }} />
+      <path d="M60 150c80-40 160 10 230-20s150-30 260 0v20c-90-20-170-16-240 12S130 160 60 170Z" fill="#c4f2d3" opacity=".14" style={{ animationDelay: "-2s" }} />
     </g>
   );
 }
@@ -166,11 +154,12 @@ export function ChimneySmoke({ x, y }: { x: number; y: number }) {
   );
 }
 export function SnowCrystals() {
+  const count = 14, duration = 14;
   return (
     <g className="scene-crystals" stroke="#fffaf1" strokeWidth="1.6" strokeLinecap="round">
-      {[[60, 0], [170, -3], [280, -6.5], [390, -1.8], [480, -4.6], [560, -8]].map(([x, delay], i) => (
-        <g key={x} transform={`translate(${x} 0)`}>
-          <g className="scene-crystal" style={{ animationDelay: `${delay}s`, animationDuration: `${10 + (i % 3) * 2}s` }}>
+      {Array.from({ length: count }, (_, i) => (
+        <g key={i} transform={`translate(${20 + ((i * 263) % 560)} 0) scale(${0.75 + (i % 3) * 0.2})`}>
+          <g className="scene-crystal" style={{ animationDelay: `${-(i * duration) / count}s`, animationDuration: `${duration}s` }}>
             {[0, 60, 120].map((r) => <path key={r} d="M0-7v14m-3-11 3 3 3-3m-6 8 3 3 3-3" transform={`rotate(${r})`} />)}
           </g>
         </g>

@@ -57,8 +57,6 @@ export interface SceneSettings {
   fox?: boolean;
   penguin?: boolean;
   gingerbreadMan?: boolean;
-  smoke?: boolean;
-  blinkingLights?: boolean;
   crystals?: boolean;
 }
 export const DEFAULT_SCENE: SceneSettings = {
@@ -712,7 +710,7 @@ export function isScene(value: unknown): value is SceneSettings {
     ["snowman", "reindeer", "trees", "lights", "snowfall"].every(
       (key) => typeof value[key] === "boolean",
     ) &&
-    ["wind", "twinkle", "santa", "sleigh", "skis", "christmasTree", "lanterns", "storm", "shootingStars", "fireworks", "presents", "angels", "fox", "penguin", "gingerbreadMan", "smoke", "blinkingLights", "crystals"].every(
+    ["wind", "twinkle", "santa", "sleigh", "skis", "christmasTree", "lanterns", "storm", "shootingStars", "fireworks", "presents", "angels", "fox", "penguin", "gingerbreadMan", "crystals"].every(
       (key) => value[key] === undefined || typeof value[key] === "boolean",
     )
   );

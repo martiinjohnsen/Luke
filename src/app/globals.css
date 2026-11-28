@@ -6159,8 +6159,8 @@ input[type="radio"] {
 .milkyway-swatch { background: radial-gradient(circle at 30% 70%, currentColor 0 1.4px, transparent 1.8px), radial-gradient(circle at 55% 45%, currentColor 0 1.6px, transparent 2px), radial-gradient(circle at 75% 25%, currentColor 0 1.2px, transparent 1.6px), linear-gradient(135deg, transparent 30%, color-mix(in srgb, currentColor 35%, transparent) 50%, transparent 70%); }
 .aurora-swatch { background: linear-gradient(170deg, transparent 20%, #7fc6a4 45%, #8fa8d8 70%, transparent 90%); opacity: .9; }
 .dusk-swatch { background: linear-gradient(180deg, color-mix(in srgb, currentColor 45%, transparent), #f1b78f); }
-.scene-aurora > path { animation: scene-aurora 9s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
-@keyframes scene-aurora { from { opacity: .55; transform: translateX(-6px) scaleY(.94); } to { opacity: 1; transform: translateX(6px) scaleY(1.04); } }
+.scene-aurora > path { animation: scene-aurora 14s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes scene-aurora { from { opacity: .6; transform: translateX(-6px) scaleY(.94); } to { opacity: .95; transform: translateX(6px) scaleY(1.04); } }
 @media (prefers-reduced-motion: reduce) { .scene-aurora > path { animation: none; } }
 .scene-snowfall > circle {
   animation: scene-snow 5s linear infinite;
@@ -9398,10 +9398,10 @@ input[type="radio"] {
 }
 .scene-crystal { opacity: 0; animation: scene-crystal 11s linear infinite; }
 @keyframes scene-crystal {
-  0% { transform: translate(0, -20px) rotate(0deg); opacity: 0; }
-  10% { opacity: .85; }
-  85% { opacity: .85; }
-  100% { transform: translate(18px, 330px) rotate(240deg); opacity: 0; }
+  0% { transform: translate(0, -14px) rotate(0deg); opacity: 0; }
+  4% { opacity: .85; }
+  92% { opacity: .85; }
+  100% { transform: translate(18px, 390px) rotate(300deg); opacity: 0; }
 }
 .lights-blink :is(g[fill="#ffe7a5"], g[fill="#ffe3a0"], g[fill="#ffe9b4"]) > circle,
 .lights-blink circle:is([fill="#ffe3a0"], [fill="#ffe7a5"]) { animation: scene-bulb 1.8s ease-in-out infinite; }

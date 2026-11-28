@@ -1374,3 +1374,14 @@ lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.
 - Favikon: nytt `luke-favicon-v5.svg` + 32/64 px PNG med mørk lilla avrundet
   bakgrunn og mindre ruter, som appikonet (`layout.tsx`, `sw.js`).
 - Cachenavn `luke-shell-2026-11-28-skies-animations-v46`. Ingen SQL.
+
+### 28. november 2026: Røyk og blinkende lys som standard, uten pyntet juletre
+
+- Røyk fra pipa (Hus, Byhus, Fjellhytte) og blinkende julelys er alltid på
+  (ikke lenger valg; feltene er fjernet fra `SceneSettings`).
+- «Pyntet juletre» er fjernet som valg og tegnes ikke lenger (`christmasTree`
+  finnes fortsatt i modellen for eldre kalendere, men ignoreres).
+- Nordlyset er dempet (lavere opasitet, langsommere bølging).
+- Snøkrystallene faller kontinuerlig: 14 krystaller jevnt fordelt i tid.
+- Vinterbrisen er litt tregere (grunntid 4,3 s mot 3,1 s).
+- Cachenavn `luke-shell-2026-11-28-defaults-v47`.
