@@ -13,6 +13,7 @@ before answering a Luke startup request.
 - This directory is the main working repository. Inspect `git status`, branch, recent commits, and the actual remote before editing or publishing. Preserve unrelated user changes.
 - At the end of substantive work, update the status and handover in `LES-MEG.md` with changes, checks, publication status, any database migrations, and the next step. Distinguish verified results from assumptions and pending work. Never store credentials or tokens there.
 - Maintain the handover continuously, not only when coding ends. Record new explicit user preferences, corrections, decisions, changed requirements, discovered constraints, and useful workflow details as they arise. Routine documentation updates are authorized; do not wait for the user to request them again. Revise superseded guidance so the current instructions stay unambiguous, preserve useful dated history, and avoid duplicates or inferred personal traits. Update `AGENTS.md` too when a lasting working rule changes. Read and follow the maintenance section in `LES-MEG.md`.
+- Publishing rule (Martin, 28 Nov 2026): when a requested change is finished and `npm run check` passes, commit only the task's files to `main`, push to GitHub and let Vercel deploy, without asking first. Work directly on `main` (not a side branch), keep the old version recoverable (tag/backup) for big redesigns, and report the commit and deploy status afterwards. This does not cover production SQL, which still needs his go-ahead.
 - Communicate in plain Norwegian Bokmål. The user is new to Terminal: explain where commands go and what they do. Complete authorized practical steps yourself when tools and access allow, except where Martin has chosen to paste the provided code or SQL himself.
 - Browser access, authentication, permission settings, and reasoning effort are session-specific. Verify them; do not promise that a future session inherits them or claim a setting changed without evidence.
 
@@ -34,3 +35,13 @@ Existing calendars and recipient progress must survive website deployments.
 - Never run production data resets or database tests against the live Supabase project. Database tests use isolated PGlite databases.
 - Keep `tests/fixtures/existing-workspace-v1.json` as a frozen example of saved user data. Update-compatibility tests must continue to preserve its calendar contents, IDs, opened doors and quiz results.
 - Run the relevant tests and production build for UI changes. Changes to persistence, permissions or migrations also require the isolated database tests.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

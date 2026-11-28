@@ -1052,3 +1052,46 @@ push. Vercel viste produksjonsdeploy `6CJVWn3cNTCY8UoMNaGqzgNJTUuu` som
 et installert iOS-ikon kan kreve at hjemskjermappen legges til på nytt.
 Denne sluttstatusen legges i en egen dokumentasjonscommit etter den merkede
 referansecommiten. De fem andre lokale filendringene er fortsatt urørt.
+
+### 28. november 2026: Claude Code overtar deler av arbeidet
+
+Martin har startet Claude Code i prosjektmappen og bedt den sette seg inn i hele
+prosjektet. Chrome-fanene var allerede åpnet av Martin, så
+`START-LUKE.command` ble ikke kjørt på nytt. Claude leste `AGENTS.md`,
+`CLAUDE.md`, `START-HER.md`, denne filen, `README.md`, `BETALING.md`,
+`AVATAR-REFERANSE.md`, `AVSLUTT-OG-PUBLISERING.md`, `docs/neste-steg.md`,
+listen over migrasjoner og hovedstrukturen i `src/`. Git: `main` ved
+`e559c61`, lik lokal `origin/main`. Merket `avatar-ok-2026-11-28` finnes
+lokalt. Martins egne endringer i `.gitignore`, `README.md`, `CLAUDE.md`,
+`START-HER.md` og `START-LUKE.command` er urørt. Lokal Node er v24.13.1.
+Ingen kode, SQL, push eller publisering er utført i denne økten.
+Observasjon: Kommentaren i `src/lib/sharing-mode.ts` sier fortsatt at
+Checkout bruker testnøkler. Ifølge denne filen er produksjonen gått over til
+live-nøkler. Kommentaren er ikke endret. Neste steg er Martins konkrete oppgave.
+
+### 28. november 2026: Nye minimalistiske avatarer (Claude, gren `avatar-redo`)
+
+Martin var ikke fornøyd med ChatGPT-avatarene og ba Claude tegne dem på nytt:
+minimalistiske, flate, julete og i nettsidens tema, med samme ni figurer og
+samme hode-/halsplaggvalg. Martins referanse var et flatt illustrasjonsark med
+snømann, nisse, isbjørn, gutt, pingvin, reinsdyr og alv med rød lue og stripet
+skjerf. Redigeringsvinduet (`avatar-picker.tsx`, CSS, tekster) skal være
+uendret; bare figurene og plaggene er redesignet.
+
+- Gamle filer er bevart: Git-merket `avatar-ok-2026-11-28`, arkivet
+  `backups/avatar-ok-2026-11-28.tar.gz` (sjekksum OK) og lesbare kopier i
+  `backups/avatar-gammel-2026-11-28/` (endelse `.txt` så de ikke bygges).
+- Arbeidet ligger på grenen `avatar-redo`; `main` er urørt.
+- Bare `src/components/avatar.tsx` er skrevet om. Alle figurer deler samme hode
+  (sentrum 90,86, radius 42) og skuldre, så hvert hodeplagg og halsplagg tegnes
+  én gang og passer alle. Tilbehørsfargene er de samme som fargeprøvene i
+  redigeringen. Julenissen har lukkede, smilende øyne og halsplagg bak skjegget;
+  pepperkakemannen har bitt på høyre side; reinsdyret rød nese.
+- Samme lagringsformat og valg; ingen SQL eller migrasjon trengs.
+- Kontroll: alle 9 figurer × 9 hodeplagg ble rendret lokalt og sett på, samt
+  stor visning av utvalgte. `npm run check` besto (TypeScript, 115 tester,
+  isolerte databasetester, bygg).
+- Martin ble først bedt om å godkjenne lokalt, men svarte at agenten skal
+  committe, pushe og publisere automatisk hver gang arbeidet er ferdig, uten å
+  spørre. Grenen ble derfor slått sammen med `main` og pushet. Regelen står i
+  `AGENTS.md`.

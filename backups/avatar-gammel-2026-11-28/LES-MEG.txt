@@ -1,0 +1,5 @@
+Gamle avatarer (ChatGPT-versjonen) slik de var publisert 28. november 2026, før Claude-redesignet.
+Filene har fått .txt til slutt slik at de ikke bygges med appen.
+Slik går du tilbake: kopier filen til riktig sted og fjern .txt, for eksempel
+  cp backups/avatar-gammel-2026-11-28/avatar.tsx.txt src/components/avatar.tsx
+Samme versjon finnes også i Git-merket avatar-ok-2026-11-28 og i backups/avatar-ok-2026-11-28.tar.gz.
