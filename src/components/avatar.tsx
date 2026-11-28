@@ -81,9 +81,9 @@ function Headwear({style,color,front}:{style:string;color:string;front:boolean})
     <g stroke={color} strokeWidth="2" strokeLinecap="round" opacity=".7">{[54,63,72,81,90,99,108,117,126].map(x=><path key={x} d={`M${x} 55v8`}/>)}</g>
   </>;
   if(style==="earmuffs") return <>
-    <path d="M53 78c-2-32 14-44 37-44s39 12 37 44" fill="none" stroke={dark} strokeWidth="6" strokeLinecap="round"/>
+    <path d="M48 80c-2-34 16-46 42-46s44 12 42 46" fill="none" stroke={dark} strokeWidth="6" strokeLinecap="round"/>
     <ellipse cx="53" cy="90" rx="10" ry="15" fill={color}/><ellipse cx="127" cy="90" rx="10" ry="15" fill={color}/>
-    <ellipse cx="55" cy="90" rx="4.5" ry="8" fill={mix(color,"#ffffff",.3)}/><ellipse cx="125" cy="90" rx="4.5" ry="8" fill={mix(color,"#ffffff",.3)}/>
+    <ellipse cx="48" cy="90" rx="5.5" ry="12" fill={dark}/><ellipse cx="132" cy="90" rx="5.5" ry="12" fill={dark}/>
   </>;
   if(style==="crown") return <>
     <path d="m50 64-4-34 22 14 22-22 22 22 22-14-4 34Z" fill={color}/>
@@ -116,7 +116,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
   const c=a.character;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
-  const neck=neckStyle!=="none" && <g transform={`translate(0 ${["tie","bow","kerchief"].includes(neckStyle)?-6:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
+  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow"].includes(neckStyle)?-6:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
   return <svg className={"avatar-figure "+className} viewBox={inset?"-10 -10 200 200":"0 0 180 180"} role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {hatStyle!=="none" && <Headwear style={hatStyle} color={color} front={false}/>}
 

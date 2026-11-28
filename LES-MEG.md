@@ -1146,3 +1146,8 @@ x 53/127, med bøylen festet i toppen. Halsduken er skalert til 78 % bredde.
 Ørevarmere og halsduk er rendret på alle 9 figurer og sett over;
 `npm run check` besto. Cachenavn `luke-shell-2026-11-28-avatar-earmuffs-v33`.
 Pushet automatisk til `main`.
+- Oppfølging: Martin sa ørevarmerne fortsatt vendte feil vei. Den lyse indre
+  ovalen mot ansiktet er fjernet; hver varmer har nå et mørkere skall på
+  utsiden (x 48/132), og bøylen går fra skall til skall. Halsduken er løftet
+  9 i stedet for 6 enheter. `npm run check` besto; cachenavn
+  `luke-shell-2026-11-28-avatar-earmuffs-v34`. Pushet automatisk til `main`.
