@@ -1397,3 +1397,9 @@ hvitt kryss, ikke utenfor rammen. Cachenavn `luke-shell-2026-11-28-close-badge-v
 Julelyslenken på avatarene er flyttet ned (forskyvning −3 i stedet for −8),
 så den ligger ved halsen. Den hvite kragen på slipset er fjernet.
 Cachenavn `luke-shell-2026-11-28-neck-fix-v49`.
+
+### 28. november 2026: Medaljebånd under haken, smalere lyslenke
+
+Medaljebåndene starter bak hodet og maskeres bort der de overlapper hodet
+(maske med sirkel 90,86 r43), så de ser ut til å gå under haken. Julelyslenken
+er smalere (skala 0,7 mot 0,8). Cachenavn `luke-shell-2026-11-28-medal-v50`.

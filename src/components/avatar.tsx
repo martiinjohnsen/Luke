@@ -34,7 +34,7 @@ function Smile({y=110,w=9,color="#9a5f5a"}:{y?:number;w?:number;color?:string}) 
 }
 
 function Neckwear({style,color}:{style:string;color:string}) {
-  const dark=shade(color);
+  const dark=shade(color), maskId=useId();
   if(style==="classic"||style==="thick") {
     const thick=style==="thick";
     return <g transform={`translate(90 0) scale(.8 1) translate(-90 0)`}>
@@ -72,7 +72,7 @@ function Neckwear({style,color}:{style:string;color:string}) {
   if(style==="lights") {
     const bulbs=[color,gold,"#6fa3c7","#d9636b","#5fa77d",color,gold];
     const point=(t:number)=>{const u=1-t;return [u*u*u*56+3*u*u*t*76+3*u*t*t*104+t*t*t*124, u*u*u*124+3*u*u*t*138+3*u*t*t*138+t*t*t*124];};
-    return <g transform="translate(90 0) scale(.8 1) translate(-90 0)">
+    return <g transform="translate(90 0) scale(.7 1) translate(-90 0)">
       <path d="M56 124C76 138 104 138 124 124" fill="none" stroke="#2f4f40" strokeWidth="2.6" strokeLinecap="round"/>
       {bulbs.map((fill,index)=>{const t=.08+index*(.84/(bulbs.length-1)), [x,y]=point(t), tilt=(t-.5)*-50;return <g key={index} transform={`rotate(${tilt.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`}>
         <rect x={x-2.5} y={y-1} width="5" height="4" rx="1" fill="#2f4f40"/>
@@ -81,8 +81,11 @@ function Neckwear({style,color}:{style:string;color:string}) {
     </g>;
   }
   if(style==="medal") return <g>
-    <path d="m68 123 18 32 8-4-16-28Zm44 0-18 32-8-4 16-28Z" fill={color}/>
-    <path d="m73 124 15 27m19-27-15 27" stroke={cream} strokeWidth="2" opacity=".6"/>
+    <defs><mask id={maskId} maskUnits="userSpaceOnUse"><rect width="180" height="180" fill="white"/><circle cx="90" cy="86" r="43" fill="black"/></mask></defs>
+    <g mask={`url(#${maskId})`}>
+      <path d="m62 108 24 47 8-4-21-43Zm56 0-24 47-8-4 21-43Z" fill={color}/>
+      <path d="m68 110 20 41m24-41-20 41" stroke={cream} strokeWidth="2" opacity=".6"/>
+    </g>
     <circle cx="90" cy="162" r="11" fill={gold}/>
     <circle cx="90" cy="162" r="8" fill="none" stroke={shade(gold,.2)} strokeWidth="1.5"/>
     <polygon points={star(90,162,5.5)} fill="#fff6d8"/>
