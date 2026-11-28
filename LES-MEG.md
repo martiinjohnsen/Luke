@@ -1453,3 +1453,9 @@ Cachenavn `luke-shell-2026-11-28-greetings-row-v52`.
   og «Konkurranse» (foreløpig Quiz; nye konkurransetyper legges her via
   `competitionBlocks` i `door-editor.tsx`).
 - Cachenavn `luke-shell-2026-11-28-tidy-order-v54`.
+
+### 28. november 2026: Tallboksene i «Riktig rekkefølge» på linje
+
+Tallboksen fyller hele radhøyden, tallet står midt i (sans-serif, tabulære
+tall), og feltet har ikke lenger ekstra toppmarg, så boks, felt og knapper
+står på linje. Cachenavn `luke-shell-2026-11-28-order-align-v55`.

@@ -9936,3 +9936,8 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .add-content-group > h3 { font-size: 12px; margin-bottom: 12px; color: var(--muted); }
 .add-content-group > div { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 600px) { .add-content-group > div { gap: 7px; } .add-content-group .button { font-size: 11px; padding: 9px 11px; } }
+/* Tallboksen: samme høyde som feltet, tallet midt i */
+.answer-option-row.order-option-row > .order-option-number { align-self: stretch; height: auto; min-width: 0; width: 100%; display: flex; align-items: center; justify-content: center; border-radius: 10px; font: 600 13px/1 var(--font); font-variant-numeric: tabular-nums; padding: 0; }
+.answer-option-row.order-option-row > input { margin: 0 !important; align-self: center; }
+.answer-option-row.order-option-row { align-items: stretch; }
+.answer-option-row.order-option-row > .icon-button { align-self: center; }
