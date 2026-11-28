@@ -1173,3 +1173,9 @@ gevirbøyle, dusklue, kristtorn, stjernebøyle, juletrelue, glorie; halsplagg
 genserkrage, bjelle i bånd, lyslenke, pelskrage, perlekjede, medalje. Han ba om
 å ta forhåndsvisningen først. Nye valg krever en liten Supabase-migrasjon for
 avatarvalidering (spør før den kjøres i produksjon).
+- Oppfølging: Martin likte effekten, men ville ha boksen en del større og mer
+  gjennomsiktig med samme glassfølelse som knappene. Miniatyrene er nå 160 px
+  (illustrasjon) og 84 × 88 px (avatar), skriften er 25 px (mobil 118 px/64 px/20 px).
+  Bakgrunnen bruker knappenes glassvariabler (`--control-sheen`,
+  `--control-shadow`, kantlys) med 70 % av `--glass-neutral-fill` og 1,4 ×
+  `--glass-blur`. `npm run check` besto. Cachenavn `…-sticky-preview-v36`.
