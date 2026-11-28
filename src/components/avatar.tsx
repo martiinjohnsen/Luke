@@ -54,7 +54,7 @@ function Neckwear({style,color}:{style:string;color:string}) {
     <path d="M83 131h14l-3 13h-8Z" fill={dark}/>
     <path d="M86 143h8l7 25-11 11-11-11Z" fill={color}/>
   </g>;
-  if(style==="kerchief") return <g transform="translate(90 0) scale(.86 1) translate(-90 0)">
+  if(style==="kerchief") return <g transform="translate(90 0) scale(.78 1) translate(-90 0)">
     <path d="M50 123c22 14 58 14 80 0l-2 11c-21 12-55 12-76 0Z" fill={dark}/>
     <path d="M56 129h68l-34 38Z" fill={color}/>
     {[[76,138],[104,138],[90,150],[90,136]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="2.5" fill={cream} opacity=".85"/>)}
@@ -81,9 +81,9 @@ function Headwear({style,color,front}:{style:string;color:string;front:boolean})
     <g stroke={color} strokeWidth="2" strokeLinecap="round" opacity=".7">{[54,63,72,81,90,99,108,117,126].map(x=><path key={x} d={`M${x} 55v8`}/>)}</g>
   </>;
   if(style==="earmuffs") return <>
-    <path d="M49 88c-2-38 16-53 41-53s43 15 41 53" fill="none" stroke={dark} strokeWidth="6" strokeLinecap="round"/>
-    <circle cx="47" cy="90" r="14" fill={color}/><circle cx="133" cy="90" r="14" fill={color}/>
-    <circle cx="47" cy="90" r="6" fill={mix(color,"#ffffff",.3)}/><circle cx="133" cy="90" r="6" fill={mix(color,"#ffffff",.3)}/>
+    <path d="M53 78c-2-32 14-44 37-44s39 12 37 44" fill="none" stroke={dark} strokeWidth="6" strokeLinecap="round"/>
+    <ellipse cx="53" cy="90" rx="10" ry="15" fill={color}/><ellipse cx="127" cy="90" rx="10" ry="15" fill={color}/>
+    <ellipse cx="55" cy="90" rx="4.5" ry="8" fill={mix(color,"#ffffff",.3)}/><ellipse cx="125" cy="90" rx="4.5" ry="8" fill={mix(color,"#ffffff",.3)}/>
   </>;
   if(style==="crown") return <>
     <path d="m50 64-4-34 22 14 22-22 22 22 22-14-4 34Z" fill={color}/>

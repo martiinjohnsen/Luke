@@ -1137,3 +1137,12 @@ databasen ved første innlogging (`account-provider.tsx`), så eksisterende
 brukere med lagret avatar påvirkes ikke. 2000 tilfeldige ID-er ga bare gyldige
 avatarer og 474 ulike kombinasjoner av figur og plagg. `npm run check` besto.
 Cachenavn `luke-shell-2026-11-28-avatar-random-v32`. Pushet automatisk til `main`.
+
+### 28. november 2026: Ørevarmere inntil hodet og smalere halsduk
+
+Martin syntes ørevarmerne så ut som de vendte utover, og at halsduken stakk ut
+på sidene. Ørevarmerne er nå ovaler (10 × 15) som sitter inntil hodets sider ved
+x 53/127, med bøylen festet i toppen. Halsduken er skalert til 78 % bredde.
+Ørevarmere og halsduk er rendret på alle 9 figurer og sett over;
+`npm run check` besto. Cachenavn `luke-shell-2026-11-28-avatar-earmuffs-v33`.
+Pushet automatisk til `main`.
