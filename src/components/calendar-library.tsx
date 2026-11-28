@@ -42,9 +42,9 @@ export function CalendarLibrary() {
       <section className="hero library-hero" aria-label="Opprett kalender">
         <div className="hero-copy">
           <h2>
-            Små luker.
+            Små luker,
             <br />
-            Stor glede.
+            litt nærmere.
           </h2>
           <p className="hero-tagline">Din digitale julekalender</p>
           <p>

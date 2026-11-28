@@ -6,7 +6,7 @@ import { awards, awardsFor, delayText, leaderboard, participantPoints, type Part
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
-import { DoorQuizPlayer } from "./door-quiz-player";
+import { DoorQuizPlayer, stopwatch, timedSeconds } from "./door-quiz-player";
 
 type Summary = ReturnType<typeof quizSummary>;
 type Mode = "single" | "group";
@@ -38,6 +38,24 @@ function competitionDays(calendar: AdventCalendar) {
     .sort((a, b) => a.day - b.day)
     .map((door) => ({ day: door.day, door, count: questionsForDoor(door, calendar).filter(isQuestionComplete).length }))
     .filter((item) => item.count > 0);
+}
+
+/** Raskeste fullførte tidsquiz (sekunder), eller null. */
+function fastestTimed(calendar: AdventCalendar, answers: QuizProgress): number | null {
+  let best: number | null = null;
+  for (const door of calendar.doors) {
+    const groups = new Map<string, { index: number; question: QuizQuestion }[]>();
+    questionsForDoor(door, calendar).filter(isQuestionComplete).forEach((question, index) => {
+      if (!question.timeLimit) return;
+      const group = question.timedGroup ?? "quiz";
+      groups.set(group, [...(groups.get(group) ?? []), { index, question }]);
+    });
+    for (const items of groups.values()) {
+      const used = timedSeconds(items, answers, door.day);
+      if (used !== null && (best === null || used < best)) best = used;
+    }
+  }
+  return best;
 }
 
 /** Svar fra tjeneren er lagret med tjenerens nøkler; finn dem på dag og nummer, og vis rekkefølgesvar i eierens rekkefølge. */
@@ -136,6 +154,7 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
   const [open, setOpen] = useState<number | null>(null);
   const days = competitionDays(calendar);
   const held = days.filter((item) => item.day <= available);
+  const fastest = fastestTimed(calendar, answers);
   // Spørsmål man har kunnet svare på hittil (låste dager teller ikke med).
   const possible = summary.days.filter((entry) => !entry.locked).reduce((sum, entry) => sum + entry.total, 0);
   const completed = held.filter((item) => {
@@ -150,6 +169,7 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
         <div><dt>Poeng</dt><dd>{summary.points ?? summary.correct}</dd></div>
         <div><dt>Riktige svar på quiz</dt><dd>{summary.correct}<span> / {possible}</span></dd></div>
         <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
+        <div><dt>Raskeste tidsquiz</dt><dd>{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
         {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span> : <span className="own-results-none">Ingen ennå</span>}</dd></div>}
       </dl>
       {days.length ? (

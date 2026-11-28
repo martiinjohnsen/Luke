@@ -1578,3 +1578,31 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   med mindre et skrivefelt har autofokus. Fokusring vises ikke på knapper på
   berøringsskjerm; på PC vises den bare ved tastaturnavigasjon (:focus-visible).
 - Cachenavn `luke-shell-2026-11-28-focus-v61`.
+
+### 28. november 2026: Tidsquiz, slagord, kalenderkort og brytere
+
+- Slagord overalt: «Små luker, litt nærmere» (tittel/delingsforhåndsvisning,
+  manifest og forsiden).
+- Kalenderkort: status («Underveis», «Alle luker fylt» osv.) står til høyre for
+  navnet, ikke over bildet.
+- «Helt riktig rekkefølge» og «delpoeng» er brytere (`.quiz-scoring-switch`).
+- Tidsquiz (under «Konkurranse»): en quizblokk der hvert spørsmål har
+  `timeLimit` (s) og `timedGroup` (= blokkens ID, «quiz» eller «quiz:2»).
+  En luke kan ha én vanlig quiz og én tidsquiz (`blockLimit("quiz")` = 2).
+  Fristen settes i editoren (`TIMED_LIMITS`), og `syncTimedQuestions` holder
+  gruppen samlet ved lagring. NB: tjenerens innholdsvakt tillater ikke ekstra
+  felt på ekstra-blokker, derfor ligger fristen på spørsmålene.
+- Tjener (`202611280010_timed_quiz.sql`, kjørt og verifisert i produksjon før
+  push): tidsquiz-spørsmål sendes skjult (`luke_masked_question`, tittel
+  «Tidsquiz») til mottakeren starter med `start_luke_timed_quiz` (lagrer
+  starttid én gang, returnerer spørsmålene). `submit_luke_answer` krever start,
+  avviser svar etter fristen (+3 s slingring), gir fartsbonus på riktige svar
+  (opptil dobbelt) og lagrer brukt tid i millisekunder (`result.seconds`).
+- Mottaker: «Trykk for å starte tidsquizen» (fingerikon, frist og advarsel),
+  nedtelling i sekunder med hundredeler, deretter «Brukte 2.45 s av 2:00».
+  Eier ser brukt tid per person i «Svar dag for dag»; mottaker i egne dager.
+  «Raskeste tidsquiz» vises under «Dine resultater». Nye ikoner: `hourglass`
+  (timeglass), `tap` (finger). Svar rettet av tjeneren bruker alltid
+  tjenerens poengsum (`quizQuestionScore`).
+- Tester: `supabase/tests/timed_quiz.sql`, utvidet `tests/quiz-order.test.ts`,
+  oppdatert `tests/multiple-blocks.test.ts`. Cachenavn `…-timed-quiz-v62`.

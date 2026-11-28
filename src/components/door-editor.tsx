@@ -8,6 +8,10 @@ import {
   removeDoorBlock,
   isDoorComplete,
   questionsForDoor,
+  blockTimeLimit,
+  withTimeLimit,
+  syncTimedQuestions,
+  TIMED_LIMITS,
   type Door,
   type DoorBlockKind,
   type DoorBlockId,
@@ -159,6 +163,16 @@ export function DoorEditor({
     setDraft(added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
+  function canAddQuiz(timed:boolean) {
+    const quizzes=doorBlockOrder(draft).filter(id=>blockKind(id)==="quiz");
+    return quizzes.length<2 && !quizzes.some(id=>(blockTimeLimit(draft,id)!==undefined)===timed);
+  }
+  function addQuiz(timed:boolean) {
+    const added=addDoorBlock(draft,"quiz",{questions:[timed ? {...blankQuestion(),timeLimit:120,timedGroup:"quiz"} : blankQuestion()]});
+    if(!added) return;
+    setDraft(timed ? syncTimedQuestions(added.door) : added.door);setError("");
+    requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
+  }
   function changeBlock(id:DoorBlockId,patch:Partial<Door>) {setError("");setDraft(previous=>patchDoorBlock(previous,id,patch));}
   function blockBusy(id:DoorBlockId,busy:boolean) {if(busy) audioTasks.current.add(id);else audioTasks.current.delete(id);setAudioBusy(audioTasks.current.size>0);}
   function remove(block: DoorBlockId) {
@@ -208,7 +222,7 @@ export function DoorEditor({
   }
   function save(nextDay?: number) {
     if (!validate() || uploading || audioBusy) return;
-    onSave({ ...draft, contentOrder: order, videoUrl: draft.videoUrl?.trim() }, nextDay);
+    onSave({ ...syncTimedQuestions(draft), contentOrder: order, videoUrl: draft.videoUrl?.trim() }, nextDay);
   }
   function renderBlock(id:DoorBlockId):ReactNode {
     const block=blockKind(id),draft={...blockDoor(rootDraft,id),extra:undefined},issues=issuesForBlock(allIssues,id);
@@ -401,10 +415,19 @@ export function DoorEditor({
         return (
           <div {...validationAttributes(issues, "quiz")}>
             <FieldError issues={issues} field="quiz" />
+            {blockTimeLimit(rootDraft,id) !== undefined && (
+              <label className="timed-limit-field">
+                Tidsfrist for hele tidsquizen
+                <select value={blockTimeLimit(rootDraft,id)} onChange={(event) => change({ questions: withTimeLimit(draft.questions ?? [], Number(event.target.value), id) })}>
+                  {TIMED_LIMITS.map((seconds) => <option key={seconds} value={seconds}>{seconds < 60 ? `${seconds} sekunder` : seconds % 60 ? `${Math.floor(seconds/60)} min ${seconds%60} sek` : `${seconds/60} ${seconds === 60 ? "minutt" : "minutter"}`}</option>)}
+                </select>
+                <span className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng (opptil dobbelt).</span>
+              </label>
+            )}
             <DoorQuestionsEditor
               issues={issues}
               value={draft.questions ?? []}
-              onChange={(questions) => change({ questions })}
+              onChange={(questions) => change({ questions: withTimeLimit(questions, blockTimeLimit(rootDraft,id), id) })}
               onImage={(index,file) => void uploadQuestionImage(file,id,index)}
               uploading={uploading}
             />
@@ -582,29 +605,35 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
+              labelFor={(block) => blockKind(block)==="quiz" && blockTimeLimit(rootDraft,block)!==undefined ? "Tidsquiz" : blockNames[blockKind(block)]}
             />
           </div>
           <div className="add-content-menu">
-            {([["Legg til", contentBlocks], ["Konkurranse", competitionBlocks]] as const).map(([heading, blocks]) => (
-              <div key={heading} className="add-content-group">
-                <h3>{heading}</h3>
-                <div>
-                  {blocks.map((block) => (
-                    <button
-                      key={block}
-                      type="button"
-                      className="button secondary small-button"
-                      disabled={remainingBlocks(draft,block)===0}
-                      onClick={() => add(block)}
-                    >
-                      <Icon name={blockIcons[block]} size={16} />
-                      {blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(draft,block)}</span>}
-                    </button>
-                  ))}
-                </div>
+            <div className="add-content-group">
+              <h3>Legg til</h3>
+              <div>
+                {contentBlocks.map((block) => (
+                  <button
+                    key={block}
+                    type="button"
+                    className="button secondary small-button"
+                    disabled={remainingBlocks(draft,block)===0}
+                    onClick={() => add(block)}
+                  >
+                    <Icon name={blockIcons[block]} size={16} />
+                    {blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(draft,block)}</span>}
+                  </button>
+                ))}
               </div>
-            ))}
-            {[...contentBlocks, ...competitionBlocks].every(block=>remainingBlocks(draft,block)===0) && (
+            </div>
+            <div className="add-content-group">
+              <h3>Konkurranse</h3>
+              <div>
+                <button type="button" className="button secondary small-button" disabled={!canAddQuiz(false)} onClick={() => addQuiz(false)}><Icon name="quiz" size={16} />Quiz</button>
+                <button type="button" className="button secondary small-button" disabled={!canAddQuiz(true)} onClick={() => addQuiz(true)}><Icon name="hourglass" size={16} />Tidsquiz</button>
+              </div>
+            </div>
+            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz(false) && !canAddQuiz(true) && (
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>

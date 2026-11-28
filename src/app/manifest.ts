@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Luke · Adventskalender",
     short_name: "Luke",
     description:
-      "Personlige adventskalendere med små øyeblikk som bringer dere nærmere.",
+      "Små luker, litt nærmere. Personlige adventskalendere til noen du er glad i.",
     start_url: "/calendars",
     scope: "/",
     display: "standalone",

@@ -33,17 +33,7 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
           <Artwork theme={calendar.theme} scene={calendar.scene} fit="cover" />
           <span className="cover-stamp">DESEMBER {calendar.year}</span>
 
-          <span className="card-state">
-            {received
-              ? "Delt med meg"
-              : calendar.access === "collaborator"
-                ? "Samarbeid"
-              : calendar.demo
-                ? "Eksempel"
-                : count === 24
-                  ? "Alle luker fylt"
-                  : "Underveis"}
-          </span>
+
         </Link>
         <details
           ref={menuRef}
@@ -90,7 +80,20 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
           <h3>
             <Link href={destination}>{calendar.title}</Link>
           </h3>
-          {!received && <GreetingBadge calendarId={calendar.id}/>}
+          <span className="card-title-side">
+            {!received && <GreetingBadge calendarId={calendar.id}/>}
+            <span className="card-state">
+            {received
+              ? "Delt med meg"
+              : calendar.access === "collaborator"
+                ? "Samarbeid"
+              : calendar.demo
+                ? "Eksempel"
+                : count === 24
+                  ? "Alle luker fylt"
+                  : "Underveis"}
+          </span>
+          </span>
         </div>
         <p className="card-recipient">
           <Icon name="heart" size={13} />

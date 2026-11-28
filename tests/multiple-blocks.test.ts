@@ -93,7 +93,7 @@ test('leaderboard ties share a rank and source snapshots retain their original o
   const p=(id:string,correct:number)=>({id,name:id,summary:{total:4,correct,answered:4,unlocked:4,days:[]},self:false,opened:[],openedCount:0,joinedAt:''}) satisfies Participant;
   const people=[p('C',1),p('B',3),p('A',3)];assert.deepEqual(leaderboard(people).map(({person,rank})=>[person.id,rank]),[['A',1],['B',1],['C',3]]);assert.deepEqual(people.map(p=>p.id),['C','B','A']);
 });
-test('gifts, images, audio and scratch cards allow three boxes while other add-menu types allow one',()=>{
+test('gifts, images, audio and scratch cards allow three boxes, quiz two (quiz and timed quiz), others one',()=>{
   const c=make();let d=emptyDoor(1);
   const patches={
     giftcard:{giftCard:{merchant:'Butikk',amount:100,currency:'NOK',code:'CODE',url:'',expiresOn:''}},
@@ -102,9 +102,9 @@ test('gifts, images, audio and scratch cards allow three boxes while other add-m
     link:{link:{label:'Lenke',url:'https://example.com'}},quiz:{questions:[question]},activity:{activity:{title:'Tur',body:'Ta en tur'}},scratch:{scratch:{text:'Hemmelig',image:''}}
   } satisfies Record<string,Partial<typeof d>>;
   for(const kind of Object.keys(patches) as (keyof typeof patches)[]) for(let n=0;n<blockLimit(kind);n++) d=addDoorBlock(d,kind,structuredClone(patches[kind]))!.door;
-  c.doors[0]=d;assert.equal(doorBlockOrder(d).length,16);assert.equal(isCalendar(c),true);assert.equal(isDoorComplete(d),true);assert.deepEqual(validateDoor(d),{});
+  c.doors[0]=d;assert.equal(doorBlockOrder(d).length,17);assert.equal(isCalendar(c),true);assert.equal(isDoorComplete(d),true);assert.deepEqual(validateDoor(d),{});
   assert.deepEqual(parseBackup(JSON.stringify({...initialData(),calendars:[c]})).calendars[0].doors[0],d);
   assert.equal(calendarCollection(c,[1],24).length,12);
   for(const kind of Object.keys(patches) as (keyof typeof patches)[]) {assert.equal(remainingBlocks(d,kind),0);assert.equal(addDoorBlock(d,kind,{}),null);}
-  assert.equal(questionsForDoor(d,c).length,1);
+  assert.equal(questionsForDoor(d,c).length,2);
 });

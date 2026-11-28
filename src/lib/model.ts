@@ -93,6 +93,11 @@ export interface QuizQuestion {
   partialCredit?: boolean;
   /** Bare for "order": true = alle eller ingen poeng; ellers poeng per riktig plassering. */
   exactOrder?: boolean;
+  /** Tidsquiz: tidsfrist i sekunder for hele blokken, og blokkens ID (f.eks. "quiz:2"). */
+  timeLimit?: number;
+  timedGroup?: string;
+  /** Satt av tjeneren: skjult tidsquiz-spørsmål før start. */
+  masked?: boolean;
   explanationImage?: string;
 }
 export interface CalendarQuiz {
@@ -134,6 +139,9 @@ export interface QuizResponse {
     correctOrder?: number[];
     /** Mottakerens rekkefølge oversatt til eierens (riktige) rekkefølge. */
     answerOrder?: number[];
+    /** Tidsquiz: brukt tid i sekunder og fristen. */
+    seconds?: number;
+    timeLimit?: number;
     acceptedAnswer?: string;
     explanation?: string;
     explanationImage?: string;
@@ -532,7 +540,8 @@ export function isQuizResponseCorrect(
 }
 export function quizQuestionScore(question: QuizQuestion, response: QuizResponse): number {
   if (!validQuizResponse(question, response)) return 0;
-  if ((question.remote || question.type === "order") && typeof response.result?.score === "number") return response.result.score;
+  // Svar rettet av tjeneren har alltid riktig poengsum (fartsbonus, rekkefølge, delpoeng).
+  if (typeof response.result?.score === "number") return response.result.score;
   const points = question.points ?? 1;
   const penalty = question.penalty === true ? 1 : typeof question.penalty === "number" ? question.penalty : 0;
   if (question.remote && response.result) return response.result.correct ? points : 0;
@@ -565,6 +574,9 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.penalty !== undefined && typeof value.penalty !== "boolean" && (!Number.isInteger(value.penalty) || Number(value.penalty) < 0 || Number(value.penalty) > 5)) return false;
   if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
   if (value.exactOrder !== undefined && typeof value.exactOrder !== "boolean") return false;
+  if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 10 || Number(value.timeLimit) > 3600)) return false;
+  if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
+  if (value.masked !== undefined && typeof value.masked !== "boolean") return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (
     value.remote !== undefined &&
@@ -628,7 +640,27 @@ export function patchDoorBlock(door:Door,id:DoorBlockId,patch:Partial<Door>):Doo
   return id.includes(":") ? {...door,extra:{...door.extra,[id]:{...blockDoor(door,id),...patch}}} : {...door,...patch};
 }
 export function blockLimit(kind:RepeatableBlockKind):number {
-  return ["giftcard","image","audio","scratch"].includes(kind) ? 3 : 1;
+  // Quiz: én vanlig quiz og én tidsquiz per luke.
+  return ["giftcard","image","audio","scratch"].includes(kind) ? 3 : kind === "quiz" ? 2 : 1;
+}
+export const TIMED_LIMITS = [30, 60, 90, 120, 180, 300, 600] as const;
+/** Tidsfristen til en quizblokk, eller undefined for en vanlig quiz. */
+export function blockTimeLimit(door:Door,id:DoorBlockId):number|undefined {
+  if(blockKind(id)!=="quiz") return undefined;
+  return blockDoor(door,id).questions?.find(question=>question.timeLimit)?.timeLimit;
+}
+export function withTimeLimit(questions:QuizQuestion[],limit:number|undefined,group:string):QuizQuestion[] {
+  return questions.map(question=>{const rest={...question};delete rest.timeLimit;delete rest.timedGroup;delete rest.masked;return limit ? {...rest,timeLimit:limit,timedGroup:group} : rest;});
+}
+/** Sørger for at alle spørsmål i en tidsquizblokk har samme frist og gruppe (blokkens ID). */
+export function syncTimedQuestions(door:Door):Door {
+  let next=door;
+  for(const id of doorBlockOrder(door).filter(id=>blockKind(id)==="quiz")) {
+    const questions=blockDoor(next,id).questions;
+    if(!questions?.length) continue;
+    next=patchDoorBlock(next,id,{questions:withTimeLimit(questions,blockTimeLimit(next,id),id)});
+  }
+  return next;
 }
 export function remainingBlocks(door:Door,kind:RepeatableBlockKind):number {
   return Math.max(0,blockLimit(kind)-doorBlockOrder(door).filter(id=>blockKind(id)===kind).length);

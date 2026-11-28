@@ -22,14 +22,18 @@ export function ContentStack({
   onRemove,
   renderBlock,
   revealKey=0,
+  labelFor,
 }: {
   revealKey?:number;
+  /** Visningsnavn per blokk (f.eks. «Tidsquiz»); standard er blokktypens navn. */
+  labelFor?: (block: DoorBlockId) => string;
   order: DoorBlockId[];
   onOrderChange: (order: DoorBlockId[]) => void;
   onRemove: (block: DoorBlockId) => void;
   renderBlock: (block: DoorBlockId) => ReactNode;
 }) {
   const prefix=useId();
+  const label=(block:DoorBlockId)=>labelFor?.(block) ?? blockNames[blockKind(block)];
   const [collapsed,setCollapsed]=useState<Set<DoorBlockId>>(new Set());
   useLayoutEffect(()=>setCollapsed(new Set()),[revealKey]);
   useEffect(()=>{setCollapsed(previous=>{const next=new Set([...previous].filter(id=>order.includes(id)));return next.size===previous.size ? previous : next;});},[order.join("|")]);
@@ -60,7 +64,7 @@ export function ContentStack({
         ),
       );
       setAnnouncement(
-        `${blockNames[blockKind(current.block)]} er flyttet til plass ${current.target + 1}.`,
+        `${label(current.block)} er flyttet til plass ${current.target + 1}.`,
       );
     }
   }
@@ -150,13 +154,13 @@ export function ContentStack({
           data-block={blockKind(block)} data-block-id={block}
         >
           <header className="content-block-header">
-            <h3>{blockNames[blockKind(block)]}</h3>
-            <button type="button" className="icon-button block-collapse" aria-expanded={!collapsed.has(block)} aria-controls={`${prefix}-${block}`} aria-label={`${collapsed.has(block) ? "Vis" : "Minimer"} ${blockNames[blockKind(block)].toLocaleLowerCase("nb")}`} onClick={()=>setCollapsed(previous=>{const next=new Set(previous);if(next.has(block)) next.delete(block);else next.add(block);return next;})}><Icon name="chevron" size={16} style={{rotate:collapsed.has(block) ? "0deg" : "90deg"}}/></button>
+            <h3>{label(block)}</h3>
+            <button type="button" className="icon-button block-collapse" aria-expanded={!collapsed.has(block)} aria-controls={`${prefix}-${block}`} aria-label={`${collapsed.has(block) ? "Vis" : "Minimer"} ${label(block).toLocaleLowerCase("nb")}`} onClick={()=>setCollapsed(previous=>{const next=new Set(previous);if(next.has(block)) next.delete(block);else next.add(block);return next;})}><Icon name="chevron" size={16} style={{rotate:collapsed.has(block) ? "0deg" : "90deg"}}/></button>
             <span className="block-position">{index + 1}</span>
             <button
               type="button"
               className="block-remove"
-              aria-label={`Fjern ${blockNames[blockKind(block)].toLocaleLowerCase("nb")}`}
+              aria-label={`Fjern ${label(block).toLocaleLowerCase("nb")}`}
               onClick={() => onRemove(block)}
             >
               <Icon name="trash" size={16} />
@@ -165,7 +169,7 @@ export function ContentStack({
             <button
               type="button"
               className="block-grip"
-              aria-label={`Flytt ${blockNames[blockKind(block)].toLocaleLowerCase("nb")}. Dra eller bruk pil opp og ned.`}
+              aria-label={`Flytt ${label(block).toLocaleLowerCase("nb")}. Dra eller bruk pil opp og ned.`}
               title="Dra for å endre rekkefølge. Du kan også bruke piltastene."
               disabled={order.length < 2}
               onPointerDown={(event) => start(event, block)}
@@ -187,7 +191,7 @@ export function ContentStack({
                 event.preventDefault();
                 onOrderChange(moveDoorBlock(order, index, next));
                 setAnnouncement(
-                  `${blockNames[blockKind(block)]} er flyttet til plass ${next + 1}.`,
+                  `${label(block)} er flyttet til plass ${next + 1}.`,
                 );
               }}
             >
@@ -226,7 +230,7 @@ export function ContentStack({
             }}
             aria-hidden="true"
           >
-            <strong>{blockNames[blockKind(drag.block)]}</strong>
+            <strong>{label(drag.block)}</strong>
             <span>Flytt hit</span>
           </div>
         </>

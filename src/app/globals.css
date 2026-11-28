@@ -10001,8 +10001,8 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .leaderboard-name-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .leaderboard-name-line > small.leaderboard-you { display: inline; margin: 0; font-weight: 400; font-size: 11px; color: var(--muted); }
 .award-badge { display: inline-flex; align-items: center; gap: 4px; margin: 0; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, #f4d582 35%, #fff); color: #7a5b22; font-size: 10px; font-weight: 500; white-space: nowrap; }
-.own-results-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.own-results-stats.has-awards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.own-results-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.own-results-stats.has-awards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .own-results-stats dd { display: flex; align-items: center; gap: 4px; }
 .own-results-stats dd > span { font-size: 12px; font-weight: 500; color: var(--muted); }
 .own-results-day.is-locked > button { cursor: default; opacity: .6; }
@@ -10091,3 +10091,31 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
     outline: none;
   }
 }
+
+/* Kalenderkort: status til høyre for navnet, ikke over bildet */
+.card-title-side { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.card-title-row .card-state { position: static; top: auto; right: auto; left: auto; bottom: auto; flex-shrink: 0; font-size: 9px; padding: 3px 9px; background: color-mix(in srgb, var(--theme-color) 10%, #fff); border-color: color-mix(in srgb, var(--theme-color) 22%, transparent); white-space: nowrap; }
+
+.quiz-scoring-switch { grid-column: 1 / -1; flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--neutral-fill); background-image: var(--control-sheen); font-size: 12px; cursor: pointer; }
+.quiz-scoring-switch .switch-label { margin: 0; flex-shrink: 0; }
+
+/* Tidsquiz */
+.timed-limit-field { display: grid; gap: 6px; margin: 0 0 14px; font-size: 12px; }
+.timed-limit-field select { margin: 0; max-width: 260px; }
+.timed-quiz { margin: 4px 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff70; }
+.timed-quiz-start { text-align: center; }
+.timed-quiz-tap { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; min-height: 170px; justify-content: center; padding: 22px 16px; border: 2px dashed color-mix(in srgb, var(--theme-color, var(--primary)) 40%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--theme-color, var(--primary)) 12%, #fff); color: var(--primary-dark); cursor: pointer; box-shadow: none; }
+.timed-quiz-tap:hover:not(:disabled) { background: color-mix(in srgb, var(--theme-color, var(--primary)) 18%, #fff); }
+.timed-quiz-tap strong { font: 600 15px var(--font); }
+.timed-quiz-limit { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: #ffffffc0; font-size: 12px; font-weight: 600; }
+.timed-quiz-warning { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.timed-quiz-idle p { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.timed-quiz-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.timed-quiz-header > strong { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--primary-dark); }
+.timed-quiz-clock { font: 700 20px/1 var(--font); font-variant-numeric: tabular-nums; color: var(--primary-dark); padding: 6px 12px; border-radius: 12px; background: color-mix(in srgb, var(--theme-color, var(--primary)) 14%, #fff); min-width: 92px; text-align: center; }
+.timed-quiz-clock.is-urgent { color: #a33d53; background: #f6e3e7; }
+.timed-quiz-used { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.timed-quiz-used.is-over { color: #a33d53; }
+.timed-quiz-progress { display: block; width: 100%; height: 6px; margin: 0 0 14px; }
+.own-results-stats dd svg { color: #8a6f9c; flex-shrink: 0; }
+@media (max-width: 600px) { .timed-quiz { padding: 12px; } .timed-quiz-clock { font-size: 18px; min-width: 84px; } }

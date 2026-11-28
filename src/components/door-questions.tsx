@@ -300,8 +300,8 @@ export function DoorQuestionsEditor({
                   {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} minuspoeng</option>)}
                 </select>
               </label>
-              {kind === "order" && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.exactOrder} onChange={event=>change(index,{exactOrder:event.target.checked || undefined})}/>Mottakeren må ha helt riktig rekkefølge for å få poeng</label>}
-              {kind === "choice" && <label className="quiz-scoring-check"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/>Gi delpoeng for hvert riktig valgt alternativ</label>}
+              {kind === "order" && <label className="quiz-scoring-switch"><span>Mottakeren må ha helt riktig rekkefølge for å få poeng</span><span className="switch-label"><input type="checkbox" checked={!!question.exactOrder} onChange={event=>change(index,{exactOrder:event.target.checked || undefined})}/><span className="switch"/></span></label>}
+              {kind === "choice" && <label className="quiz-scoring-switch"><span>Gi delpoeng for hvert riktig valgt alternativ</span><span className="switch-label"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/><span className="switch"/></span></label>}
             </div>
             <label>
               Kommentar etter svaret<span className="optional">Valgfritt</span>

@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   correctChoices,
   correctOrder,
@@ -14,7 +14,8 @@ import {
 } from "@/lib/model";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
-import { authMessage } from "@/lib/cloud/client";
+import { authMessage, rpcForUser } from "@/lib/cloud/client";
+import { useAccount } from "./account-provider";
 import { MediaImage } from "./media";
 export function DoorQuizPlayer({
   door,
@@ -37,20 +38,142 @@ export function DoorQuizPlayer({
 }) {
   const questions = questionsForDoor(door, calendar).filter(isQuestionComplete);
   if (!questions.length) return null;
+  // Del opp i vanlige spørsmål og tidsquizgrupper (spørsmål med samme timedGroup).
+  const segments: { group?: string; seconds?: number; items: { index: number; question: QuizQuestion }[] }[] = [];
+  questions.forEach((question, position) => {
+    const group = question.timeLimit ? question.timedGroup ?? "quiz" : undefined;
+    const last = segments[segments.length - 1];
+    if (last && last.group === group) last.items.push({ index: position + offset, question });
+    else segments.push({ group, seconds: question.timeLimit, items: [{ index: position + offset, question }] });
+  });
+  const onlyTimed = segments.every((segment) => segment.group);
   return (
     <section className="door-quiz-player">
-      <h3>{questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>
-      {questions.map((question, index) => (
+      {!onlyTimed && <h3>{questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>}
+      {segments.map((segment, part) => segment.group ? (
+        <TimedSection
+          key={`timed-${segment.group}`}
+          calendar={calendar}
+          day={door.day}
+          group={segment.group}
+          seconds={segment.seconds ?? 60}
+          items={segment.items}
+          answers={answers}
+          onAnswer={onAnswer}
+          readOnly={readOnly}
+        />
+      ) : segment.items.map(({ index, question }) => (
         <QuestionPlayer
-          key={questionKey(door.day, index+offset, question)}
+          key={`${part}-${questionKey(door.day, index, question)}`}
           question={question}
-          attempt={answers[questionKey(door.day, index+offset, question)]}
+          attempt={answers[questionKey(door.day, index, question)]}
           sender={calendar.sender}
           readOnly={readOnly}
-          onAnswer={(response) => onAnswer(index+offset, question, response)}
+          onAnswer={(response) => onAnswer(index, question, response)}
+        />
+      )))}
+    </section>
+  );
+}
+/** Hele minutter som m:ss (brukes for fristen). */
+export function clock(seconds: number) {
+  const whole = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+/** Sekunder med hundredeler, f.eks. «2.45 s». */
+export function stopwatch(seconds: number) {
+  return `${(Math.floor(Math.max(0, seconds) * 100) / 100).toFixed(2)} s`;
+}
+/** Brukt tid på en tidsquiz (sekunder), når alle spørsmålene er besvart og tiden er registrert. */
+export function timedSeconds(items: { index: number; question: QuizQuestion }[], answers: QuizProgress, day: number): number | null {
+  const times = items.map(({ index, question }) => answers[questionKey(day, index, question)]?.result?.seconds);
+  return times.length && times.every((value) => typeof value === "number") ? Math.max(...(times as number[])) : null;
+}
+function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer, readOnly }: {
+  calendar: AdventCalendar;
+  day: number;
+  group: string;
+  seconds: number;
+  items: { index: number; question: QuizQuestion }[];
+  answers: QuizProgress;
+  onAnswer: (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
+  readOnly: boolean;
+}) {
+  const { user } = useAccount();
+  const masked = items.some(({ question }) => question.masked);
+  const answeredAny = items.some(({ index, question }) => answers[questionKey(day, index, question)]);
+  const [revealed, setRevealed] = useState<{ index: number; question: QuizQuestion }[] | null>(masked ? null : items);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [skew, setSkew] = useState(0), [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const shown = revealed ?? [];
+  const elapsed = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
+  const remaining = Math.max(0, seconds - elapsed);
+  const allAnswered = shown.length > 0 && shown.every(({ index, question }) => answers[questionKey(day, index, question)]);
+  const used = timedSeconds(shown.length ? shown : items, answers, day);
+  const running = startedAt !== null && remaining > 0 && !allAnswered && !readOnly;
+  async function start() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      if (masked) {
+        const { data, error } = await rpcForUser(user?.id ?? null, "start_luke_timed_quiz", { p_calendar_id: calendar.id, p_day: day, p_group: group });
+        if (error) throw error;
+        const result = data as { startedAt: string; now: string; questions: { index: number; question: QuizQuestion }[] };
+        setSkew(Date.parse(result.now) - Date.now());
+        setStartedAt(Date.parse(result.startedAt));
+        setRevealed(result.questions);
+      } else {
+        setStartedAt(Date.now());
+      }
+    } catch (error) { setError(authMessage(error)); }
+    finally { setBusy(false); }
+  }
+  // Allerede startet (svar finnes): hent spørsmålene uten å starte en ny klokke.
+  useEffect(() => { if (masked && answeredAny && !revealed) void start(); }, [masked, answeredAny]);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 50);
+    return () => clearInterval(timer);
+  }, [running]);
+  const ownerView = readOnly && !masked;
+  if (!ownerView && startedAt === null && !answeredAny) {
+    if (readOnly) return <div className="timed-quiz timed-quiz-idle"><strong>Tidsquiz</strong><p>Ikke startet.</p></div>;
+    return (
+      <div className="timed-quiz timed-quiz-start">
+        <button type="button" className="timed-quiz-tap" disabled={busy} onClick={() => void start()}>
+          <Icon name="tap" size={34} />
+          <strong>{busy ? "Starter …" : "Trykk for å starte tidsquizen"}</strong>
+          <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {clock(seconds)}</span>
+        </button>
+        <p className="timed-quiz-warning">Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer.</p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </div>
+    );
+  }
+  if (!shown.length) return <div className="timed-quiz"><p role="status">{error || "Henter tidsquizen …"}</p></div>;
+  const locked = readOnly || remaining <= 0 || allAnswered;
+  return (
+    <div className={`timed-quiz${running ? " is-running" : ""}`}>
+      <header className="timed-quiz-header">
+        <strong><Icon name="hourglass" size={16} />Tidsquiz</strong>
+        {running ? <span className={`timed-quiz-clock${remaining <= 10 ? " is-urgent" : ""}`} role="timer" aria-live="off">{stopwatch(remaining)}</span>
+          : used !== null ? <span className="timed-quiz-used">Brukte {stopwatch(used)} av {clock(seconds)}</span>
+          : startedAt !== null && remaining <= 0 && !readOnly ? <span className="timed-quiz-used is-over">Tiden er ute</span>
+          : <span className="timed-quiz-used">Frist {clock(seconds)}</span>}
+      </header>
+      {running && <progress className="timed-quiz-progress" max={seconds} value={remaining} aria-hidden="true" />}
+      {shown.map(({ index, question }) => (
+        <QuestionPlayer
+          key={questionKey(day, index, question)}
+          question={question}
+          attempt={answers[questionKey(day, index, question)]}
+          sender={calendar.sender}
+          readOnly={locked && !answers[questionKey(day, index, question)]}
+          onAnswer={(response) => onAnswer(index, question, response)}
         />
       ))}
-    </section>
+    </div>
   );
 }
 function QuestionPlayer({

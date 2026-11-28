@@ -8,7 +8,7 @@ import { GreetingsProvider } from "@/components/greetings-provider";
 import "./globals.css";
 export const metadata: Metadata = {
   title: {
-    default: "Luke · Små øyeblikk, litt nærmere",
+    default: "Luke · Små luker, litt nærmere",
     template: "%s · Luke",
   },
   description:

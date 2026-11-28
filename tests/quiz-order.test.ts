@@ -40,3 +40,20 @@ test("order answers survive local progress storage and keep existing keys stable
   assert.equal(questionKey(1, 0, choice), questionKey(1, 0, { ...choice }));
   assert.notEqual(questionKey(1, 0, { ...choice, type: "order" }), questionKey(1, 0, choice));
 });
+
+test("timed quiz blocks keep one limit and group per block, and masked server questions are valid", async () => {
+  const { syncTimedQuestions, blockTimeLimit, emptyDoor, addDoorBlock } = await import("../src/lib/model.ts");
+  let door = emptyDoor(1);
+  door = addDoorBlock(door, "quiz", { questions: [{ title: "Vanlig", options: ["A", "B"], answerIndex: 0, explanation: "" }] })!.door;
+  door = addDoorBlock(door, "quiz", { questions: [{ title: "Rask", options: ["A", "B"], answerIndex: 0, explanation: "", timeLimit: 60 }, { title: "Rask 2", options: ["A", "B"], answerIndex: 0, explanation: "" }] })!.door;
+  door = syncTimedQuestions(door);
+  assert.equal(blockTimeLimit(door, "quiz"), undefined);
+  assert.equal(blockTimeLimit(door, "quiz:2"), 60);
+  assert.deepEqual(door.extra!["quiz:2"]!.questions!.map((q) => [q.timeLimit, q.timedGroup]), [[60, "quiz:2"], [60, "quiz:2"]]);
+  const calendar = createCalendar({ title: "Jul", recipient: "Deg", sender: "Meg", year: 2026, theme: "advent" });
+  calendar.doors[0] = door;
+  assert.equal(isCalendar(calendar), true);
+  const masked: QuizQuestion = { type: "text", title: "Tidsquiz", options: [], answerIndex: 0, acceptedAnswers: [], explanation: "", masked: true, timeLimit: 60, timedGroup: "quiz:2", remote: { key: "1-1-abc", multiple: false } };
+  calendar.doors[0] = { ...emptyDoor(1), questions: [masked], contentOrder: ["quiz"] };
+  assert.equal(isCalendar(calendar), true);
+});

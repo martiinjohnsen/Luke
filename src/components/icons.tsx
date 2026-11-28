@@ -37,7 +37,10 @@ export type IconName =
   | "external"
   | "cloud"
   | "flame"
-  | "scratch";
+  | "scratch"
+  | "clock"
+  | "hourglass"
+  | "tap";
 const paths: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></>,
   monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
@@ -87,6 +90,9 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M20 3C9 1 2 6 4 14c1 5 7 7 11 3 4-4 4-9 5-14ZM3 22 15 9" />
     </>
   ),
+  clock: <><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5M12 2.5V5"/></>,
+  hourglass: <><path d="M6 2.5h12M6 21.5h12"/><path d="M7.5 2.5v2.2c0 2.6 1.6 4.3 4.5 7.3-2.9 3-4.5 4.7-4.5 7.3v2.2M16.5 2.5v2.2c0 2.6-1.6 4.3-4.5 7.3 2.9 3 4.5 4.7 4.5 7.3v2.2"/><path d="M9.6 7.4h4.8L12 10Z" fill="currentColor" stroke="none"/><path d="M8.8 20.2c.5-1.9 1.8-3 3.2-3s2.7 1.1 3.2 3Z" fill="currentColor" stroke="none"/></>,
+  tap: <path d="M8 14V4a2 2 0 0 1 4 0v7M12 9a2 2 0 0 1 4 0v3M16 11a2 2 0 0 1 4 0v5c0 4-3 6-7 6h-2c-2 0-3-1-4-2l-4-5a2 2 0 0 1 3-3l2 2"/>,
   scratch: <><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6 10.5c1.2-1.3 2.4 1.3 3.6 0s2.4 1.3 3.6 0 2.4 1.3 3.6 0M6 14c1.2-1.3 2.4 1.3 3.6 0s2.4 1.3 3.6 0"/><circle cx="18" cy="14.5" r="1.4"/></>,
   gift: (
     <>
