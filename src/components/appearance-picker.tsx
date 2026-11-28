@@ -56,7 +56,6 @@ export function AppearancePicker({
             <span className="sticky-preview-thumb artwork-thumb">
               <Artwork theme={value.theme} scene={{ ...value.scene, snowfall: false, sleigh: false, wind: false, twinkle: false, storm: false, shootingStars: false, fireworks: false }} />
             </span>
-            <span>{title || themeInfo[value.theme].name}</span>
           </>
         }
       >

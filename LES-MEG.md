@@ -1179,3 +1179,26 @@ avatarvalidering (spør før den kjøres i produksjon).
   Bakgrunnen bruker knappenes glassvariabler (`--control-sheen`,
   `--control-shadow`, kantlys) med 70 % av `--glass-neutral-fill` og 1,4 ×
   `--glass-blur`. `npm run check` besto. Cachenavn `…-sticky-preview-v36`.
+
+### 28. november 2026: Nye figurer og plagg, bilde uten tekst i den lille boksen
+
+Martin ville ha bare bildet (ikke avatar- eller kalendernavn) i den lille
+boksen som følger med ved rulling; teksten er fjernet og polstringen er lik på
+alle sider. Han valgte også nye avatarvalg:
+- Figurer: Rev (`fox`), Engel (`angel`, med vinger og gullhår) og Nissebarn
+  (`santa_kid`, med fregner og rød jakke med pelskrage).
+- Hodeplagg: Lue med stor dusk (gjenbruker den eksisterende verdien
+  `wintercap`, som før ble tegnet som vanlig vinterlue), Stjernebøyle
+  (`starband`), Juletrelue (`treehat`, alltid grønn med kuler i valgt farge og
+  gullstjerne) og Glorie (`halo`, alltid gull).
+- Halsplagg: Bjelle i bånd (`bell`), Julelyslenke (`lights`) og Medalje (`medal`).
+- `defaultAvatar` trekker nå også fra de nye valgene.
+Alle tegnes i samme hode-/skulderramme og passer på alle figurer; matrise med
+alle figurer × nye hodeplagg/halsplagg er rendret og sett over. Ny migrasjon
+`supabase/migrations/202611280001_avatar_new_figures.sql` utvider
+`set_luke_avatar` med de nye verdiene (eksisterende avatarer forblir gyldige);
+isolert test `supabase/tests/avatar_new_figures.sql`, kjørt to ganger i
+`tests/database.mjs`. `npm run check` besto (115 tester, databasetester, bygg).
+Status: committet lokalt, men IKKE pushet. Migrasjonen må kjøres i Supabase
+(prosjekt `rybrqiicknqjmoimiegx`) før koden publiseres, ellers avvises de nye
+valgene ved lagring. Venter på Martins ja til produksjons-SQL.

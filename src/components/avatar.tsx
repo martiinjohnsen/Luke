@@ -8,7 +8,11 @@ import { defaultAvatar, type Avatar } from "@/lib/avatar";
 
 const colors = { berry:"#ad5966", forest:"#426a5a", plum:"#76608b", navy:"#465b7d", cocoa:"#88634d", gold:"#ba8d4d", black:"#35343d", ice:"#718a9e", rose:"#b77f99", champagne:"#c2a46e", terracotta:"#b76e4e", silver:"#8d969e" };
 const cream = "#fbf7f0", rib = "#e6ded2", ink = "#3a3340", skin = "#f6cfb3", blush = "#ef9f98";
-const red = "#c0505a", green = "#3f7f60";
+const red = "#c0505a", green = "#3f7f60", gold = "#e3b84f";
+
+function star(cx:number,cy:number,outer:number,inner=outer*.45) {
+  return Array.from({length:10},(_,i)=>{const angle=-Math.PI/2+i*Math.PI/5, radius=i%2?inner:outer;return `${(cx+Math.cos(angle)*radius).toFixed(1)},${(cy+Math.sin(angle)*radius).toFixed(1)}`;}).join(" ");
+}
 
 function mix(hex:string, target:string, amount:number) {
   const parse=(value:string)=>[1,3,5].map(index=>parseInt(value.slice(index,index+2),16));
@@ -59,6 +63,31 @@ function Neckwear({style,color}:{style:string;color:string}) {
     <path d="M56 129h68l-34 38Z" fill={color}/>
     {[[76,138],[104,138],[90,150],[90,136]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="2.5" fill={cream} opacity=".85"/>)}
   </g>;
+  if(style==="bell") return <g>
+    <path d="M60 124c18 10 42 10 60 0l1 7c-18 11-44 11-62 0Z" fill={color}/>
+    <path d="M78 153q0-20 12-20t12 20l4 4H74Z" fill={gold}/>
+    <rect x="85.5" y="128" width="9" height="6" rx="2.5" fill={shade(gold,.25)}/>
+    <circle cx="90" cy="159" r="3.8" fill={shade(gold,.3)}/>
+    <path d="M83 144q2-6 7-6" fill="none" stroke="#fff6d8" strokeWidth="2.4" strokeLinecap="round"/>
+  </g>;
+  if(style==="lights") {
+    const bulbs=[color,gold,"#6fa3c7","#d9636b","#5fa77d",color,gold];
+    const point=(t:number)=>{const u=1-t;return [u*u*u*56+3*u*u*t*76+3*u*t*t*104+t*t*t*124, u*u*u*124+3*u*u*t*138+3*u*t*t*138+t*t*t*124];};
+    return <g>
+      <path d="M56 124C76 138 104 138 124 124" fill="none" stroke="#2f4f40" strokeWidth="2.6" strokeLinecap="round"/>
+      {bulbs.map((fill,index)=>{const t=.08+index*(.84/(bulbs.length-1)), [x,y]=point(t), tilt=(t-.5)*-50;return <g key={index} transform={`rotate(${tilt.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`}>
+        <rect x={x-2.5} y={y-1} width="5" height="4" rx="1" fill="#2f4f40"/>
+        <ellipse cx={x} cy={y+8} rx="4" ry="6" fill={fill}/>
+      </g>;})}
+    </g>;
+  }
+  if(style==="medal") return <g>
+    <path d="m64 121 20 28 8-4-16-26Zm52 0-20 28-8-4 16-26Z" fill={color}/>
+    <path d="m70 121 17 24m23-24-17 24" stroke={cream} strokeWidth="2" opacity=".6"/>
+    <circle cx="90" cy="153" r="11" fill={gold}/>
+    <circle cx="90" cy="153" r="8" fill="none" stroke={shade(gold,.2)} strokeWidth="1.5"/>
+    <polygon points={star(90,153,5.5)} fill="#fff6d8"/>
+  </g>;
   return null;
 }
 
@@ -107,6 +136,29 @@ function Headwear({style,color,front}:{style:string;color:string;front:boolean})
     <path d="M65 57h50" stroke={dark} strokeWidth="6" strokeLinecap="round"/>
     <circle cx="90" cy="7" r="7" fill={cream}/>
   </g>;
+  if(style==="wintercap") return <>
+    <path d="M48 60c0-30 18-44 42-44s42 14 42 44Z" fill={color}/>
+    <rect x="44" y="50" width="92" height="18" rx="9" fill={dark}/>
+    <g stroke={color} strokeWidth="2" strokeLinecap="round" opacity=".7">{[54,63,72,81,90,99,108,117,126].map(x=><path key={x} d={`M${x} 55v8`}/>)}</g>
+    <circle cx="90" cy="14" r="15" fill={cream}/>
+    <circle cx="84" cy="9" r="4" fill="#ffffff" opacity=".7"/>
+  </>;
+  if(style==="starband") return <>
+    <path d="M49 82c-2-28 16-42 41-42s43 14 41 42" fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"/>
+    <polygon points={star(106,36,15)} fill={gold} stroke={gold} strokeWidth="2" strokeLinejoin="round"/>
+    <polygon points={star(106,36,6)} fill="#fff6d8" opacity=".75"/>
+  </>;
+  if(style==="treehat") return <>
+    <path d="M44 66h92l-22-24H66Z" fill={green}/>
+    <path d="M58 46h64l-18-22H76Z" fill={shade(green,.08)}/>
+    <path d="M70 28h40L90 6Z" fill={green}/>
+    {[[64,58,color],[88,54,gold],[114,59,color],[78,38,gold],[102,36,color],[90,22,color]].map(([x,y,fill])=><circle key={`${x}-${y}`} cx={x} cy={y} r="3.6" fill={fill as string}/>)}
+    <polygon points={star(90,6,9)} fill={gold} stroke={gold} strokeWidth="1.5" strokeLinejoin="round"/>
+  </>;
+  if(style==="halo") return <>
+    <ellipse cx="90" cy="30" rx="34" ry="9" fill="none" stroke={gold} strokeWidth="12" opacity=".25"/>
+    <ellipse cx="90" cy="30" rx="34" ry="9" fill="none" stroke={gold} strokeWidth="5"/>
+  </>;
   return null;
 }
 
@@ -115,8 +167,8 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
   const biteMaskId=useId();
   const c=a.character;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
-  const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
-  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow"].includes(neckStyle)?-6:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
+  const hatStyle=a.hat;
+  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell","medal"].includes(neckStyle)?-6:neckStyle==="lights"?-8:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
   return <svg className={"avatar-figure "+className} viewBox={inset?"-10 -10 200 200":"0 0 180 180"} role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {hatStyle!=="none" && <Headwear style={hatStyle} color={color} front={false}/>}
 
@@ -220,6 +272,47 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <Eyes y={86} dx={16} r={4.2}/>
       <Cheeks y={102} dx={26}/>
       <path d="M80 98h20l-10 12Z" fill="#ec9a45" stroke="#ec9a45" strokeWidth="2" strokeLinejoin="round"/>
+    </>}
+
+    {c==="fox" && <>
+      <path d={bust} fill="#d9773a"/>
+      <path d="M66 180c4-28 14-40 24-40s20 12 24 40Z" fill={cream}/>
+      <path d="M52 66 48 26l32 22Zm76 0 4-40-32 22Z" fill="#d9773a"/>
+      <path d="m56 58-3-22 18 13Zm68 0 3-22-18 13Z" fill="#7a3f24"/>
+      <circle cx="90" cy="86" r="42" fill="#d9773a"/>
+      <path d="M48 90c6 20 24 34 42 34s36-14 42-34c-12 8-28 8-42-4-14 12-30 12-42 4Z" fill={cream}/>
+      <Eyes y={82} dx={17}/>
+      <Cheeks y={98} dx={30} opacity={.45}/>
+      <ellipse cx="90" cy="102" rx="6" ry="4.5" fill={ink}/>
+      <path d="M90 106v4m-7 1q3.5 4 7 0 3.5 4 7 0" fill="none" stroke={ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/>
+    </>}
+
+    {c==="angel" && <>
+      <path d="M48 148C22 142 8 120 12 98c14 14 30 22 44 26ZM132 148c26-6 40-28 36-50-14 14-30 22-44 26Z" fill="#fbf8f2" stroke="#e8dfd2" strokeWidth="1.5"/>
+      <path d="M30 128c6 3 12 5 18 6m102-6c-6 3-12 5-18 6" stroke="#e8dfd2" strokeWidth="2" strokeLinecap="round"/>
+      <circle cx="90" cy="83" r="46" fill="#e7c06a"/>
+      <path d={bust} fill="#f7f2ea"/>
+      <path d="M62 128c16 10 40 10 56 0" fill="none" stroke={gold} strokeWidth="4" strokeLinecap="round"/>
+      <circle cx="90" cy="86" r="42" fill={skin}/>
+      <path d="M48 82c-2-26 16-40 42-40s44 14 42 40c-6-8-12-10-16-6-4-10-12-12-18-6-6-8-14-8-20 0-6-6-14-4-18 6-4-4-10-2-12 6Z" fill="#e7c06a"/>
+      <Eyes y={88} dx={16} r={3.9}/>
+      <Cheeks y={101} dx={26}/>
+      <circle cx="90" cy="97" r="3" fill="#e3a58c"/>
+      <Smile y={109} w={8}/>
+    </>}
+
+    {c==="santa_kid" && <>
+      <path d={bust} fill={red}/>
+      <path d="M50 136c20-12 60-12 80 0l-3 11c-20-10-54-10-74 0Z" fill={cream}/>
+      <rect x="85" y="146" width="10" height="34" fill={cream}/>
+      <circle cx="90" cy="86" r="42" fill={skin}/>
+      <path d="M48 82c0-28 18-40 42-40s42 12 42 40c-6-8-14-14-24-14l-4-8-8 7c-12 3-24 1-34-5-4 8-10 14-14 20Z" fill="#8a5636"/>
+      <Eyes y={88} dx={16} r={4.4}/>
+      <circle cx="75" cy="86" r="1.4" fill="#ffffff"/><circle cx="107" cy="86" r="1.4" fill="#ffffff"/>
+      <Cheeks y={102} dx={27}/>
+      {[[58,98],[64,102],[60,104],[122,98],[116,102],[120,104]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#c98466"/>)}
+      <path d="M90 94l-3 6h6Z" fill="#e3a58c"/>
+      <path d="M81 108q9 9 18 0Z" fill="#a65a5a"/>
     </>}
 
     {c!=="santa" && neck}

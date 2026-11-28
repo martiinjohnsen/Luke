@@ -1,20 +1,20 @@
 export const avatarChoices = {
-  character: ["santa", "mrs_claus", "snowman", "reindeer", "elf", "elf_woman", "gingerbread", "polar_bear", "penguin"],
+  character: ["santa", "mrs_claus", "snowman", "reindeer", "elf", "elf_woman", "gingerbread", "polar_bear", "penguin", "fox", "angel", "santa_kid"],
   sweater: ["knit", "stripes", "stars", "cardigan", "hearts", "snowflakes"],
   color: ["berry", "forest", "plum", "navy", "cocoa", "gold", "black", "ice", "rose", "champagne", "terracotta", "silver"],
-  scarf: ["none", "berry", "forest", "plum", "gold", "ice", "classic", "thick", "thin", "bow", "tie", "kerchief", "collar"],
+  scarf: ["none", "berry", "forest", "plum", "gold", "ice", "classic", "thick", "thin", "bow", "tie", "kerchief", "collar", "bell", "lights", "medal"],
   glasses: ["none", "round", "square", "star"],
-  hat: ["none", "santa", "beanie", "earmuffs", "crown", "tophat", "beret", "hood", "party", "wintercap"],
+  hat: ["none", "santa", "beanie", "earmuffs", "crown", "tophat", "beret", "hood", "party", "wintercap", "starband", "treehat", "halo"],
 } as const;
 export type AvatarColor = (typeof avatarChoices.color)[number];
 export type Avatar = { [K in keyof typeof avatarChoices]: (typeof avatarChoices)[K][number] } & {hatColor?:AvatarColor};
 export const avatarLabels: Record<keyof typeof avatarChoices, Record<string,string>> = {
-  character: {santa:"Julenisse",mrs_claus:"Nissemor",snowman:"Snømann",reindeer:"Reinsdyr",elf:"Alv",elf_woman:"Alvekvinne",gingerbread:"Pepperkakemann",polar_bear:"Isbjørn",penguin:"Pingvin"},
+  character: {santa:"Julenisse",mrs_claus:"Nissemor",snowman:"Snømann",reindeer:"Reinsdyr",elf:"Alv",elf_woman:"Alvekvinne",gingerbread:"Pepperkakemann",polar_bear:"Isbjørn",penguin:"Pingvin",fox:"Rev",angel:"Engel",santa_kid:"Nissebarn"},
   sweater: {knit:"Strikk",stripes:"Striper",stars:"Stjerner",cardigan:"Kardigan",hearts:"Hjerter",snowflakes:"Snøfnugg"},
   color: {berry:"Vinterbær",forest:"Granskog",plum:"Advent",navy:"Stjernenatt",cocoa:"Kakao",gold:"Honning",black:"Svart",ice:"Isblå",rose:"Vinterrosa",champagne:"Champagne",terracotta:"Terrakotta",silver:"Sølv"},
-  scarf: {none:"Uten halsplagg",berry:"Klassisk skjerf",forest:"Tykt skjerf",plum:"Tynt skjerf",gold:"Sløyfe",ice:"Slips",classic:"Klassisk skjerf",thick:"Tykt skjerf",thin:"Tynt skjerf",bow:"Sløyfe",tie:"Slips",kerchief:"Halsduk",collar:"Høy krage"},
+  scarf: {none:"Uten halsplagg",berry:"Klassisk skjerf",forest:"Tykt skjerf",plum:"Tynt skjerf",gold:"Sløyfe",ice:"Slips",classic:"Klassisk skjerf",thick:"Tykt skjerf",thin:"Tynt skjerf",bow:"Sløyfe",tie:"Slips",kerchief:"Halsduk",collar:"Høy krage",bell:"Bjelle i bånd",lights:"Julelyslenke",medal:"Medalje"},
   glasses: {none:"Uten briller",round:"Runde",square:"Kantete",star:"Spisse"},
-  hat: {none:"Uten hodeplagg",santa:"Nisselue",beanie:"Vinterlue",earmuffs:"Ørevarmere",crown:"Julekrone",tophat:"Flosshatt",beret:"Beret",hood:"Vinterhette",party:"Festhatt",wintercap:"Lue med dusk"},
+  hat: {none:"Uten hodeplagg",santa:"Nisselue",beanie:"Vinterlue",earmuffs:"Ørevarmere",crown:"Julekrone",tophat:"Flosshatt",beret:"Beret",hood:"Vinterhette",party:"Festhatt",wintercap:"Lue med stor dusk",starband:"Stjernebøyle",treehat:"Juletrelue",halo:"Glorie"},
 };
 export function isAvatar(value:unknown):value is Avatar {
   if(!value || typeof value!=="object" || Array.isArray(value)) return false;
@@ -34,8 +34,8 @@ export function defaultAvatar(seed:string):Avatar {
   };
   const character=pick("character"), color=pick("color");
   // Nye kontoer får tilfeldig figur, farge, hodeplagg og halsplagg (bare valg som vises i redigeringen).
-  const hats=["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const;
-  const necks=["none","classic","thick","bow","tie","kerchief"] as const;
+  const hats=["none","santa","beanie","wintercap","earmuffs","crown","tophat","beret","hood","party","starband","treehat","halo"] as const;
+  const necks=["none","classic","thick","bow","tie","kerchief","bell","lights","medal"] as const;
   const next=(length:number)=>{hash=Math.imul(hash^(hash>>>13),16777619)>>>0;return hash%length;};
   const hat=hats[next(hats.length)];
   let scarf:Avatar["scarf"]=necks[next(necks.length)];
