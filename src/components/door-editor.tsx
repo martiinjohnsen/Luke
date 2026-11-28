@@ -417,23 +417,9 @@ export function DoorEditor({
             {blockTimeLimit(rootDraft,id) !== undefined && (
               <div className="quiz-scoring-fields timed-limit-fields">
                 <label>Tidsfrist for hele tidsquizen
-                  <span className="timed-limit-input">
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={5}
-                      max={3600}
-                      step={1}
-                      value={blockTimeLimit(rootDraft,id)}
-                      onChange={(event) => {
-                        const seconds = Math.round(Number(event.target.value));
-                        if (Number.isFinite(seconds) && seconds >= 1) change({ questions: withTimeLimit(draft.questions ?? [], Math.min(3600, Math.max(5, seconds)), id) });
-                      }}
-                    />
-                    <span>sekunder</span>
-                  </span>
+                  <TimeLimitInput value={blockTimeLimit(rootDraft,id) ?? 30} onChange={(seconds) => change({ questions: withTimeLimit(draft.questions ?? [], seconds, id) })} />
                 </label>
-                <p className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng (opptil dobbelt).</p>
+                <p className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng.</p>
               </div>
             )}
             <DoorQuestionsEditor
@@ -660,5 +646,35 @@ export function DoorEditor({
         </form>
       </div>
     </Dialog>
+  );
+}
+
+/** Tidsfrist i sekunder: feltet kan tømmes mens man skriver; gyldig verdi (5–3600) lagres. */
+function TimeLimitInput({ value, onChange }: { value: number; onChange: (seconds: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => { setText((current) => (Number(current) === value ? current : String(value))); }, [value]);
+  return (
+    <span className="timed-limit-input">
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={4}
+        aria-label="Tidsfrist i sekunder"
+        value={text}
+        onChange={(event) => {
+          const next = event.target.value.replace(/[^0-9]/g, "");
+          setText(next);
+          const seconds = Number(next);
+          if (next && seconds >= 5 && seconds <= 3600) onChange(seconds);
+        }}
+        onBlur={() => {
+          const seconds = Math.min(3600, Math.max(5, Number(text) || value));
+          setText(String(seconds));
+          onChange(seconds);
+        }}
+      />
+      <span>sekunder</span>
+    </span>
   );
 }

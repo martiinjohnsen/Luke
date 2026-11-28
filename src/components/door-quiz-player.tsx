@@ -83,6 +83,13 @@ export function clock(seconds: number) {
 export function stopwatch(seconds: number) {
   return `${(Math.floor(Math.max(0, seconds) * 100) / 100).toFixed(2)} s`;
 }
+/** Brukt tid lagret på denne enheten (forhåndsvisning/lokale kalendere, der tjeneren ikke måler). */
+export function localTimedTimes(calendarId: string, day: number, group: string): Record<number, number> {
+  try { return JSON.parse(localStorage.getItem(`luke:timed-used:${calendarId}:${day}:${group}`) ?? "{}") as Record<number, number>; } catch { return {}; }
+}
+function saveLocalTimedTimes(calendarId: string, day: number, group: string, times: Record<number, number>) {
+  try { localStorage.setItem(`luke:timed-used:${calendarId}:${day}:${group}`, JSON.stringify(times)); } catch {}
+}
 /** Brukt tid på en tidsquiz (sekunder), når alle spørsmålene er besvart og tiden er registrert. */
 export function timedSeconds(items: { index: number; question: QuizQuestion }[], answers: QuizProgress, day: number): number | null {
   const times = items.map(({ index, question }) => answers[questionKey(day, index, question)]?.result?.seconds);
@@ -105,14 +112,16 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [skew, setSkew] = useState(0), [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const [localTimes, setLocalTimes] = useState<Record<number, number>>({});
+  const [localTimes, setLocalTimes] = useState<Record<number, number>>(() => (masked ? {} : localTimedTimes(calendar.id, day, group)));
   const shown = revealed ?? [];
   const elapsed = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
   const remaining = Math.max(0, seconds - elapsed);
   const allAnswered = shown.length > 0 && shown.every(({ index, question }) => answers[questionKey(day, index, question)]);
   const serverUsed = timedSeconds(shown.length ? shown : items, answers, day);
-  const localValues = shown.map(({ index }) => localTimes[index]);
-  const used = serverUsed ?? (shown.length && localValues.every((value) => typeof value === "number") ? Math.max(...localValues) : null);
+  const localValues = (shown.length ? shown : items).map(({ index }) => localTimes[index]);
+  // Lokal tid gjelder bare egne, lokalt rettede svar (aldri andres svar i eierens oversikt).
+  const ownLocal = (shown.length ? shown : items).every(({ index, question }) => { const attempt = answers[questionKey(day, index, question)]; return !!attempt && !attempt.result; });
+  const used = serverUsed ?? (ownLocal && localValues.length && localValues.every((value) => typeof value === "number") ? Math.max(...(localValues as number[])) : null);
   const running = startedAt !== null && remaining > 0 && !allAnswered && !readOnly;
   async function start() {
     if (busy) return;
@@ -176,7 +185,11 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
             await onAnswer(index, question, response);
-            if (at !== null) setLocalTimes((previous) => ({ ...previous, [index]: Math.min(seconds, at) }));
+            if (at !== null && !masked) setLocalTimes((previous) => {
+              const next = { ...previous, [index]: Math.round(Math.min(seconds, at) * 1000) / 1000 };
+              saveLocalTimedTimes(calendar.id, day, group, next);
+              return next;
+            });
           }}
         />
       ))}

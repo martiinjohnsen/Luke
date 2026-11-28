@@ -1625,3 +1625,15 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   (det utløste Chromes «Vil du forlate nettstedet?» som Martin måtte trykke på).
   Er fanen allerede på `/sql/...`, byttes bare innholdet i editoren og kjøres.
 - Cachenavn `luke-shell-2026-11-28-timed-quiz-v63`.
+
+### 28. november 2026: Tidsfrist kan skrives fritt, brukt tid i forhåndsvisning
+
+- `TimeLimitInput` (door-editor): tekstfelt med tall, kan tømmes mens man
+  skriver; gyldig verdi 5–3600 lagres, og ved blur rettes verdien.
+  «sekunder» står på linje inne i feltet. «(opptil dobbelt)» er fjernet.
+- Forklaringen i startboksen er mindre og i kursiv.
+- Forhåndsvisning/lokale kalendere: brukt tid lagres på enheten
+  (`localStorage` `luke:timed-used:<kalender>:<dag>:<gruppe>`), så det står
+  «Du brukte: x» og «Raskeste tidsquiz» fylles også der. Lokal tid brukes bare
+  for egne, lokalt rettede svar (aldri for andres svar i eieroversikten).
+- Cachenavn `luke-shell-2026-11-28-timed-quiz-v64`.

@@ -6,7 +6,7 @@ import { awards, awardsFor, delayText, leaderboard, participantPoints, type Part
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
-import { DoorQuizPlayer, stopwatch, timedSeconds } from "./door-quiz-player";
+import { DoorQuizPlayer, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
 
 type Summary = ReturnType<typeof quizSummary>;
 type Mode = "single" | "group";
@@ -51,7 +51,9 @@ function fastestTimed(calendar: AdventCalendar, answers: QuizProgress): number |
       groups.set(group, [...(groups.get(group) ?? []), { index, question }]);
     });
     for (const items of groups.values()) {
-      const used = timedSeconds(items, answers, door.day);
+      const local = localTimedTimes(calendar.id, door.day, items[0].question.timedGroup ?? "quiz");
+      const localValues = items.map(({ index }) => local[index]);
+      const used = timedSeconds(items, answers, door.day) ?? (localValues.every((value) => typeof value === "number") && items.every(({ index, question }) => { const attempt = answers[questionKey(door.day, index, question)]; return !!attempt && !attempt.result; }) ? Math.max(...(localValues as number[])) : null);
       if (used !== null && (best === null || used < best)) best = used;
     }
   }
