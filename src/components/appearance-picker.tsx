@@ -66,19 +66,18 @@ export function AppearancePicker({
       </StickyPreview>
       <fieldset className="appearance-fieldset">
         <legend>Farger</legend>
-        <div className="color-options">
+        <div className="avatar-color-strip appearance-color-strip" role="group" aria-label="Farge på kalenderen">
           {THEMES.map((theme) => (
             <button
               type="button"
               key={theme}
-              className={`color-option ${value.theme === theme ? "selected" : ""}`}
+              title={themeInfo[theme].name}
+              aria-label={`Farge på kalenderen: ${themeInfo[theme].name}`}
+              className={`avatar-color-choice${value.theme === theme ? " selected" : ""}`}
               aria-pressed={value.theme === theme}
               onClick={() => onChange({ ...value, theme })}
             >
-              <span style={{ background: themeInfo[theme].color }}>
-                {theme === value.theme && <Icon name="check" size={15} />}
-              </span>
-              {themeInfo[theme].name}
+              <span className="avatar-swatch" style={{ background: themeInfo[theme].color }} />
             </button>
           ))}
         </div>

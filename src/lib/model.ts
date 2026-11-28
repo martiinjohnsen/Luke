@@ -1,14 +1,20 @@
 import { isImageSource, isAudioSource } from "./media-reference.ts";
 export const THEMES = [
-  "advent",
-  "forest",
+  "mulled",
   "berry",
-  "night",
-  "gingerbread",
-  "ice",
   "rose",
+  "peach",
+  "gingerbread",
+  "cocoa",
   "champagne",
+  "sage",
+  "forest",
   "aurora",
+  "ice",
+  "night",
+  "lavender",
+  "advent",
+  "graphite",
 ] as const;
 export type Theme = (typeof THEMES)[number];
 export type DoorKind =
@@ -216,7 +222,12 @@ export const themeInfo: Record<
     name: "Nordlys",
     description: "Grønt, blått og natt",
     color: "#436c70",
-  },
+  },  mulled: { name: "Gløgg", description: "Dyp vinrød og varme krydder", color: "#6a3443" },
+  peach: { name: "Fersken", description: "Myk og varm aprikos", color: "#b9846f" },
+  cocoa: { name: "Kakao", description: "Mørk sjokolade og lune kvelder", color: "#6c4f3f" },
+  sage: { name: "Salvie", description: "Lys, dempet grønn", color: "#7c937c" },
+  lavender: { name: "Lavendel", description: "Lys lilla og stille snø", color: "#8c80aa" },
+  graphite: { name: "Grafitt", description: "Rolig grått og mørk vinternatt", color: "#4b5059" },
 };
 export const kindInfo: Record<DoorKind, { name: string; description: string }> =
   {

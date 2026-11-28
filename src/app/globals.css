@@ -6207,6 +6207,60 @@ input[type="radio"] {
   --theme-color: #3e6c70;
   --theme-pale: #e2efed;
 }
+.theme-mulled {
+  --scene-bg: #6e3f4b;
+  --scene-halo: #9c6b74;
+  --scene-roof: #5d3340;
+  --scene-tree: #4a2c37;
+  --scene-snow: #ead9dc;
+  --theme-color: #6e3f4b;
+  --theme-pale: #f3e6e9;
+}
+.theme-peach {
+  --scene-bg: #b98a78;
+  --scene-halo: #d8b2a1;
+  --scene-roof: #9c6d5d;
+  --scene-tree: #80594d;
+  --scene-snow: #f1e2da;
+  --theme-color: #9a6b5a;
+  --theme-pale: #f7ece6;
+}
+.theme-cocoa {
+  --scene-bg: #6f5546;
+  --scene-halo: #9a8070;
+  --scene-roof: #5e463a;
+  --scene-tree: #4a382f;
+  --scene-snow: #e9dfd6;
+  --theme-color: #6f5546;
+  --theme-pale: #f2ebe5;
+}
+.theme-sage {
+  --scene-bg: #7f957f;
+  --scene-halo: #a9bba7;
+  --scene-roof: #677d6a;
+  --scene-tree: #506552;
+  --scene-snow: #e3ebe0;
+  --theme-color: #5f7762;
+  --theme-pale: #ecf2ea;
+}
+.theme-lavender {
+  --scene-bg: #8e83ab;
+  --scene-halo: #b6acc9;
+  --scene-roof: #766b94;
+  --scene-tree: #5f557c;
+  --scene-snow: #e9e4f1;
+  --theme-color: #6f6590;
+  --theme-pale: #f0ecf6;
+}
+.theme-graphite {
+  --scene-bg: #4e535c;
+  --scene-halo: #7d838c;
+  --scene-roof: #43474f;
+  --scene-tree: #33363e;
+  --scene-snow: #dfe1e4;
+  --theme-color: #4e535c;
+  --theme-pale: #ebecef;
+}
 .kind-picker {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 7px;
@@ -9737,6 +9791,7 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .avatar-color-choice .avatar-swatch { width: 27px; height: 27px; }
 .avatar-swatch-berry { background: #ad5966; } .avatar-swatch-forest { background: #426a5a; } .avatar-swatch-plum { background: #76608b; } .avatar-swatch-navy { background: #465b7d; } .avatar-swatch-cocoa { background: #88634d; } .avatar-swatch-gold { background: #ba8d4d; }
 .avatar-swatch-black { background: #35343d; } .avatar-swatch-ice { background: #718a9e; } .avatar-swatch-rose { background: #b77f99; } .avatar-swatch-champagne { background: #c2a46e; } .avatar-swatch-terracotta { background: #b76e4e; } .avatar-swatch-silver { background: #8d969e; }
+.avatar-swatch-wine { background: #7c3e4d; } .avatar-swatch-peach { background: #c98d78; } .avatar-swatch-sage { background: #7f987f; } .avatar-swatch-pine { background: #2f5248; } .avatar-swatch-teal { background: #3f7479; } .avatar-swatch-sky { background: #88a9c2; } .avatar-swatch-lavender { background: #9788b5; }
 .participant-avatar { width: 41px; height: 44px; flex: 0 0 41px; border-radius: 10px; background: var(--primary-pale); }
 .participants-preview-avatar { width: 28px; height: 30px; flex: 0 0 28px; border-radius: 7px; background: var(--primary-pale); }
 .quiz-key-numbers { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 0 0 25px; }

@@ -6,7 +6,7 @@ import { defaultAvatar, type Avatar } from "@/lib/avatar";
 // slik at hodeplagg og halsplagg tegnes én gang og passer på alle figurer.
 // Den forrige utgaven ligger i backups/avatar-gammel-2026-11-28/.
 
-const colors = { berry:"#ad5966", forest:"#426a5a", plum:"#76608b", navy:"#465b7d", cocoa:"#88634d", gold:"#ba8d4d", black:"#35343d", ice:"#718a9e", rose:"#b77f99", champagne:"#c2a46e", terracotta:"#b76e4e", silver:"#8d969e" };
+const colors = { berry:"#ad5966", forest:"#426a5a", plum:"#76608b", navy:"#465b7d", cocoa:"#88634d", gold:"#ba8d4d", black:"#35343d", ice:"#718a9e", rose:"#b77f99", champagne:"#c2a46e", terracotta:"#b76e4e", silver:"#8d969e", wine:"#7c3e4d", peach:"#c98d78", sage:"#7f987f", pine:"#2f5248", teal:"#3f7479", sky:"#88a9c2", lavender:"#9788b5" };
 const cream = "#fbf7f0", rib = "#e6ded2", ink = "#3a3340", skin = "#f6cfb3", blush = "#ef9f98";
 const red = "#c0505a", green = "#3f7f60", gold = "#e3b84f";
 

@@ -1277,3 +1277,26 @@ Martin vil at den lille boksen med kalenderforsiden skal vise animasjonene
 (snøfall, slede, stjerner osv.), ikke et stillbilde. `appearance-picker.tsx`
 sender nå samme `scene` til miniatyren som til den store forhåndsvisningen.
 `npm run check` besto. Cachenavn `luke-shell-2026-11-28-preview-animations-v40`.
+
+### 28. november 2026: Flere farger, sortering og ny figurrekkefølge
+
+- Avatarfarger: sju nye (`wine` Gløgg, `peach` Fersken, `sage` Salvie, `pine`
+  Furu, `teal` Nordlys, `sky` Himmelblå, `lavender` Lavendel), 19 totalt.
+  Rekkefølgen i `avatarChoices.color` er sortert etter fargetone.
+  Migrasjonen `202611280003_avatar_colors.sql` er kjørt i produksjon FØR
+  push, innholdet er sjekket mot fila (`same:true`) og
+  `pg_get_functiondef` viser lavender og santa_girl (true/true). Test:
+  `supabase/tests/avatar_colors.sql`.
+- Kalenderfarger: seks nye temaer (`mulled` Gløgg, `peach` Fersken, `cocoa`
+  Kakao, `sage` Salvie, `lavender` Lavendel, `graphite` Grafitt), 15 totalt,
+  sortert etter fargetone i `THEMES`. Hvert tema har egne `--scene-*`- og
+  `--theme-*`-variabler i `globals.css`, så hele kalenderen (mottakervisning,
+  forhåndsvisning, kort, skrapelodd, dørovergang) følger fargen. Ingen SQL
+  trengs for temaer.
+- Kalenderens fargevalg vises nå som runde prikker uten navn, likt avatar-
+  redigeringen (navnet ligger i `title`/`aria-label`).
+- Figurrekkefølge i redigeringen: nisser, alver, engler, så dyr, snømann og
+  pepperkake. `defaultAvatar` trekker fortsatt fra den gamle, faste listen
+  (figurer og de 12 opprinnelige fargene), slik at standardavatarer som
+  allerede er vist ikke endrer seg.
+- `npm run check` besto. Cachenavn `luke-shell-2026-11-28-more-colors-v41`.
