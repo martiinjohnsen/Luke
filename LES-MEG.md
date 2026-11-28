@@ -1199,6 +1199,9 @@ alle figurer × nye hodeplagg/halsplagg er rendret og sett over. Ny migrasjon
 `set_luke_avatar` med de nye verdiene (eksisterende avatarer forblir gyldige);
 isolert test `supabase/tests/avatar_new_figures.sql`, kjørt to ganger i
 `tests/database.mjs`. `npm run check` besto (115 tester, databasetester, bygg).
-Status: committet lokalt, men IKKE pushet. Migrasjonen må kjøres i Supabase
-(prosjekt `rybrqiicknqjmoimiegx`) før koden publiseres, ellers avvises de nye
-valgene ved lagring. Venter på Martins ja til produksjons-SQL.
+Martin godkjente produksjons-SQL og limte inn migrasjonen selv (Chrome-verktøy
+manglet i økten). Agenten kontrollerte via skjermbilde av SQL Editor i prosjekt
+`rybrqiicknqjmoimiegx` (PRODUCTION) at det 26 linjers skriptet viste «Success.
+No rows returned». Deretter ble koden pushet til `main`.
+Tips: Når Chrome-verktøy mangler, kan agenten se Martins skjerm med
+`screencapture` og hente frem en Chrome-fane med AppleScript.
