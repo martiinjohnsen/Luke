@@ -96,6 +96,9 @@ export function AppearancePicker({
               ["park", "Vinterpark"],
               ["forest", "Granskog"],
               ["village", "Juleby"],
+              ["church", "Kirke"],
+              ["gingerbread", "Pepperkakehus"],
+              ["igloo", "Iglo"],
             ] as const
           ).map(([house, label]) => (
             <button

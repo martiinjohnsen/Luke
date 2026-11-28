@@ -1329,3 +1329,16 @@ Martin syntes reinsdyrkroppen (avatarhode på sidekropp) så forferdelig ut.
 rund kropp, lys mage i ett stykke, fire bein med hover. Kjelken er fjernet
 helt (valg, felt og tegning; et lagret `sled` ignoreres). Pingvinen har ikke
 lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.
+
+### 28. november 2026: Snømann med to baller, ny granskog og tre nye motiver
+
+- `AvatarArt` har `headOnly` (snømann og reinsdyr tegnes uten avatarens
+  skuldre), slik at scenekroppene er hele former uten synlig skjøt.
+  `SceneSnowman` har to runde snøballer under hodet igjen. `SceneReindeer`
+  har én sammenhengende kropp med lys mage.
+- Granskog (`ForestScene`) er tegnet på nytt: lagvise trær med snø på
+  greinene, lysere trær bak, stort midttre med lysslynge og stjerne.
+- Nye motiver: `church` (Kirke), `gingerbread` (Pepperkakehus) og `igloo`
+  (Iglo). Lagt til i `SceneSettings.house`, `isScene` og testene. Ingen SQL.
+- Ski flyttet til x 222 og den lille presangen til +80, så snømannens arm
+  ikke treffer skiene. Cachenavn `luke-shell-2026-11-28-motifs-v44`.

@@ -558,6 +558,9 @@ test("all six scene motifs and animation flags remain compatible with older cale
     "park",
     "forest",
     "village",
+    "church",
+    "gingerbread",
+    "igloo",
   ] as const) {
     calendar.scene = {
       ...DEFAULT_SCENE,

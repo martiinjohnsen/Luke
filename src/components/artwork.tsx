@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { DEFAULT_SCENE, type SceneSettings, type Theme } from "@/lib/model";
-import { ChristmasTree, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
+import { ChristmasTree, ChurchScene, ForestScene, GingerbreadScene, IglooScene, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
 
 function Window({
   x,
@@ -68,6 +68,10 @@ export function Artwork({
       aria-hidden="true"
     >
       <defs>
+        <radialGradient id="iglooGlow">
+          <stop stopColor="#f9d49b" stopOpacity=".8" />
+          <stop offset="1" stopColor="#f9d49b" stopOpacity="0" />
+        </radialGradient>
         <radialGradient id={`glow${id}`}>
           <stop stopColor="#f9d49b" stopOpacity=".6" />
           <stop offset="1" stopColor="#f9d49b" stopOpacity="0" />
@@ -347,32 +351,10 @@ export function Artwork({
           )}
         </g>
       )}
-      {settings.house === "forest" && (
-        <g>
-          <Pine x={244} y={286} scale={1.5} />
-          <Pine x={318} y={278} scale={1.85} />
-          <Pine x={470} y={298} scale={1.1} />
-          <path
-            d="M192 243l26-2-13-19M271 206l23-2-13-22M322 134l14 2-11-24M443 222l16-1-8-15"
-            stroke="#eee9dc"
-            strokeWidth="5"
-            strokeLinecap="round"
-            opacity=".85"
-          />
-          {settings.lights && (
-            <g fill="#ffe7a5">
-              {Array.from({ length: 15 }, (_, i) => (
-                <circle
-                  key={i}
-                  cx={285 + (i % 5) * 16}
-                  cy={161 + Math.floor(i / 5) * 32 + ((i % 5) % 2) * 7}
-                  r="2.5"
-                />
-              ))}
-            </g>
-          )}
-        </g>
-      )}
+      {settings.house === "forest" && <ForestScene lights={settings.lights} />}
+      {settings.house === "church" && <ChurchScene lights={settings.lights} />}
+      {settings.house === "gingerbread" && <GingerbreadScene lights={settings.lights} />}
+      {settings.house === "igloo" && <IglooScene lights={settings.lights} />}
       {settings.house === "village" && (
         <g>
           {[
@@ -414,7 +396,7 @@ export function Artwork({
           ))}
         </g>
       )}
-      {["classic", "cabin", "townhouse"].includes(settings.house) && (
+      {["classic", "cabin", "townhouse", "church", "gingerbread"].includes(settings.house) && (
         <path
           d="M199 322h208"
           stroke="#faf5eb"
@@ -433,7 +415,7 @@ export function Artwork({
             stroke="#eee0c4"
             strokeWidth="3"
           />
-          <g transform={settings.skis ? "translate(66 7)" : undefined}>
+          <g transform={settings.skis ? "translate(80 7)" : undefined}>
             <rect x="177" y="304" width="25" height="20" rx="2" fill="#bfa06d" />
             <path d="M188 304v20m-13-16h29" stroke="#f4ead4" strokeWidth="3" />
           </g>

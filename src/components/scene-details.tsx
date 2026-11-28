@@ -36,7 +36,7 @@ export function ChristmasTree() {
 }
 export function Skis() {
   return (
-    <g transform="translate(212 324)" strokeLinecap="round" strokeLinejoin="round">
+    <g transform="translate(222 324)" strokeLinecap="round" strokeLinejoin="round">
       <ellipse cy="3" rx="21" ry="3" fill="var(--scene-roof)" opacity=".1" />
       <path d="M-15-82q-9-9-10 2L-3 0h8Zm19-3q-4-11-9-4L8-1h9Z" fill="#c17a7a" stroke="#f7e9d2" strokeWidth="2" />
       <path d="m-18-73 16 57m1-63 12 63" stroke="#e6c38e" strokeWidth="2" />
@@ -135,13 +135,15 @@ export function SceneSanta({ x = 100, y = 362 }: { x?: number; y?: number }) {
   );
 }
 export function SceneSnowman({ x = 166, y = 362 }: { x?: number; y?: number }) {
+  const snow = "#f4f6f8", edge = "#e2e6ec";
   return (
-    <Placed x={x} y={y} scale={0.36} feet={262}>
-      <ellipse cx="90" cy="260" rx="70" ry="10" fill="var(--scene-roof)" opacity=".14" />
-      <path d="M44 150 6 112m14 14-14 2m14-14 2-14M136 150l38-38m-14 14 14 2m-14-14-2-14" stroke="#8a6448" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="90" cy="202" r="60" fill="#f4f6f8" stroke="#e2e6ec" strokeWidth="1.5" />
-      <circle cx="90" cy="198" r="5" fill="#3a3340" /><circle cx="90" cy="222" r="5" fill="#3a3340" />
-      <AvatarArt value={look("snowman", "tophat", "classic")} tint={suit} hatTint="#3a3340" />
+    <Placed x={x} y={y} scale={0.34} feet={300}>
+      <ellipse cx="90" cy="298" rx="74" ry="11" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M50 160 8 124m16 14-16 2m16-16 2-16M130 160l42-36m-16 14 16 2m-16-16-2-16" stroke="#8a6448" strokeWidth="7" strokeLinecap="round" />
+      <circle cx="90" cy="238" r="62" fill={snow} stroke={edge} strokeWidth="2" />
+      <circle cx="90" cy="160" r="48" fill={snow} stroke={edge} strokeWidth="2" />
+      {[146, 170, 196].map((cy) => <circle key={cy} cx="90" cy={cy} r="5.5" fill="#3a3340" />)}
+      <AvatarArt value={look("snowman", "tophat", "classic")} tint={suit} hatTint="#3a3340" headOnly />
     </Placed>
   );
 }
@@ -149,14 +151,14 @@ export function SceneReindeer({ x = 462, y = 362 }: { x?: number; y?: number }) 
   const fur = "#a86f47", leg = "#94603c", hind = "#7f5234", hoof = "#4c3f4a", belly = "#e8cfab";
   return (
     <Placed x={x} y={y} scale={0.38} feet={250}>
-      <ellipse cx="90" cy="250" rx="66" ry="9" fill="var(--scene-roof)" opacity=".14" />
-      <path d="M52 192v44m76-44v44" stroke={hind} strokeWidth="17" strokeLinecap="round" />
-      <path d="M36 168q2 54 54 56 52-2 54-56Z" fill={fur} />
-      <path d="M66 176h48q4 36-24 40-28-4-24-40Z" fill={belly} />
-      <path d="M72 206v34m36-34v34" stroke={leg} strokeWidth="18" strokeLinecap="round" />
-      <path d="M41 240h22m54 0h22" stroke={hoof} strokeWidth="9" strokeLinecap="round" />
-      <path d="M64 246h16m20 0h16" stroke={hoof} strokeWidth="10" strokeLinecap="round" />
-      <AvatarArt value={look("reindeer", "none")} />
+      <ellipse cx="90" cy="250" rx="62" ry="9" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M54 196v40m72-40v40" stroke={hind} strokeWidth="17" strokeLinecap="round" />
+      <path d="M58 122q32-14 64 0 22 34 14 82-8 22-46 22t-46-22q-8-48 14-82Z" fill={fur} />
+      <path d="M74 132q16-8 32 0 12 40 4 66-6 12-20 12t-20-12q-8-26 4-66Z" fill={belly} />
+      <path d="M74 204v36m32-36v36" stroke={leg} strokeWidth="18" strokeLinecap="round" />
+      <path d="M43 240h22m50 0h22" stroke={hoof} strokeWidth="9" strokeLinecap="round" />
+      <path d="M66 246h16m16 0h16" stroke={hoof} strokeWidth="10" strokeLinecap="round" />
+      <AvatarArt value={look("reindeer", "none")} headOnly />
     </Placed>
   );
 }
@@ -194,6 +196,98 @@ export function SceneAngels() {
           </Placed>
         </g>
       ))}
+    </g>
+  );
+}
+
+/* Granskog: lagvise grantrær med snø på greinene, lysere bak og mørkere foran. */
+function SnowPine({ x, y, scale, back = false }: { x: number; y: number; scale: number; back?: boolean }) {
+  const tiers = [[-128, -84, 26], [-104, -52, 38], [-76, -16, 50]] as const;
+  const tree = back ? "color-mix(in srgb, var(--scene-tree) 62%, var(--scene-halo))" : "var(--scene-tree)";
+  return (
+    <g transform={`translate(${x} ${y}) scale(${scale})`}>
+      <rect x="-6" y="-18" width="12" height="20" style={{ fill: tree }} />
+      {tiers.map(([top, bottom, w], i) => {
+        const b = bottom;
+        return (
+          <g key={i}>
+            <path d={`M0 ${top}L${-w} ${b}H${w}Z`} style={{ fill: tree }} />
+            <path d={`M${-w} ${b}H${w}L${w * 0.82} ${b - 7}Q${w * 0.55} ${b - 2} ${w * 0.3} ${b - 7}Q0 ${b - 1} ${-w * 0.3} ${b - 7}Q${-w * 0.55} ${b - 2} ${-w * 0.82} ${b - 7}Z`} fill="var(--scene-snow)" opacity={back ? 0.7 : 0.95} />
+          </g>
+        );
+      })}
+      <path d="M0-128l-9 15q9 5 18 0Z" fill="var(--scene-snow)" opacity={back ? 0.7 : 0.95} />
+    </g>
+  );
+}
+export function ForestScene({ lights }: { lights: boolean }) {
+  const garland = [[-30, -96], [-12, -92], [8, -94], [26, -98], [-40, -60], [-18, -55], [6, -57], [30, -62], [-48, -24], [-22, -18], [6, -20], [34, -26]];
+  return (
+    <g>
+      {[[206, 300, 1.05], [262, 292, 1.3], [356, 290, 1.35], [418, 300, 1.1]].map(([x, y, s]) => <SnowPine key={x} x={x} y={y} scale={s} back />)}
+      <SnowPine x={232} y={318} scale={1.15} />
+      <SnowPine x={392} y={318} scale={1.2} />
+      <g transform="translate(310 322) scale(1.75)">
+        <SnowPine x={0} y={0} scale={1} />
+        {lights && <g fill="#ffe7a5">{garland.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" />)}</g>}
+        <path d="m0-140 3 8 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#efd092" />
+      </g>
+    </g>
+  );
+}
+export function ChurchScene({ lights }: { lights: boolean }) {
+  return (
+    <g>
+      <path d="M214 205h112v115H214Z" fill="#ead4b6" />
+      <path d="m202 210 68-62 68 62Z" fill="var(--scene-roof)" />
+      <path d="m198 207 72-65 72 65" stroke="#f7efdf" strokeWidth="8" strokeLinejoin="round" />
+      <path d="M332 128h56v192h-56Z" fill="#e2c9a8" />
+      <path d="m326 132 34-62 34 62Z" fill="var(--scene-roof)" />
+      <path d="m323 130 37-66 37 66" stroke="#f7efdf" strokeWidth="6" strokeLinejoin="round" />
+      <path d="M360 64V36m-9 9h18" stroke="#e8c77e" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="360" cy="166" r="14" fill="#f5d89a" stroke="var(--scene-roof)" strokeWidth="4" />
+      <path d="M360 156v10l6 4" stroke="var(--scene-roof)" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M346 224v-14a14 14 0 0 1 28 0v14Z" fill="#f5d89a" stroke="var(--scene-roof)" strokeWidth="4" />
+      {[230, 290].map((x) => <path key={x} d={`M${x} 262v-26a10 10 0 0 1 20 0v26Z`} fill="#f5d89a" stroke="var(--scene-roof)" strokeWidth="4" />)}
+      <path d="M346 320v-42a14 14 0 0 1 28 0v42Z" fill="var(--scene-roof)" />
+      <circle cx="270" cy="182" r="9" fill="#f5d89a" stroke="var(--scene-roof)" strokeWidth="3.5" />
+      {lights && <g fill="#ffe3a0">{Array.from({ length: 8 }, (_, i) => <circle key={i} cx={220 + i * 14} cy={215 + (i % 2) * 3} r="2.4" />)}</g>}
+    </g>
+  );
+}
+export function GingerbreadScene({ lights }: { lights: boolean }) {
+  const icing = "#fbf3e6";
+  return (
+    <g>
+      <path d="M216 190h172v130H216Z" fill="#b98252" />
+      <path d="m198 196 104-92 104 92Z" fill="#8f5b39" />
+      <path d="M198 196q13 14 26 0t26 0 26 0 26 0 26 0 26 0 26 0 26 0" stroke={icing} strokeWidth="6" strokeLinecap="round" fill="none" />
+      <path d="m198 196 104-92 104 92" stroke={icing} strokeWidth="7" strokeLinejoin="round" fill="none" />
+      <path d="M262 160h80M248 176h108" stroke={icing} strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
+      {[[236, 220], [334, 220]].map(([x, y]) => (
+        <g key={x}>
+          <rect x={x} y={y} width="34" height="34" rx="4" fill="#f5d89a" stroke={icing} strokeWidth="4" />
+          <path d={`M${x + 17} ${y}v34M${x} ${y + 17}h34`} stroke={icing} strokeWidth="2.5" />
+        </g>
+      ))}
+      <path d="M284 320v-44a18 18 0 0 1 36 0v44Z" fill="#7a4a2f" stroke={icing} strokeWidth="4" />
+      <circle cx="302" cy="150" r="13" fill="#f5d89a" stroke={icing} strokeWidth="4" />
+      {[[226, 300, "#c0505a"], [376, 300, "#3f7f60"], [226, 274, "#e3b84f"], [376, 274, "#c0505a"]].map(([x, y, c]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6" fill={c as string} stroke={icing} strokeWidth="2" />)}
+      {lights && <g fill="#ffe3a0">{Array.from({ length: 9 }, (_, i) => <circle key={i} cx={222 + i * 20} cy={206 + (i % 2) * 3} r="2.4" />)}</g>}
+    </g>
+  );
+}
+export function IglooScene({ lights }: { lights: boolean }) {
+  return (
+    <g>
+      <circle cx="302" cy="262" r="70" fill="url(#iglooGlow)" opacity=".5" />
+      <path d="M200 320a102 98 0 0 1 204 0Z" fill="#f4f1ec" />
+      <path d="M200 320a102 98 0 0 1 204 0" stroke="#e2dde5" strokeWidth="2" fill="none" />
+      <path d="M210 290h184M222 262h160M254 236h96M250 290v-28m52 28v-28m52 28v-28M276 262v-26m52 26v-26M226 320v-30m52 30v-30m52 30v-30m52 30v-30" stroke="#ddd6df" strokeWidth="2.4" />
+      <path d="M262 320v-30a40 40 0 0 1 80 0v30Z" fill="#f4f1ec" stroke="#e2dde5" strokeWidth="2" />
+      <path d="M278 320v-24a24 24 0 0 1 48 0v24Z" fill="#f2c477" />
+      <path d="M286 320v-22a16 16 0 0 1 32 0v22Z" fill="#e7a35e" />
+      {lights && <g fill="#ffe3a0">{Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (0.12 + i * 0.095); return <circle key={i} cx={302 - Math.cos(a) * 92} cy={320 - Math.sin(a) * 88} r="2.4" />; })}</g>}
     </g>
   );
 }

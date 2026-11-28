@@ -35,7 +35,7 @@ export const DOOR_EFFECTS = [
 ] as const;
 export type DoorEffect = (typeof DOOR_EFFECTS)[number];
 export interface SceneSettings {
-  house: "classic" | "cabin" | "townhouse" | "park" | "forest" | "village";
+  house: "classic" | "cabin" | "townhouse" | "park" | "forest" | "village" | "church" | "gingerbread" | "igloo";
   sky: "stars" | "moon" | "clear" | "fullmoon" | "cloudy";
   snowman: boolean;
   reindeer: boolean;
@@ -701,7 +701,7 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
 export function isScene(value: unknown): value is SceneSettings {
   return (
     record(value) &&
-    ["classic", "cabin", "townhouse", "park", "forest", "village"].includes(
+    ["classic", "cabin", "townhouse", "park", "forest", "village", "church", "gingerbread", "igloo"].includes(
       String(value.house),
     ) &&
     ["stars", "moon", "clear", "fullmoon", "cloudy"].includes(String(value.sky)) &&

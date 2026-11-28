@@ -169,7 +169,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
 }
 
 /** Selve avatartegningen (0 0 180 180) uten svg-ramme, brukt også i kalenderforsiden. */
-export function AvatarArt({value:a,tint,hatTint}:{value:Avatar;tint?:string;hatTint?:string}) {
+export function AvatarArt({value:a,tint,hatTint,headOnly=false}:{value:Avatar;tint?:string;hatTint?:string;headOnly?:boolean}) {
   const color=tint??colors[a.color], hatColor=hatTint??color;
   const biteMaskId=useId();
   const c=a.character;
@@ -209,8 +209,8 @@ export function AvatarArt({value:a,tint,hatTint}:{value:Avatar;tint?:string;hatT
     </>}
 
     {c==="snowman" && <>
-      <path d={bust} fill="#f4f6f8" stroke="#e2e6ec" strokeWidth="1.5"/>
-      <circle cx="90" cy="150" r="4" fill={ink}/><circle cx="90" cy="168" r="4" fill={ink}/>
+      {!headOnly && <><path d={bust} fill="#f4f6f8" stroke="#e2e6ec" strokeWidth="1.5"/>
+      <circle cx="90" cy="150" r="4" fill={ink}/><circle cx="90" cy="168" r="4" fill={ink}/></>}
       <circle cx="90" cy="86" r="42" fill="#ffffff" stroke="#e2e6ec" strokeWidth="1.5"/>
       <Eyes y={82} dx={16} r={4.4}/>
       <path d="M88 91l26 7-26 4Z" fill="#e98d3d" stroke="#e98d3d" strokeWidth="2" strokeLinejoin="round"/>
@@ -220,8 +220,8 @@ export function AvatarArt({value:a,tint,hatTint}:{value:Avatar;tint?:string;hatT
 
     {c==="reindeer" && <>
       <path d="M66 52C60 38 56 30 50 16m8 18-16-4m12-6 6-12m54 40c6-14 10-22 16-36m-8 18 16-4m-12-6-6-12" fill="none" stroke="#7a5238" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d={bust} fill="#a86f47"/>
-      <path d="M66 180c4-28 14-40 24-40s20 12 24 40Z" fill="#e8cfab"/>
+      {!headOnly && <><path d={bust} fill="#a86f47"/>
+      <path d="M66 180c4-28 14-40 24-40s20 12 24 40Z" fill="#e8cfab"/></>}
       <path d="M54 74c-18-12-30-10-34-4 8 12 22 14 34 12Z" fill="#a86f47"/><path d="M126 74c18-12 30-10 34-4-8 12-22 14-34 12Z" fill="#a86f47"/>
       <path d="M50 76c-12-6-20-6-23-4 6 7 15 8 23 7Z" fill="#e8b9a4"/><path d="M130 76c12-6 20-6 23-4-6 7-15 8-23 7Z" fill="#e8b9a4"/>
       <ellipse cx="90" cy="86" rx="40" ry="43" fill="#b9804f"/>
