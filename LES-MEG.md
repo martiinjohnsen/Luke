@@ -1044,6 +1044,11 @@ avatarfilene og hvordan en redo gjøres på egen gren og gjenopprettes.
 `backups/avatar-ok-2026-11-28.tar.gz` inneholder kildefilene, valg,
 visnings-/lagringskode og avatarrelatert SQL/testhistorikk;
 `backups/avatar-ok-2026-11-28.sha256` bekrefter arkivet. Git-merket
-`avatar-ok-2026-11-28` er planlagt på commiten med denne referansen.
-Publisering og kontroll av fjernlager/produksjon gjenstår ved denne
-loggoppdateringen; fyll inn faktisk resultat før økten avsluttes.
+`avatar-ok-2026-11-28` peker på commit `4faea1d68f873d61fde6d508f915c3ea58123c2d`.
+Denne commiten og merket er pushet til GitHub; merkets GitHub-side viste
+samme commit og backupmappen. Lokal `HEAD` og `origin/main` var like etter
+push. Vercel viste produksjonsdeploy `6CJVWn3cNTCY8UoMNaGqzgNJTUuu` som
+«Ready» for `4faea1d`. Martins egen iPhone-hjemskjerm er ikke testet her;
+et installert iOS-ikon kan kreve at hjemskjermappen legges til på nytt.
+Denne sluttstatusen legges i en egen dokumentasjonscommit etter den merkede
+referansecommiten. De fem andre lokale filendringene er fortsatt urørt.
