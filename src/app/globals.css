@@ -9872,8 +9872,9 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .sticky-preview-mini.is-visible { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
 .sticky-preview-open { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 16px; }
 .sticky-preview-open:focus-visible, .sticky-preview-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.sticky-preview-close { position: absolute; top: -9px; right: -9px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid color-mix(in srgb, white var(--glass-edge-light), transparent); border-radius: 50%; color: var(--primary-dark); background-color: color-mix(in srgb, white calc(var(--glass-neutral-fill) * .9), transparent); background-image: var(--control-sheen); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); box-shadow: var(--control-shadow); cursor: pointer; }
-.sticky-preview-close:hover { color: var(--primary); }
+.sticky-preview-close { position: absolute; top: 15px; right: 15px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: color-mix(in srgb, #2c1f36 42%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); cursor: pointer; opacity: .85; transition: opacity .15s ease, background-color .15s ease; }
+.sticky-preview-close:hover { opacity: 1; background: color-mix(in srgb, #2c1f36 60%, transparent); }
+@media (max-width: 600px) { .sticky-preview-close { top: 12px; right: 12px; width: 22px; height: 22px; } }
 .sticky-preview-thumb { flex: 0 0 auto; display: block; overflow: hidden; border-radius: 16px; }
 .sticky-preview-thumb.avatar-thumb { width: 150px; height: 158px; background: color-mix(in srgb, var(--primary-pale) 70%, transparent); }
 .sticky-preview-thumb.artwork-thumb { width: 300px; aspect-ratio: 600/380; }

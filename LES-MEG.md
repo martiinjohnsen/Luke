@@ -1385,3 +1385,9 @@ lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.
 - Snøkrystallene faller kontinuerlig: 14 krystaller jevnt fordelt i tid.
 - Vinterbrisen er litt tregere (grunntid 4,3 s mot 3,1 s).
 - Cachenavn `luke-shell-2026-11-28-defaults-v47`.
+
+### 28. november 2026: Penere lukkeknapp på forhåndsvisningen
+
+Lukkeknappen (×) på forhåndsvisningen som følger med sitter nå inne i
+bildets øvre høyre hjørne som et lite, mørkt og gjennomsiktig merke med
+hvitt kryss, ikke utenfor rammen. Cachenavn `luke-shell-2026-11-28-close-badge-v48`.

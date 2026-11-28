@@ -45,7 +45,7 @@ export function StickyPreview({ children, mini, label }: { children: ReactNode; 
           aria-label="Skjul den lille forhåndsvisningen"
           onClick={() => setDismissed(true)}
         >
-          <Icon name="close" size={14} />
+          <Icon name="close" size={12} />
         </button>
       </div>
     </div>
