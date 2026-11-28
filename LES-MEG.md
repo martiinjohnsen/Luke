@@ -1099,3 +1099,6 @@ uendret; bare figurene og plaggene er redesignet.
   (push virket denne gangen). GitHub-status fra Vercel viste «Deployment has
   completed» (success) 28. november 2026. Martin gjør den visuelle kontrollen.
   Grenen `avatar-redo` er slettet etter sammenslåingen.
+- Service worker-cachen ble byttet til `luke-shell-2026-11-28-avatar-redesign-v29`
+  i commit `9f55e65`, slik at installerte apper henter den nye versjonen.
+  `npm run check` besto og commiten er pushet til `main`.
