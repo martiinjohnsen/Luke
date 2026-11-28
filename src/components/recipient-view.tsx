@@ -35,7 +35,7 @@ import { useParticipants } from "./calendar-participants";
 import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
-import { GiftCardView, VideoBlock } from "./door-content";
+import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -622,6 +622,8 @@ export function DoorReveal({
                     <Icon name="external" size={16} />
                   </a>
                 ) : null;
+              case "map":
+                return payload.map?.query.trim() ? <MapBlock key={block} map={payload.map}/> : null;
               case "quiz":
                 return (
                   <DoorQuizPlayer

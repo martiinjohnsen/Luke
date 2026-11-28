@@ -43,6 +43,9 @@ function validateSingleDoor(door:Door):DoorIssues {
         if (!door.activity?.title.trim()) issues["activity-title"] = "Gi opplevelsen et navn.";
         if (!door.activity?.body.trim()) issues["activity-body"] = "Beskriv hva opplevelsen går ut på.";
         break;
+      case "map":
+        if (!door.map?.query.trim()) issues.map = "Skriv en adresse, eller lim inn en kartlenke vi kan lese.";
+        break;
       case "scratch":
         if (!door.scratch?.text.trim() && !door.scratch?.image) issues.scratch = "Skriv en tekst eller legg til et bilde bak skrapefeltet.";
         break;
@@ -63,6 +66,12 @@ function validateSingleDoor(door:Door):DoorIssues {
       }
       case "quiz":
         if (!door.questions?.length) issues.quiz = "Legg til minst ett spørsmål, eller fjern quizboksen.";
+        if (door.questions?.[0]?.sentence) {
+          const question = door.questions[0];
+          if (!question.title.trim()) issues.quiz = "Skriv en beskrivelse av setningsgåten.";
+          else if (question.options.length < 2) issues.quiz = "Skriv en setning på minst to ord.";
+          break;
+        }
         door.questions?.forEach((question, index) => {
           const key = `quiz-${index}`;
           if (!question.title.trim()) issues[`${key}-title`] = "Skriv spørsmålet.";

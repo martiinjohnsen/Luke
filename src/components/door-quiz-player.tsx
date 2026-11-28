@@ -48,7 +48,7 @@ export function DoorQuizPlayer({
   });
   return (
     <section className="door-quiz-player">
-      <h3>{questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>
+      <h3>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
           key={`timed-${segment.group}`}
@@ -107,6 +107,8 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
 }) {
   const { user } = useAccount();
   const masked = items.some(({ question }) => question.masked);
+  const sentence = items.every(({ question }) => question.sentence);
+  const label = sentence ? "Setningsgåte" : "Tidsquiz";
   const answeredAny = items.some(({ index, question }) => answers[questionKey(day, index, question)]);
   const [revealed, setRevealed] = useState<{ index: number; question: QuizQuestion }[] | null>(masked ? null : items);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -149,25 +151,25 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   }, [running]);
   const ownerView = readOnly && !masked;
   if (!ownerView && startedAt === null && !answeredAny) {
-    if (readOnly) return <div className="timed-quiz timed-quiz-idle"><strong>Tidsquiz</strong><p>Ikke startet.</p></div>;
+    if (readOnly) return <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
     return (
       <div className="timed-quiz timed-quiz-start">
         <button type="button" className="timed-quiz-tap" disabled={busy} onClick={() => void start()}>
           <Icon name="tap" size={34} />
-          <strong>{busy ? "Starter …" : "Trykk for å starte tidsquizen"}</strong>
+          <strong>{busy ? "Starter …" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte tidsquizen"}</strong>
           <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {seconds < 60 ? `${seconds} sekunder` : clock(seconds)}</span>
-          <span className="timed-quiz-warning">Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer.</span>
+          <span className="timed-quiz-warning">{sentence ? "Tiden starter når du trykker. Dra ordene til riktig rekkefølge – jo raskere du får setningen riktig, jo flere poeng får du." : "Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer."}</span>
         </button>
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     );
   }
-  if (!shown.length) return <div className="timed-quiz"><p role="status">{error || "Henter tidsquizen …"}</p></div>;
+  if (!shown.length) return <div className="timed-quiz"><p role="status">{error || (sentence ? "Henter setningsgåten …" : "Henter tidsquizen …")}</p></div>;
   const locked = readOnly || remaining <= 0 || allAnswered;
   return (
     <div className={`timed-quiz${running ? " is-running" : ""}`}>
       <header className="timed-quiz-header">
-        <strong><Icon name="hourglass" size={16} />Tidsquiz</strong>
+        <strong><Icon name="hourglass" size={16} />{label}</strong>
         {running ? <span className={`timed-quiz-clock${remaining <= 10 ? " is-urgent" : ""}`} role="timer" aria-live="off">{stopwatch(remaining)}</span>
           : used !== null ? <span className="timed-quiz-used">{ownerView ? "Brukte" : "Du brukte:"} {stopwatch(used)}</span>
           : allAnswered || (ownerView && shown.every(({ index, question }) => answers[questionKey(day, index, question)])) ? <span className="timed-quiz-used">Fullført</span>
@@ -214,6 +216,8 @@ function QuestionPlayer({
   const name = useId();
   const [sending, setSending] = useState(false),
     [error, setError] = useState("");
+  if (question.type === "order" && question.sentence)
+    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} />;
   if (question.type === "order")
     return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} />;
   const textQuestion = question.type === "text",
@@ -498,6 +502,138 @@ function OrderQuestionPlayer({
               Riktig rekkefølge:
               <ol className="quiz-order-solution">{solution.map((option) => <li key={option}>{question.options[option]}</li>)}</ol>
             </div>
+          )}
+          {(explanation || explanationImage) && (
+            <div className="quiz-author-comment">
+              <strong>Kommentar fra {sender || "avsender"}</strong>
+              {explanation && <p>{explanation}</p>}
+              {explanationImage && <MediaImage src={explanationImage} alt="Bilde til kommentaren"/>}
+            </div>
+          )}
+        </div>
+      )}
+    </form>
+  );
+}
+
+const sameWord = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Setningsgåte: ordene står som brikker på rad og dras (eller trykkes) til riktig plass. */
+function SentencePlayer({
+  question,
+  attempt,
+  sender,
+  onAnswer,
+  readOnly = false,
+}: {
+  question: QuizQuestion;
+  attempt?: QuizResponse;
+  sender: string;
+  onAnswer: (response: QuizResponse) => void | Promise<void>;
+  readOnly?: boolean;
+}) {
+  const [order, setOrder] = useState(() => initialOrder(question));
+  const [sending, setSending] = useState(false), [error, setError] = useState("");
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const moved = useRef(false);
+  const row = useRef<HTMLOListElement>(null);
+  const shown = attempt?.order ?? order;
+  const right = !!attempt && isQuizResponseCorrect(question, attempt);
+  const score = attempt ? quizQuestionScore(question, attempt) : 0;
+  const solution = attempt ? correctOrder(question, attempt) : [];
+  const word = (index: number) => question.options[index];
+  const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
+  const explanationImage = question.remote ? attempt?.result?.explanationImage : question.explanationImage;
+  const locked = !!attempt || sending || readOnly;
+  function move(from: number, to: number) {
+    if (to < 0 || to >= order.length || from === to) return;
+    setOrder((previous) => {
+      const next = [...previous];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
+  }
+  function down(event: React.PointerEvent<HTMLElement>, position: number) {
+    if (locked) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    moved.current = false;
+    setDragging(position);
+  }
+  function drag(event: React.PointerEvent<HTMLElement>) {
+    if (dragging === null || !row.current) return;
+    const chips = [...row.current.children] as HTMLElement[];
+    let target = dragging, best = Infinity;
+    chips.forEach((chip, position) => {
+      const box = chip.getBoundingClientRect();
+      const distance = Math.hypot(event.clientX - (box.left + box.width / 2), (event.clientY - (box.top + box.height / 2)) * 2);
+      if (distance < best) { best = distance; target = position; }
+    });
+    if (target !== dragging) {
+      moved.current = true;
+      setPicked(null);
+      move(dragging, target);
+      setDragging(target);
+    }
+  }
+  function up(position: number) {
+    setDragging(null);
+    if (moved.current || locked) return;
+    // Trykk på to ord etter hverandre for å flytte det første dit det andre står.
+    if (picked === null) setPicked(position);
+    else { move(picked, position); setPicked(null); }
+  }
+  return (
+    <form
+      className="quiz-play-question sentence-question"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (attempt || sending) return;
+        setSending(true);
+        setError("");
+        try {
+          await onAnswer({ order: [...order] });
+        } catch (error) {
+          setError(authMessage(error));
+        } finally {
+          setSending(false);
+        }
+      }}
+    >
+      <h4>{question.title}</h4>
+      <p className="quiz-instruction">{attempt ? "Din setning" : "Dra ordene til riktig plass – eller trykk på et ord og så der det skal stå."}</p>
+      <ol ref={row} className={`sentence-words${dragging !== null ? " is-dragging" : ""}`} aria-label="Ordene i setningen">
+        {shown.map((option, position) => {
+          const state = attempt ? (solution[position] === option || sameWord(word(option), word(solution[position])) ? "is-correct" : "is-incorrect") : "";
+          return (
+            <li
+              key={option}
+              className={`sentence-word ${state}${dragging === position ? " is-lifted" : ""}${picked === position ? " is-picked" : ""}`}
+              onPointerDown={(event) => down(event, position)}
+              onPointerMove={drag}
+              onPointerUp={() => up(position)}
+              onPointerCancel={() => setDragging(null)}
+            >
+              {word(option)}
+            </li>
+          );
+        })}
+      </ol>
+      {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
+      {!attempt && !readOnly && (
+        <button className="button primary quiz-submit" type="submit" disabled={sending}>
+          {sending ? "Sjekker svaret …" : "Send svar"}
+          <Icon name="arrow" size={15} />
+        </button>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {attempt && (
+        <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
+          <p className="quiz-result-status">{right ? "Helt riktig setning!" : "Ikke helt riktig"}</p>
+          <p>{score > 0 ? `+${score}` : score} poeng</p>
+          {!right && solution.length === shown.length && (
+            <p className="quiz-correct-text">Riktig setning: <strong>{solution.map(word).join(" ")}</strong></p>
           )}
           {(explanation || explanationImage) && (
             <div className="quiz-author-comment">

@@ -98,6 +98,8 @@ export interface QuizQuestion {
   timedGroup?: string;
   /** Satt av tjeneren: skjult tidsquiz-spørsmål før start. */
   masked?: boolean;
+  /** Setningsgåte: alternativene er ordene i setningen, i riktig rekkefølge. */
+  sentence?: boolean;
   explanationImage?: string;
 }
 export interface CalendarQuiz {
@@ -111,6 +113,7 @@ export const DOOR_BLOCKS = [
   "audio",
   "video",
   "link",
+  "map",
   "quiz",
   "activity",
   "scratch",
@@ -126,6 +129,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   audio: "Lydhilsen",
   video: "Video",
   link: "Lenke",
+  map: "Kart",
   quiz: "Quiz",
   activity: "Opplevelse",
   scratch: "Skrapelodd",
@@ -165,6 +169,8 @@ export interface Door {
   videoUrl?: string;
   quiz?: { options: string[]; answerIndex: number; explanation: string };
   link?: { label: string; url: string };
+  /** Kart: søkeord/adresse eller koordinater, og eventuelt lenken eieren limte inn. */
+  map?: { query: string; url: string };
   effect?: DoorEffect;
   showCalendarQuiz?: boolean;
   questions?: QuizQuestion[];
@@ -517,7 +523,9 @@ export function correctOrder(question: QuizQuestion, response?: QuizResponse): n
 }
 export function orderHits(question: QuizQuestion, response: QuizResponse): number {
   const right = correctOrder(question, response);
-  return (response.order ?? []).filter((value, position) => right[position] === value).length;
+  // Like ord/alternativer (f.eks. «det» to ganger i en setning) teller som riktig plassering uansett hvilken som står hvor.
+  const same = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+  return (response.order ?? []).filter((value, position) => right[position] === value || same(question.options[value], question.options[right[position]])).length;
 }
 export function isQuizResponseCorrect(
   question: QuizQuestion,
@@ -577,6 +585,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 5 || Number(value.timeLimit) > 3600)) return false;
   if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
   if (value.masked !== undefined && typeof value.masked !== "boolean") return false;
+  if (value.sentence !== undefined && (typeof value.sentence !== "boolean" || (value.sentence && value.type !== "order"))) return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (
     value.remote !== undefined &&
@@ -640,8 +649,8 @@ export function patchDoorBlock(door:Door,id:DoorBlockId,patch:Partial<Door>):Doo
   return id.includes(":") ? {...door,extra:{...door.extra,[id]:{...blockDoor(door,id),...patch}}} : {...door,...patch};
 }
 export function blockLimit(kind:RepeatableBlockKind):number {
-  // Quiz: én vanlig quiz og én tidsquiz per luke.
-  return ["giftcard","image","audio","scratch"].includes(kind) ? 3 : kind === "quiz" ? 2 : 1;
+  // Quiz: én vanlig quiz, én tidsquiz og én setningsgåte per luke.
+  return ["giftcard","image","audio","scratch"].includes(kind) ? 3 : kind === "quiz" ? 3 : 1;
 }
 export const TIMED_LIMITS = [30, 60, 90, 120, 180, 300, 600] as const;
 /** Tidsfristen til en quizblokk, eller undefined for en vanlig quiz. */
@@ -692,6 +701,7 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   )
     inferred.push("video");
   if (door.link) inferred.push("link");
+  if (door.map) inferred.push("map");
   if (door.audio !== undefined) inferred.push("audio");
   if (
     door.questions?.length ||
@@ -731,6 +741,7 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "video") delete next.videoUrl;
   if (block === "audio") delete next.audio;
   if (block === "link") delete next.link;
+  if (block === "map") delete next.map;
   if (block === "quiz") {
     delete next.questions;
     delete next.quiz;
@@ -753,6 +764,8 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(youtubeId(door.videoUrl ?? ""));
     case "link":
       return Boolean(door.link && safeLink(door.link.url));
+    case "map":
+      return Boolean(door.map?.query.trim());
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -895,7 +908,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && (/^(giftcard|image|audio|video|link|quiz|activity|scratch)(:[23])?$/.test(block) || block==="effect"),
+          typeof block==="string" && (/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || block==="effect"),
         ))
     )
       return false;
@@ -921,6 +934,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         !string(door.activity.body, 3000))
     )
       return false;
+    if (door.map !== undefined && (!record(door.map) || !string(door.map.query, 300) || !string(door.map.url, 2000) || (door.map.url !== "" && !safeLink(door.map.url)))) return false;
     if (door.scratch !== undefined && (!record(door.scratch) || !string(door.scratch.text, 3000) || !string(door.scratch.image, 3000) || (door.scratch.image && !isImageSource(door.scratch.image)))) return false;
     if (
       door.questions !== undefined &&
@@ -1022,4 +1036,14 @@ export function parseBackup(text: string): AppData {
   )
     throw new Error("Sikkerhetskopien har ugyldig eller ufullstendig innhold.");
   return value as unknown as AppData;
+}
+
+/** Deler en setning i ord for setningsgåten (maks 12 ord). */
+export function sentenceWords(text:string):string[] {return text.trim().split(/\s+/).filter(Boolean);}
+export const SENTENCE_MAX_WORDS = 12;
+/** Hvilken konkurransetype en quizblokk er. */
+export function quizBlockType(door:Door,id:DoorBlockId):"quiz"|"timed"|"sentence" {
+  const questions=blockDoor(door,id).questions;
+  if(questions?.some(question=>question.sentence)) return "sentence";
+  return questions?.some(question=>question.timeLimit) ? "timed" : "quiz";
 }

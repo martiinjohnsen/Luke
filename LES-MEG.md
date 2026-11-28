@@ -1637,3 +1637,29 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   «Du brukte: x» og «Raskeste tidsquiz» fylles også der. Lokal tid brukes bare
   for egne, lokalt rettede svar (aldri for andres svar i eieroversikten).
 - Cachenavn `luke-shell-2026-11-28-timed-quiz-v64`.
+
+### 28. november 2026: Kart og setningsgåte
+
+- Kart (ny boks under «Legg til», maks én per luke): `door.map = {query,url}`.
+  Eieren skriver en adresse eller limer inn en lenke fra Google Maps, Apple
+  Maps eller OpenStreetMap (`src/lib/maps.ts` finner stedet). Korte
+  `maps.app.goo.gl`-lenker slås opp i `/api/maps/resolve` (bare Google-verter,
+  maks fire omdirigeringer). Kartet vises som innebygd Google-kart
+  (`MapBlock` i door-content) uten API-nøkkel.
+- Setningsgåte (under «Konkurranse»): en quizblokk med ett
+  «Riktig rekkefølge»-spørsmål med `sentence:true`, `exactOrder:true` og
+  tidsfrist (standard 60 s). Eieren skriver beskrivelse og setning (opptil
+  12 ord), og ordene lagres som alternativer. Mottakeren får samme startboks
+  som tidsquizen, overskriften «Dagens setningsgåte», og drar ordbrikkene
+  (eller trykker på et ord og så der det skal stå). Quizgrensen per luke er nå
+  tre: vanlig quiz, tidsquiz og setningsgåte (`quizBlockType`).
+- Like ord (f.eks. «det» to ganger) teller som riktig plassering både på
+  tjeneren og i klienten (`orderHits`).
+- Migrering `202611280011_map_sentence.sql` (kjørt og verifisert i produksjon
+  før push): `luke_guard_calendar_media` tillater `map`,
+  `luke_masked_question` merker setningsgåter, `submit_luke_answer` teller
+  like ord som riktige. Test: `supabase/tests/map_sentence.sql`,
+  `tests/map-sentence.test.ts`.
+- SQL-resultater i Supabase leses fra `.rdg-cell`-elementene (de står ikke i
+  `innerText`).
+- Cachenavn `luke-shell-2026-11-28-map-sentence-v65`.

@@ -9,6 +9,10 @@ import {
   isDoorComplete,
   questionsForDoor,
   blockTimeLimit,
+  quizBlockType,
+  sentenceWords,
+  SENTENCE_MAX_WORDS,
+  type QuizQuestion,
   withTimeLimit,
   syncTimedQuestions,
   type Door,
@@ -36,6 +40,7 @@ import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
+import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz"];
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
@@ -64,6 +69,7 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   video: "video",
   quiz: "quiz",
   link: "external",
+  map: "map",
   activity: "heart",
   scratch: "scratch",
   effect: "sparkles",
@@ -156,20 +162,23 @@ export function DoorEditor({
     if(block==="audio") patch.audio="";
     if(block==="video") patch.videoUrl="";
     if(block==="link") patch.link={label:"Åpne lenken",url:""};
+    if(block==="map") patch.map={query:"",url:""};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
     const added=addDoorBlock(draft,block,patch);if(!added) return;
     setDraft(added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
-  function canAddQuiz(timed:boolean) {
+  function canAddQuiz(type:"quiz"|"timed"|"sentence") {
     const quizzes=doorBlockOrder(draft).filter(id=>blockKind(id)==="quiz");
-    return quizzes.length<2 && !quizzes.some(id=>(blockTimeLimit(draft,id)!==undefined)===timed);
+    return quizzes.length<3 && !quizzes.some(id=>quizBlockType(draft,id)===type);
   }
-  function addQuiz(timed:boolean) {
-    const added=addDoorBlock(draft,"quiz",{questions:[timed ? {...blankQuestion(),timeLimit:30,timedGroup:"quiz"} : blankQuestion()]});
+  function addQuiz(type:"quiz"|"timed"|"sentence") {
+    const question:QuizQuestion=type==="sentence" ? {type:"order",sentence:true,exactOrder:true,points:3,title:"",options:[],answerIndex:0,explanation:"",timeLimit:60,timedGroup:"quiz"}
+      : type==="timed" ? {...blankQuestion(),timeLimit:30,timedGroup:"quiz"} : blankQuestion();
+    const added=addDoorBlock(draft,"quiz",{questions:[question]});
     if(!added) return;
-    setDraft(timed ? syncTimedQuestions(added.door) : added.door);setError("");
+    setDraft(type!=="quiz" ? syncTimedQuestions(added.door) : added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
   function changeBlock(id:DoorBlockId,patch:Partial<Door>) {setError("");setDraft(previous=>patchDoorBlock(previous,id,patch));}
@@ -410,7 +419,19 @@ export function DoorEditor({
             </label>
           </>
         );
+      case "map":
+        return <MapEditor value={draft.map ?? {query:"",url:""}} issues={issues} onChange={map=>change({map})}/>;
       case "quiz":
+        if (quizBlockType(rootDraft,id) === "sentence")
+          return (
+            <div {...validationAttributes(issues, "quiz")}>
+              <FieldError issues={issues} field="quiz" />
+              <SentenceEditor
+                question={draft.questions?.[0]}
+                onChange={(question) => change({ questions: withTimeLimit([question], question.timeLimit ?? 60, id) })}
+              />
+            </div>
+          );
         return (
           <div {...validationAttributes(issues, "quiz")}>
             <FieldError issues={issues} field="quiz" />
@@ -603,7 +624,7 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
-              labelFor={(block) => blockKind(block)==="quiz" && blockTimeLimit(rootDraft,block)!==undefined ? "Tidsquiz" : blockNames[blockKind(block)]}
+              labelFor={(block) => blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Tidsquiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
             />
           </div>
           <div className="add-content-menu">
@@ -627,11 +648,12 @@ export function DoorEditor({
             <div className="add-content-group">
               <h3>Konkurranse</h3>
               <div>
-                <button type="button" className="button secondary small-button" disabled={!canAddQuiz(false)} onClick={() => addQuiz(false)}><Icon name="quiz" size={16} />Quiz</button>
-                <button type="button" className="button secondary small-button" disabled={!canAddQuiz(true)} onClick={() => addQuiz(true)}><Icon name="hourglass" size={16} />Tidsquiz</button>
+                <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>
+                <button type="button" className="button secondary small-button" disabled={!canAddQuiz("timed")} onClick={() => addQuiz("timed")}><Icon name="hourglass" size={16} />Tidsquiz</button>
+                <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>
               </div>
             </div>
-            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz(false) && !canAddQuiz(true) && (
+            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("timed") && !canAddQuiz("sentence") && (
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>
@@ -676,5 +698,108 @@ function TimeLimitInput({ value, onChange }: { value: number; onChange: (seconds
       />
       <span>sekunder</span>
     </span>
+  );
+}
+
+/** Kart: adresse eller lenke fra Google Maps, Apple Maps o.l. Korte Google-lenker slås opp automatisk. */
+function MapEditor({ value, issues, onChange }: { value: { query: string; url: string }; issues: Record<string, string>; onChange: (map: { query: string; url: string }) => void }) {
+  const [text, setText] = useState(value.url || value.query);
+  const [status, setStatus] = useState<"" | "busy" | "error">("");
+  const latest = useRef(text);
+  function update(next: string) {
+    setText(next);
+    latest.current = next;
+    const trimmed = next.trim();
+    const isLink = /^https?:\/\//i.test(trimmed);
+    if (isLink && isShortMapLink(trimmed)) {
+      onChange({ query: "", url: trimmed });
+      setStatus("busy");
+      void fetch(`/api/maps/resolve?url=${encodeURIComponent(trimmed)}`)
+        .then((response) => response.json() as Promise<{ url?: string }>)
+        .then((data) => {
+          if (latest.current !== next) return;
+          const query = data.url ? mapQueryFrom(data.url) : "";
+          setStatus(query ? "" : "error");
+          onChange({ query, url: trimmed });
+        })
+        .catch(() => { if (latest.current === next) setStatus("error"); });
+      return;
+    }
+    const query = mapQueryFrom(trimmed);
+    setStatus(isLink && !query ? "error" : "");
+    onChange({ query, url: isLink ? trimmed.slice(0, 2000) : "" });
+  }
+  return (
+    <div className="map-editor">
+      <label>
+        Adresse eller kartlenke
+        <input
+          {...validationAttributes(issues, "map")}
+          maxLength={2000}
+          placeholder="For eksempel: Holmenkollen, Oslo – eller en lenke fra Google Maps"
+          value={text}
+          onChange={(event) => update(event.target.value)}
+        />
+        <FieldError issues={issues} field="map" />
+      </label>
+      {status === "busy" && <p className="field-help">Finner stedet …</p>}
+      {status === "error" && <p className="field-help">Vi fant ikke stedet i lenken. Prøv å lime inn adressen i stedet.</p>}
+      {value.query && (
+        <div className="map-frame">
+          <iframe title="Kart" src={mapEmbedUrl(value.query)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Setningsgåte: eieren skriver en beskrivelse og en setning. Mottakeren får ordene stokket. */
+function SentenceEditor({ question, onChange }: { question?: QuizQuestion; onChange: (question: QuizQuestion) => void }) {
+  const base: QuizQuestion = question ?? { type: "order", sentence: true, exactOrder: true, points: 3, title: "", options: [], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" };
+  const [sentence, setSentence] = useState(base.options.join(" "));
+  const words = sentenceWords(sentence);
+  return (
+    <div className="sentence-editor">
+      <label>
+        Beskrivelse
+        <AutoTextarea
+          rows={2}
+          maxLength={200}
+          placeholder="For eksempel: Et kjent juleordtak. Sett ordene i riktig rekkefølge!"
+          value={base.title}
+          onChange={(event) => onChange({ ...base, title: event.target.value })}
+        />
+      </label>
+      <label>
+        Setningen<span className="optional">Opptil {SENTENCE_MAX_WORDS} ord</span>
+        <input
+          maxLength={180}
+          placeholder="Skriv setningen slik den skal bli"
+          value={sentence}
+          onChange={(event) => {
+            const next = sentenceWords(event.target.value).length > SENTENCE_MAX_WORDS ? sentence : event.target.value;
+            setSentence(next);
+            onChange({ ...base, options: sentenceWords(next).map((word) => word.slice(0, 180)) });
+          }}
+        />
+      </label>
+      {words.length > 0 && (
+        <div className="sentence-preview" aria-label="Ordene mottakeren skal sortere">
+          {words.map((word, index) => <span key={index}>{word}</span>)}
+        </div>
+      )}
+      {words.length === 1 && <p className="field-help">Skriv minst to ord.</p>}
+      <div className="quiz-scoring-fields timed-limit-fields">
+        <label>Tidsfrist
+          <TimeLimitInput value={base.timeLimit ?? 60} onChange={(timeLimit) => onChange({ ...base, timeLimit })} />
+        </label>
+        <label>Poeng for riktig setning
+          <select value={base.points ?? 3} onChange={(event) => onChange({ ...base, points: Number(event.target.value) })}>
+            {[0, 1, 2, 3, 4, 5].map((points) => <option key={points} value={points}>{points} poeng</option>)}
+          </select>
+        </label>
+        <p className="field-help">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng.</p>
+      </div>
+    </div>
   );
 }

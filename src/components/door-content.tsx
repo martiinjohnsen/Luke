@@ -1,4 +1,5 @@
 "use client";
+import { mapEmbedUrl } from "@/lib/maps";
 import { useState } from "react";
 import { safeLink, youtubeId, type GiftCard } from "@/lib/model";
 import { useStore } from "./provider";
@@ -23,6 +24,15 @@ export function VideoBlock({ url, title }: { url: string; title: string }) {
       <strong>Spill av videoen</strong>
       <small>Videoen lastes fra YouTube når du trykker.</small>
     </button>
+  );
+}
+export function MapBlock({ map }: { map: { query: string; url: string } }) {
+  return (
+    <figure className="map-reveal">
+      <div className="map-frame">
+        <iframe title={`Kart: ${map.query}`} src={mapEmbedUrl(map.query)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+      </div>
+    </figure>
   );
 }
 export function GiftCardView({ gift, compact = false }: { gift: GiftCard; compact?: boolean }) {
