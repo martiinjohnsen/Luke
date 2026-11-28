@@ -1095,3 +1095,7 @@ uendret; bare figurene og plaggene er redesignet.
   committe, pushe og publisere automatisk hver gang arbeidet er ferdig, uten å
   spørre. Grenen ble derfor slått sammen med `main` og pushet. Regelen står i
   `AGENTS.md`.
+- Publisert: commit `dd5408a` er pushet til `origin/main` direkte fra Terminal
+  (push virket denne gangen). GitHub-status fra Vercel viste «Deployment has
+  completed» (success) 28. november 2026. Martin gjør den visuelle kontrollen.
+  Grenen `avatar-redo` er slettet etter sammenslåingen.
