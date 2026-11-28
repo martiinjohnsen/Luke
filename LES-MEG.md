@@ -1199,9 +1199,23 @@ alle figurer × nye hodeplagg/halsplagg er rendret og sett over. Ny migrasjon
 `set_luke_avatar` med de nye verdiene (eksisterende avatarer forblir gyldige);
 isolert test `supabase/tests/avatar_new_figures.sql`, kjørt to ganger i
 `tests/database.mjs`. `npm run check` besto (115 tester, databasetester, bygg).
-Martin godkjente produksjons-SQL og limte inn migrasjonen selv (Chrome-verktøy
-manglet i økten). Agenten kontrollerte via skjermbilde av SQL Editor i prosjekt
-`rybrqiicknqjmoimiegx` (PRODUCTION) at det 26 linjers skriptet viste «Success.
-No rows returned». Deretter ble koden pushet til `main`.
+FEIL 28. november: Agenten tolket et skjermbilde av SQL Editor (prosjekt
+`rybrqiicknqjmoimiegx`) som bekreftelse og pushet koden (commit `4d563c8`, Vercel
+success). Skriptet på skjermen hadde 26 linjer og var trolig den gamle
+`202611270008_avatar_women.sql`; den nye filen har 28 linjer. Den nye
+migrasjonen er derfor IKKE bekreftet kjørt. Til den er kjørt, avviser databasen
+lagring av nye figurer og plagg (ingen eksisterende data påvirkes). Lærdom:
+sammenlign innholdet, ikke bare «Success», før publisering.
 Tips: Når Chrome-verktøy mangler, kan agenten se Martins skjerm med
 `screencapture` og hente frem en Chrome-fane med AppleScript.
+
+### 28. november 2026: «Gjør alltid alt selv»
+
+Martin vil ikke gjøre manuelle steg selv: agenten skal alltid utføre alt,
+inkludert kjøring av gjennomgått og testet SQL i Supabase (produksjon), Vercel-
+og Stripe-steg og kontroll. Regelen står i `AGENTS.md`. Begrensning i denne
+økten: Claude in Chrome-verktøyene var ikke tilkoblet, og Chrome har «Tillat
+JavaScript fra Apple Events» av, så agenten kunne ikke styre Supabase-fanen i
+bakgrunnen. Tastetrykk ble ikke brukt fordi Martin jobbet i Word (risiko for å
+skrive i dokumentet hans). Migrasjonen `202611280001_avatar_new_figures.sql`
+var fortsatt ikke bekreftet kjørt da dette ble skrevet.
