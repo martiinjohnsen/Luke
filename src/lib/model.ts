@@ -574,7 +574,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.penalty !== undefined && typeof value.penalty !== "boolean" && (!Number.isInteger(value.penalty) || Number(value.penalty) < 0 || Number(value.penalty) > 5)) return false;
   if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
   if (value.exactOrder !== undefined && typeof value.exactOrder !== "boolean") return false;
-  if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 10 || Number(value.timeLimit) > 3600)) return false;
+  if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 5 || Number(value.timeLimit) > 3600)) return false;
   if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
   if (value.masked !== undefined && typeof value.masked !== "boolean") return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;

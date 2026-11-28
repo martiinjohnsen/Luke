@@ -1231,6 +1231,8 @@ var fortsatt ikke bekreftet kjørt da dette ble skrevet.
 
 #### Slik kjører agenten SQL i Supabase uten Claude in Chrome
 
+NB: Naviger aldri bort fra en SQL-side med ulagrede endringer (gir dialogen «Vil du forlate nettstedet?»). Bli i samme editor og bytt innholdet.
+
 Krever at «Tillat JavaScript fra Apple Events» er på i Chrome (Martin har slått
 det på). Bruk `osascript` med `tell application "Google Chrome" … execute tab …
 javascript` mot fanen med `rybrqiicknqjmoimiegx/sql`. AppleScript-JS kjører i
@@ -1606,3 +1608,20 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   tjenerens poengsum (`quizQuestionScore`).
 - Tester: `supabase/tests/timed_quiz.sql`, utvidet `tests/quiz-order.test.ts`,
   oppdatert `tests/multiple-blocks.test.ts`. Cachenavn `…-timed-quiz-v62`.
+
+### 28. november 2026: Tidsquiz-finpuss, brytere, kortstatus, SQL uten «Gå ut»
+
+- Kalenderkort: statusen står som rolig tekst til høyre for navnet (ingen ramme).
+- «Helt riktig rekkefølge»/«delpoeng»: liten bryter med tekst ved siden av
+  (`.quiz-scoring-check.quiz-scoring-toggle`), ingen stor boks.
+- Tidsfrist: tallfelt i sekunder (5–3600, standard 30) med samme stil som
+  poengvalget, i stedet for nedtrekksliste.
+- Tidsquiz hos mottaker: overskriften «Dagens spørsmål» vises også for
+  tidsquiz; forklaringen ligger inne i startboksen; etter svar står
+  «Du brukte: 2.45 s» (eier: «Brukte …»). Ekte mottakere får tiden fra
+  tjeneren; i forhåndsvisning vises tiden bare i økten (ellers «Fullført»).
+  «Raskeste tidsquiz» fylles derfor bare for ekte mottakere.
+- SQL i Supabase: hjelpeskriptet navigerer ikke lenger bort fra SQL-editoren
+  (det utløste Chromes «Vil du forlate nettstedet?» som Martin måtte trykke på).
+  Er fanen allerede på `/sql/...`, byttes bare innholdet i editoren og kjøres.
+- Cachenavn `luke-shell-2026-11-28-timed-quiz-v63`.

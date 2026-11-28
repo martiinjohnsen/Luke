@@ -11,7 +11,6 @@ import {
   blockTimeLimit,
   withTimeLimit,
   syncTimedQuestions,
-  TIMED_LIMITS,
   type Door,
   type DoorBlockKind,
   type DoorBlockId,
@@ -168,7 +167,7 @@ export function DoorEditor({
     return quizzes.length<2 && !quizzes.some(id=>(blockTimeLimit(draft,id)!==undefined)===timed);
   }
   function addQuiz(timed:boolean) {
-    const added=addDoorBlock(draft,"quiz",{questions:[timed ? {...blankQuestion(),timeLimit:120,timedGroup:"quiz"} : blankQuestion()]});
+    const added=addDoorBlock(draft,"quiz",{questions:[timed ? {...blankQuestion(),timeLimit:30,timedGroup:"quiz"} : blankQuestion()]});
     if(!added) return;
     setDraft(timed ? syncTimedQuestions(added.door) : added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
@@ -416,13 +415,26 @@ export function DoorEditor({
           <div {...validationAttributes(issues, "quiz")}>
             <FieldError issues={issues} field="quiz" />
             {blockTimeLimit(rootDraft,id) !== undefined && (
-              <label className="timed-limit-field">
-                Tidsfrist for hele tidsquizen
-                <select value={blockTimeLimit(rootDraft,id)} onChange={(event) => change({ questions: withTimeLimit(draft.questions ?? [], Number(event.target.value), id) })}>
-                  {TIMED_LIMITS.map((seconds) => <option key={seconds} value={seconds}>{seconds < 60 ? `${seconds} sekunder` : seconds % 60 ? `${Math.floor(seconds/60)} min ${seconds%60} sek` : `${seconds/60} ${seconds === 60 ? "minutt" : "minutter"}`}</option>)}
-                </select>
-                <span className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng (opptil dobbelt).</span>
-              </label>
+              <div className="quiz-scoring-fields timed-limit-fields">
+                <label>Tidsfrist for hele tidsquizen
+                  <span className="timed-limit-input">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={5}
+                      max={3600}
+                      step={1}
+                      value={blockTimeLimit(rootDraft,id)}
+                      onChange={(event) => {
+                        const seconds = Math.round(Number(event.target.value));
+                        if (Number.isFinite(seconds) && seconds >= 1) change({ questions: withTimeLimit(draft.questions ?? [], Math.min(3600, Math.max(5, seconds)), id) });
+                      }}
+                    />
+                    <span>sekunder</span>
+                  </span>
+                </label>
+                <p className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng (opptil dobbelt).</p>
+              </div>
             )}
             <DoorQuestionsEditor
               issues={issues}

@@ -46,10 +46,9 @@ export function DoorQuizPlayer({
     if (last && last.group === group) last.items.push({ index: position + offset, question });
     else segments.push({ group, seconds: question.timeLimit, items: [{ index: position + offset, question }] });
   });
-  const onlyTimed = segments.every((segment) => segment.group);
   return (
     <section className="door-quiz-player">
-      {!onlyTimed && <h3>{questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>}
+      <h3>{questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
           key={`timed-${segment.group}`}
@@ -106,11 +105,14 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [skew, setSkew] = useState(0), [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [localTimes, setLocalTimes] = useState<Record<number, number>>({});
   const shown = revealed ?? [];
   const elapsed = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
   const remaining = Math.max(0, seconds - elapsed);
   const allAnswered = shown.length > 0 && shown.every(({ index, question }) => answers[questionKey(day, index, question)]);
-  const used = timedSeconds(shown.length ? shown : items, answers, day);
+  const serverUsed = timedSeconds(shown.length ? shown : items, answers, day);
+  const localValues = shown.map(({ index }) => localTimes[index]);
+  const used = serverUsed ?? (shown.length && localValues.every((value) => typeof value === "number") ? Math.max(...localValues) : null);
   const running = startedAt !== null && remaining > 0 && !allAnswered && !readOnly;
   async function start() {
     if (busy) return;
@@ -144,9 +146,9 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
         <button type="button" className="timed-quiz-tap" disabled={busy} onClick={() => void start()}>
           <Icon name="tap" size={34} />
           <strong>{busy ? "Starter …" : "Trykk for å starte tidsquizen"}</strong>
-          <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {clock(seconds)}</span>
+          <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {seconds < 60 ? `${seconds} sekunder` : clock(seconds)}</span>
+          <span className="timed-quiz-warning">Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer.</span>
         </button>
-        <p className="timed-quiz-warning">Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     );
@@ -158,9 +160,10 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
       <header className="timed-quiz-header">
         <strong><Icon name="hourglass" size={16} />Tidsquiz</strong>
         {running ? <span className={`timed-quiz-clock${remaining <= 10 ? " is-urgent" : ""}`} role="timer" aria-live="off">{stopwatch(remaining)}</span>
-          : used !== null ? <span className="timed-quiz-used">Brukte {stopwatch(used)} av {clock(seconds)}</span>
+          : used !== null ? <span className="timed-quiz-used">{ownerView ? "Brukte" : "Du brukte:"} {stopwatch(used)}</span>
+          : allAnswered || (ownerView && shown.every(({ index, question }) => answers[questionKey(day, index, question)])) ? <span className="timed-quiz-used">Fullført</span>
           : startedAt !== null && remaining <= 0 && !readOnly ? <span className="timed-quiz-used is-over">Tiden er ute</span>
-          : <span className="timed-quiz-used">Frist {clock(seconds)}</span>}
+          : <span className="timed-quiz-used">Frist {seconds < 60 ? `${seconds} s` : clock(seconds)}</span>}
       </header>
       {running && <progress className="timed-quiz-progress" max={seconds} value={remaining} aria-hidden="true" />}
       {shown.map(({ index, question }) => (
@@ -170,7 +173,11 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
           attempt={answers[questionKey(day, index, question)]}
           sender={calendar.sender}
           readOnly={locked && !answers[questionKey(day, index, question)]}
-          onAnswer={(response) => onAnswer(index, question, response)}
+          onAnswer={async (response) => {
+            const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
+            await onAnswer(index, question, response);
+            if (at !== null) setLocalTimes((previous) => ({ ...previous, [index]: Math.min(seconds, at) }));
+          }}
         />
       ))}
     </div>

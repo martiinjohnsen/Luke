@@ -10119,3 +10119,17 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .timed-quiz-progress { display: block; width: 100%; height: 6px; margin: 0 0 14px; }
 .own-results-stats dd svg { color: #8a6f9c; flex-shrink: 0; }
 @media (max-width: 600px) { .timed-quiz { padding: 12px; } .timed-quiz-clock { font-size: 18px; min-width: 84px; } }
+
+/* Runde: tidsquiz-felt, brytere uten boks, rolig kortstatus */
+.card-title-row .card-state { border: 0 !important; background: none !important; padding: 0 !important; backdrop-filter: none; color: var(--muted); font-size: 11px; font-weight: 500; }
+.quiz-scoring-toggle { gap: 10px; cursor: pointer; }
+.quiz-scoring-toggle .switch-label { margin: 0; flex-shrink: 0; }
+.timed-limit-fields { margin: 0 0 14px; }
+.timed-limit-fields > .field-help { flex-basis: 100%; margin: 0; }
+.timed-limit-input { position: relative; display: block; }
+.timed-limit-input input { width: 150px; min-height: 42px; margin: 0; padding-right: 74px; font-variant-numeric: tabular-nums; }
+.timed-limit-input > span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--muted); pointer-events: none; }
+.timed-limit-input input::-webkit-inner-spin-button, .timed-limit-input input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.timed-limit-input input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+.timed-quiz-tap .timed-quiz-warning { max-width: 420px; margin: 4px 0 0; font: 500 13px/1.6 var(--font); color: var(--muted); }
+@media (max-width: 600px) { .timed-limit-input input { width: 100%; } }
