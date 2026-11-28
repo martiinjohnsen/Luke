@@ -13,6 +13,24 @@ type Mode = "single" | "group";
 type AnswerHandler = (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
 const noAnswer: AnswerHandler = () => {};
 
+/** Morgenfugl: liten, flat fugl i dempet blågrått, tegnet for Luke (ingen emoji). */
+export function BirdMark({ size = 18 }: { size?: number }) {
+  return (
+    <svg className="bird-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3.5 15.5c2.6.4 4.8-.2 6.3-1.9" stroke="#7d97ad" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <ellipse cx="11.5" cy="14" rx="7.2" ry="5.4" fill="#8aa6bd" />
+      <path d="M8.5 15.8c1.8 1.9 5.2 2.2 7.5.6-2.6.1-5-.3-7.5-.6Z" fill="#c9d8e3" />
+      <circle cx="16.4" cy="9.2" r="3.9" fill="#8aa6bd" />
+      <path d="m20 8.6 2.6 1-2.6 1Z" fill="#e3a24f" />
+      <circle cx="17.4" cy="8.6" r=".95" fill="#3a3340" />
+      <path d="M9.2 12.6c1.2-1.6 3.1-2.4 5-2.1-1.3 1.4-3 2.2-5 2.1Z" fill="#7290a8" />
+    </svg>
+  );
+}
+function AwardIcon({ award, size = 15 }: { award: string; size?: number }) {
+  return award === "Morgenfugl" ? <BirdMark size={size + 2} /> : <Icon name="flame" size={size} />;
+}
+
 /** Dager med konkurranser (foreløpig quiz), med antall spørsmål. */
 function competitionDays(calendar: AdventCalendar) {
   return calendar.doors
@@ -59,8 +77,8 @@ function Leaderboard({ people, salt }: { people: readonly Participant[]; salt: s
             <span className="leaderboard-name">
               <span className="leaderboard-name-line">
                 <span>{person.name}</span>
-                {person.self && <small className="leaderboard-you">Du</small>}
-                {badges.map((badge) => <span key={badge} className="award-badge" title={badge}>{badge === "Morgenfugl" ? "🐦" : "🔥"} {badge}</span>)}
+                {person.self && person.name !== "Du" && <small className="leaderboard-you">Du</small>}
+                {badges.length > 0 && <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span>}
               </span>
             </span>
             <strong>{participantPoints(person)}<span> poeng</span></strong>
@@ -76,10 +94,13 @@ function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: st
   const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
   const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
   return (
+    <section className="competition-awards-section" aria-label="Utmerkelser">
+    <h3>Utmerkelser</h3>
     <div className="quiz-key-numbers competition-awards">
       <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak.length ? names(streak) : "Ingen ennå"}</strong><span className="award-detail">{bestStreak ? `${bestStreak} riktige på rad` : "Ingen streak ennå"}</span></div>
-      <div><small>Morgenfugl</small><strong><span aria-hidden="true">🐦</span>{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `I snitt ${delayText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
+      <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `I snitt ${delayText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
     </div>
+    </section>
   );
 }
 
@@ -134,16 +155,18 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
           {days.map(({ day, door, count }) => {
             const locked = day > available;
             const result = summary.days.find((entry) => entry.day === day);
-            const expanded = open === day && !locked;
-            const status = locked ? `Åpner ${day}. desember` : result?.answered ? `${count} spørsmål · ${result.points ?? result.correct} poeng` : `${count} spørsmål · ikke gjennomført`;
+            const expanded = open === day && !locked && !!result?.answered;
+            const done = !!result && result.total > 0 && result.answered >= result.total;
+            const started = !!result?.answered;
+            const status = locked ? `Åpner ${day}. desember` : done ? `${count} spørsmål · ${result!.points ?? result!.correct} poeng` : started ? `Delvis gjennomført · ${result!.points ?? result!.correct} poeng` : "Ikke gjennomført";
             return (
-              <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked ? " is-locked" : ""}`}>
-                <button type="button" aria-expanded={expanded} disabled={locked} onClick={() => setOpen(expanded ? null : day)}>
+              <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked || !started ? " is-locked" : ""}`}>
+                <button type="button" aria-expanded={expanded} disabled={locked || !started} onClick={() => setOpen(expanded ? null : day)}>
                   <span className="quiz-day-number">{day}</span>
                   <span><strong>{day}. desember</strong><small>{status}</small></span>
-                  <Icon name={locked ? "lock" : "chevron"} size={16} />
+                  {locked ? <Icon name="lock" size={16} /> : started ? <Icon name="chevron" size={16} /> : null}
                 </button>
-                {expanded && <div className="own-results-detail"><DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={onAnswer} readOnly={readOnly} /></div>}
+                {expanded && <div className="own-results-detail"><DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={onAnswer} readOnly /></div>}
               </section>
             );
           })}
@@ -179,7 +202,7 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
                   return (
                     <button key={entry.id} type="button" aria-pressed={pressed} disabled={locked} onClick={() => setSelection(pressed ? null : { day, id: entry.id })}>
                       <AvatarFigure className="owner-day-avatar" value={entry.avatar} seed={entry.name} />
-                      <span><strong>{entry.name}</strong><small>{locked ? "Ikke åpnet" : result?.answered ? `${result.answered}/${result.total} svar · ${result.points ?? result.correct} poeng` : "Ikke besvart"}</small></span>
+                      <span><strong>{entry.name}</strong><small>{locked ? "Ikke åpnet" : result?.answered ? `${result.points ?? result.correct} poeng` : "Ikke besvart"}</small></span>
                     </button>
                   );
                 })}
@@ -233,7 +256,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   const single = owner && mode === "single" ? people[0] : undefined;
   return (
     <Dialog
-      title="Konkurranseoversikt"
+      title="Oversikt"
       onClose={onClose}
       wide
       actions={canSwitch ? (

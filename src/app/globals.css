@@ -10049,3 +10049,32 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
   .share-purchases > .share-order > .share-order-actions .button { flex: 1 1 auto; justify-content: center; }
   .share-mode-choice { grid-template-columns: 1fr; }
 }
+
+/* Oversikt, runde 3 */
+.bird-mark { display: inline-block; flex-shrink: 0; vertical-align: middle; }
+.award-badge { padding: 3px 6px; gap: 0; color: #a0582a; }
+.award-badge svg { display: block; }
+.leaderboard-name-line { flex-wrap: wrap; row-gap: 4px; }
+.award-badges { display: inline-flex; flex-wrap: nowrap; gap: 4px; }
+.competition-awards-section > h3 { margin: 0 0 12px; }
+.competition-awards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+.competition-awards strong { display: flex; align-items: center; gap: 7px; }
+.owner-day-people { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.owner-day-people > button { padding: 6px 8px 6px 6px; gap: 7px; border-radius: 11px; }
+.owner-day-people strong, .owner-day-people small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.owner-day-people strong { font-size: 11px; }
+.owner-day-people small { font-size: 10px; }
+.owner-day-avatar { width: 28px; height: 30px; flex: 0 0 28px; border-radius: 8px; }
+@media (max-width: 600px) {
+  .owner-day-people { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .competition-awards { gap: 8px; }
+  .competition-awards > div { padding: 12px; }
+  .competition-awards strong { font-size: 13px; }
+  .competition-awards .award-detail { font-size: 10px; }
+  .competition-mode { flex-shrink: 0; }
+  .competition-mode > button { min-height: 28px; padding: 3px 8px; font-size: 11px; }
+  .dialog-header-actions { gap: 6px; }
+  .dialog-header:has(.competition-mode) { padding-left: 18px; padding-right: 14px; gap: 8px; }
+  .dialog-header:has(.competition-mode) h2 { font-size: 20px; }
+  .share-purchases > .share-order > .share-order-actions .button.danger { flex: 1 1 100%; }
+}

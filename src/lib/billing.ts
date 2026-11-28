@@ -2,7 +2,7 @@ import type { SharingKind } from "./personal-sharing.ts";
 
 export const SHARE_PLANS = {
   person: { name: "Enkeltperson", amount: 1900, price: "19 kr", detail: "En personlig kalender til én mottaker.", features: ["Én mottaker", "Egen fremdrift og quiz", "Del nå eller senere"] },
-  group: { name: "Gruppe", amount: 2900, price: "29 kr", detail: "Den samme kalenderen til flere du vil glede.", features: ["2–50 mottakere", "Egen fremdrift for hver person", "Felles quiz og resultatliste"] },
+  group: { name: "Gruppe", amount: 2900, price: "29 kr", detail: "Den samme kalenderen til flere du vil glede.", features: ["2–50 mottakere", "Egen fremdrift for hver person", "Felles quiz og resultatliste", "Del på e-post eller med lenke"] },
 } as const;
 export const BILLING_SCOPE = "luke-sharing-v1";
 export type ShareOrder = {

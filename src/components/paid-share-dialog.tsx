@@ -49,7 +49,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   const store=useStore(),{user}=useAccount();
   const invitations=useInvitations(calendar.id,store.cloud);
   const purchases=useShareOrders(calendar.id,store.cloud);
-  const [changing,setChanging]=useState<string|null>(null),[newEmail,setNewEmail]=useState('');
+  const [changing,setChanging]=useState<string|null>(null),[newEmail,setNewEmail]=useState(''),[removing,setRemoving]=useState<ShareOrder|null>(null);
   const [composing,setComposing]=useState(!!initialOrderId),[collaborating,setCollaborating]=useState(false),[purchaseId,setPurchaseId]=useState(initialOrderId),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmStop,setConfirmStop]=useState(false);
   const busyRef=useRef(false);
   async function revoke(email:string) {
@@ -81,6 +81,18 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       await Promise.all([invitations.refresh(),purchases.refresh().catch(()=>{})]);
       store.toast(active ? 'Lenken er aktiv igjen.' : 'Lenken er slått av. De som allerede er med, beholder tilgangen.');
     } catch(error) {setError(authMessage(error));}
+    finally {busyRef.current=false;setBusy(false);}
+  }
+  async function removeOrder(order:ShareOrder) {
+    if (busyRef.current) return;
+    busyRef.current=true;setBusy(true);setError('');
+    try {
+      const {error}=await rpcForUser(user?.id ?? null,'remove_luke_share_order',{p_order_id:order.id});
+      if (error) throw error;
+      setRemoving(null);
+      await purchases.refresh().catch(()=>{});
+      store.toast('Kjøpet er fjernet.');
+    } catch(error) {setError(authMessage(error));setRemoving(null);}
     finally {busyRef.current=false;setBusy(false);}
   }
   async function copyLink(token:string) {
@@ -122,6 +134,15 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   }
   if (collaborating) return <CollaboratorComposer calendar={calendar} onBack={()=>setCollaborating(false)} onDone={()=>setCollaborating(false)}/>;
   if (composing) return <SharePurchaseFlow calendar={calendar} source={purchases} initialOrderId={purchaseId} onBack={()=>{setComposing(false);setPurchaseId(undefined);}} onDone={()=>{setComposing(false);setPurchaseId(undefined);void invitations.refresh();}}/>;
+  if (removing) return <Dialog title="Fjerne kjøpet?" onClose={()=>{if(!busy) setRemoving(null);}}>
+    <div className="dialog-content">
+      <p>{SHARE_PLANS[removing.kind].name} · {removing.discountAmount === removing.amount ? 'gratis med rabattkode' : SHARE_PLANS[removing.kind].price} blir fjernet fra «{calendar.title}». Kjøpet går tapt og kan ikke gjenopprettes{removing.discountAmount === removing.amount ? '' : ', og du får ikke pengene tilbake'}. Vil du dele senere, må du kjøpe en ny deling eller bruke en ny rabattkode.</p>
+      <div className="dialog-actions">
+        <button type="button" className="button secondary" disabled={busy} onClick={()=>setRemoving(null)}>Behold kjøpet</button>
+        <button type="button" className="button danger" disabled={busy} onClick={()=>void removeOrder(removing)}>{busy ? 'Fjerner …' : 'Fjern kjøpet'}</button>
+      </div>
+    </div>
+  </Dialog>;
   return <Dialog key="sharing" title="Del kalenderen" onClose={()=>{if(!busy) onClose();}}>
     <div className="share-content">
       <h3>{calendar.title}</h3>
@@ -130,7 +151,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
         <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del med mottaker</button>
         <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner · gratis</button>
         <CollaboratorList calendarId={calendar.id}/>
-        {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine delingskjøp"><h4>Dine delingskjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=>{
+        {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine kjøp"><h4>Dine kjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=>{
           const price=order.discountAmount === order.amount ? 'Gratis med rabattkode' : SHARE_PLANS[order.kind].price;
           if (order.linkToken) return <div key={order.id} className="share-order share-order-link">
             <div><strong>Lenke · {price}</strong><span>{order.linkCount ?? 0} har koblet seg til · {order.linkActive ? 'Aktiv' : 'Slått av'}</span></div>
@@ -148,6 +169,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
             </form> : <div className="share-order-actions">
               {order.status==='paid' && order.kind==='person' && !!order.emails && <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setError('');setNewEmail('');setChanging(order.id);}}><Icon name="edit" size={14}/>Endre e-post</button>}
               <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setPurchaseId(order.id);setComposing(true);}}>{order.status==='pending' ? 'Fortsett' : order.emails ? purchases.data?.emailConfigured ? 'Send e-post på nytt' : 'Åpne e-postutkast' : 'Del'}</button>
+              {(order.status==='pending' || !order.emails) && <button type="button" className="button danger small-button" disabled={busy} onClick={()=>{setError('');setRemoving(order);}}>Fjern kjøpet</button>}
             </div>}
           </div>;
         })}</section>}

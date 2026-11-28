@@ -39,7 +39,7 @@ try {
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -141,6 +141,11 @@ try {
   await db.exec(flexible);
   const flexibleResult = await db.exec(await readFile(new URL("../supabase/tests/flexible_invitations.sql", import.meta.url), "utf8"));
   console.log(flexibleResult.at(-1).rows[0].result);
+  const removeOrder = await readFile(new URL("../supabase/migrations/202611280009_remove_share_order.sql", import.meta.url), "utf8");
+  await db.exec(removeOrder);
+  await db.exec(removeOrder);
+  const removeResult = await db.exec(await readFile(new URL("../supabase/tests/remove_share_order.sql", import.meta.url), "utf8"));
+  console.log(removeResult.at(-1).rows[0].result);
 } catch (error) {
   console.error(error.message);
   if (error.detail) console.error(error.detail);

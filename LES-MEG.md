@@ -1548,3 +1548,22 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   invitasjon) og frigjør kjøpet.
 - Mobil: kjøpskortene legger knappene under teksten.
 - Cachenavn `luke-shell-2026-11-28-invitations-v59`.
+
+### 28. november 2026: Oversikt runde 3, egen fugl, «Fjern kjøpet»
+
+- «Dine resultater»: dager som ikke er gjennomført viser bare «Ikke
+  gjennomført» (ikke antall/type) og kan ikke åpnes. Påbegynte dager vises
+  «Delvis gjennomført». Detaljene vises alltid skrivebeskyttet.
+- Ingen emojier: `BirdMark` (flat blågrå fugl, tegnet i SVG) for Morgenfugl,
+  `flame`-ikonet for streak. Merkene på ledertavlen viser bare symbolet,
+  samlet på én linje (`.award-badges`). «Du» vises ikke to ganger.
+- Overskrift «Utmerkelser» over boksene (to i bredden også på mobil).
+  Personboksene i «Svar dag for dag» er mindre: 4 per rad (PC), 2 (mobil).
+- Dialogtittelen er «Oversikt», og bryteren er kompakt på mobil, så krysset vises.
+- Gruppepakken nevner «Del på e-post eller med lenke». «Dine delingskjøp» heter
+  «Dine kjøp». Ubrukte kjøp og ufullførte betalinger har «Fjern kjøpet» (rød)
+  med bekreftelse. Migrasjon `202611280009_remove_share_order.sql`
+  (`removed_at`, `remove_luke_share_order`; kjøpet beholdes skjult og merket brukt,
+  og `luke_release_share_order` henter det aldri fram igjen) er kjørt i
+  produksjon før push og verifisert. Test: `supabase/tests/remove_share_order.sql`.
+- Cachenavn `luke-shell-2026-11-28-overview-v60`.
