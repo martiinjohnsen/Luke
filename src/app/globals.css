@@ -10023,3 +10023,29 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
   .own-results-stats, .own-results-stats.has-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .competition-mode > button { padding: 4px 9px; font-size: 11px; }
 }
+
+/* Delingskjøp: flere knapper, lenke, endre e-post */
+.share-purchases > .share-order { flex-wrap: wrap; }
+.share-purchases > .share-order > .share-order-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.share-purchases > .share-order > .share-order-actions .button { display: inline-flex; align-items: center; gap: 6px; }
+.share-purchases .share-order-actions span { font-size: 11px; }
+.share-purchases > .share-order.is-editing > div:first-child { flex: 1 1 100%; }
+.share-order-change { flex: 1 1 100%; display: grid; gap: 10px; }
+.share-order-change label { display: grid; gap: 6px; margin: 0; font-size: 12px; }
+.share-order-change input { margin: 0; }
+.share-order-change .share-order-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.share-link-switch { display: inline-flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; }
+.share-link-switch .switch-label { margin: 0; }
+.share-mode-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 6px; }
+.share-mode-choice .button { justify-content: center; gap: 8px; }
+.share-mode-choice .button[aria-pressed="true"] { background-color: var(--primary-pale); border-color: var(--primary); color: var(--primary-dark); }
+.share-link-explainer { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff70; }
+.share-link-explainer p { margin: 0 0 8px; font-size: 13px; line-height: 1.6; }
+.share-link-explainer p:last-child { margin: 0; }
+.invitation-rebind-help { text-align: center; }
+@media (max-width: 600px) {
+  .share-purchases > .share-order { align-items: stretch; flex-direction: column; }
+  .share-purchases > .share-order > .share-order-actions { justify-content: stretch; }
+  .share-purchases > .share-order > .share-order-actions .button { flex: 1 1 auto; justify-content: center; }
+  .share-mode-choice { grid-template-columns: 1fr; }
+}

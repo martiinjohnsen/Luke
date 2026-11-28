@@ -1520,3 +1520,31 @@ står på linje. Cachenavn `luke-shell-2026-11-28-order-align-v55`.
 - Kortene «Kalenderoversikt» og «Konkurranseoversikt» står tettere.
 - `group-quiz-overview.tsx` er fjernet (erstattet). Ingen SQL.
 - Cachenavn `luke-shell-2026-11-28-competition-v58`.
+
+### 28. november 2026: Fleksible invitasjoner, lenkedeling og endre e-post
+
+Migrasjoner `202611280007_flexible_invitations.sql` og
+`202611280008_release_orphan_orders.sql` er kjørt i produksjon FØR push og
+verifisert (funksjoner finnes, anon har ikke tilgang, 0 foreldreløse kjøp).
+Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
+
+- Feil Google-konto: mottakersiden (`/receive`) viser «Koble invitasjonen til
+  denne Google-kontoen» når feilen er «annen e-postadresse». `rebind_luke_invite`
+  flytter en ubrukt ENKELTPERSON-invitasjon til kontoens e-post (også på
+  kjøpet). Gruppeinvitasjoner kan ikke flyttes (én lenke deles av mange
+  adresser), tatt invitasjon kan ikke overtas, og tilbaketrukne kontoer nektes.
+- Endre e-post: knapp på enkeltperson-kjøp i «Dine delingskjøp».
+  `change_luke_share_email` trekker tilbake den gamle adressen (gammel lenke
+  virker ikke, tilgang fjernes) og lager ny invitasjon på samme kjøp;
+  `send-invitation` har `replace: true`.
+- Kjøp blir ledige igjen (`luke_release_share_order`, ny `batch_id`) når alle
+  mottakere er fjernet, når lenken fjernes, og ved «Stopp deling».
+- Lenkedeling: et ubrukt gruppekjøp kan deles som lenke («Del som lenke»).
+  `luke_share_orders.link_token/link_active`, `luke_link_members`.
+  Kortet viser «Lenke · …», antall som har koblet seg til, av/på-bryter og
+  «Kopier lenke». Av = ingen nye, de som er med beholder tilgang.
+  Under «Invitasjoner» vises «Lenke · Gruppe · x har koblet seg til»;
+  søppelbøtta fjerner alle som kom inn via lenken (med mindre de har egen
+  invitasjon) og frigjør kjøpet.
+- Mobil: kjøpskortene legger knappene under teksten.
+- Cachenavn `luke-shell-2026-11-28-invitations-v59`.

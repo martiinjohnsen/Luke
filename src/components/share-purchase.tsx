@@ -159,7 +159,25 @@ function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onPay
   const store = useStore(), { user } = useAccount(), formId = useId();
   const [email, setEmail] = useState(order.emails?.join("\n") ?? ""), [message, setMessage] = useState(order.message), [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const locked = !!order.emails, busyRef = useRef(false);
+  const canLink = order.kind === "group" && !order.emails && !order.linkToken;
+  const [mode, setMode] = useState<"email" | "link">("email");
+  async function shareLink() {
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(true); setError("");
+    try {
+      await store.syncNow();
+      const { data, error } = await rpcForUser(user?.id ?? null, "create_luke_share_link", { p_order_id: order.id });
+      if (error) throw error;
+      if (!data?.linkToken || !/^[a-f0-9]{64}$/.test(data.linkToken)) throw new Error("Lenken kunne ikke lages. Prøv igjen.");
+      const link = `${location.origin}/receive#invite=${data.linkToken}`;
+      try { await navigator.clipboard.writeText(link); store.toast("Lenken er laget og kopiert. Del den med hvem du vil."); }
+      catch { store.toast("Lenken er laget. Kopier den fra «Dine delingskjøp»."); }
+      onDone();
+    } catch (error) { setError(authMessage(error)); }
+    finally { busyRef.current = false; setBusy(false); }
+  }
   async function share() {
+    if (mode === "link") return shareLink();
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setError("");
     try {
@@ -188,16 +206,25 @@ function PaidInvitationComposer({ calendar, order, automaticEmail, onBack, onPay
     } catch (error) { setError(authMessage(error)); }
     finally { busyRef.current = false; setBusy(false); }
   }
-  return <Dialog title="Del kalenderen" onClose={() => { if (!busy) onBack(); }} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onBack}>Tilbake</button><button type="submit" form={formId} className="button primary" disabled={busy}><Icon name="share" size={17} />{busy ? "Sender …" : automaticEmail ? "Send invitasjon" : "Åpne e-postutkast"}</button></div>}>
+  return <Dialog title="Del kalenderen" onClose={() => { if (!busy) onBack(); }} wide footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={busy} onClick={onBack}>Tilbake</button><button type="submit" form={formId} className="button primary" disabled={busy}><Icon name="share" size={17} />{mode === "link" ? <>{busy ? "Lager lenke …" : "Lag og kopier lenke"}</> : busy ? "Sender …" : automaticEmail ? "Send invitasjon" : "Åpne e-postutkast"}</button></div>}>
     <form id={formId} className="invitation-composer personal-share-form" onSubmit={event => { event.preventDefault(); void share(); }}>
       <p className="share-paid"><Icon name="check" size={17} />{SHARE_PLANS[order.kind].name} · {order.discountAmount === order.amount ? "gratis med rabattkode" : `betalt ${SHARE_PLANS[order.kind].price}`}</p>
       {onPayInstead && <button type="button" className="text-link" onClick={onPayInstead}>Fjern rabattkoden og betal for en ny deling</button>}
       <p className="field-help">Delingen er lagret. Du kan lukke vinduet og dele senere uten å betale på nytt.</p>
+      {canLink && <div className="share-mode-choice" role="group" aria-label="Hvordan vil du dele?">
+        <button type="button" className="button secondary" aria-pressed={mode === "email"} disabled={busy} onClick={() => setMode("email")}><Icon name="message" size={17} />Send på e-post</button>
+        <button type="button" className="button secondary" aria-pressed={mode === "link"} disabled={busy} onClick={() => setMode("link")}><Icon name="copy" size={17} />Del som lenke</button>
+      </div>}
+      {mode === "link" ? <div className="share-link-explainer">
+        <p><strong>Én lenke for hele gruppen.</strong> Alle som har lenken, kan logge inn med Google og koble kontoen sin til kalenderen.</p>
+        <p className="field-help">Du kan slå lenken av og på under «Dine delingskjøp». Slår du den av, beholder de som allerede er med tilgangen. Fjerner du lenken under «Invitasjoner», mister alle som kom inn via den tilgangen, og kjøpet blir ledig igjen.</p>
+      </div> : <>
       <label>{order.kind === "person" ? "Mottakerens e-post" : "Mottakernes e-postadresser"}{order.kind === "person" ? <input type="email" autoComplete="email" inputMode="email" maxLength={254} required placeholder="navn@eksempel.no" value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} /> : <AutoTextarea rows={3} autoComplete="off" inputMode="email" maxLength={13000} required placeholder={"navn@eksempel.no\nvenn@eksempel.no"} value={email} disabled={busy || locked} onChange={event => setEmail(event.target.value)} />}</label>
       {order.kind === "group" && <p className="field-help">2–50 personer. Én adresse per linje, eller skill med komma. {automaticEmail ? "Hver mottaker får sin egen e-post." : "Adressene legges i blindkopi."}</p>}
       {locked && <p className="field-help">Invitasjonen er allerede klargjort til disse mottakerne. Du kan sende den på nytt.</p>}
       <label>En hilsen (valgfritt)<AutoTextarea rows={3} maxLength={1000} placeholder="Jeg har laget en liten overraskelse til deg …" value={message} disabled={busy || locked} onChange={event => setMessage(event.target.value)} /></label>
       <p className="field-help">{automaticEmail ? "Luke sender invitasjonen automatisk til hver mottaker. Kalenderen åpnes med Google-kontoen til den inviterte e-postadressen." : "E-postutsending fra Luke er ikke klar ennå. Åpne e-postutkastet og trykk Send i e-postappen. Kalenderen åpnes med Google-kontoen til den inviterte e-postadressen."}</p>
+      </>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>
   </Dialog>;

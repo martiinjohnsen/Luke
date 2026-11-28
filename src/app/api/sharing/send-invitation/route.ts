@@ -19,14 +19,18 @@ export async function POST(request: Request) {
     const order = (orders as ShareOrder[]).find(item => item.id === body.orderId);
     if (!order || order.status !== "paid") throw new BillingError("Delingen må være betalt først.", 403);
     const emails = invitationEmails(body.emails, order.kind);
+    const replace = body.replace === true;
+    if (replace && (order.kind !== "person" || !order.emails)) throw new BillingError("Bare en sendt enkeltperson-deling kan få ny e-postadresse.");
     const message = order.emails ? order.message : body.message;
     const { data: calendar, error: calendarError } = await client.from("luke_calendars")
       .select("document").eq("id", body.calendarId).single();
     if (calendarError || !calendar?.document) throw new BillingError("Kalenderen kunne ikke hentes.", 403);
-    const { data: invitation, error: invitationError } = await client.rpc("create_luke_paid_invitation", {
-      p_order_id: order.id, p_emails: emails, p_message: message,
-    });
-    if (invitationError || !invitation || !/^[a-f0-9]{64}$/.test(invitation.token)) {
+    // Ny adresse: den gamle trekkes tilbake og en ny lenke lages på samme kjøp.
+    const { data: invitation, error: invitationError } = replace
+      ? await client.rpc("change_luke_share_email", { p_order_id: order.id, p_email: emails[0] })
+      : await client.rpc("create_luke_paid_invitation", { p_order_id: order.id, p_emails: emails, p_message: message });
+    if (invitationError) throw new BillingError(invitationError.message || "Invitasjonen kunne ikke klargjøres.", 409);
+    if (!invitation || !/^[a-f0-9]{64}$/.test(invitation.token)) {
       throw new BillingError("Invitasjonen kunne ikke klargjøres.", 503);
     }
     const document = calendar.document as { title?: unknown; sender?: unknown };

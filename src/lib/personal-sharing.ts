@@ -29,7 +29,7 @@ export function collaboratorEmailInvitation({email,title,message,sender,link}:{e
 }
 
 export type SharingKind = 'person' | 'group';
-export type CalendarInvitation = { email: string; createdAt: string; kinds: SharingKind[]; accepted: boolean; hasAccess: boolean };
+export type CalendarInvitation = { email: string; createdAt: string; kinds: SharingKind[]; accepted: boolean; hasAccess: boolean; link?: boolean; orderId?: string; active?: boolean; count?: number };
 export function invitationEmails(value: string, kind: SharingKind): string[] {
   const raw = value.trim().split(/[\s,;]+/).filter(Boolean);
   if (!raw.length || raw.length > 50) throw new Error("Skriv mellom 1 og 50 e-postadresser.");

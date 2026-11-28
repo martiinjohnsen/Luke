@@ -5,7 +5,9 @@ import { type AdventCalendar, completedCount } from "@/lib/model";
 import { downloadJson } from "@/lib/storage";
 import { authMessage, rpcForUser, supabase } from "@/lib/cloud/client";
 import { type CalendarInvitation } from "@/lib/personal-sharing";
-import { SHARE_PLANS } from "@/lib/billing";
+import { SHARE_PLANS, type ShareOrder } from "@/lib/billing";
+import { billingRequest } from "@/lib/billing-client";
+import { emailInvitation, recipientEmail } from "@/lib/personal-sharing";
 import { SharePurchaseFlow } from "./share-purchase";
 import { useShareOrders } from "./share-orders";
 import { useAccount } from "./account-provider";
@@ -47,6 +49,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   const store=useStore(),{user}=useAccount();
   const invitations=useInvitations(calendar.id,store.cloud);
   const purchases=useShareOrders(calendar.id,store.cloud);
+  const [changing,setChanging]=useState<string|null>(null),[newEmail,setNewEmail]=useState('');
   const [composing,setComposing]=useState(!!initialOrderId),[collaborating,setCollaborating]=useState(false),[purchaseId,setPurchaseId]=useState(initialOrderId),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmStop,setConfirmStop]=useState(false);
   const busyRef=useRef(false);
   async function revoke(email:string) {
@@ -59,6 +62,31 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
     } catch(error) {setError(authMessage(error));}
     finally {busyRef.current=false;setBusy(false);}
   }
+  async function revokeLink(orderId:string,count:number) {
+    if (busyRef.current || !window.confirm(`Fjerne lenken? ${count ? `${count} ${count===1 ? "person" : "personer"} som har koblet seg til via lenken, mister tilgangen.` : "Ingen har koblet seg til ennå."} Kjøpet blir ledig, så du kan dele på nytt.`)) return;
+    busyRef.current=true;setBusy(true);setError('');
+    try {
+      const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_share_link',{p_order_id:orderId});
+      if (error) throw error;
+      await Promise.all([invitations.refresh(),purchases.refresh().catch(()=>{})]);store.toast('Lenken er fjernet.');
+    } catch(error) {setError(authMessage(error));}
+    finally {busyRef.current=false;setBusy(false);}
+  }
+  async function setLinkActive(order:ShareOrder,active:boolean) {
+    if (busyRef.current) return;
+    busyRef.current=true;setBusy(true);setError('');
+    try {
+      const {error}=await rpcForUser(user?.id ?? null,'set_luke_share_link_active',{p_order_id:order.id,p_active:active});
+      if (error) throw error;
+      await Promise.all([invitations.refresh(),purchases.refresh().catch(()=>{})]);
+      store.toast(active ? 'Lenken er aktiv igjen.' : 'Lenken er slått av. De som allerede er med, beholder tilgangen.');
+    } catch(error) {setError(authMessage(error));}
+    finally {busyRef.current=false;setBusy(false);}
+  }
+  async function copyLink(token:string) {
+    try {await navigator.clipboard.writeText(`${location.origin}/receive#invite=${token}`);store.toast('Lenken er kopiert.');}
+    catch {setError('Kunne ikke kopiere lenken. Prøv igjen.');}
+  }
   async function stop() {
     if (busyRef.current) return;
     busyRef.current=true;setBusy(true);setError('');
@@ -66,6 +94,29 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       const {error}=await rpcForUser(user?.id ?? null,'stop_luke_sharing',{p_calendar_id:calendar.id});
       if (error) throw error;
       await invitations.refresh();setConfirmStop(false);store.toast('Delingen er avsluttet.');
+    } catch(error) {setError(authMessage(error));}
+    finally {busyRef.current=false;setBusy(false);}
+  }
+  async function changeEmail(order:ShareOrder) {
+    if (busyRef.current) return;
+    const address=recipientEmail(newEmail);
+    if (!address) {setError('Skriv én gyldig e-postadresse.');return;}
+    if (!window.confirm(`Sende delingen til ${address} i stedet? ${order.emails?.[0] ?? 'Den gamle adressen'} mister tilgangen, og den gamle lenken slutter å virke.`)) return;
+    busyRef.current=true;setBusy(true);setError('');
+    try {
+      await store.syncNow();
+      if (purchases.data?.emailConfigured) {
+        if (!user) throw new Error('Logg inn før du sender invitasjonen.');
+        const result=await billingRequest<{sent:number;failed:string[]}>(user.id,'send-invitation',{orderId:order.id,calendarId:calendar.id,emails:address,message:order.message,replace:true});
+        if (result.failed.length) throw new Error(`Adressen er endret, men e-posten til ${address} kunne ikke sendes. Prøv «Send e-post på nytt».`);
+        store.toast(`Delingen er flyttet til ${address}, og e-posten er sendt.`);
+      } else {
+        const {data,error}=await rpcForUser(user?.id ?? null,'change_luke_share_email',{p_order_id:order.id,p_email:address});
+        if (error) throw error;
+        location.assign(emailInvitation({email:address,title:calendar.title,message:order.message,sender:calendar.sender || store.data.preferences.name,link:`${location.origin}/receive#invite=${data.token}`}).href);
+      }
+      setChanging(null);setNewEmail('');
+      await Promise.all([invitations.refresh(),purchases.refresh().catch(()=>{})]);
     } catch(error) {setError(authMessage(error));}
     finally {busyRef.current=false;setBusy(false);}
   }
@@ -79,14 +130,34 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
         <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del med mottaker</button>
         <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner · gratis</button>
         <CollaboratorList calendarId={calendar.id}/>
-        {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine delingskjøp"><h4>Dine delingskjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=><div key={order.id}>
-          <div><strong>{SHARE_PLANS[order.kind].name} · {order.discountAmount === order.amount ? 'Gratis med rabattkode' : SHARE_PLANS[order.kind].price}</strong><span>{order.status==='pending' ? 'Betaling ikke fullført' : order.emails ? order.emails.join(', ') : 'Klar til å deles'}</span></div>
-          <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setPurchaseId(order.id);setComposing(true);}}>{order.status==='pending' ? 'Fortsett' : order.emails ? purchases.data?.emailConfigured ? 'Send e-post på nytt' : 'Åpne e-postutkast' : 'Del'}</button>
-        </div>)}</section>}
+        {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine delingskjøp"><h4>Dine delingskjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=>{
+          const price=order.discountAmount === order.amount ? 'Gratis med rabattkode' : SHARE_PLANS[order.kind].price;
+          if (order.linkToken) return <div key={order.id} className="share-order share-order-link">
+            <div><strong>Lenke · {price}</strong><span>{order.linkCount ?? 0} har koblet seg til · {order.linkActive ? 'Aktiv' : 'Slått av'}</span></div>
+            <div className="share-order-actions">
+              <label className="share-link-switch" title={order.linkActive ? 'Slå av lenken' : 'Slå på lenken'}><span>{order.linkActive ? 'Aktiv' : 'Av'}</span><span className="switch-label"><input type="checkbox" aria-label="Lenken er aktiv" checked={!!order.linkActive} disabled={busy} onChange={event=>void setLinkActive(order,event.target.checked)}/><span className="switch"/></span></label>
+              <button type="button" className="button secondary small-button" disabled={busy || !order.linkActive} onClick={()=>void copyLink(order.linkToken!)}><Icon name="copy" size={15}/>Kopier lenke</button>
+            </div>
+          </div>;
+          const editing=changing===order.id;
+          return <div key={order.id} className={`share-order${editing ? ' is-editing' : ''}`}>
+            <div><strong>{SHARE_PLANS[order.kind].name} · {price}</strong><span>{order.status==='pending' ? 'Betaling ikke fullført' : order.emails ? order.emails.join(', ') : 'Klar til å deles'}</span></div>
+            {editing ? <form className="share-order-change" onSubmit={event=>{event.preventDefault();void changeEmail(order);}}>
+              <label>Ny e-postadresse<input type="email" autoComplete="email" inputMode="email" maxLength={254} required placeholder="navn@eksempel.no" value={newEmail} disabled={busy} onChange={event=>setNewEmail(event.target.value)}/></label>
+              <div className="share-order-actions"><button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setChanging(null);setNewEmail('');}}>Avbryt</button><button type="submit" className="button primary small-button" disabled={busy || !newEmail.trim()}>{purchases.data?.emailConfigured ? 'Send til ny adresse' : 'Åpne e-postutkast'}</button></div>
+            </form> : <div className="share-order-actions">
+              {order.status==='paid' && order.kind==='person' && !!order.emails && <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setError('');setNewEmail('');setChanging(order.id);}}><Icon name="edit" size={14}/>Endre e-post</button>}
+              <button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setPurchaseId(order.id);setComposing(true);}}>{order.status==='pending' ? 'Fortsett' : order.emails ? purchases.data?.emailConfigured ? 'Send e-post på nytt' : 'Åpne e-postutkast' : 'Del'}</button>
+            </div>}
+          </div>;
+        })}</section>}
         {purchases.error && <p className="form-error" role="alert">{purchases.error}<button type="button" className="text-link" onClick={()=>void purchases.refresh().catch(()=>{})}>Prøv igjen</button></p>}
         <section className="invitation-list-section" aria-label="Invitasjoner">
           <h4>Invitasjoner <span>{invitations.items?.length ?? ''}</span></h4>
-          {invitations.error ? <p className="form-error" role="alert">{invitations.error}<button className="text-link" type="button" onClick={()=>void invitations.refresh()}>Prøv igjen</button></p> : !invitations.items ? <p className="field-help" role="status">Henter invitasjoner …</p> : !invitations.items.length ? <p className="field-help">Ingen invitasjoner ennå.</p> : <ul className="invitation-list">{invitations.items.map(item=><li key={item.email}>
+          {invitations.error ? <p className="form-error" role="alert">{invitations.error}<button className="text-link" type="button" onClick={()=>void invitations.refresh()}>Prøv igjen</button></p> : !invitations.items ? <p className="field-help" role="status">Henter invitasjoner …</p> : !invitations.items.length ? <p className="field-help">Ingen invitasjoner ennå.</p> : <ul className="invitation-list">{invitations.items.map(item=>item.link ? <li key={`link-${item.orderId}`}>
+            <div><strong>Lenke</strong><span>Gruppe · {item.count ?? 0} har koblet seg til{item.active ? '' : ' · slått av'}</span></div>
+            <button className="icon-button" type="button" aria-label="Fjern lenken og alle som kom inn via den" title="Fjern lenken" disabled={busy} onClick={()=>void revokeLink(item.orderId!,item.count ?? 0)}><Icon name="trash" size={16}/></button>
+          </li> : <li key={item.email}>
             <div><strong>{item.email}</strong><span>{item.kinds.includes('group') ? 'Gruppe' : 'Enkeltperson'} · {item.hasAccess ? 'Har kalenderen' : item.accepted ? 'Kan legges til igjen' : 'Ikke åpnet'}</span></div>
             <button className="icon-button" type="button" aria-label={`Trekk tilbake invitasjonen til ${item.email}`} title="Trekk tilbake invitasjonen" disabled={busy} onClick={()=>void revoke(item.email)}><Icon name="trash" size={16}/></button>
           </li>)}</ul>}

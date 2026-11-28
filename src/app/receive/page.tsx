@@ -34,7 +34,20 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
   const account = useAccount(),
     store = useStore(),
     router = useRouter();
-  const [error, setError] = useState(""),[switching,setSwitching]=useState(false),[retry,setRetry]=useState(0);
+  const [error, setError] = useState(""),[switching,setSwitching]=useState(false),[retry,setRetry]=useState(0),[rebinding,setRebinding]=useState(false);
+  const mismatch=!collaborator && /annen e-postadresse/i.test(error);
+  async function rebind() {
+    if(!account.user || rebinding) return;
+    setRebinding(true);
+    try {
+      const scoped = await clientForUser(account.user.id, true);
+      const { data, error } = await scoped.rpc("rebind_luke_invite", { p_token: token });
+      if (error) throw error;
+      try { localStorage.removeItem("luke:pending-invite"); } catch {}
+      await store.refresh(true);
+      router.replace(`/calendar/${data}/preview`);
+    } catch (error) { setError(authMessage(error)); setRebinding(false); }
+  }
   async function chooseAccount() {
     setSwitching(true);
     try {
@@ -112,8 +125,10 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
           </Link>
         )}
         {account.user && <p className="field-help">Innlogget som {account.user.email}</p>}
-        {error && account.user && <button type="button" className="button primary full" disabled={switching} onClick={()=>setRetry(value=>value+1)}>Prøv igjen med denne kontoen</button>}
-        {error && account.user && <button type="button" className="button secondary full" disabled={switching} onClick={()=>void chooseAccount()}><Icon name="user" size={17}/>{switching ? "Åpner Google …" : "Velg en annen Google-konto"}</button>}
+        {mismatch && account.user && <button type="button" className="button primary full" disabled={switching || rebinding} onClick={()=>void rebind()}><Icon name="check" size={17}/>{rebinding ? "Kobler til …" : "Koble invitasjonen til denne Google-kontoen"}</button>}
+        {mismatch && account.user && <p className="field-help invitation-rebind-help">Invitasjonen ble sendt til en annen e-postadresse. Kobler du den til denne kontoen, er det denne kontoen som får kalenderen.</p>}
+        {error && account.user && !mismatch && <button type="button" className="button primary full" disabled={switching} onClick={()=>setRetry(value=>value+1)}>Prøv igjen med denne kontoen</button>}
+        {error && account.user && <button type="button" className="button secondary full" disabled={switching || rebinding} onClick={()=>void chooseAccount()}><Icon name="user" size={17}/>{switching ? "Åpner Google …" : "Velg en annen Google-konto"}</button>}
         {error && !account.user && <Link href="/settings" className="button primary full">Til innlogging</Link>}
         <Link href="/calendars" className="button secondary full">
           Til Mine kalendere

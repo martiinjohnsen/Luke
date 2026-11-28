@@ -9,6 +9,7 @@ export type ShareOrder = {
   id: string; calendarId: string; kind: SharingKind; amount: number; discountAmount: number;
   status: "pending" | "paid" | "expired" | "refunded";
   sessionId: string | null; emails: string[] | null; message: string; createdAt: string;
+  linkToken?: string | null; linkActive?: boolean; linkCount?: number;
 };
 export const sharingKind = (value: unknown): value is SharingKind => value === "person" || value === "group";
 export const orderId = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
