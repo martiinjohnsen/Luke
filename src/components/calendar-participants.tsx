@@ -75,7 +75,7 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
     } catch(error){setFailure(authMessage(error));}finally{setRemoving(null);}
   }
   return <section className="calendar-participants">
-    <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{people.length ? <AvatarFigure className="participants-preview-avatar" value={people[0].avatar} seed={people[0].name}/> : <Icon name="user" size={18}/>}<strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
+    <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
     {expanded && <div className="participants-content">
       {(failure || error) && <p className="form-error" role="alert">{failure || error}<button className="text-link" type="button" onClick={()=>void refresh()}>Prøv igjen</button></p>}
       {calendar.access!=="collaborator" && recipientCount>1 && <div className="participants-quiz-action"><button className="button secondary participants-quiz-button" type="button" onClick={()=>setGroupOverview(true)}><Icon name="quiz" size={18}/><span>Se felles quizoversikt</span><Icon name="arrow" size={17}/></button></div>}

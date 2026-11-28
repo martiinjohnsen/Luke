@@ -10,6 +10,7 @@ export function Dialog({
   className = "",
   overlay,
   footer,
+  actions,
 }: {
   title: string;
   onClose: () => void;
@@ -18,6 +19,7 @@ export function Dialog({
   className?: string;
   overlay?: ReactNode;
   footer?: ReactNode;
+  actions?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -71,6 +73,7 @@ export function Dialog({
     >
       <div className="dialog-header">
         <h2>{title}</h2>
+        {actions && <div className="dialog-header-actions">{actions}</div>}
         <button
           type="button"
           className="icon-button"

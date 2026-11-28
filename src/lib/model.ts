@@ -173,6 +173,8 @@ export interface AdventCalendar {
   demo?: boolean;
   quiz?: CalendarQuiz;
   scene?: SceneSettings;
+  /** false skrur av «Hilsener tilbake» for mottakerne. Mangler = på. */
+  greetings?: boolean;
   access?: "owner" | "collaborator" | "received";
   receivedSourceId?: string;
   createdAt: string;
@@ -790,6 +792,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
   }
   if (value.demo !== undefined && typeof value.demo !== "boolean") return false;
   if (value.scene !== undefined && !isScene(value.scene)) return false;
+  if (value.greetings !== undefined && typeof value.greetings !== "boolean") return false;
   if (
     value.access !== undefined &&
     !["owner", "collaborator", "received"].includes(String(value.access))

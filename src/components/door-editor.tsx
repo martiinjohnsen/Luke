@@ -31,6 +31,8 @@ import { DoorQuestionsEditor, blankQuestion } from "./door-questions";
 import { ContentStack } from "./content-stack";
 import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
+import { DoorReveal } from "./recipient-view";
+import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 const contentBlocks = DOOR_BLOCKS.filter((block) => block !== "effect");
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -78,6 +80,7 @@ export function DoorEditor({
   const [rootDraft, setDraft] = useState(() => editorDraft(door, calendar));
   const draft=rootDraft;
   const [revealKey,setRevealKey]=useState(0);
+  const [previewing,setPreviewing]=useState(false),[previewAnswers,setPreviewAnswers]=useState<QuizProgress>({});
   const audioTasks=useRef(new Set<DoorBlockId>()),uploadingId=useRef<DoorBlockId|null>(null);
   const [validationAttempted, setValidationAttempted] = useState(false);
   const allIssues = validationAttempted ? validateDoor(draft) : {};
@@ -466,6 +469,25 @@ export function DoorEditor({
       title={`Luke ${door.day} · ${door.day}. desember`}
       onClose={close}
       wide
+      className={previewing ? "door-editor-previewing" : ""}
+      actions={
+        <button
+          type="button"
+          className="button secondary small-button door-preview-toggle"
+          aria-pressed={previewing}
+          aria-label={previewing ? "Tilbake til redigering" : "Forhåndsvis luka"}
+          disabled={uploading || audioBusy}
+          onClick={() => {
+            if (previewing) { setPreviewing(false); return; }
+            setPreviewAnswers({});
+            setPreviewing(true);
+            if ((draft.effect ?? "none") !== "none") previewEffect(draft.effect ?? "none");
+          }}
+        >
+          <Icon name={previewing ? "edit" : "eye"} size={16} />
+          <span>{previewing ? "Rediger" : "Forhåndsvis"}</span>
+        </button>
+      }
       footer={
         <div className="dialog-actions">
           <button type="button" className="button secondary" onClick={close}>
@@ -490,7 +512,28 @@ export function DoorEditor({
         <Celebration key={effectPreview.replay} effect={effectPreview.effect} />
       )}
     >
-      <div className="door-editor block-door-editor">
+      {previewing && (() => {
+        const shown: Door = { ...draft, contentOrder: order, videoUrl: draft.videoUrl?.trim() };
+        const previewCalendar: AdventCalendar = { ...calendar, quiz: undefined, doors: calendar.doors.map((item) => item.day === shown.day ? shown : item) };
+        return (
+          <div className="door-editor-preview">
+            <p className="door-editor-preview-note"><Icon name="eye" size={14} />Slik ser mottakeren luka. Svar på quiz lagres ikke.</p>
+            <DoorReveal
+              door={shown}
+              calendar={previewCalendar}
+              answers={previewAnswers}
+              onAnswer={(index, question, response) => setPreviewAnswers((previous) => ({ ...previous, [questionKey(shown.day, index, question)]: response }))}
+            >
+              <div className="reveal-navigation">
+                <button type="button" className="button secondary" onClick={() => setPreviewing(false)}>
+                  <Icon name="edit" size={16} />Tilbake til redigering
+                </button>
+              </div>
+            </DoorReveal>
+          </div>
+        );
+      })()}
+      <div className="door-editor block-door-editor" hidden={previewing}>
         <div className="door-editor-status"><span className="pill">{isDoorComplete(draft) ? "Klar" : "Under arbeid"}</span></div>
         {discard && (
           <div className="discard-notice" role="alert">

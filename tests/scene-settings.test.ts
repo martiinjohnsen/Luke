@@ -41,3 +41,14 @@ test("legacy scenes leave presents on by default, without inserting a new saved 
   const calendar = make(); calendar.scene = { ...old, presents: false };
   assert.equal(decodeCalendar(encodeCalendar(calendar)).scene!.presents, false);
 });
+
+test("greetings can be switched off per calendar without breaking older calendars", () => {
+  const calendar = make();
+  assert.equal(calendar.greetings, undefined);
+  assert.equal(isCalendar(calendar), true);
+  assert.equal(isCalendar({ ...calendar, greetings: false }), true);
+  assert.equal(isCalendar({ ...calendar, greetings: "nei" }), false);
+  const off = { ...calendar, greetings: false };
+  assert.equal(parseBackup(JSON.stringify({ ...initialData(), calendars: [off] })).calendars[0].greetings, false);
+  assert.equal(decodeCalendar(encodeCalendar(off)).greetings, false);
+});

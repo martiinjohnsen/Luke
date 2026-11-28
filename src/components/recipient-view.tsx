@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   availableDay,
   isDoorComplete,
@@ -200,7 +200,7 @@ export function RecipientView({
     firstVisit.current=false;
     const ticket=++interaction.current;
     setDay(null);
-    if((!remote && !owner) || !offer || closedDay===null) return;
+    if((!remote && !owner) || !offer || closedDay===null || calendar.greetings===false) return;
     try {
       await openingRequest.current;
       const show=await greetings.claim(calendar.id,closedDay,greetingPreview);
@@ -365,7 +365,7 @@ export function RecipientView({
                   </span>
                 )}
               </button>
-              {(remote || owner) && opened.includes(door.day) && door.day<=limit && <button type="button" className="door-greeting-shortcut button secondary" aria-label={`Gi eller rediger en hilsen til luke ${door.day}`} onClick={()=>{interaction.current++;greetingContext.current=greetingPreview;setGreetingDay(door.day);}}><Icon name="message" size={11}/><span>{greetings.items.some(item=>item.calendarId===calendar.id && item.day===door.day && item.revision>0 && (owner ? item.previewMode===greetingPreview?.mode && !!item.temporary===!savePreviewProgress : !item.owner)) ? "Din hilsen" : "Gi hilsen"}</span></button>}
+              {(remote || owner) && calendar.greetings!==false && opened.includes(door.day) && door.day<=limit && <button type="button" className="door-greeting-shortcut button secondary" aria-label={`Gi eller rediger en hilsen til luke ${door.day}`} onClick={()=>{interaction.current++;greetingContext.current=greetingPreview;setGreetingDay(door.day);}}><Icon name="message" size={11}/><span>{greetings.items.some(item=>item.calendarId===calendar.id && item.day===door.day && item.revision>0 && (owner ? item.previewMode===greetingPreview?.mode && !!item.temporary===!savePreviewProgress : !item.owner)) ? "Din hilsen" : "Gi hilsen"}</span></button>}
               </div>
             ))}
         </div>
@@ -423,7 +423,7 @@ export function RecipientView({
           onClose={() => void closeDoor()}
         />
       )}
-      {greetingDay!==null && (remote || owner) && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} onClose={()=>setGreetingDay(null)}/>}
+      {greetingDay!==null && (remote || owner) && calendar.greetings!==false && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} onClose={()=>setGreetingDay(null)}/>}
     </div>
   );
 }
@@ -520,6 +520,31 @@ function DoorViewer({
       className="recipient-door-dialog"
       overlay={<Celebration key={door.day} effect={door.effect} />}
     >
+      <DoorReveal door={door} calendar={calendar} answers={answers} onAnswer={onAnswer}>
+          <div className="reveal-navigation">
+            <button className="button secondary" onClick={onClose}>
+              Tilbake til kalenderen
+            </button>
+          </div>
+      </DoorReveal>
+    </Dialog>
+  );
+}
+/** Innholdet i en åpnet luke slik mottakeren ser det. Brukes også i forhåndsvisningen i lukeredigeringen. */
+export function DoorReveal({
+  door,
+  calendar,
+  answers,
+  onAnswer,
+  children,
+}: {
+  door: Door;
+  calendar: AdventCalendar;
+  answers: QuizProgress;
+  onAnswer: (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
+  children?: ReactNode;
+}) {
+  return (
       <div className="door-reveal ordered-door-reveal">
         <h2 className="reveal-date">{door.day}. desember</h2>
         {!isDoorComplete(door) && (
@@ -599,12 +624,7 @@ function DoorViewer({
             <Icon name="heart" size={12} />
           </p>
         )}
-        <div className="reveal-navigation">
-          <button className="button secondary" onClick={onClose}>
-            Tilbake til kalenderen
-          </button>
-        </div>
+        {children}
       </div>
-    </Dialog>
   );
 }

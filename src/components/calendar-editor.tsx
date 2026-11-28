@@ -168,6 +168,23 @@ export function CalendarEditor({ id }: { id: string }) {
           )}
         </div>
         <div className="heading-actions">
+          <label className="greetings-switch" title="La mottakerne sende en hilsen tilbake når de har åpnet en luke">
+            <Icon name="message" size={16} />
+            <span>Hilsener tilbake</span>
+            <span className="switch-label">
+              <input
+                type="checkbox"
+                aria-label="Hilsener tilbake"
+                checked={calendar.greetings !== false}
+                onChange={(event) => {
+                  const on = event.target.checked;
+                  if (store.update(id, { greetings: on }))
+                    store.toast(on ? "Mottakerne kan sende hilsener tilbake." : "Hilsener tilbake er skrudd av.");
+                }}
+              />
+              <span className="switch" />
+            </span>
+          </label>
           <Link
             className="button secondary"
             href={`/calendar/${id}/preview`}

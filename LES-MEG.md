@@ -1403,3 +1403,19 @@ Cachenavn `luke-shell-2026-11-28-neck-fix-v49`.
 Medaljebåndene starter bak hodet og maskeres bort der de overlapper hodet
 (maske med sirkel 90,86 r43), så de ser ut til å gå under haken. Julelyslenken
 er smalere (skala 0,7 mot 0,8). Cachenavn `luke-shell-2026-11-28-medal-v50`.
+
+### 28. november 2026: Hilsener av/på, forhåndsvisning per luke, profilikon
+
+- `AdventCalendar.greetings` (valgfri boolean; mangler = på). Bryteren
+  «Hilsener tilbake» ligger i topplinjen i kalenderredigeringen (før
+  Forhåndsvis). Når den er av, får mottakerne verken spørsmålet om hilsen
+  etter en luke, «Gi hilsen»-knappen eller hilseskjemaet (`recipient-view.tsx`).
+  Feltet går til mottakerne via `luke_public_document` uten SQL. Merk: det er
+  skjult i appen, ikke sperret på serveren.
+- Lukeredigeringen har «Forhåndsvis» øverst til venstre for krysset (bare
+  ikon på mobil). Den viser utkastet med `DoorReveal` (trukket ut av
+  `DoorViewer`), spiller åpningseffekten, og quizsvar lagres bare lokalt.
+  «Rediger»/«Tilbake til redigering» går tilbake; skjemaet forblir montert
+  (`hidden`), så ingenting går tapt. `Dialog` har fått `actions`.
+- «Personer med kalenderen» viser det vanlige profilikonet igjen, ikke en avatar.
+- Ny test for `greetings`. Cachenavn `luke-shell-2026-11-28-door-preview-v51`.
