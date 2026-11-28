@@ -30,6 +30,11 @@ export function Dialog({
     // Measure before showModal can focus a field and open the keyboard.
     const stopLayout = installDialogLayout(dialog);
     dialog.showModal();
+    // Ikke vis fokusring på første knapp når vinduet åpnes; skrivefelt med autofokus beholder fokus.
+    const first = document.activeElement;
+    if (first instanceof HTMLElement && dialog.contains(first) && !first.matches("input, textarea, select, [contenteditable]")) {
+      dialog.focus({ preventScroll: true });
+    }
     const resizeEffects = () => dialog.style.setProperty("--dialog-effect-height", `${dialog.clientHeight}px`);
     resizeEffects();
     const observer = new ResizeObserver(resizeEffects);
@@ -47,6 +52,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       className={`dialog ${wide ? "dialog-wide" : ""} ${className}`}
       aria-label={title}
       onCancel={(event) => {

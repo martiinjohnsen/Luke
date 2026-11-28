@@ -1567,3 +1567,14 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   og `luke_release_share_order` henter det aldri fram igjen) er kjørt i
   produksjon før push og verifisert. Test: `supabase/tests/remove_share_order.sql`.
 - Cachenavn `luke-shell-2026-11-28-overview-v60`.
+
+### 28. november 2026: Utmerkelser to i bredden, riktige svar x/y, ingen fokusring ved åpning
+
+- Utmerkelsesboksene står alltid to i bredden (en eldre mobilregel strakk siste
+  boks over hele bredden; overstyrt for `.competition-awards`).
+- «Dine resultater»: utmerkelser vises som merker uten navn. «Riktige svar på
+  quiz» vises som riktige / spørsmål man har kunnet svare på hittil.
+- `Dialog` setter fokus på selve vinduet når det åpnes (ikke første knapp),
+  med mindre et skrivefelt har autofokus. Fokusring vises ikke på knapper på
+  berøringsskjerm; på PC vises den bare ved tastaturnavigasjon (:focus-visible).
+- Cachenavn `luke-shell-2026-11-28-focus-v61`.

@@ -10078,3 +10078,16 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
   .dialog-header:has(.competition-mode) h2 { font-size: 20px; }
   .share-purchases > .share-order > .share-order-actions .button.danger { flex: 1 1 100%; }
 }
+
+/* Utmerkelser: alltid to i bredden, også når det bare er to bokser */
+.competition-awards > div:last-child { grid-column: auto !important; }
+.own-results-stats .own-results-none { font-size: 12px; font-weight: 500; color: var(--muted); }
+.own-results-stats .award-badges { gap: 5px; }
+/* Ingen fokusring på dialoger, og ikke på knapper på berøringsskjerm */
+.dialog:focus, .dialog:focus-visible { outline: none; }
+@media (hover: none) and (pointer: coarse) {
+  button:focus-visible, a:focus-visible, summary:focus-visible,
+  .button:focus-visible, .icon-button:focus-visible, .text-link:focus-visible, .nav-item:focus-visible {
+    outline: none;
+  }
+}

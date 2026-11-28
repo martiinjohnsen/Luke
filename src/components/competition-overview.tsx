@@ -136,6 +136,8 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
   const [open, setOpen] = useState<number | null>(null);
   const days = competitionDays(calendar);
   const held = days.filter((item) => item.day <= available);
+  // Spørsmål man har kunnet svare på hittil (låste dager teller ikke med).
+  const possible = summary.days.filter((entry) => !entry.locked).reduce((sum, entry) => sum + entry.total, 0);
   const completed = held.filter((item) => {
     const day = summary.days.find((entry) => entry.day === item.day);
     return !!day && day.answered >= day.total && day.total > 0;
@@ -146,9 +148,9 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
       <dl className={`own-results-stats${badges ? " has-awards" : ""}`}>
         <div><dt>Gjennomførte konkurranser</dt><dd>{completed}<span> / {held.length}</span></dd></div>
         <div><dt>Poeng</dt><dd>{summary.points ?? summary.correct}</dd></div>
-        <div><dt>Riktige svar</dt><dd>{summary.correct}</dd></div>
+        <div><dt>Riktige svar på quiz</dt><dd>{summary.correct}<span> / {possible}</span></dd></div>
         <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
-        {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? badges.join(", ") : "Ingen ennå"}</dd></div>}
+        {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span> : <span className="own-results-none">Ingen ennå</span>}</dd></div>}
       </dl>
       {days.length ? (
         <div className="own-results-days">
