@@ -32,6 +32,10 @@ export function AppearancePicker({
         ["christmasTree", "Pyntet juletre"],
         ["lanterns", "Lykter"],
         ["presents", "Presanger"],
+        ["angels", "Engler i himmelen"],
+        ["fox", "Rev"],
+        ["penguin", "Pingvin"],
+        ["sled", "Kjelke"],
       ] as const,
     },
     {

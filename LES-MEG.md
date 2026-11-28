@@ -1300,3 +1300,24 @@ sender nå samme `scene` til miniatyren som til den store forhåndsvisningen.
   (figurer og de 12 opprinnelige fargene), slik at standardavatarer som
   allerede er vist ikke endrer seg.
 - `npm run check` besto. Cachenavn `luke-shell-2026-11-28-more-colors-v41`.
+
+### 28. november 2026: Forsidefigurer i avatarstil, dybde og nye gjenstander
+
+- `avatar.tsx`: tegningen er skilt ut i `AvatarArt` (uten svg-ramme, valgfri
+  `tint`/`hatTint`). `AvatarFigure` gir samme resultat som før.
+- `scene-details.tsx`: `SceneSanta`, `SceneSnowman` (svart flosshatt, rødt
+  skjerf), `SceneReindeer` (avatarhode på solid kropp), og nye `SceneAngels`
+  (englegutt og englejente som svever i himmelen til venstre),
+  `SceneFox`, `ScenePenguin` og `SceneSled`. Den gamle `Santa` er fjernet.
+  `Reindeer` brukes fortsatt bare i sleden.
+- Dybde i `artwork.tsx`: bakre rad ved snøkanten (juletre, ski, presanger,
+  rev, engler), fremre rad lenger ned og større (nisse, snømann, kjelke med
+  pingvin, reinsdyr, lykter i hvert hjørne). Ski flyttet til x 212, liten
+  presang flyttes til høyre når ski er på. Pingvinen sitter på kjelken når
+  begge er på. Fyrverkeri flyttet litt, så det ikke treffer englene.
+  Alt er sjekket med alle gjenstander på i alle seks motivene, uten overlapp.
+- Nye valgfrie felter i `SceneSettings`: `angels`, `fox`, `penguin`, `sled`
+  (mangler = av; gamle kalendere er uendret). Ingen SQL.
+- Forhåndsvisningsboksen som følger med ved rulling er større: avatar
+  150 × 158, illustrasjon 300 px (mobil 110 × 116 / 220 px).
+- `npm run check` besto. Cachenavn `luke-shell-2026-11-28-scene-figures-v42`.

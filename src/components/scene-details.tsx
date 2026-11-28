@@ -1,3 +1,6 @@
+import type { ReactNode } from "react";
+import type { Avatar } from "@/lib/avatar";
+import { AvatarArt } from "./avatar";
 /** Small vector details share the main illustration's muted winter palette. */
 export function Reindeer({ x = 474, y = 323, scale = 1, grounded = true }: { x?: number; y?: number; scale?: number; grounded?: boolean }) {
   const antlers = "m25-36-8-18m5 11-10-4m14 10 4-21m-2 11 10-6";
@@ -19,27 +22,6 @@ export function Reindeer({ x = 474, y = 323, scale = 1, grounded = true }: { x?:
     </g>
   );
 }
-export function Santa() {
-  return (
-    <g transform="translate(105 322)">
-      <ellipse cy="10" rx="21" ry="4" fill="var(--scene-roof)" opacity=".12" />
-      <path d="m-11-2-2 9h11l1-11m8 2 1 9h12l-7-11" fill="#51434f" />
-      <path d="M-15-37c-7 6-9 24-4 30h39c3-10-1-24-8-30Z" fill="#b6616e" stroke="#f7ead4" strokeWidth="1.5" />
-      <path d="M-14-31q14 8 27 0m-29 17h33" stroke="#f9edd9" strokeWidth="5" />
-      <path d="M-16-16h33" stroke="#64505a" strokeWidth="4" />
-      <rect x="-3" y="-19" width="7" height="6" rx="1" stroke="#e8c77e" strokeWidth="1.7" />
-      <path d="m-16-32-8 14m37-15 9 13" stroke="#b6616e" strokeWidth="8" strokeLinecap="round" />
-      <circle cx="-25" cy="-16" r="4" fill="#f2d8b9" /><circle cx="23" cy="-18" r="4" fill="#f2d8b9" />
-      <circle cy="-45" r="12" fill="#f0d1ae" />
-      <path d="M-12-46q0 24 12 26 14-8 12-26l-7 8-5-3-5 3Z" fill="#fff5e5" />
-      <circle cx="-4" cy="-47" r="1.2" fill="#51434f" /><circle cx="4" cy="-47" r="1.2" fill="#51434f" />
-      <circle cy="-43" r="2.6" fill="#d99b8e" />
-      <path d="M-13-54q4-25 23-18l8 14-12-6 5 12Z" fill="#b6616e" />
-      <path d="M-13-53h25" stroke="#fff5e5" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="19" cy="-57" r="4" fill="#fff5e5" />
-    </g>
-  );
-}
 export function ChristmasTree() {
   return (
     <g transform="translate(49 327)">
@@ -54,7 +36,7 @@ export function ChristmasTree() {
 }
 export function Skis() {
   return (
-    <g transform="translate(196 324)" strokeLinecap="round" strokeLinejoin="round">
+    <g transform="translate(212 324)" strokeLinecap="round" strokeLinejoin="round">
       <ellipse cy="3" rx="21" ry="3" fill="var(--scene-roof)" opacity=".1" />
       <path d="M-15-82q-9-9-10 2L-3 0h8Zm19-3q-4-11-9-4L8-1h9Z" fill="#c17a7a" stroke="#f7e9d2" strokeWidth="2" />
       <path d="m-18-73 16 57m1-63 12 63" stroke="#e6c38e" strokeWidth="2" />
@@ -67,7 +49,7 @@ export function Skis() {
 export function Lanterns() {
   return (
     <g>
-      {[[354,335,1],[551,333,.8]].map(([x,y,scale],i)=>(
+      {[[34,366,1.05],[552,366,1.05]].map(([x,y,scale],i)=>(
         <g key={i} transform={`translate(${x} ${y}) scale(${scale})`}>
           <circle cy="-16" r="23" fill="#f1d39b" opacity=".12" />
           <ellipse cy="1" rx="12" ry="3" fill="var(--scene-roof)" opacity=".1" />
@@ -112,7 +94,7 @@ export function SkyClouds() {
 export function SkyFireworks() {
   return (
     <g className="scene-fireworks">
-      {[[125,100,0],[415,84,-3.4],[290,53,-6.2]].map(([x,y,delay],i)=>(
+      {[[96,122,0],[415,84,-3.4],[312,44,-6.2]].map(([x,y,delay],i)=>(
         <g key={i} transform={`translate(${x} ${y})`}>
           <g className="scene-firework-burst" style={{ animationDelay: `${delay}s`, animationDuration: `${7 + i*.6}s` }}>
             {Array.from({length:12},(_,ray)=>{
@@ -123,6 +105,106 @@ export function SkyFireworks() {
           </g>
         </g>
       ))}
+    </g>
+  );
+}
+
+/* Figurer i forsiden tegnet med samme hoder som avatarene (AvatarArt, 0 0 180 180).
+   x/y er føttene i scenen; kroppen under skuldrene tegnes her i avatarens enheter. */
+const look = (character: Avatar["character"], hat: Avatar["hat"], scarf: Avatar["scarf"] = "none"): Avatar =>
+  ({ character, hat, scarf, sweater: "knit", glasses: "none", color: "berry", hatColor: "berry" });
+function Placed({ x, y, scale, feet, children }: { x: number; y: number; scale: number; feet: number; children: ReactNode }) {
+  return <g transform={`translate(${x} ${y}) scale(${scale}) translate(-90 ${-feet})`}>{children}</g>;
+}
+const suit = "#c0505a", cream = "#fbf7f0", boot = "#4c3f4a";
+export function SceneSanta({ x = 100, y = 362 }: { x?: number; y?: number }) {
+  return (
+    <Placed x={x} y={y} scale={0.4} feet={228}>
+      <ellipse cx="90" cy="228" rx="64" ry="9" fill="var(--scene-roof)" opacity=".14" />
+      <rect x="56" y="200" width="30" height="28" rx="8" fill={boot} />
+      <rect x="94" y="200" width="30" height="28" rx="8" fill={boot} />
+      <path d="M36 172 28 210q62 14 124 0l-8-38Z" fill={suit} />
+      <path d="M29 203q61 13 122 0l2 9q-63 14-126 0Z" fill={cream} />
+      <path d="M46 140 24 188m110-48 22 48" stroke={suit} strokeWidth="22" strokeLinecap="round" />
+      <circle cx="22" cy="194" r="12" fill={boot} />
+      <circle cx="158" cy="194" r="12" fill={boot} />
+      <AvatarArt value={look("santa", "santa")} tint={suit} />
+      <rect x="36" y="176" width="108" height="13" fill={boot} />
+      <rect x="80" y="173" width="20" height="19" rx="3" fill="none" stroke="#e3b84f" strokeWidth="4" />
+    </Placed>
+  );
+}
+export function SceneSnowman({ x = 166, y = 362 }: { x?: number; y?: number }) {
+  return (
+    <Placed x={x} y={y} scale={0.36} feet={262}>
+      <ellipse cx="90" cy="260" rx="70" ry="10" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M44 150 6 112m14 14-14 2m14-14 2-14M136 150l38-38m-14 14 14 2m-14-14-2-14" stroke="#8a6448" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="90" cy="202" r="60" fill="#f4f6f8" stroke="#e2e6ec" strokeWidth="1.5" />
+      <circle cx="90" cy="198" r="5" fill="#3a3340" /><circle cx="90" cy="222" r="5" fill="#3a3340" />
+      <AvatarArt value={look("snowman", "tophat", "classic")} tint={suit} hatTint="#3a3340" />
+    </Placed>
+  );
+}
+export function SceneReindeer({ x = 462, y = 362 }: { x?: number; y?: number }) {
+  const fur = "#a86f47", dark = "#7a5238";
+  return (
+    <Placed x={x} y={y} scale={0.36} feet={252}>
+      <ellipse cx="150" cy="252" rx="112" ry="10" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M200 200v46m34-48v48" stroke={dark} strokeWidth="13" strokeLinecap="round" />
+      <path d="M242 152q22-14 24 6-10 6-24 2Z" fill={cream} />
+      <ellipse cx="170" cy="172" rx="80" ry="36" fill={fur} />
+      <path d="M72 186v60m36-60v60" stroke={dark} strokeWidth="13" strokeLinecap="round" />
+      <path d="M62 246h20m16 0h20m84 0h20m14 0h20" stroke="#4c3f4a" strokeWidth="9" strokeLinecap="round" />
+      <AvatarArt value={look("reindeer", "none")} />
+    </Placed>
+  );
+}
+export function SceneFox({ x = 540, y = 322 }: { x?: number; y?: number }) {
+  return (
+    <Placed x={x} y={y} scale={0.2} feet={186}>
+      <ellipse cx="96" cy="186" rx="70" ry="8" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M130 178c40 4 62-22 50-58-6-18-22-24-32-18 14 12 16 34 2 48-10 10-24 12-34 10Z" fill="#d9773a" />
+      <path d="M150 104c8-6 22-2 30 14-10 2-22-2-30-14Z" fill={cream} />
+      <AvatarArt value={look("fox", "none")} />
+      <ellipse cx="72" cy="180" rx="15" ry="8" fill={cream} /><ellipse cx="108" cy="180" rx="15" ry="8" fill={cream} />
+    </Placed>
+  );
+}
+export function ScenePenguin({ x = 352, y = 362 }: { x?: number; y?: number }) {
+  return (
+    <Placed x={x} y={y} scale={0.22} feet={232}>
+      <ellipse cx="90" cy="232" rx="58" ry="8" fill="var(--scene-roof)" opacity=".14" />
+      <ellipse cx="72" cy="224" rx="18" ry="8" fill="#ec9a45" /><ellipse cx="108" cy="224" rx="18" ry="8" fill="#ec9a45" />
+      <ellipse cx="90" cy="186" rx="58" ry="38" fill="#33343c" />
+      <ellipse cx="90" cy="186" rx="30" ry="32" fill="#fbfaf6" />
+      <AvatarArt value={look("penguin", "beanie")} tint="#3f7f60" />
+    </Placed>
+  );
+}
+export function SceneAngels() {
+  return (
+    <g>
+      {([["angel", 170, 92, 0], ["angel_girl", 242, 72, -2.2]] as const).map(([character, x, y, delay]) => (
+        <g key={character} className="scene-angel" style={{ animationDelay: `${delay}s` }}>
+          <Placed x={x} y={y} scale={0.24} feet={238}>
+            <path d="M46 170 30 230q60 16 120 0l-16-60Z" fill="#f7f2ea" />
+            <path d="M31 226q59 15 118 0" stroke="#e3b84f" strokeWidth="5" fill="none" strokeLinecap="round" />
+            <AvatarArt value={look(character, "halo")} />
+          </Placed>
+        </g>
+      ))}
+    </g>
+  );
+}
+export function SceneSled({ x = 360, y = 362 }: { x?: number; y?: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`} strokeLinecap="round" strokeLinejoin="round">
+      <ellipse cy="1" rx="34" ry="3.5" fill="var(--scene-roof)" opacity=".12" />
+      <path d="M-34-3h56q14 0 16-12" stroke="#6e5967" strokeWidth="3.4" />
+      <path d="M-22-3v-9m36 9v-9" stroke="#6e5967" strokeWidth="3" />
+      <rect x="-32" y="-18" width="54" height="7" rx="3" fill="#c0505a" />
+      <path d="M-26-15h42" stroke="#f3dfc4" strokeWidth="1.6" />
+      <path d="M38-15q8-4 10 6" stroke="#e6c38e" strokeWidth="1.6" />
     </g>
   );
 }

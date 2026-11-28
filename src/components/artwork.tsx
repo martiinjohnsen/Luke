@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { DEFAULT_SCENE, type SceneSettings, type Theme } from "@/lib/model";
-import { ChristmasTree, Lanterns, Reindeer, Santa, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
+import { ChristmasTree, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSled, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
 
 function Window({
   x,
@@ -422,48 +422,9 @@ export function Artwork({
           strokeLinecap="round"
         />
       )}
-      {settings.snowman && (
-        <g transform="translate(148 307)">
-          <ellipse
-            cy="22"
-            rx="25"
-            ry="5"
-            fill="var(--scene-roof)"
-            opacity=".1"
-          />
-          <path
-            d="m-14-20-20-20m7 7-1-10m7 9-10 1m45 12 20-20m-7 7 1-10m-7 9 10 1"
-            stroke="#aa8665"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <circle r="22" fill="#f6f3ed" />
-          <circle cy="-24" r="17" fill="#faf8f1" />
-          <circle cy="-47" r="13" fill="#fffaf2" />
-          <path
-            d="M-15-59h30m-24-1v-15H9v15"
-            stroke="var(--scene-tree)"
-            strokeWidth="3"
-            fill="var(--scene-tree)"
-            strokeLinejoin="round"
-          />
-          <circle cx="-5" cy="-50" r="1.4" fill="#554657" />
-          <circle cx="3" cy="-50" r="1.4" fill="#554657" />
-          <path d="m2-46 15 3-15 3Z" fill="#ce925f" />
-          <path
-            d="m-5-40 3 1 3-1"
-            stroke="#806779"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-          <path d="M-15-35q15 6 30 0v7q-15 5-30-1Z" fill="var(--scene-roof)" />
-          <path d="M8-29v18l7-3-1-18" fill="var(--scene-roof)" />
-          <circle cy="-22" r="2" fill="#756479" />
-          <circle cy="-10" r="2" fill="#756479" />
-          <circle cy="3" r="2" fill="#756479" />
-        </g>
-      )}
-      {settings.reindeer && <Reindeer />}
+      {/* Bakerste rad (føtter ved snøkanten) */}
+      {settings.christmasTree && <ChristmasTree />}
+      {settings.skis && <Skis />}
       {settings.presents !== false && (
         <g>
           <rect x="388" y="296" width="35" height="27" rx="2" fill="#bd806b" />
@@ -472,15 +433,20 @@ export function Artwork({
             stroke="#eee0c4"
             strokeWidth="3"
           />
-          <g transform={settings.skis ? "translate(54 7)" : undefined}>
+          <g transform={settings.skis ? "translate(66 7)" : undefined}>
             <rect x="177" y="304" width="25" height="20" rx="2" fill="#bfa06d" />
             <path d="M188 304v20m-13-16h29" stroke="#f4ead4" strokeWidth="3" />
           </g>
         </g>
       )}
-      {settings.christmasTree && <ChristmasTree />}
-      {settings.santa && <Santa />}
-      {settings.skis && <Skis />}
+      {settings.fox && <SceneFox />}
+      {settings.angels && <SceneAngels />}
+      {/* Fremste rad (nærmere, større) */}
+      {settings.santa && <SceneSanta />}
+      {settings.snowman && <SceneSnowman />}
+      {settings.sled && <SceneSled />}
+      {settings.penguin && <ScenePenguin y={settings.sled ? 346 : 362} />}
+      {settings.reindeer && <SceneReindeer />}
       {settings.lanterns && <Lanterns />}
       {(settings.wind || settings.storm) && (
         <g
