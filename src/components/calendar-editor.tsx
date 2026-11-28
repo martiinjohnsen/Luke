@@ -24,6 +24,8 @@ import {
   blockNames,
   blockKind,
   questionsForDoor,
+  isQuestionComplete,
+  availableDay,
   type AdventCalendar,
   type Door,
   type DoorBlockKind,
@@ -202,20 +204,20 @@ export function CalendarEditor({ id }: { id: string }) {
           </button>
         </div>
       </div>
-      {calendar.access !== "collaborator" && !!participants.data?.participants.some((person) => person.role !== "collaborator") && (
+      {calendar.access !== "collaborator" && calendar.doors.some((door) => questionsForDoor(door, calendar).some(isQuestionComplete)) && (
         <section className="competition-entry">
           <button type="button" className="button secondary participants-toggle competition-toggle" onClick={() => setCompetition(true)}>
             <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong><Icon name="arrow" size={16} />
           </button>
         </section>
       )}
-      {competition && participants.data && (
+      {competition && (
         <CompetitionOverview
           owner
           calendar={calendar}
-          people={participants.data.participants.filter((person) => person.role !== "collaborator")}
-          available={participants.data.available}
-          todayCompetition={participants.data.todayCompetition}
+          people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
+          available={participants.data?.available ?? availableDay(calendar.year)}
+          todayCompetition={participants.data?.todayCompetition}
           onClose={() => setCompetition(false)}
         />
       )}

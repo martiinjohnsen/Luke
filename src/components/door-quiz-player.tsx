@@ -22,11 +22,13 @@ export function DoorQuizPlayer({
   answers,
   onAnswer,
   offset=0,
+  readOnly=false,
 }: {
   door: Door;
   calendar: AdventCalendar;
   answers: QuizProgress;
   offset?:number;
+  readOnly?: boolean;
   onAnswer: (
     index: number,
     question: QuizQuestion,
@@ -44,6 +46,7 @@ export function DoorQuizPlayer({
           question={question}
           attempt={answers[questionKey(door.day, index+offset, question)]}
           sender={calendar.sender}
+          readOnly={readOnly}
           onAnswer={(response) => onAnswer(index+offset, question, response)}
         />
       ))}
@@ -55,11 +58,13 @@ function QuestionPlayer({
   attempt,
   sender,
   onAnswer,
+  readOnly = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
   sender: string;
   onAnswer: (response: QuizResponse) => void | Promise<void>;
+  readOnly?: boolean;
 }) {
   const [selected, setSelected] = useState<number[]>([]),
     [text, setText] = useState("");
@@ -67,7 +72,7 @@ function QuestionPlayer({
   const [sending, setSending] = useState(false),
     [error, setError] = useState("");
   if (question.type === "order")
-    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} />;
+    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} />;
   const textQuestion = question.type === "text",
     correct = question.remote
       ? (attempt?.result?.correctAnswers ?? [])
@@ -111,7 +116,7 @@ function QuestionPlayer({
             autoComplete="off"
             spellCheck={false}
             value={attempt?.text ?? text}
-            readOnly={!!attempt}
+            readOnly={!!attempt || readOnly}
             placeholder="Skriv svaret her"
             onChange={(event) => setText(event.target.value)}
             required
@@ -134,7 +139,7 @@ function QuestionPlayer({
                   type={multiple ? "checkbox" : "radio"}
                   name={name}
                   checked={choices.includes(index)}
-                  disabled={!!attempt || sending}
+                  disabled={!!attempt || sending || readOnly}
                   onChange={(event) =>
                     setSelected((previous) =>
                       multiple
@@ -157,7 +162,8 @@ function QuestionPlayer({
           </div>
         </>
       )}
-      {!attempt && (
+      {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
+      {!attempt && !readOnly && (
         <button
           className="button primary quiz-submit"
           type="submit"
@@ -223,11 +229,13 @@ function OrderQuestionPlayer({
   attempt,
   sender,
   onAnswer,
+  readOnly = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
   sender: string;
   onAnswer: (response: QuizResponse) => void | Promise<void>;
+  readOnly?: boolean;
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
   const [sending, setSending] = useState(false), [error, setError] = useState("");
@@ -240,7 +248,7 @@ function OrderQuestionPlayer({
   const hits = attempt ? shown.filter((value, position) => solution[position] === value).length : 0;
   const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
   const explanationImage = question.remote ? attempt?.result?.explanationImage : question.explanationImage;
-  const locked = !!attempt || sending;
+  const locked = !!attempt || sending || readOnly;
   function move(from: number, to: number) {
     if (to < 0 || to >= order.length || from === to) return;
     setOrder((previous) => {
@@ -306,7 +314,7 @@ function OrderQuestionPlayer({
               </span>
               {attempt ? (
                 <Icon name={state === "is-correct" ? "check" : "close"} size={16} />
-              ) : (
+              ) : readOnly ? null : (
                 <span className="quiz-order-controls">
                   <button type="button" className="icon-button" aria-label={`Flytt «${question.options[option]}» opp`} disabled={locked || position === 0} onClick={() => move(position, position - 1)}>
                     <Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} />
@@ -330,7 +338,8 @@ function OrderQuestionPlayer({
           );
         })}
       </ol>
-      {!attempt && (
+      {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
+      {!attempt && !readOnly && (
         <button className="button primary quiz-submit" type="submit" disabled={sending}>
           {sending ? "Sjekker svaret …" : "Send svar"}
           <Icon name="arrow" size={15} />

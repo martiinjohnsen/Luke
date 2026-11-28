@@ -431,6 +431,7 @@ export function RecipientView({
       )}
       {competitionOpen && (
         <CompetitionOverview
+          preview={owner}
           calendar={calendar}
           people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
           available={limit}

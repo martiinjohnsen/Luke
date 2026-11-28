@@ -11,17 +11,27 @@ export function leaderboard(people:readonly Participant[]) {
   return sorted.map((person,index)=>{const points=participantPoints(person);if(points!==last) rank=index+1;last=points;return {person,rank};});
 }
 
-/** Utmerkelser: Morgenfugl (lavest snitt fra luka ble tilgjengelig til den ble åpnet) og Lengst quizstreak. */
-export function awards(people:readonly Participant[]) {
-  const timed=people.filter(person=>typeof person.openDelay==="number");
-  const morningBird=timed.length ? timed.reduce((best,person)=>person.openDelay!<best.openDelay! ? person : best) : null;
-  const streaker=people.reduce((best,person)=>(person.bestStreak ?? 0)>(best?.bestStreak ?? 0) ? person : best,null as Participant|null);
-  return {morningBird,streak:streaker && (streaker.bestStreak ?? 0)>0 ? streaker : null};
+/** Stabil «tilfeldig» vinner når ingen har kvalifisert seg ennå. */
+function pick(people:readonly Participant[],salt:string) {
+  if(!people.length) return [] as Participant[];
+  let hash=2166136261;
+  for(const char of salt+people.map(person=>person.id).join("|")) hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
+  return [people[hash%people.length]];
 }
-export function awardsFor(person:Participant|undefined,people:readonly Participant[]) {
+/** Utmerkelser: Morgenfugl (lavest snitt fra luka ble tilgjengelig til den ble åpnet) og Lengst quizstreak.
+ *  Likt resultat gir utmerkelsen til alle som deler det. Har ingen kvalifisert seg, går den til en tilfeldig deltaker. */
+export function awards(people:readonly Participant[],salt="luke") {
+  const timed=people.filter(person=>typeof person.openDelay==="number");
+  const bestDelay=timed.length ? Math.min(...timed.map(person=>person.openDelay!)) : null;
+  const morningBird=bestDelay===null ? pick(people,salt+":morgen") : timed.filter(person=>person.openDelay===bestDelay);
+  const bestStreak=Math.max(0,...people.map(person=>person.bestStreak ?? 0));
+  const streak=bestStreak>0 ? people.filter(person=>(person.bestStreak ?? 0)===bestStreak) : pick(people,salt+":streak");
+  return {morningBird,streak,bestStreak};
+}
+export function awardsFor(person:Participant|undefined,people:readonly Participant[],salt="luke") {
   if(!person) return [] as string[];
-  const {morningBird,streak}=awards(people);
-  return [morningBird?.id===person.id ? "Morgenfugl" : "",streak?.id===person.id ? "Lengst quizstreak" : ""].filter(Boolean);
+  const {morningBird,streak}=awards(people,salt);
+  return [morningBird.some(p=>p.id===person.id) ? "Morgenfugl" : "",streak.some(p=>p.id===person.id) ? "Lengst quizstreak" : ""].filter(Boolean);
 }
 /** Minutter etter at luka ble tilgjengelig, som lesbar tekst. */
 export function delayText(minutes:number) {

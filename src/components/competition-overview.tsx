@@ -1,18 +1,42 @@
 "use client";
 import { useState } from "react";
 import { isQuestionComplete, questionsForDoor, type AdventCalendar, type QuizQuestion, type QuizResponse } from "@/lib/model";
-import type { QuizProgress, quizSummary } from "@/lib/quiz-progress";
+import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, delayText, leaderboard, participantPoints, type Participant } from "@/lib/participants";
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
 import { DoorQuizPlayer } from "./door-quiz-player";
-import { GroupQuizOverview } from "./group-quiz-overview";
 
 type Summary = ReturnType<typeof quizSummary>;
+type Mode = "single" | "group";
+type AnswerHandler = (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
+const noAnswer: AnswerHandler = () => {};
 
-/** Pall og rangert liste, felles for eier og mottakere. */
-function Leaderboard({ people }: { people: readonly Participant[] }) {
+/** Dager med konkurranser (foreløpig quiz), med antall spørsmål. */
+function competitionDays(calendar: AdventCalendar) {
+  return calendar.doors
+    .slice()
+    .sort((a, b) => a.day - b.day)
+    .map((door) => ({ day: door.day, door, count: questionsForDoor(door, calendar).filter(isQuestionComplete).length }))
+    .filter((item) => item.count > 0);
+}
+
+/** Svar fra tjeneren er lagret med tjenerens nøkler; finn dem på dag og nummer, og vis rekkefølgesvar i eierens rekkefølge. */
+function ownerAnswers(calendar: AdventCalendar, person: Participant): QuizProgress {
+  const stored = Object.entries(person.answers ?? {});
+  const result: QuizProgress = {};
+  for (const { day, door } of competitionDays(calendar)) {
+    questionsForDoor(door, calendar).filter(isQuestionComplete).forEach((question, index) => {
+      const found = stored.find(([key]) => key.startsWith(`${day}-${index}-`))?.[1];
+      if (!found) return;
+      result[questionKey(day, index, question)] = question.type === "order" && found.result?.answerOrder ? { ...found, order: found.result.answerOrder } : found;
+    });
+  }
+  return result;
+}
+
+function Leaderboard({ people, salt }: { people: readonly Participant[]; salt: string }) {
   const ranked = leaderboard(people);
   return (
     <section className="quiz-leaderboard" aria-label="Ledertavle">
@@ -27,12 +51,18 @@ function Leaderboard({ people }: { people: readonly Participant[] }) {
         );
       })}</div>
       <ol>{ranked.map(({ person, rank }) => {
-        const badges = awardsFor(person, people);
+        const badges = awardsFor(person, people, salt);
         return (
           <li key={person.id} className={person.self ? "is-self" : ""}>
             <span className="leaderboard-rank">{rank}</span>
             <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
-            <span className="leaderboard-name">{person.name}{person.self && <small>Du</small>}{badges.map((badge) => <small key={badge} className="award-badge">{badge === "Morgenfugl" ? "🐦" : "🔥"} {badge}</small>)}</span>
+            <span className="leaderboard-name">
+              <span className="leaderboard-name-line">
+                <span>{person.name}</span>
+                {person.self && <small className="leaderboard-you">Du</small>}
+                {badges.map((badge) => <span key={badge} className="award-badge" title={badge}>{badge === "Morgenfugl" ? "🐦" : "🔥"} {badge}</span>)}
+              </span>
+            </span>
             <strong>{participantPoints(person)}<span> poeng</span></strong>
           </li>
         );
@@ -41,101 +71,191 @@ function Leaderboard({ people }: { people: readonly Participant[] }) {
   );
 }
 
-function SharedProgress({ people, available, todayCompetition }: { people: readonly Participant[]; available: number; todayCompetition?: boolean }) {
+function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
+  const { morningBird, streak, bestStreak } = awards(people, salt);
+  const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
+  const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
+  return (
+    <div className="quiz-key-numbers competition-awards">
+      <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak.length ? names(streak) : "Ingen ennå"}</strong><span className="award-detail">{bestStreak ? `${bestStreak} riktige på rad` : "Ingen streak ennå"}</span></div>
+      <div><small>Morgenfugl</small><strong><span aria-hidden="true">🐦</span>{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `I snitt ${delayText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
+    </div>
+  );
+}
+
+function Progress({ mode, people, available, todayCompetition }: { mode: Mode; people: readonly Participant[]; available: number; todayCompetition?: boolean }) {
   const percent = Math.round((available / 24) * 100);
   const done = people.filter((person) => person.todayDone).length;
+  const detail = available === 0
+    ? "Kalenderen har ikke startet ennå"
+    : mode === "group" && todayCompetition && people.length
+      ? `Dag ${available} av 24 · ${done} av ${people.length} deltakere har fullført dagens konkurranse`
+      : `Dag ${available} av 24`;
   return (
     <div className="group-quiz-progress">
-      <div>
-        <strong>Felles fremdrift</strong>
-        <span>{available === 0 ? "Kalenderen har ikke startet ennå" : todayCompetition && people.length ? `Dag ${available} av 24 · ${done} av ${people.length} deltakere har fullført dagens konkurranse` : `Dag ${available} av 24`}</span>
-      </div>
+      <div><strong>{mode === "group" ? "Felles fremdrift" : "Fremdrift"}</strong><span>{detail}</span></div>
       <strong>{percent} %</strong>
       <progress max={24} value={available} aria-label={`Dag ${available} av 24`} />
     </div>
   );
 }
 
-function AwardBoxes({ people }: { people: readonly Participant[] }) {
-  const { morningBird, streak } = awards(people);
-  return (
-    <div className="quiz-key-numbers competition-awards">
-      <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak ? `${streak.name} · ${streak.bestStreak}` : "Ingen ennå"}</strong></div>
-      <div><small>Morgenfugl</small><strong><span aria-hidden="true">🐦</span>{morningBird ? morningBird.name : "Ingen ennå"}</strong>{morningBird && <span className="award-detail">I snitt {delayText(morningBird.openDelay!)}</span>}</div>
-    </div>
-  );
-}
-
-/** Mottakerens egne resultater, dag for dag. */
-function OwnResults({ calendar, summary, answers, onAnswer, badges }: {
+/** Resultater for én person: nøkkeltall og dag for dag. */
+function Results({ title, calendar, summary, answers, onAnswer, readOnly, available, streak, badges }: {
+  title: string;
   calendar: AdventCalendar;
   summary: Summary;
   answers: QuizProgress;
-  onAnswer: (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
-  badges: string[];
+  onAnswer: AnswerHandler;
+  readOnly: boolean;
+  available: number;
+  streak: number;
+  badges?: string[];
 }) {
   const [open, setOpen] = useState<number | null>(null);
-  const wrong = summary.answered - summary.correct;
-  const days = summary.days.filter((day) => !day.locked && day.answered > 0);
+  const days = competitionDays(calendar);
+  const held = days.filter((item) => item.day <= available);
+  const completed = held.filter((item) => {
+    const day = summary.days.find((entry) => entry.day === item.day);
+    return !!day && day.answered >= day.total && day.total > 0;
+  }).length;
   return (
-    <section className="own-results" aria-label="Dine resultater">
-      <h3>Dine resultater</h3>
-      <dl className="own-results-stats">
-        <div><dt>Besvart</dt><dd>{summary.answered}</dd></div>
+    <section className="own-results" aria-label={title}>
+      <h3>{title}</h3>
+      <dl className={`own-results-stats${badges ? " has-awards" : ""}`}>
+        <div><dt>Gjennomførte konkurranser</dt><dd>{completed}<span> / {held.length}</span></dd></div>
         <div><dt>Poeng</dt><dd>{summary.points ?? summary.correct}</dd></div>
-        <div><dt>Riktige</dt><dd>{summary.correct}</dd></div>
-        <div><dt>Feil</dt><dd>{wrong}</dd></div>
-        <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? badges.join(", ") : "Ingen ennå"}</dd></div>
+        <div><dt>Riktige svar</dt><dd>{summary.correct}</dd></div>
+        <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
+        {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? badges.join(", ") : "Ingen ennå"}</dd></div>}
       </dl>
       {days.length ? (
         <div className="own-results-days">
-          {days.map((day) => {
-            const door = calendar.doors.find((item) => item.day === day.day);
-            const count = door ? questionsForDoor(door, calendar).filter(isQuestionComplete).length : day.total;
-            const expanded = open === day.day;
+          {days.map(({ day, door, count }) => {
+            const locked = day > available;
+            const result = summary.days.find((entry) => entry.day === day);
+            const expanded = open === day && !locked;
+            const status = locked ? `Åpner ${day}. desember` : result?.answered ? `${count} spørsmål · ${result.points ?? result.correct} poeng` : `${count} spørsmål · ikke gjennomført`;
             return (
-              <section key={day.day} className={`own-results-day${expanded ? " is-open" : ""}`}>
-                <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : day.day)}>
-                  <span className="quiz-day-number">{day.day}</span>
-                  <span><strong>{day.day}. desember</strong><small>{count} {count === 1 ? "spørsmål" : "spørsmål"} · {day.points ?? day.correct} poeng</small></span>
-                  <Icon name="chevron" size={16} />
+              <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked ? " is-locked" : ""}`}>
+                <button type="button" aria-expanded={expanded} disabled={locked} onClick={() => setOpen(expanded ? null : day)}>
+                  <span className="quiz-day-number">{day}</span>
+                  <span><strong>{day}. desember</strong><small>{status}</small></span>
+                  <Icon name={locked ? "lock" : "chevron"} size={16} />
                 </button>
-                {expanded && door && <div className="own-results-detail"><DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={onAnswer} /></div>}
+                {expanded && <div className="own-results-detail"><DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={onAnswer} readOnly={readOnly} /></div>}
               </section>
             );
           })}
         </div>
       ) : (
-        <p className="field-help">Når du har svart på en konkurranse, ser du resultatene dine her, dag for dag.</p>
+        <p className="field-help">Det er ingen konkurranser i kalenderen ennå.</p>
       )}
     </section>
   );
 }
 
-export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, summary, answers, onAnswer, onClose }: {
+/** Eierens dag-for-dag: én boks per person per dato, med svarene når man åpner den. */
+function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; people: readonly Participant[]; available: number }) {
+  const [selection, setSelection] = useState<{ day: number; id: string } | null>(null);
+  const days = competitionDays(calendar);
+  return (
+    <section className="owner-days" aria-label="Svar dag for dag">
+      <h3>Svar dag for dag</h3>
+      <div className="group-quiz-days">{days.map(({ day, door, count }) => {
+        const locked = day > available;
+        const person = people.find((entry) => entry.id === selection?.id && selection?.day === day);
+        return (
+          <section key={day} className="group-quiz-day">
+            <header>
+              <span className="quiz-day-number">{day}</span>
+              <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${count} spørsmål · ${people.filter((p) => { const d = p.summary.days.find((entry) => entry.day === day); return !!d && d.total > 0 && d.answered >= d.total; }).length} av ${people.length} ferdige`}</small></div>
+            </header>
+            {people.length > 0 && (
+              <div className="owner-day-people">
+                {people.map((entry) => {
+                  const result = entry.summary.days.find((item) => item.day === day);
+                  const pressed = selection?.day === day && selection.id === entry.id;
+                  return (
+                    <button key={entry.id} type="button" aria-pressed={pressed} disabled={locked} onClick={() => setSelection(pressed ? null : { day, id: entry.id })}>
+                      <AvatarFigure className="owner-day-avatar" value={entry.avatar} seed={entry.name} />
+                      <span><strong>{entry.name}</strong><small>{locked ? "Ikke åpnet" : result?.answered ? `${result.answered}/${result.total} svar · ${result.points ?? result.correct} poeng` : "Ikke besvart"}</small></span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {person && (
+              <div className="owner-day-detail" aria-label={`Svar fra ${person.name} ${day}. desember`}>
+                <h4>{person.name} · {day}. desember</h4>
+                <DoorQuizPlayer door={door} calendar={calendar} answers={ownerAnswers(calendar, person)} onAnswer={noAnswer} readOnly />
+              </div>
+            )}
+          </section>
+        );
+      })}</div>
+    </section>
+  );
+}
+
+/** Eksempeldeltakere når eieren vil se hvordan oversikten blir for flere, før den er delt. */
+function examplePeople(base: readonly Participant[], self?: Participant): Participant[] {
+  const empty: Summary = { total: 0, answered: 0, correct: 0, points: 0, unlocked: 0, days: [] };
+  const fill = ["Eksempel A", "Eksempel B", "Eksempel C"].map((name, index) => ({ id: `example-${index}`, name, self: false, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak: 0, bestStreak: 0, openDelay: null, todayDone: false, summary: empty }));
+  const people = [...(self ? [self] : []), ...base];
+  return people.length >= 2 ? people : [...people, ...fill.slice(0, 3 - people.length)];
+}
+
+export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
   calendar: AdventCalendar;
   people: readonly Participant[];
   available: number;
   todayCompetition?: boolean;
+  /** Eier i kalenderredigeringen: ser alle deltakeres svar. */
   owner?: boolean;
+  /** Eieren ser mottakervisningen (forhåndsvisning): kan bytte mellom én person og flere. */
+  preview?: boolean;
   summary?: Summary;
   answers?: QuizProgress;
-  onAnswer?: (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
+  onAnswer?: AnswerHandler;
+  streak?: number;
   onClose: () => void;
 }) {
+  const canSwitch = owner || preview;
+  const [mode, setMode] = useState<Mode>(people.length > 1 ? "group" : "single");
+  const salt = calendar.id;
   const self = people.find((person) => person.self);
+  const ownSelf: Participant | undefined = preview && summary && !self
+    ? { id: "preview-self", name: "Du", self: true, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak, bestStreak: streak, openDelay: null, todayDone: false, summary }
+    : undefined;
+  const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(people, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
+  const me = shown.find((person) => person.self);
+  const single = owner && mode === "single" ? people[0] : undefined;
   return (
-    <Dialog title="Konkurranseoversikt" onClose={onClose} wide>
+    <Dialog
+      title="Konkurranseoversikt"
+      onClose={onClose}
+      wide
+      actions={canSwitch ? (
+        <div className="competition-mode" role="group" aria-label="Vis som">
+          <button type="button" aria-pressed={mode === "single"} onClick={() => setMode("single")}>Én person</button>
+          <button type="button" aria-pressed={mode === "group"} onClick={() => setMode("group")}>Flere</button>
+        </div>
+      ) : undefined}
+    >
       <div className="calendar-overview competition-overview">
-        {people.length > 1 && <Leaderboard people={people} />}
-        {owner && people.length > 0 && <AwardBoxes people={people} />}
-        <SharedProgress people={people} available={available} todayCompetition={todayCompetition} />
+        {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
+        {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} />}
+        {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
+        <Progress mode={mode} people={shown} available={available} todayCompetition={todayCompetition} />
         {owner ? (
-          people.some((person) => person.summary.total > 0)
-            ? <GroupQuizOverview calendar={calendar} people={people} available={available} />
-            : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen konkurranser ennå</h3><p>Legg til en quiz under «Konkurranse» i en luke, så ser du svarene her.</p></div>
-        ) : summary && answers && onAnswer ? (
-          <OwnResults calendar={calendar} summary={summary} answers={answers} onAnswer={onAnswer} badges={awardsFor(self, people)} />
+          mode === "group"
+            ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} />
+            : single
+              ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} onAnswer={noAnswer} readOnly available={available} streak={single.streak ?? 0} />
+              : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
+        ) : summary && answers ? (
+          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} onAnswer={onAnswer ?? noAnswer} readOnly={false} available={available} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} />
         ) : null}
       </div>
     </Dialog>

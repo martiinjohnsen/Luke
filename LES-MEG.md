@@ -1498,3 +1498,25 @@ står på linje. Cachenavn `luke-shell-2026-11-28-order-align-v55`.
 - Editoren for «Riktig rekkefølge» har piler opp/ned og kryss med boks.
 - `quiz-overview.tsx` og `QuizLeaderboard` er fjernet (erstattet).
 - Cachenavn `luke-shell-2026-11-28-competition-v57`.
+
+### 28. november 2026: Konkurranseoversikt for én person eller flere, eierens persondetaljer
+
+- `CompetitionOverview` har to visninger: «Én person» (overskrift «Fremdrift»,
+  ingen ledertavle/utmerkelser) og «Flere» («Felles fremdrift», ledertavle,
+  utmerkelser). Mottakere får automatisk riktig visning (flere enn én
+  deltaker = flere). Eier (redigering) og eier i forhåndsvisning har en
+  bryter øverst ved krysset; uten nok deltakere vises eksempeldeltakere.
+- Eier: knappen vises alltid når kalenderen har konkurranser. «Svar dag for
+  dag» viser en boks per person per dato (avatar, navn, kort oppsummering);
+  klikk viser svarene som i luka (`DoorQuizPlayer readOnly`). Svar fra
+  tjeneren matches på dag og spørsmålsnummer (`ownerAnswers`), og
+  rekkefølgesvar vises i eierens rekkefølge (`answerOrder`).
+- Utmerkelser vises både som bokser og som merker ved navnet (side om side).
+  Likt resultat gir utmerkelsen til alle; har ingen kvalifisert seg, går den
+  til en stabil tilfeldig deltaker (`awards` i `lib/participants.ts`).
+- «Dine resultater»: Gjennomførte konkurranser x/y (y = dager med konkurranse
+  hittil), Poeng, Riktige svar, Streak, (Utmerkelser i flere-visning).
+  «Feil» er fjernet. Alle dager med konkurranser vises; låste er grå.
+- Kortene «Kalenderoversikt» og «Konkurranseoversikt» står tettere.
+- `group-quiz-overview.tsx` er fjernet (erstattet). Ingen SQL.
+- Cachenavn `luke-shell-2026-11-28-competition-v58`.
