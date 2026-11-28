@@ -23,31 +23,34 @@ export function AppearancePicker({
     {
       title: "Gjenstander",
       options: [
+        ["santa", "Julenisse"],
         ["snowman", "Snømann"],
         ["reindeer", "Reinsdyr"],
-        ["trees", "Grantrær"],
-        ["lights", "Julelys"],
-        ["santa", "Julenisse"],
-        ["skis", "Ski og staver"],
-        ["christmasTree", "Pyntet juletre"],
-        ["lanterns", "Lykter"],
-        ["presents", "Presanger"],
         ["angels", "Engler i himmelen"],
+        ["penguin", "Pingvin"],
         ["fox", "Rev"],
         ["gingerbreadMan", "Pepperkakemann"],
-        ["penguin", "Pingvin"],
+        ["christmasTree", "Pyntet juletre"],
+        ["trees", "Grantrær"],
+        ["lights", "Julelys"],
+        ["presents", "Presanger"],
+        ["lanterns", "Lykter"],
+        ["skis", "Ski og staver"],
       ] as const,
     },
     {
       title: "Animasjoner",
       options: [
         ["snowfall", "Snøfall"],
-        ["sleigh", "Nissens slede"],
-        ["wind", "Vinterbris"],
-        ["twinkle", "Blinkende stjerner"],
         ["storm", "Snøstorm"],
+        ["wind", "Vinterbris"],
+        ["crystals", "Snøkrystaller"],
+        ["twinkle", "Blinkende stjerner"],
+        ["blinkingLights", "Blinkende julelys"],
+        ["smoke", "Røyk fra pipa"],
         ["shootingStars", "Stjerneskudd"],
         ["fireworks", "Fyrverkeri"],
+        ["sleigh", "Nissens slede"],
       ] as const,
     },
   ];
@@ -92,17 +95,17 @@ export function AppearancePicker({
           {(
             [
               ["classic", "Hus"],
-              ["cabin", "Hytte"],
               ["townhouse", "Byhus"],
+              ["cabin", "Hytte"],
+              ["church", "Kirke"],
+              ["village", "Juleby"],
+              ["gingerbread", "Pepperkakehus"],
+              ["gingerbreadVillage", "Pepperkakelandsby"],
+              ["mountain", "Fjellhytte"],
+              ["igloo", "Iglo"],
+              ["market", "Julemarked"],
               ["park", "Vinterpark"],
               ["forest", "Granskog"],
-              ["village", "Juleby"],
-              ["church", "Kirke"],
-              ["gingerbread", "Pepperkakehus"],
-              ["igloo", "Iglo"],
-              ["gingerbreadVillage", "Pepperkakelandsby"],
-              ["market", "Julemarked"],
-              ["mountain", "Fjellhytte"],
             ] as const
           ).map(([house, label]) => (
             <button
@@ -148,8 +151,11 @@ export function AppearancePicker({
           {(
             [
               ["stars", "Stjernehimmel"],
+              ["milkyway", "Melkeveien"],
               ["moon", "Halvmåne"],
               ["fullmoon", "Fullmåne"],
+              ["aurora", "Nordlys"],
+              ["dusk", "Skumring"],
               ["cloudy", "Overskyet"],
               ["clear", "Rolig himmel"],
             ] as const
@@ -168,6 +174,8 @@ export function AppearancePicker({
                   <span className="moon-swatch" />
                 ) : sky === "fullmoon" ? (
                   <span className="fullmoon-swatch" />
+                ) : sky === "milkyway" || sky === "aurora" || sky === "dusk" ? (
+                  <span className={`${sky}-swatch`} />
                 ) : sky === "cloudy" ? (
                   <Icon name="cloud" size={22} />
                 ) : (

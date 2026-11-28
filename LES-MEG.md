@@ -1353,3 +1353,24 @@ lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.
 - Nye motiver: `gingerbreadVillage` (Pepperkakelandsby), `market`
   (Julemarked med boder og lysslynge) og `mountain` (Fjellhytte under
   snødekte fjell). Ingen SQL. Cachenavn `luke-shell-2026-11-28-gingerbread-v45`.
+
+### 28. november 2026: Himler, animasjoner, rekkefølge, lukk forhåndsvisning, favikon
+
+- Julemarked: lysslyngen henger nå under hver bod (fra stolpe til stolpe),
+  ikke fritt i lufta.
+- Himmel: «Overskyet» har nye, runde, flate skyer i snøfargen. Nye himler:
+  `milkyway` (Melkeveien), `aurora` (Nordlys, rolig bølgende) og `dusk`
+  (Skumring, varm glød mot horisonten). Lagt til i `SceneSettings.sky`/`isScene`.
+- Nye animasjoner: `crystals` (Snøkrystaller), `blinkingLights` (Blinkende
+  julelys, CSS på alle lyspærer i motivene), `smoke` (Røyk fra pipa; bare
+  Hus, Byhus og Fjellhytte har pipe). Fyrverkeriet skytes nå opp som en
+  rakett før det smeller, i flere farger og fire steder.
+- Rekkefølge: Gjenstander = figurer først, så ting. Motiv = hus, byhus,
+  hytte, kirke, juleby, pepperkakehus, pepperkakelandsby, fjellhytte, iglo,
+  julemarked, vinterpark, granskog. Himler og animasjoner er også sortert.
+- `StickyPreview` har en lukkeknapp (×). Den holder seg skjult til den store
+  forhåndsvisningen har vært synlig igjen, og dukker opp igjen ved neste
+  rulling nedover. Gjelder både avatar og kalender.
+- Favikon: nytt `luke-favicon-v5.svg` + 32/64 px PNG med mørk lilla avrundet
+  bakgrunn og mindre ruter, som appikonet (`layout.tsx`, `sw.js`).
+- Cachenavn `luke-shell-2026-11-28-skies-animations-v46`. Ingen SQL.

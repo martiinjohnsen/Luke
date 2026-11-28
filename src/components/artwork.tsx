@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { DEFAULT_SCENE, type SceneSettings, type Theme } from "@/lib/model";
-import { ChristmasTree, ChurchScene, ForestScene, GingerbreadScene, GingerbreadVillageScene, IglooScene, MarketScene, MountainScene, SceneGingerbreadMan, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
+import { ChimneySmoke, SnowCrystals, SkyAurora, SkyDusk, SkyMilkyWay, ChristmasTree, ChurchScene, ForestScene, GingerbreadScene, GingerbreadVillageScene, IglooScene, MarketScene, MountainScene, SceneGingerbreadMan, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
 
 function Window({
   x,
@@ -61,7 +61,7 @@ export function Artwork({
     cabin = settings.house === "cabin";
   return (
     <svg
-      className={`artwork theme-${theme} ${settings.wind || settings.storm ? "has-wind" : ""} ${settings.storm ? "is-storm" : ""} ${className}`}
+      className={`artwork theme-${theme} ${settings.blinkingLights ? "lights-blink" : ""} ${settings.wind || settings.storm ? "has-wind" : ""} ${settings.storm ? "is-storm" : ""} ${className}`}
       viewBox="0 0 600 380"
       preserveAspectRatio={fit === "cover" ? "xMidYMax slice" : "xMidYMid meet"}
       fill="none"
@@ -88,6 +88,9 @@ export function Artwork({
         fill="var(--scene-halo)"
         opacity=".42"
       />
+      {settings.sky === "dusk" && <SkyDusk id={id} />}
+      {settings.sky === "aurora" && <SkyAurora />}
+      {settings.sky === "milkyway" && <SkyMilkyWay />}
       {((settings.sky !== "clear" && settings.sky !== "cloudy") || settings.twinkle) && (
         <g
           className={settings.twinkle ? "scene-twinkle" : ""}
@@ -351,6 +354,9 @@ export function Artwork({
           )}
         </g>
       )}
+      {settings.smoke && (settings.house === "classic" || settings.house === "townhouse" || settings.house === "mountain") && (
+        <ChimneySmoke {...(settings.house === "classic" ? { x: 366, y: 70 } : settings.house === "townhouse" ? { x: 357, y: 60 } : { x: 320, y: 246 })} />
+      )}
       {settings.house === "forest" && <ForestScene lights={settings.lights} />}
       {settings.house === "church" && <ChurchScene lights={settings.lights} />}
       {settings.house === "gingerbread" && <GingerbreadScene lights={settings.lights} />}
@@ -460,6 +466,7 @@ export function Artwork({
           })}
         </g>
       )}
+      {settings.crystals && <SnowCrystals />}
       {(settings.snowfall || settings.storm) && (
         <g
           className={`scene-snowfall ${settings.wind || settings.storm ? "snow-in-wind" : ""}`}

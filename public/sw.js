@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-11-28-gingerbread-v45";
+const CACHE = "luke-shell-2026-11-28-skies-animations-v46";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -11,7 +11,9 @@ self.addEventListener("install", (event) => {
         "/icons/luke-512-v4.png",
         "/icons/luke-apple-touch-v5.png",
         "/icons/luke-maskable-512-v4.png",
-        "/icons/luke-favicon-v4.png",
+        "/icons/luke-favicon-v5.svg",
+        "/icons/luke-favicon-32-v5.png",
+        "/icons/luke-favicon-64-v5.png",
       ]);
       try {
         const response = await fetch("/calendars", { cache: "reload" });

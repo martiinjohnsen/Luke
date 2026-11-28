@@ -17,7 +17,9 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Luke" },
   icons: {
     icon: [
-      { url: "/icons/luke-favicon-v4.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/luke-favicon-v5.svg", type: "image/svg+xml" },
+      { url: "/icons/luke-favicon-32-v5.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/luke-favicon-64-v5.png", sizes: "64x64", type: "image/png" },
       { url: "/icons/luke-192-v4.png", sizes: "192x192", type: "image/png" },
     ],
     apple: "/icons/luke-apple-touch-v5.png",

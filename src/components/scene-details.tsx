@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Avatar } from "@/lib/avatar";
 import { AvatarArt } from "./avatar";
 /** Small vector details share the main illustration's muted winter palette. */
@@ -83,25 +83,95 @@ export function Sleigh() {
 }
 export function SkyClouds() {
   return (
-    <g fill="#ddd8e7" stroke="#f5edf3" strokeWidth="1.1">
-      <path d="M42 77c-25-4-25-30 0-32 3-24 40-24 46-4 24-10 45 5 40 22 25 3 24 22 3 25H48Z" opacity=".62" />
-      <path d="M239 63c-21-1-23-23-4-28 8-24 39-20 44-1 20-7 38 6 35 19 24 1 25 20 6 22h-73Z" opacity=".48" />
-      <path d="M423 104c-28-1-30-27-7-33 3-32 47-35 59-9 25-10 47 5 44 23 27-2 31 24 8 28h-90Z" opacity=".56" />
+    <g fill="var(--scene-snow)">
+      {[[92, 74, 1, .5], [430, 62, .85, .42], [540, 128, 1.1, .5], [330, 34, .7, .36], [40, 160, .75, .38]].map(([x, y, s, o]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${s})`} opacity={o}>
+          <circle cx="-26" cy="-6" r="18" /><circle cx="2" cy="-18" r="26" /><circle cx="30" cy="-8" r="19" />
+          <rect x="-48" y="-8" width="98" height="18" rx="9" />
+        </g>
+      ))}
+    </g>
+  );
+}
+export function SkyMilkyWay() {
+  const stars = Array.from({ length: 70 }, (_, i) => {
+    const t = ((i * 37) % 70) / 70, spread = ((i * 53) % 41) - 20;
+    return [20 + t * 560 + spread * 0.4, 230 - t * 200 + spread, i % 9 === 0 ? 1.8 : i % 3 === 0 ? 1.2 : 0.8] as const;
+  });
+  return (
+    <g>
+      <path d="M-20 250Q300 120 620 10" stroke="#f9ead1" strokeWidth="70" opacity=".08" strokeLinecap="round" />
+      <path d="M-20 250Q300 120 620 10" stroke="#f9ead1" strokeWidth="30" opacity=".08" strokeLinecap="round" />
+      <g fill="#fbf1dc">{stars.map(([x, y, r], i) => <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={r} opacity={0.5 + (i % 4) * 0.12} />)}</g>
+    </g>
+  );
+}
+export function SkyAurora() {
+  return (
+    <g className="scene-aurora">
+      <path d="M-10 120C80 60 150 150 250 90s170-40 250-10 120 20 120 20v40c-60-20-90-20-130-30S350 120 260 150 90 110-10 170Z" fill="#86d9ad" opacity=".42" />
+      <path d="M-10 70C90 30 170 100 280 60s190-40 330 20v30C470 70 380 70 290 100S80 80-10 110Z" fill="#9cc4ee" opacity=".34" style={{ animationDelay: "-4s" }} />
+      <path d="M60 150c80-40 160 10 230-20s150-30 260 0v20c-90-20-170-16-240 12S130 160 60 170Z" fill="#c4f2d3" opacity=".32" style={{ animationDelay: "-2s" }} />
+    </g>
+  );
+}
+export function SkyDusk({ id }: { id: string }) {
+  return (
+    <g>
+      <defs>
+        <linearGradient id={`dusk${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f1b78f" stopOpacity="0" />
+          <stop offset="1" stopColor="#f1b78f" stopOpacity=".55" />
+        </linearGradient>
+      </defs>
+      <rect y="110" width="600" height="220" fill={`url(#dusk${id})`} />
     </g>
   );
 }
 
 export function SkyFireworks() {
+  const shots = [[96, 122, 0, "#ffe7b0"], [415, 84, -3.4, "#f4b6c2"], [334, 42, -6.2, "#bfe8cf"], [530, 150, -1.7, "#ffe7b0"]] as const;
   return (
     <g className="scene-fireworks">
-      {[[96,122,0],[415,84,-3.4],[312,44,-6.2]].map(([x,y,delay],i)=>(
-        <g key={i} transform={`translate(${x} ${y})`}>
-          <g className="scene-firework-burst" style={{ animationDelay: `${delay}s`, animationDuration: `${7 + i*.6}s` }}>
-            {Array.from({length:12},(_,ray)=>{
-              const angle = ray*Math.PI/6;
-              return <path key={ray} d={`M${Math.cos(angle)*13} ${Math.sin(angle)*13}l${Math.cos(angle)*28} ${Math.sin(angle)*28}`} />;
-            })}
-            <circle r="3" fill="#fff5d9" stroke="none" />
+      {shots.map(([x, y, delay, color], i) => {
+        const timing = { animationDelay: `${delay}s`, animationDuration: `${7 + i * 0.6}s` };
+        return (
+          <g key={i} transform={`translate(${x} ${y})`}>
+            <g className="scene-firework-rocket" style={{ ...timing, "--rise": `${320 - y}px` } as CSSProperties}>
+              <path d="M0 2v12" stroke={color} strokeWidth="1.6" strokeLinecap="round" opacity=".6" />
+              <circle r="2" fill="#fff5df" />
+            </g>
+            <g className="scene-firework-burst" style={{ ...timing, stroke: color }}>
+              {Array.from({ length: 12 }, (_, ray) => {
+                const angle = ray * Math.PI / 6;
+                return <path key={ray} d={`M${Math.cos(angle) * 13} ${Math.sin(angle) * 13}l${Math.cos(angle) * 28} ${Math.sin(angle) * 28}`} />;
+              })}
+              {Array.from({ length: 12 }, (_, ray) => {
+                const angle = ray * Math.PI / 6 + Math.PI / 12;
+                return <circle key={`d${ray}`} cx={Math.cos(angle) * 34} cy={Math.sin(angle) * 34} r="1.6" fill={color} stroke="none" />;
+              })}
+              <circle r="3" fill="#fff5df" stroke="none" />
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+export function ChimneySmoke({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="scene-smoke" transform={`translate(${x} ${y})`} fill="var(--scene-snow)">
+      {[0, 1, 2, 3].map((i) => <circle key={i} r={5 + i} style={{ animationDelay: `${-i * 1.1}s` }} />)}
+    </g>
+  );
+}
+export function SnowCrystals() {
+  return (
+    <g className="scene-crystals" stroke="#fffaf1" strokeWidth="1.6" strokeLinecap="round">
+      {[[60, 0], [170, -3], [280, -6.5], [390, -1.8], [480, -4.6], [560, -8]].map(([x, delay], i) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <g className="scene-crystal" style={{ animationDelay: `${delay}s`, animationDuration: `${10 + (i % 3) * 2}s` }}>
+            {[0, 60, 120].map((r) => <path key={r} d="M0-7v14m-3-11 3 3 3-3m-6 8 3 3 3-3" transform={`rotate(${r})`} />)}
           </g>
         </g>
       ))}
@@ -326,8 +396,6 @@ export function MarketScene({ lights }: { lights: boolean }) {
   const stalls = [[222, "#c0505a"], [303, "#3f7f60"], [384, "#c0505a"]] as const;
   return (
     <g>
-      {lights && <path d="M190 214q56 26 112 0t112 0" stroke="var(--scene-tree)" strokeWidth="2" fill="none" />}
-      {lights && <g fill="#ffe3a0">{Array.from({ length: 13 }, (_, i) => { const t = i / 12, x = 190 + t * 224, y = 214 + Math.sin(t * Math.PI * 2) * 12; return <circle key={i} cx={x} cy={y} r="2.6" />; })}</g>}
       {stalls.map(([x, color]) => (
         <g key={x} transform={`translate(${x} 0)`}>
           <path d="M-32 262v58m64-58v58" stroke="#8f6b52" strokeWidth="5" />
@@ -336,6 +404,7 @@ export function MarketScene({ lights }: { lights: boolean }) {
           <path d="M-38 262 -30 236h60l8 26Z" fill={color} />
           {[-24, -8, 8].map((sx) => <path key={sx} d={`M${sx} 236h8l2 26h-10Z`} fill="#fbf3e6" />)}
           <path d="M-38 262q6.3 9 12.6 0t12.7 0 12.7 0 12.7 0 12.6 0 12.7 0" fill={color} />
+          {lights && <><path d="M-32 264q32 12 64 0" stroke="#6e5967" strokeWidth="1.4" fill="none" />{[-24, -12, 0, 12, 24].map((lx) => <circle key={lx} cx={lx} cy={264 + 9 * (1 - (lx / 32) ** 2) * 0.95} r="2.3" fill="#ffe3a0" />)}</>}
           <circle cx="-14" cy="280" r="5" fill="#f2c477" /><circle cx="2" cy="280" r="5" fill="#c0505a" /><circle cx="16" cy="280" r="5" fill="#e3b84f" />
         </g>
       ))}
