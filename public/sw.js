@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-11-28-motifs-v44";
+const CACHE = "luke-shell-2026-11-28-gingerbread-v45";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

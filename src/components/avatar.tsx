@@ -248,9 +248,9 @@ export function AvatarArt({value:a,tint,hatTint,headOnly=false}:{value:Avatar;ti
     </>}
 
     {c==="gingerbread" && <>
-      <path d={bust} fill="#c98a4e"/>
+      {!headOnly && <><path d={bust} fill="#c98a4e"/>
       <path d="M48 160q5-6 10 0t10 0 10 0 10 0 10 0 10 0 10 0 10 0 10 0" fill="none" stroke={cream} strokeWidth="3" strokeLinecap="round"/>
-      <circle cx="90" cy="172" r="4" fill={red}/>
+      <circle cx="90" cy="172" r="4" fill={red}/></>}
       <defs><mask id={biteMaskId} maskUnits="userSpaceOnUse"><rect width="180" height="180" fill="white"/><circle cx="134" cy="84" r="9" fill="black"/><circle cx="131" cy="99" r="9" fill="black"/></mask></defs>
       <circle cx="90" cy="86" r="42" fill="#c98a4e" mask={`url(#${biteMaskId})`}/>
       <path d="M58 70q4-6 10-6m44 0q6 0 10 6" fill="none" stroke={cream} strokeWidth="3" strokeLinecap="round"/>

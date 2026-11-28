@@ -34,6 +34,7 @@ export function AppearancePicker({
         ["presents", "Presanger"],
         ["angels", "Engler i himmelen"],
         ["fox", "Rev"],
+        ["gingerbreadMan", "Pepperkakemann"],
         ["penguin", "Pingvin"],
       ] as const,
     },
@@ -99,6 +100,9 @@ export function AppearancePicker({
               ["church", "Kirke"],
               ["gingerbread", "Pepperkakehus"],
               ["igloo", "Iglo"],
+              ["gingerbreadVillage", "Pepperkakelandsby"],
+              ["market", "Julemarked"],
+              ["mountain", "Fjellhytte"],
             ] as const
           ).map(([house, label]) => (
             <button

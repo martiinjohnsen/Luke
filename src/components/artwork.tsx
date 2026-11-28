@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { DEFAULT_SCENE, type SceneSettings, type Theme } from "@/lib/model";
-import { ChristmasTree, ChurchScene, ForestScene, GingerbreadScene, IglooScene, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
+import { ChristmasTree, ChurchScene, ForestScene, GingerbreadScene, GingerbreadVillageScene, IglooScene, MarketScene, MountainScene, SceneGingerbreadMan, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
 
 function Window({
   x,
@@ -355,6 +355,9 @@ export function Artwork({
       {settings.house === "church" && <ChurchScene lights={settings.lights} />}
       {settings.house === "gingerbread" && <GingerbreadScene lights={settings.lights} />}
       {settings.house === "igloo" && <IglooScene lights={settings.lights} />}
+      {settings.house === "gingerbreadVillage" && <GingerbreadVillageScene lights={settings.lights} />}
+      {settings.house === "market" && <MarketScene lights={settings.lights} />}
+      {settings.house === "mountain" && <MountainScene lights={settings.lights} />}
       {settings.house === "village" && (
         <g>
           {[
@@ -421,6 +424,7 @@ export function Artwork({
           </g>
         </g>
       )}
+      {settings.gingerbreadMan && <SceneGingerbreadMan />}
       {settings.fox && <SceneFox />}
       {settings.angels && <SceneAngels />}
       {/* Fremste rad (nærmere, større) */}

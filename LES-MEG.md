@@ -1342,3 +1342,14 @@ lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.
   (Iglo). Lagt til i `SceneSettings.house`, `isScene` og testene. Ingen SQL.
 - Ski flyttet til x 222 og den lille presangen til +80, så snømannens arm
   ikke treffer skiene. Cachenavn `luke-shell-2026-11-28-motifs-v44`.
+
+### 28. november 2026: Roligere granskog, pepperkakemann og tre motiver til
+
+- Granskog: bakgrunnstrærne er fjernet (Martin syntes det ble for mye).
+  Nå er det bare midttreet med lys og stjerne og to snødekte trær ved siden av.
+- Ny gjenstand `gingerbreadMan` (Pepperkakemann): bakre rad, x 505, til
+  venstre for reven og litt større. `AvatarArt headOnly` gjelder også
+  pepperkake.
+- Nye motiver: `gingerbreadVillage` (Pepperkakelandsby), `market`
+  (Julemarked med boder og lysslynge) og `mountain` (Fjellhytte under
+  snødekte fjell). Ingen SQL. Cachenavn `luke-shell-2026-11-28-gingerbread-v45`.

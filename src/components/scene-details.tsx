@@ -224,10 +224,9 @@ export function ForestScene({ lights }: { lights: boolean }) {
   const garland = [[-30, -96], [-12, -92], [8, -94], [26, -98], [-40, -60], [-18, -55], [6, -57], [30, -62], [-48, -24], [-22, -18], [6, -20], [34, -26]];
   return (
     <g>
-      {[[206, 300, 1.05], [262, 292, 1.3], [356, 290, 1.35], [418, 300, 1.1]].map(([x, y, s]) => <SnowPine key={x} x={x} y={y} scale={s} back />)}
-      <SnowPine x={232} y={318} scale={1.15} />
-      <SnowPine x={392} y={318} scale={1.2} />
-      <g transform="translate(310 322) scale(1.75)">
+      <SnowPine x={226} y={318} scale={1.05} />
+      <SnowPine x={398} y={318} scale={1.1} />
+      <g transform="translate(312 322) scale(1.7)">
         <SnowPine x={0} y={0} scale={1} />
         {lights && <g fill="#ffe7a5">{garland.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" />)}</g>}
         <path d="m0-140 3 8 9 1-7 5 2 9-7-5-7 5 2-9-7-5 9-1Z" fill="#efd092" />
@@ -288,6 +287,77 @@ export function IglooScene({ lights }: { lights: boolean }) {
       <path d="M278 320v-24a24 24 0 0 1 48 0v24Z" fill="#f2c477" />
       <path d="M286 320v-22a16 16 0 0 1 32 0v22Z" fill="#e7a35e" />
       {lights && <g fill="#ffe3a0">{Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (0.12 + i * 0.095); return <circle key={i} cx={302 - Math.cos(a) * 92} cy={320 - Math.sin(a) * 88} r="2.4" />; })}</g>}
+    </g>
+  );
+}
+
+export function SceneGingerbreadMan({ x = 505, y = 322 }: { x?: number; y?: number }) {
+  const dough = "#c98a4e";
+  return (
+    <Placed x={x} y={y} scale={0.19} feet={246}>
+      <ellipse cx="90" cy="246" rx="56" ry="8" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M62 120h56q20 4 36 14 12 10 2 20-8 6-24-2l-12-6v38l20 40q6 16-8 20-10 2-16-10l-22-36-22 36q-6 12-16 10-14-4-8-20l20-40v-38l-12 6q-16 8-24 2-10-10 2-20 16-10 36-14Z" fill={dough} />
+      <path d="M140 140l8 6m-108-6-8 6M66 226l-8 6m56-6 8 6" stroke={cream} strokeWidth="5" strokeLinecap="round" />
+      {[144, 166].map((cy, i) => <circle key={cy} cx="90" cy={cy} r="6" fill={i ? "#3f7f60" : suit} />)}
+      <AvatarArt value={look("gingerbread", "none")} headOnly />
+    </Placed>
+  );
+}
+export function GingerbreadVillageScene({ lights }: { lights: boolean }) {
+  const icing = "#fbf3e6";
+  return (
+    <g>
+      {[[220, 241, 0.75], [309, 215, 1], [395, 243, 0.72]].map(([x, y, scale], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${scale})`}>
+          <path d="M-44 15h88v85h-88Z" fill={i === 1 ? "#bd8656" : "#b07a4b"} />
+          <path d="m-53 20 53-54 53 54Z" fill="#8f5b39" />
+          <path d="M-53 20q6.6 9 13.2 0t13.2 0 13.2 0 13.2 0 13.2 0 13.2 0 13.2 0 13.2 0" stroke={icing} strokeWidth="5" strokeLinecap="round" fill="none" />
+          <path d="m-53 17 53-54 53 54" stroke={icing} strokeWidth="6" strokeLinejoin="round" fill="none" />
+          {[-30, 10].map((wx) => <g key={wx}><rect x={wx} y="37" width="20" height="22" rx="3" fill="#f5d89a" stroke={icing} strokeWidth="3" /><path d={`M${wx + 10} 37v22M${wx} 48h20`} stroke={icing} strokeWidth="2" /></g>)}
+          <path d="M-9 100V75a9 9 0 0 1 18 0v25Z" fill="#7a4a2f" stroke={icing} strokeWidth="3" />
+          {[[-36, 88, "#c0505a"], [36, 88, "#3f7f60"]].map(([cx, cy, c]) => <circle key={cx as number} cx={cx as number} cy={cy as number} r="4.5" fill={c as string} stroke={icing} strokeWidth="1.5" />)}
+          {lights && <g fill="#ffe7a5">{Array.from({ length: 6 }, (_, j) => <circle key={j} cx={-37 + j * 15} cy={28 + (j % 2) * 3} r="2.5" />)}</g>}
+        </g>
+      ))}
+    </g>
+  );
+}
+export function MarketScene({ lights }: { lights: boolean }) {
+  const stalls = [[222, "#c0505a"], [303, "#3f7f60"], [384, "#c0505a"]] as const;
+  return (
+    <g>
+      {lights && <path d="M190 214q56 26 112 0t112 0" stroke="var(--scene-tree)" strokeWidth="2" fill="none" />}
+      {lights && <g fill="#ffe3a0">{Array.from({ length: 13 }, (_, i) => { const t = i / 12, x = 190 + t * 224, y = 214 + Math.sin(t * Math.PI * 2) * 12; return <circle key={i} cx={x} cy={y} r="2.6" />; })}</g>}
+      {stalls.map(([x, color]) => (
+        <g key={x} transform={`translate(${x} 0)`}>
+          <path d="M-32 262v58m64-58v58" stroke="#8f6b52" strokeWidth="5" />
+          <path d="M-30 286h60v34h-60Z" fill="#ead4b6" />
+          <path d="M-34 284h68" stroke="#c69c79" strokeWidth="6" strokeLinecap="round" />
+          <path d="M-38 262 -30 236h60l8 26Z" fill={color} />
+          {[-24, -8, 8].map((sx) => <path key={sx} d={`M${sx} 236h8l2 26h-10Z`} fill="#fbf3e6" />)}
+          <path d="M-38 262q6.3 9 12.6 0t12.7 0 12.7 0 12.7 0 12.6 0 12.7 0" fill={color} />
+          <circle cx="-14" cy="280" r="5" fill="#f2c477" /><circle cx="2" cy="280" r="5" fill="#c0505a" /><circle cx="16" cy="280" r="5" fill="#e3b84f" />
+        </g>
+      ))}
+    </g>
+  );
+}
+export function MountainScene({ lights }: { lights: boolean }) {
+  const far = "color-mix(in srgb, var(--scene-roof) 55%, var(--scene-halo))";
+  return (
+    <g>
+      <path d="M150 318 262 150l70 96 50-66 104 138Z" style={{ fill: far }} />
+      <path d="m262 150-30 45 14-6 16 12 14-10 16 14Zm120 30-22 29 12-4 12 9 10-8 13 4Z" fill="var(--scene-snow)" />
+      <path d="M196 318 300 186l112 132Z" fill="var(--scene-roof)" />
+      <path d="m300 186-30 38 16-6 14 12 16-11 16 6Z" fill="var(--scene-snow)" />
+      <g transform="translate(300 318)">
+        <path d="M-30 0v-34h60V0Z" fill="#ead4b6" />
+        <path d="m-38-30 38-30 38 30" fill="var(--scene-tree)" stroke="#f7efdf" strokeWidth="5" strokeLinejoin="round" />
+        <rect x="-20" y="-26" width="14" height="14" rx="2" fill="#f5d89a" stroke="var(--scene-tree)" strokeWidth="3" />
+        <path d="M6 0v-20a7 7 0 0 1 14 0V0Z" fill="var(--scene-tree)" />
+        <path d="M16-52v-14h8v20" fill="var(--scene-tree)" />
+        {lights && <g fill="#ffe3a0">{Array.from({ length: 6 }, (_, i) => <circle key={i} cx={-30 + i * 12} cy={-30 + (i % 2) * 3} r="2.2" />)}</g>}
+      </g>
     </g>
   );
 }

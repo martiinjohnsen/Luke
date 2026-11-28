@@ -35,7 +35,7 @@ export const DOOR_EFFECTS = [
 ] as const;
 export type DoorEffect = (typeof DOOR_EFFECTS)[number];
 export interface SceneSettings {
-  house: "classic" | "cabin" | "townhouse" | "park" | "forest" | "village" | "church" | "gingerbread" | "igloo";
+  house: "classic" | "cabin" | "townhouse" | "park" | "forest" | "village" | "church" | "gingerbread" | "igloo" | "gingerbreadVillage" | "market" | "mountain";
   sky: "stars" | "moon" | "clear" | "fullmoon" | "cloudy";
   snowman: boolean;
   reindeer: boolean;
@@ -56,6 +56,7 @@ export interface SceneSettings {
   angels?: boolean;
   fox?: boolean;
   penguin?: boolean;
+  gingerbreadMan?: boolean;
 }
 export const DEFAULT_SCENE: SceneSettings = {
   house: "classic",
@@ -701,14 +702,14 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
 export function isScene(value: unknown): value is SceneSettings {
   return (
     record(value) &&
-    ["classic", "cabin", "townhouse", "park", "forest", "village", "church", "gingerbread", "igloo"].includes(
+    ["classic", "cabin", "townhouse", "park", "forest", "village", "church", "gingerbread", "igloo", "gingerbreadVillage", "market", "mountain"].includes(
       String(value.house),
     ) &&
     ["stars", "moon", "clear", "fullmoon", "cloudy"].includes(String(value.sky)) &&
     ["snowman", "reindeer", "trees", "lights", "snowfall"].every(
       (key) => typeof value[key] === "boolean",
     ) &&
-    ["wind", "twinkle", "santa", "sleigh", "skis", "christmasTree", "lanterns", "storm", "shootingStars", "fireworks", "presents", "angels", "fox", "penguin"].every(
+    ["wind", "twinkle", "santa", "sleigh", "skis", "christmasTree", "lanterns", "storm", "shootingStars", "fireworks", "presents", "angels", "fox", "penguin", "gingerbreadMan"].every(
       (key) => value[key] === undefined || typeof value[key] === "boolean",
     )
   );
