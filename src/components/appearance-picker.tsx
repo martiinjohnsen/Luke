@@ -2,6 +2,7 @@
 import { THEMES, themeInfo, type SceneSettings, type Theme } from "@/lib/model";
 import { Artwork } from "./artwork";
 import { Icon } from "./icons";
+import { StickyPreview } from "./sticky-preview";
 export interface AppearanceValue {
   theme: Theme;
   scene: SceneSettings;
@@ -48,10 +49,22 @@ export function AppearancePicker({
   ];
   return (
     <div className="appearance-picker">
-      <figure className="appearance-preview">
-        <Artwork theme={value.theme} scene={value.scene} />
-        {title && <figcaption>{title}</figcaption>}
-      </figure>
+      <StickyPreview
+        label={title || "Forhåndsvisning"}
+        mini={
+          <>
+            <span className="sticky-preview-thumb artwork-thumb">
+              <Artwork theme={value.theme} scene={{ ...value.scene, snowfall: false, sleigh: false, wind: false, twinkle: false, storm: false, shootingStars: false, fireworks: false }} />
+            </span>
+            <span>{title || themeInfo[value.theme].name}</span>
+          </>
+        }
+      >
+        <figure className="appearance-preview">
+          <Artwork theme={value.theme} scene={value.scene} />
+          {title && <figcaption>{title}</figcaption>}
+        </figure>
+      </StickyPreview>
       <fieldset className="appearance-fieldset">
         <legend>Farger</legend>
         <div className="color-options">

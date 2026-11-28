@@ -3,6 +3,7 @@ import { avatarChoices, avatarLabels, type Avatar } from "@/lib/avatar";
 import { AvatarFigure } from "./avatar";
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
+import { StickyPreview } from "./sticky-preview";
 
 export function AvatarPicker({value,onChange,onSave,onClose,busy,error}:{value:Avatar;onChange:(value:Avatar)=>void;onSave:()=>void;onClose:()=>void;busy:boolean;error?:string}) {
   const headwear=["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const;
@@ -16,7 +17,9 @@ export function AvatarPicker({value,onChange,onSave,onClose,busy,error}:{value:A
   </div>;
   return <Dialog title="Rediger avatar" onClose={onClose} wide className="avatar-picker-dialog" footer={<div className="dialog-actions"><button type="button" className="button secondary" onClick={onClose}>Avbryt</button><button type="button" className="button primary" disabled={busy} onClick={onSave}>{busy?"Lagrer …":"Lagre avatar"}<Icon name="check" size={17}/></button></div>}>
     <div className="avatar-picker appearance-picker">
-      <figure className="avatar-preview appearance-preview"><AvatarFigure value={value} title="Forhåndsvisning av avataren din"/><figcaption>{avatarLabels.character[value.character]}</figcaption></figure>
+      <StickyPreview label={avatarLabels.character[value.character]} mini={<><span className="sticky-preview-thumb avatar-thumb"><AvatarFigure value={value}/></span><span>{avatarLabels.character[value.character]}</span></>}>
+        <figure className="avatar-preview appearance-preview"><AvatarFigure value={value} title="Forhåndsvisning av avataren din"/><figcaption>{avatarLabels.character[value.character]}</figcaption></figure>
+      </StickyPreview>
       <fieldset className="appearance-fieldset"><legend>Figur</legend><div className="avatar-options avatar-options-character">
         {avatarChoices.character.map(option=><button type="button" key={option} className={`avatar-option${value.character===option?" selected":""}`} aria-pressed={value.character===option} onClick={()=>onChange({...value,character:option})}>
           <AvatarFigure value={{...value,character:option}}/><span>{avatarLabels.character[option]}</span>{value.character===option && <Icon name="check" size={15}/>}

@@ -1151,3 +1151,25 @@ Pushet automatisk til `main`.
   utsiden (x 48/132), og bøylen går fra skall til skall. Halsduken er løftet
   9 i stedet for 6 enheter. `npm run check` besto; cachenavn
   `luke-shell-2026-11-28-avatar-earmuffs-v34`. Pushet automatisk til `main`.
+
+### 28. november 2026: Forhåndsvisning som følger med ved rulling
+
+Martin ønsket at forhåndsvisningen øverst i avatarredigeringen og i kalenderens
+utseende (Opprett kalender og kalenderinnstillinger) skal krympe til en liten
+boks øverst i redigeringen når man ruller forbi den, og sprette tilbake på plass
+når man ruller opp, lik bunnmenyens kompakte effekt på mobil. Ny komponent
+`src/components/sticky-preview.tsx` bruker IntersectionObserver på den store
+forhåndsvisningen og viser en liten, klikkbar glassboks (miniatyr + navn) som
+`position: sticky` øverst i velgeren; klikk ruller tilbake til den store.
+Animasjonene i miniatyrillustrasjonen er slått av. Brukt i `avatar-picker.tsx`
+og `appearance-picker.tsx`; CSS ligger sist i `globals.css`. Øvrig utseende i
+redigeringen er uendret. `npm run check` besto. Ikke visuelt testet av agenten
+(krever innlogging); Martin kontrollerer. Cachenavn
+`luke-shell-2026-11-28-sticky-preview-v35`. Pushet automatisk til `main`.
+
+Martin har også spurt om nye figurer og plagg. Forslag gitt: figurer rev, ugle,
+engel, ekorn/grevling, nissebarn, katt/hund, juletre, pakke; hodeplagg alvelue,
+gevirbøyle, dusklue, kristtorn, stjernebøyle, juletrelue, glorie; halsplagg
+genserkrage, bjelle i bånd, lyslenke, pelskrage, perlekjede, medalje. Han ba om
+å ta forhåndsvisningen først. Nye valg krever en liten Supabase-migrasjon for
+avatarvalidering (spør før den kjøres i produksjon).
