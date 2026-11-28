@@ -73,20 +73,20 @@ function Neckwear({style,color}:{style:string;color:string}) {
   if(style==="lights") {
     const bulbs=[color,gold,"#6fa3c7","#d9636b","#5fa77d",color,gold];
     const point=(t:number)=>{const u=1-t;return [u*u*u*56+3*u*u*t*76+3*u*t*t*104+t*t*t*124, u*u*u*124+3*u*u*t*138+3*u*t*t*138+t*t*t*124];};
-    return <g>
+    return <g transform="translate(90 0) scale(.8 1) translate(-90 0)">
       <path d="M56 124C76 138 104 138 124 124" fill="none" stroke="#2f4f40" strokeWidth="2.6" strokeLinecap="round"/>
       {bulbs.map((fill,index)=>{const t=.08+index*(.84/(bulbs.length-1)), [x,y]=point(t), tilt=(t-.5)*-50;return <g key={index} transform={`rotate(${tilt.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})`}>
         <rect x={x-2.5} y={y-1} width="5" height="4" rx="1" fill="#2f4f40"/>
-        <ellipse cx={x} cy={y+8} rx="4" ry="6" fill={fill}/>
+        <ellipse cx={x} cy={y+8} rx="4.6" ry="6" fill={fill}/>
       </g>;})}
     </g>;
   }
   if(style==="medal") return <g>
-    <path d="m64 121 20 28 8-4-16-26Zm52 0-20 28-8-4 16-26Z" fill={color}/>
-    <path d="m70 121 17 24m23-24-17 24" stroke={cream} strokeWidth="2" opacity=".6"/>
-    <circle cx="90" cy="153" r="11" fill={gold}/>
-    <circle cx="90" cy="153" r="8" fill="none" stroke={shade(gold,.2)} strokeWidth="1.5"/>
-    <polygon points={star(90,153,5.5)} fill="#fff6d8"/>
+    <path d="m68 123 18 32 8-4-16-28Zm44 0-18 32-8-4 16-28Z" fill={color}/>
+    <path d="m73 124 15 27m19-27-15 27" stroke={cream} strokeWidth="2" opacity=".6"/>
+    <circle cx="90" cy="162" r="11" fill={gold}/>
+    <circle cx="90" cy="162" r="8" fill="none" stroke={shade(gold,.2)} strokeWidth="1.5"/>
+    <polygon points={star(90,162,5.5)} fill="#fff6d8"/>
   </g>;
   return null;
 }
@@ -168,7 +168,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
   const c=a.character;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat;
-  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell","medal"].includes(neckStyle)?-6:neckStyle==="lights"?-8:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
+  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell"].includes(neckStyle)?-6:neckStyle==="medal"?0:neckStyle==="lights"?-8:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
   return <svg className={"avatar-figure "+className} viewBox={inset?"-10 -10 200 200":"0 0 180 180"} role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {hatStyle!=="none" && <Headwear style={hatStyle} color={color} front={false}/>}
 
@@ -296,7 +296,8 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <circle cx="90" cy="86" r="42" fill={skin}/>
       <path d="M48 82c-2-26 16-40 42-40s44 14 42 40c-6-8-12-10-16-6-4-10-12-12-18-6-6-8-14-8-20 0-6-6-14-4-18 6-4-4-10-2-12 6Z" fill="#e7c06a"/>
       {c==="angel" && <><circle cx="54" cy="70" r="7" fill="#e7c06a"/><circle cx="126" cy="70" r="7" fill="#e7c06a"/><circle cx="72" cy="46" r="8" fill="#e7c06a"/><circle cx="108" cy="46" r="8" fill="#e7c06a"/><circle cx="90" cy="42" r="8" fill="#e7c06a"/></>}
-      <Eyes y={88} dx={16} r={3.9}/>
+      <Eyes y={88} dx={16} r={4.4}/>
+      <circle cx="75" cy="86" r="1.4" fill="#ffffff"/><circle cx="107" cy="86" r="1.4" fill="#ffffff"/>
       <Cheeks y={101} dx={26}/>
       <circle cx="90" cy="97" r="3" fill="#e3a58c"/>
       <Smile y={109} w={8}/>
@@ -314,7 +315,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <Eyes y={88} dx={16} r={4.4}/>
       <circle cx="75" cy="86" r="1.4" fill="#ffffff"/><circle cx="107" cy="86" r="1.4" fill="#ffffff"/>
       <Cheeks y={102} dx={27}/>
-      {c==="santa_kid" && [[58,98],[64,102],[60,104],[122,98],[116,102],[120,104]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#c98466"/>)}
+      {[[58,98],[64,102],[60,104],[122,98],[116,102],[120,104]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="1.3" fill="#c98466"/>)}
       <path d="M90 94l-3 6h6Z" fill="#e3a58c"/>
       <path d="M81 108q9 9 18 0Z" fill="#a65a5a"/>
     </>}

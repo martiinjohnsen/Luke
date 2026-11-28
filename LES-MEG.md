@@ -1259,3 +1259,14 @@ migrasjonen selv i SQL Editor (`rybrqiicknqjmoimiegx`) med innholdskontroll
 (identisk med filen): «Success. No rows returned». Skrivefri kontroll viste
 true/true for begge nye verdier. Koden ble pushet etter dette. Cachenavn
 `luke-shell-2026-11-28-avatar-kids-v38`.
+
+### 28. november 2026: Smalere julelys, lavere medalje, felles barneøyne, større boks
+
+Martin: julelysene stakk ut på sidene, medaljen så rar ut og måtte lenger ned.
+Julelyslenken er skalert til 80 % bredde. Medaljen tegnes uten løft: båndet
+starter rett under haken og selve medaljen sitter på brystet (sentrum y 162).
+Alle fire barn (nissegutt, nissejente, englegutt, englejente) har samme øyne
+som nissegutten (r 4,4 med hvit glans). Fregnekinnene gjelder nissegutt og
+nissejente, ikke englene (Martins presisering). Den følgende forhåndsvisnings-
+boksen er større: avatar 112 × 118 px, illustrasjon 220 px (mobil 84 × 88 /
+160 px). `npm run check` besto. Ingen SQL. Cachenavn `…-avatar-kids-v39`.
