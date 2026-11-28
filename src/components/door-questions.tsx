@@ -223,6 +223,19 @@ export function DoorQuestionsEditor({
                       <button
                         type="button"
                         className="icon-button"
+                        aria-label={`Flytt plass ${i + 1} ned`}
+                        disabled={i === question.options.length - 1}
+                        onClick={() => {
+                          const options = [...question.options];
+                          [options[i + 1], options[i]] = [options[i], options[i + 1]];
+                          change(index, { options });
+                        }}
+                      >
+                        <Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} />
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
                         aria-label={`Fjern plass ${i + 1}`}
                         disabled={question.options.length <= 2}
                         onClick={() => change(index, { options: question.options.filter((_, position) => position !== i) })}

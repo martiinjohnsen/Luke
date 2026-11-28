@@ -1444,3 +1444,12 @@ Cachenavn `luke-shell-2026-11-28-greetings-row-v52`.
   innholdet er sjekket (`same:true`) og `pg_get_functiondef` viser endringene
   (true/true/true/true). Tester: `supabase/tests/quiz_order.sql`,
   `tests/quiz-order.test.ts`. Cachenavn `luke-shell-2026-11-28-quiz-order-v53`.
+
+### 28. november 2026: Ryddig editor for «Riktig rekkefølge», ny gruppe «Konkurranse»
+
+- Hver plass er nå én linje: nummer, felt, opp, ned og fjern
+  (`.answer-option-row.order-option-row`, egne kolonner også på mobil).
+- «Legg til» i lukeredigeringen er delt i to grupper: «Legg til» (innhold)
+  og «Konkurranse» (foreløpig Quiz; nye konkurransetyper legges her via
+  `competitionBlocks` i `door-editor.tsx`).
+- Cachenavn `luke-shell-2026-11-28-tidy-order-v54`.

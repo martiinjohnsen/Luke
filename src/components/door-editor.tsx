@@ -33,7 +33,8 @@ import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
-const contentBlocks = DOOR_BLOCKS.filter((block) => block !== "effect");
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz"];
+const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
   amount: 0,
@@ -584,23 +585,26 @@ export function DoorEditor({
             />
           </div>
           <div className="add-content-menu">
-            <h3>Legg til</h3>
-            <div>
-              {contentBlocks
-                .map((block) => (
-                  <button
-                    key={block}
-                    type="button"
-                    className="button secondary small-button"
-                    disabled={remainingBlocks(draft,block)===0}
-                    onClick={() => add(block)}
-                  >
-                    <Icon name={blockIcons[block]} size={16} />
-                    {blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(draft,block)}</span>}
-                  </button>
-                ))}
-            </div>
-            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && (
+            {([["Legg til", contentBlocks], ["Konkurranse", competitionBlocks]] as const).map(([heading, blocks]) => (
+              <div key={heading} className="add-content-group">
+                <h3>{heading}</h3>
+                <div>
+                  {blocks.map((block) => (
+                    <button
+                      key={block}
+                      type="button"
+                      className="button secondary small-button"
+                      disabled={remainingBlocks(draft,block)===0}
+                      onClick={() => add(block)}
+                    >
+                      <Icon name={blockIcons[block]} size={16} />
+                      {blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(draft,block)}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {[...contentBlocks, ...competitionBlocks].every(block=>remainingBlocks(draft,block)===0) && (
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>
