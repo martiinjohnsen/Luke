@@ -1102,3 +1102,17 @@ uendret; bare figurene og plaggene er redesignet.
 - Service worker-cachen ble byttet til `luke-shell-2026-11-28-avatar-redesign-v29`
   i commit `9f55e65`, slik at installerte apper henter den nye versjonen.
   `npm run check` besto og commiten er pushet til `main`.
+
+### 28. november 2026: Halsplagg rundt halsen og hvitere hår på Nissemor
+
+Martin likte redesignet («betydelig bedre») og at like store figurer gir like
+plagg. Han ville at halsplaggene skulle sitte rundt halsen; de satt for lavt,
+også slipset. Alle halsplagg er løftet 11 SVG-enheter, slik at de overlapper
+haken. Nissen bruker nå samme halsplagg på samme sted, og skjegget tegnes over
+(bare skjerfender, tupp av slips osv. synes). Nissemors hår er hvitt med svak
+kant mot bakgrunnen. Reinsdyrets mule, nese, øyne og munn er løftet så skjerfet
+ikke dekker munnen. Nye brukere får fortsatt tilfeldig figur via
+`defaultAvatar` (uendret). Martin liker lite detaljer, og de skal holdes slik.
+Kontroll: alle 9 figurer × 6 halsplagg rendret og sett over; `npm run check`
+besto (115 tester, databasetester, bygg). Cachenavn: `luke-shell-2026-11-28-avatar-neck-v30`.
+Commit og push til `main` er gjort automatisk etter Martins regel.
