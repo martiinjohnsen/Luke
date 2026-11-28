@@ -1125,3 +1125,15 @@ skalert til 80 % bredde rundt midten, halsduken til 86 %. Slips, sløyfe og
 halsduk er løftet 6 i stedet for 11 SVG-enheter (5 lavere enn forrige versjon).
 Alle 9 figurer × 6 halsplagg er rendret og sett over; `npm run check` besto.
 Cachenavn `luke-shell-2026-11-28-avatar-neck-v31`. Pushet automatisk til `main`.
+- Skjerfendringen er publisert som commit `4688c29` (Vercel success).
+
+### 28. november 2026: Tilfeldige plagg på standardavataren
+
+Martin ønsket at standardavataren for nye brukere også skal ha tilfeldige plagg.
+`defaultAvatar` i `src/lib/avatar.ts` velger nå figur, farge, hodeplagg og
+halsplagg stabilt tilfeldig fra bruker-ID, men bare blant valgene som vises i
+redigeringen. Er begge «ingen», får figuren klassisk skjerf. Standarden lagres i
+databasen ved første innlogging (`account-provider.tsx`), så eksisterende
+brukere med lagret avatar påvirkes ikke. 2000 tilfeldige ID-er ga bare gyldige
+avatarer og 474 ulike kombinasjoner av figur og plagg. `npm run check` besto.
+Cachenavn `luke-shell-2026-11-28-avatar-random-v32`. Pushet automatisk til `main`.

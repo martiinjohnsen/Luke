@@ -33,17 +33,12 @@ export function defaultAvatar(seed:string):Avatar {
     return avatarChoices[key][hash%avatarChoices[key].length] as (typeof avatarChoices)[K][number];
   };
   const character=pick("character"), color=pick("color");
-  const defaults:Record<Avatar["character"],{hat:Avatar["hat"];scarf:Avatar["scarf"]}>={
-    santa:{hat:"santa",scarf:"none"},
-    mrs_claus:{hat:"santa",scarf:"none"},
-    snowman:{hat:"none",scarf:"classic"},
-    reindeer:{hat:"none",scarf:"none"},
-    elf:{hat:"santa",scarf:"none"},
-    elf_woman:{hat:"santa",scarf:"none"},
-    gingerbread:{hat:"none",scarf:"none"},
-    polar_bear:{hat:"none",scarf:"classic"},
-    penguin:{hat:"none",scarf:"classic"},
-  };
-  const accessoryColor=character==="santa"?"berry":color;
-  return {character,sweater:"knit",color:accessoryColor,hatColor:accessoryColor,scarf:defaults[character].scarf,glasses:"none",hat:defaults[character].hat};
+  // Nye kontoer får tilfeldig figur, farge, hodeplagg og halsplagg (bare valg som vises i redigeringen).
+  const hats=["none","santa","beanie","earmuffs","crown","tophat","beret","hood","party"] as const;
+  const necks=["none","classic","thick","bow","tie","kerchief"] as const;
+  const next=(length:number)=>{hash=Math.imul(hash^(hash>>>13),16777619)>>>0;return hash%length;};
+  const hat=hats[next(hats.length)];
+  let scarf:Avatar["scarf"]=necks[next(necks.length)];
+  if(hat==="none" && scarf==="none") scarf="classic";
+  return {character,sweater:"knit",color,hatColor:color,scarf,glasses:"none",hat};
 }
