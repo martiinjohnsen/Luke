@@ -33,7 +33,7 @@ function Neckwear({style,color}:{style:string;color:string}) {
   const dark=shade(color);
   if(style==="classic"||style==="thick") {
     const thick=style==="thick";
-    return <g>
+    return <g transform={`translate(90 0) scale(.8 1) translate(-90 0)`}>
       <path d={thick?"M42 118c24 18 72 18 96 0l3 24c-26 18-74 18-102 0Z":"M47 121c22 15 64 15 86 0l2 17c-23 15-67 15-90 0Z"} fill={color}/>
       <path d={thick?"M100 141l27-3 4 38-27 3Z":"M104 138l21-2 3 36-21 2Z"} fill={color}/>
       <g stroke={dark} strokeWidth={thick?2.6:2.2} strokeLinecap="round" opacity=".55">
@@ -54,7 +54,7 @@ function Neckwear({style,color}:{style:string;color:string}) {
     <path d="M83 131h14l-3 13h-8Z" fill={dark}/>
     <path d="M86 143h8l7 25-11 11-11-11Z" fill={color}/>
   </g>;
-  if(style==="kerchief") return <g>
+  if(style==="kerchief") return <g transform="translate(90 0) scale(.86 1) translate(-90 0)">
     <path d="M50 123c22 14 58 14 80 0l-2 11c-21 12-55 12-76 0Z" fill={dark}/>
     <path d="M56 129h68l-34 38Z" fill={color}/>
     {[[76,138],[104,138],[90,150],[90,136]].map(([x,y])=><circle key={`${x}-${y}`} cx={x} cy={y} r="2.5" fill={cream} opacity=".85"/>)}
@@ -116,7 +116,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
   const c=a.character;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat==="wintercap"?"beanie":a.hat;
-  const neck=neckStyle!=="none" && <g transform="translate(0 -11)"><Neckwear style={neckStyle} color={color}/></g>;
+  const neck=neckStyle!=="none" && <g transform={`translate(0 ${["tie","bow","kerchief"].includes(neckStyle)?-6:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
   return <svg className={"avatar-figure "+className} viewBox={inset?"-10 -10 200 200":"0 0 180 180"} role={title?"img":undefined} aria-label={title} aria-hidden={title?undefined:true} xmlns="http://www.w3.org/2000/svg">
     {hatStyle!=="none" && <Headwear style={hatStyle} color={color} front={false}/>}
 

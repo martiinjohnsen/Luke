@@ -1116,3 +1116,12 @@ ikke dekker munnen. Nye brukere får fortsatt tilfeldig figur via
 Kontroll: alle 9 figurer × 6 halsplagg rendret og sett over; `npm run check`
 besto (115 tester, databasetester, bygg). Cachenavn: `luke-shell-2026-11-28-avatar-neck-v30`.
 Commit og push til `main` er gjort automatisk etter Martins regel.
+
+### 28. november 2026: Smalere skjerf, litt lavere slips/sløyfe/halsduk
+
+Martin: skjerfene gikk unaturlig langt ut på sidene; slips, sløyfe og halsduk
+satt litt for høyt, mens skjerfhøyden var bra. Klassisk og tykt skjerf er nå
+skalert til 80 % bredde rundt midten, halsduken til 86 %. Slips, sløyfe og
+halsduk er løftet 6 i stedet for 11 SVG-enheter (5 lavere enn forrige versjon).
+Alle 9 figurer × 6 halsplagg er rendret og sett over; `npm run check` besto.
+Cachenavn `luke-shell-2026-11-28-avatar-neck-v31`. Pushet automatisk til `main`.
