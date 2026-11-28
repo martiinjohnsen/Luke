@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-11-27-avatar-icons-v27";
+const CACHE = "luke-shell-2026-11-28-avatar-icons-v28";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -9,7 +9,7 @@ self.addEventListener("install", (event) => {
         "/brand/luke-lockup-v3.svg",
         "/icons/luke-192-v4.png",
         "/icons/luke-512-v4.png",
-        "/icons/luke-apple-touch-v4.png",
+        "/icons/luke-apple-touch-v5.png",
         "/icons/luke-maskable-512-v4.png",
         "/icons/luke-favicon-v4.png",
       ]);

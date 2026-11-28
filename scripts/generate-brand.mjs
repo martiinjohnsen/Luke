@@ -25,7 +25,7 @@ const lockup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 266 106" fi
 function appIcon(kind = 'desktop') {
   // The iOS home screen needs more breathing room; the desktop Dock needs a larger mark.
   // Android's maskable export stays within its central safe circle.
-  const inset = kind === 'maskable' ? 104 : kind === 'apple' ? 58 : 25;
+  const inset = kind === 'maskable' ? 104 : kind === 'apple' ? 64 : 25;
   const scale = (512 - 2 * inset) / 100;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <title>Luke · appikon</title>
@@ -41,7 +41,7 @@ await writeFile('public/brand/luke-app-icon.svg', appIcon());
 for (const name of ['luke-lockup.svg', 'luke-lockup-v3.svg']) await writeFile(`public/brand/${name}`, lockup);
 const exports = [
   { size: 32, names: ['luke-favicon-v4.png'] },
-  { size: 180, kind: 'apple', names: ['luke-apple-touch-v4.png'] },
+  { size: 180, kind: 'apple', names: ['luke-apple-touch-v5.png'] },
   { size: 192, names: ['luke-192-v4.png'] },
   { size: 512, names: ['luke-512-v4.png'] },
   { size: 512, kind: 'maskable', names: ['luke-maskable-512-v4.png'] },

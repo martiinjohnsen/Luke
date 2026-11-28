@@ -1,6 +1,6 @@
 # Les meg først – Luke
 
-Overlevering til nye Codex-samtaler. Sist oppdatert 27. november 2026.
+Overlevering til nye Codex-samtaler. Sist oppdatert 28. november 2026.
 Dette er prosjektets varige arbeidsnotat, ikke en full kopi av tidligere samtaler.
 Les også `AGENTS.md` og relevante deler av `README.md` før arbeidet starter.
 
@@ -1023,3 +1023,27 @@ Nissemors lyse sidelokker er tegnet sammenhengende fra tinningen til under
 haken. De berørte figurene er kontrollert i stor lokal SVG-oversikt.
 `npm run check` besto med TypeScript, 115 enhetstester, isolerte
 databaseprøver og produksjonsbygg.
+
+### 28. november 2026: Siste avatarjustering og gjenopprettbar referanse
+
+Martin viste at iPhone-ikonets merke fortsatt var litt stort, at
+pepperkakemannens hode svevde både med og uten halsplagg, og at julenissens
+slips lå for høyt over skjegget. Apple touch-ikonet har nå litt større marg
+(64 i stedet for 58 i `scripts/generate-brand.mjs`) og egen v5-fil, slik at
+ny URL kan bryte ikoncache. Pepperkakemannens overkropp er løftet fire
+SVG-enheter bak det runde hodet, uten å endre bittet eller de firkantede
+armene. Julenissens slips tegnes mellom frakken og ansikt/skjegg, slik at
+skjegget skjuler knuten og øvre del av slipset. Stor lokal SVG-oversikt med
+figurene og halsplaggene er visuelt kontrollert. Den genererte 180 × 180
+PNG-filen er inspisert. `npm run check` besto: TypeScript, 115 enhetstester,
+isolerte databaseprøver og produksjonsbygg. Ingen SQL-endring.
+
+`AVSLUTT-OG-PUBLISERING.md` beskriver eksakt kontroll-, commit-, push- og
+utrullingsrekkefølge for senere AI-er. `AVATAR-REFERANSE.md` forklarer alle
+avatarfilene og hvordan en redo gjøres på egen gren og gjenopprettes.
+`backups/avatar-ok-2026-11-28.tar.gz` inneholder kildefilene, valg,
+visnings-/lagringskode og avatarrelatert SQL/testhistorikk;
+`backups/avatar-ok-2026-11-28.sha256` bekrefter arkivet. Git-merket
+`avatar-ok-2026-11-28` er planlagt på commiten med denne referansen.
+Publisering og kontroll av fjernlager/produksjon gjenstår ved denne
+loggoppdateringen; fyll inn faktisk resultat før økten avsluttes.

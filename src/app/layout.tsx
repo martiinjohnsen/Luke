@@ -20,7 +20,7 @@ export const metadata: Metadata = {
       { url: "/icons/luke-favicon-v4.png", sizes: "32x32", type: "image/png" },
       { url: "/icons/luke-192-v4.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: "/icons/luke-apple-touch-v4.png",
+    apple: "/icons/luke-apple-touch-v5.png",
   },
   robots: { index: false, follow: false },
 };

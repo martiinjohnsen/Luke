@@ -19,6 +19,9 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
     {santa && <>
       <path d="M32 178q3-42 33-51h50q30 9 33 51Z" fill="#b64f57"/>
       <path d="M90 132v46" stroke={cream} strokeWidth="9"/><path d="M40 169h100" stroke={cream} strokeWidth="5"/>
+      {neckStyle==="tie" && <g transform="translate(90 137) scale(1.2) translate(-90 0)" fill={neckColor}>
+        <path d="M64-7q26 10 52 0l-7 10H71Z"/><path d="M82 3h16l-8 11Z"/><path d="m85 14h10l5 22-10 8-10-8Z"/>
+      </g>}
       <circle cx="90" cy="78" r="45" fill={skin}/>
       <circle cx="52" cy="94" r="10" fill={skin}/><circle cx="128" cy="94" r="10" fill={skin}/>
       <path d="M44 96q-1 49 46 52 47-3 46-52-13 10-46 10T44 96Z" fill="white"/>
@@ -104,7 +107,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <path d="m77 98 13 13 13-13-13-4Z" fill="#e7a14f"/>
     </>}
     {cookie && <>
-      <path d="M47 178q4-39 28-45h30q24 6 28 45Z" fill="#d99a4b"/>
+      <path d="M47 178q4-43 28-49h30q24 6 28 49Z" fill="#d99a4b"/>
       <path d="M70 137 25 155l7 19 47-19Zm40 0 45 18-7 19-47-19Z" fill="#d99a4b"/>
       <defs><mask id={biteMaskId} maskUnits="userSpaceOnUse"><rect width="180" height="180" fill="white"/><circle cx="136" cy="70" r="11" fill="black"/></mask></defs>
       <circle cx="90" cy="86" r="47" fill="#d99a4b" mask={`url(#${biteMaskId})`}/>
@@ -115,7 +118,7 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
       <circle cx="90" cy="158" r="3.7" fill={cream}/><circle cx="90" cy="174" r="3.7" fill={cream}/>
     </>}
 
-    {neckStyle!=="none" && <g transform={`translate(90 ${neckY}) scale(${santa&&["classic","thick"].includes(neckStyle)?1:neckScale}) translate(-90 0)`} fill={neckColor}>
+    {neckStyle!=="none" && !(santa&&neckStyle==="tie") && <g transform={`translate(90 ${neckY}) scale(${santa&&["classic","thick"].includes(neckStyle)?1:neckScale}) translate(-90 0)`} fill={neckColor}>
       {neckStyle==="classic" && (santa?<><path d="M44-9q46 17 92 0l-6 17q-40 13-80 0Z"/><path d="M116 7h14l-3 28h-14Z"/></>:<><path d="M58-9q32 13 64 0l-5 16q-27 10-54 0Z"/><path d="M108 5h11l-2 24h-11Z"/></>)}
       {neckStyle==="thick" && <>
         <path d={santa?"M43-12q47 18 94 0l-5 20q-6 9-15 5-8 9-17 3-9 7-18 1-9 5-18-1-10 4-16-5Z":"M55-12q35 15 70 0l-4 19q-4 9-11 5-5 8-12 3-7 7-14 1-7 6-14 0-7 4-12-4Z"}/>
