@@ -1219,3 +1219,25 @@ JavaScript fra Apple Events» av, så agenten kunne ikke styre Supabase-fanen i
 bakgrunnen. Tastetrykk ble ikke brukt fordi Martin jobbet i Word (risiko for å
 skrive i dokumentet hans). Migrasjonen `202611280001_avatar_new_figures.sql`
 var fortsatt ikke bekreftet kjørt da dette ble skrevet.
+- LØST 28. november kl. ca. 12:50: Martin slo på Chrome-innstillingen «Vis →
+  Utvikler → Tillat JavaScript fra Apple Events». Agenten åpnet en ny spørring
+  i SQL Editor for prosjekt `rybrqiicknqjmoimiegx`, satte innholdet via sidens
+  Monaco-editor, kontrollerte at det var identisk med
+  `202611280001_avatar_new_figures.sql` (29 linjer i editoren) og trykket Run:
+  «Success. No rows returned». En skrivefri kontroll med `pg_get_functiondef`
+  viste at `set_luke_avatar` nå godtar `fox` og `halo` (true/true). De nye
+  figurene og plaggene kan dermed lagres i produksjon. Koden var allerede
+  publisert i `4d563c8`.
+
+#### Slik kjører agenten SQL i Supabase uten Claude in Chrome
+
+Krever at «Tillat JavaScript fra Apple Events» er på i Chrome (Martin har slått
+det på). Bruk `osascript` med `tell application "Google Chrome" … execute tab …
+javascript` mot fanen med `rybrqiicknqjmoimiegx/sql`. AppleScript-JS kjører i
+et isolert miljø; for å nå editoren, legg SQL-teksten i et data-attributt og
+injiser et `<script>` som bruker `monaco.editor.getEditors()[0]` og
+`executeEdits` på modellen. Les tilbake og sammenlign med filen før du klikker
+Run-knappen (`button` med teksten «Run»), og les resultatet fra sideteksten
+eller `[role=gridcell]`. Bruk aldri innloggingsnøkkelen fra localStorage
+(blokkert av tilgangskontrollen), og send aldri tastetrykk mens Martin jobber
+i en annen app.
