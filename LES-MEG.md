@@ -1321,3 +1321,11 @@ sender nå samme `scene` til miniatyren som til den store forhåndsvisningen.
 - Forhåndsvisningsboksen som følger med ved rulling er større: avatar
   150 × 158, illustrasjon 300 px (mobil 110 × 116 / 220 px).
 - `npm run check` besto. Cachenavn `luke-shell-2026-11-28-scene-figures-v42`.
+
+### 28. november 2026: Reinsdyr forfra, uten kjelke og pingvinlue
+
+Martin syntes reinsdyrkroppen (avatarhode på sidekropp) så forferdelig ut.
+`SceneReindeer` står nå rett forfra som nissen og snømannen: avatarhodet,
+rund kropp, lys mage i ett stykke, fire bein med hover. Kjelken er fjernet
+helt (valg, felt og tegning; et lagret `sled` ignoreres). Pingvinen har ikke
+lue lenger. Reven beholdes. Cachenavn `luke-shell-2026-11-28-reindeer-v43`.

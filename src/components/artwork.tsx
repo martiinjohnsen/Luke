@@ -1,6 +1,6 @@
 import { useId, type CSSProperties } from "react";
 import { DEFAULT_SCENE, type SceneSettings, type Theme } from "@/lib/model";
-import { ChristmasTree, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSled, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
+import { ChristmasTree, Lanterns, SceneAngels, SceneFox, ScenePenguin, SceneReindeer, SceneSanta, SceneSnowman, Skis, SkyClouds, SkyFireworks, Sleigh } from "./scene-details";
 
 function Window({
   x,
@@ -444,8 +444,7 @@ export function Artwork({
       {/* Fremste rad (nærmere, større) */}
       {settings.santa && <SceneSanta />}
       {settings.snowman && <SceneSnowman />}
-      {settings.sled && <SceneSled />}
-      {settings.penguin && <ScenePenguin y={settings.sled ? 346 : 362} />}
+      {settings.penguin && <ScenePenguin />}
       {settings.reindeer && <SceneReindeer />}
       {settings.lanterns && <Lanterns />}
       {(settings.wind || settings.storm) && (

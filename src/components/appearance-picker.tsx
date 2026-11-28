@@ -35,7 +35,6 @@ export function AppearancePicker({
         ["angels", "Engler i himmelen"],
         ["fox", "Rev"],
         ["penguin", "Pingvin"],
-        ["sled", "Kjelke"],
       ] as const,
     },
     {

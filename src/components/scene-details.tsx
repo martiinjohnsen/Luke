@@ -146,15 +146,16 @@ export function SceneSnowman({ x = 166, y = 362 }: { x?: number; y?: number }) {
   );
 }
 export function SceneReindeer({ x = 462, y = 362 }: { x?: number; y?: number }) {
-  const fur = "#a86f47", dark = "#7a5238";
+  const fur = "#a86f47", leg = "#94603c", hind = "#7f5234", hoof = "#4c3f4a", belly = "#e8cfab";
   return (
-    <Placed x={x} y={y} scale={0.36} feet={252}>
-      <ellipse cx="150" cy="252" rx="112" ry="10" fill="var(--scene-roof)" opacity=".14" />
-      <path d="M200 200v46m34-48v48" stroke={dark} strokeWidth="13" strokeLinecap="round" />
-      <path d="M242 152q22-14 24 6-10 6-24 2Z" fill={cream} />
-      <ellipse cx="170" cy="172" rx="80" ry="36" fill={fur} />
-      <path d="M72 186v60m36-60v60" stroke={dark} strokeWidth="13" strokeLinecap="round" />
-      <path d="M62 246h20m16 0h20m84 0h20m14 0h20" stroke="#4c3f4a" strokeWidth="9" strokeLinecap="round" />
+    <Placed x={x} y={y} scale={0.38} feet={250}>
+      <ellipse cx="90" cy="250" rx="66" ry="9" fill="var(--scene-roof)" opacity=".14" />
+      <path d="M52 192v44m76-44v44" stroke={hind} strokeWidth="17" strokeLinecap="round" />
+      <path d="M36 168q2 54 54 56 52-2 54-56Z" fill={fur} />
+      <path d="M66 176h48q4 36-24 40-28-4-24-40Z" fill={belly} />
+      <path d="M72 206v34m36-34v34" stroke={leg} strokeWidth="18" strokeLinecap="round" />
+      <path d="M41 240h22m54 0h22" stroke={hoof} strokeWidth="9" strokeLinecap="round" />
+      <path d="M64 246h16m20 0h16" stroke={hoof} strokeWidth="10" strokeLinecap="round" />
       <AvatarArt value={look("reindeer", "none")} />
     </Placed>
   );
@@ -177,7 +178,7 @@ export function ScenePenguin({ x = 352, y = 362 }: { x?: number; y?: number }) {
       <ellipse cx="72" cy="224" rx="18" ry="8" fill="#ec9a45" /><ellipse cx="108" cy="224" rx="18" ry="8" fill="#ec9a45" />
       <ellipse cx="90" cy="186" rx="58" ry="38" fill="#33343c" />
       <ellipse cx="90" cy="186" rx="30" ry="32" fill="#fbfaf6" />
-      <AvatarArt value={look("penguin", "beanie")} tint="#3f7f60" />
+      <AvatarArt value={look("penguin", "none")} />
     </Placed>
   );
 }
@@ -193,18 +194,6 @@ export function SceneAngels() {
           </Placed>
         </g>
       ))}
-    </g>
-  );
-}
-export function SceneSled({ x = 360, y = 362 }: { x?: number; y?: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`} strokeLinecap="round" strokeLinejoin="round">
-      <ellipse cy="1" rx="34" ry="3.5" fill="var(--scene-roof)" opacity=".12" />
-      <path d="M-34-3h56q14 0 16-12" stroke="#6e5967" strokeWidth="3.4" />
-      <path d="M-22-3v-9m36 9v-9" stroke="#6e5967" strokeWidth="3" />
-      <rect x="-32" y="-18" width="54" height="7" rx="3" fill="#c0505a" />
-      <path d="M-26-15h42" stroke="#f3dfc4" strokeWidth="1.6" />
-      <path d="M38-15q8-4 10 6" stroke="#e6c38e" strokeWidth="1.6" />
     </g>
   );
 }
