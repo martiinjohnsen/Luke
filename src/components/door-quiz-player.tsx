@@ -58,12 +58,15 @@ export function DoorQuizPlayer({
   });
   const scoring = quizScoring(questions);
   const plainDone = segments.every((segment) => segment.group || segment.items.every(({ index, question }) => answers[questionKey(door.day, index, question)]));
+  const anyAnswered = segments.some((segment) => segment.items.some(({ index, question }) => answers[questionKey(door.day, index, question)]));
+  // Poengboksen står alltid ved overskriften (til man har begynt).
+  const showBadge = segments.some((segment) => segment.group) ? !anyAnswered : !plainDone;
   return (
     <section className="door-quiz-player">
       {!readOnly && <h3 className="competition-heading">
         <CompetitionMarks questions={questions} />
         <span>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</span>
-        {!segments.some((segment) => segment.group) && !plainDone && <ScoreBadge scoring={scoring} />}
+        {showBadge && <ScoreBadge scoring={scoring} />}
       </h3>}
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
@@ -225,8 +228,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
       ? <div className="timed-quiz"><header className="timed-quiz-header"><strong><Icon name={sentence ? "words" : "hourglass"} size={16} />{label}</strong><span className="timed-quiz-used is-over">Tiden gikk ut</span></header><div className="quiz-result-message is-wrong"><ScoreLine score={score} /></div></div>
       : <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
     return (
-      <div className="timed-quiz timed-quiz-start has-score-badge">
-        <ScoreBadge scoring={scoring} />
+      <div className="timed-quiz timed-quiz-start">
         <button type="button" className="timed-quiz-tap" disabled={busy} onClick={() => void start()}>
           <Icon name="tap" size={34} />
           <strong>{busy ? "Starter …" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte tidsquizen"}</strong>

@@ -10563,3 +10563,5 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .either-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 480px) { .either-choice { min-height: 70px; } .either-choice > span { font-size: 16px; } }
 .team-board-example { margin: -2px 0 6px; font-size: 12px; font-style: italic; color: var(--muted); }
+.team-helper { display: grid; place-items: center; color: var(--team); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--team) 10%, #fff) 0 6px, #fff 6px 12px); border-style: dashed; }
+.team-names li.is-helper { font-style: italic; color: var(--muted); }

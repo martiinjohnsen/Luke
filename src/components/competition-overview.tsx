@@ -401,17 +401,23 @@ function localTeams(people: readonly Participant[], salt: string, day: number, c
 function TeamsBoard({ view, people, example }: { view: TeamView; people: readonly Participant[]; example?: number }) {
   const teams = Array.from({ length: view.count }, (_, team) => {
     const members = view.members.filter((member) => member.team === team).map((member) => ({ ...member, person: people.find((person) => person.id === member.id) })).filter((member) => member.person);
-    return { team, name: TEAM_NAMES[team], members, total: members.reduce((sum, member) => sum + member.points, 0) };
+    return { team, name: TEAM_NAMES[team], members, sum: members.reduce((sum, member) => sum + member.points, 0) };
+  }).map((team, _, all) => {
+    // Lag med færre deltakere får en medhjelper med lagets snittpoeng (samme som tjeneren).
+    const size = Math.max(...all.map((other) => other.members.length));
+    const missing = team.members.length ? size - team.members.length : 0;
+    const average = team.members.length ? team.sum / team.members.length : 0;
+    return { ...team, helpers: missing, average, total: Math.round(team.sum + missing * average) };
   });
   const best = Math.max(...teams.map((team) => team.total));
   const prizeText = view.count === 2 || view.prizes.slice(1).every((value) => value === 0)
-    ? `Laget med flest poeng til sammen får ${view.prizes[0]} ekstra poeng hver når alle er ferdige med dagens konkurranser (senest kl. 23:59).`
-    : `Når alle er ferdige med dagens konkurranser (senest kl. 23:59), får hvert lag ekstra poeng etter plassering: ${view.prizes.map((value, index) => `${index + 1}. plass ${value}`).join(", ")}.`;
+    ? `Laget med flest poeng til sammen får ${view.prizes[0]} ekstra poeng hver når alle er ferdige med dagens konkurranser eller dagen er over.`
+    : `Når alle er ferdige med dagens konkurranser eller dagen er over, får hvert lag ekstra poeng etter plassering: ${view.prizes.map((value, index) => `${index + 1}. plass ${value}`).join(", ")}.`;
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
       <h3>Dagens lag</h3>
       {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
-      <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText} Lagene trekkes på nytt hver dag, og alt dere får av poeng i dag teller for laget.</p>
+      <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText} Lagene trekkes på nytt hver dag, og alt dere får av poeng i dag teller for laget. Har et lag færre deltakere, får det en medhjelper med lagets snittpoeng.</p>
       <div className="team-grid">
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
@@ -423,9 +429,13 @@ function TeamsBoard({ view, people, example }: { view: TeamView; people: readonl
                 <div className="team-avatars" aria-hidden="true">
                   {team.members.slice(0, 5).map((member, position) => <span key={member.id} className="team-avatar" style={{ zIndex: 10 - position }}><AvatarFigure value={member.person!.avatar} seed={member.person!.name} /></span>)}
                   {team.members.length > 5 && <span className="team-avatar team-more">+{team.members.length - 5}</span>}
+                  {team.helpers > 0 && team.members.length <= 5 && <span className="team-avatar team-helper" title="Medhjelper"><Icon name="user" size={18} /></span>}
                 </div>
                 <p className="team-total">{team.total}<span> poeng</span>{team.total === best && team.members.length > 0 && <em>{view.ended ? "Vant" : "Leder"}</em>}</p>
-                <ul className="team-names">{team.members.map((member) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span>{member.person!.name}</span><span>{member.points}</span></li>)}</ul>
+                <ul className="team-names">
+                  {team.members.map((member) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span>{member.person!.name}</span><span>{member.points}</span></li>)}
+                  {Array.from({ length: team.helpers }, (_, index) => <li key={`helper-${index}`} className="is-helper"><span>Medhjelper (lagets snitt)</span><span>{Math.round(team.average)}</span></li>)}
+                </ul>
               </div>
             </Fragment>
           );

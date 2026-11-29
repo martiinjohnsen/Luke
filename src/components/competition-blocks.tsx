@@ -187,12 +187,14 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   const total = numbers ? Object.values(numbers).reduce((sum, value) => sum + value, 0) : 0;
   const scoring = entryScoring(door, "number");
   const score = entryScore(state, "number");
+  // Mottakere: resultatet vises når alle har valgt eller dagen er over (forhåndsvisningen viser det med en gang).
+  const waiting = calendar.access === "received" && chosen !== null && !!score?.provisional;
   return (
     <Section readOnly={readOnly} block="number" title="Dagens tall" badge={chosen === null ? scoring : null}>
       <div className="number-game">
         {readOnly && <SummaryHeader block="number" points={score?.points} />}
         {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
-        {!readOnly && <p className="competition-rules">Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang.</p>}
+        {!readOnly && <p className="competition-rules">Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</p>}
         <div className="number-choices" role="radiogroup" aria-label="Velg et tall">
           {[1, 2, 3, 4, 5].map((value) => {
             const picked = (chosen ?? choice) === value;
@@ -216,9 +218,9 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
         {chosen !== null && (
-          <div className="quiz-result-message is-right" role="status">
+          <div className={`quiz-result-message${waiting ? "" : " is-right"}`} role="status">
             <p className="quiz-result-status">{readOnly ? `Valgte ${chosen}` : `Du valgte ${chosen}`}</p>
-            <ScoreLine score={score} />
+            {waiting ? <p className="score-note">Fordelingen og poengene kommer når alle har valgt eller dagen er over.</p> : <ScoreLine score={score} />}
           </div>
         )}
         <EntryNote note={door.number} sender={calendar.sender} show={!readOnly && chosen !== null} />
@@ -306,8 +308,7 @@ function useGameClock(limit: number, running: boolean) {
 }
 function GameStart({ block, limit, onStart, busy, error, scoring }: { block: "memory" | "puzzle"; limit: number; onStart: () => void; busy: boolean; error: string; scoring: Scoring }) {
   return (
-    <div className="timed-quiz timed-quiz-start has-score-badge">
-      <ScoreBadge scoring={scoring} />
+    <div className="timed-quiz timed-quiz-start">
       <button type="button" className="timed-quiz-tap" disabled={busy} onClick={onStart}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : block === "memory" ? "Trykk for å starte memory" : "Trykk for å starte puslespillet"}</strong>
@@ -458,7 +459,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="memory" title="Dagens memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="memory" title="Dagens memory"><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="memory" title="Dagens memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="memory" title="Dagens memory">
@@ -528,7 +529,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill"><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   const tileStyle = (tile: number): React.CSSProperties => ({
     backgroundImage: media.url ? `url("${media.url}")` : undefined,
@@ -592,14 +593,15 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   const scoring = entryScoring(door, "collect");
   const score = entryScore(state, "collect");
   const worth = (box: number) => Math.round(scoring.max * box / 100);
-  const shared = chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
+  const waiting = calendar.access === "received" && chosen !== null && !!score?.provisional;
+  const shared = !waiting && chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
   const values = collectValues(door.collect?.boxes);
   const columns = values.length <= 5 ? values.length : Math.ceil(values.length / 2);
   return (
     <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
       <div className="number-game collect-game">
         {readOnly && <SummaryHeader block="collect" points={score?.points} />}
-        {!readOnly && <p className="competition-rules">Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang.</p>}
+        {!readOnly && <p className="competition-rules">Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</p>}
         <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {values.map((box) => {
             const picked = (chosen ?? choice) === box;
@@ -622,9 +624,9 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
         {chosen !== null && (
-          <div className={`quiz-result-message ${shared ? "is-wrong" : "is-right"}`} role="status">
+          <div className={`quiz-result-message${waiting ? "" : shared ? " is-wrong" : " is-right"}`} role="status">
             <p className="quiz-result-status">{shared ? `Noen andre valgte også ${worth(chosen)} p` : readOnly ? `Valgte ${worth(chosen)} p` : `Du valgte ${worth(chosen)} p`}</p>
-            <ScoreLine score={score} />
+            {waiting ? <p className="score-note">Fordelingen og poengene kommer når alle har valgt eller dagen er over.</p> : <ScoreLine score={score} />}
           </div>
         )}
         <EntryNote note={door.collect} sender={calendar.sender} show={!readOnly && chosen !== null} />
@@ -719,9 +721,8 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
     </Section>
   );
   if (phase === "idle" || phase === "starting") return (
-    <Section block="reaction" title="Reaksjonstid">
-      <div className="timed-quiz timed-quiz-start has-score-badge reaction-start">
-        <ScoreBadge scoring={scoring} />
+    <Section block="reaction" title="Reaksjonstid" badge={scoring}>
+      <div className="timed-quiz timed-quiz-start reaction-start">
         <div className="reaction-target" aria-label="Figuren du skal trykke på">
           <ReactionFigure card={reaction.target} size={58} />
           <span>Trykk på denne figuren</span>
@@ -799,7 +800,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
               <li><strong>Du stjeler, den andre deler:</strong> du får alle {scoring.max}, den andre 0.</li>
               <li><strong>Begge stjeler:</strong> ingen får noe.</li>
             </ul>
-            <p>Resultatet kommer så snart dere begge har valgt. Svarer ikke partneren din før dagen er over (kl. 23:59), blir du paret med en annen som har svart.</p>
+            <p>Resultatet kommer så snart dere begge har valgt. Svarer ikke partneren din før dagen er over, blir du paret med en annen som har svart.</p>
           </div>
         )}
         {!readOnly && (
@@ -832,7 +833,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
           ) : (
             <div className="quiz-result-message" role="status">
               <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}.</p>
-              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart partneren din har valgt (senest når dagen er over, kl. 23:59).</p>}
+              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart partneren din har valgt eller dagen er over.</p>}
             </div>
           )
         )}
@@ -862,7 +863,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
       <div className="number-game either-game">
         {readOnly && <SummaryHeader block="either" points={score?.points} />}
         {either.question.trim() && <p className="competition-prompt">{either.question}</p>}
-        {!readOnly && <p className="competition-rules">Velg ett av alternativene. Når alle har valgt (senest når dagen er over, kl. 23:59), får de som valgte <strong>det færrest valgte</strong> {scoring.max} poeng – de andre får ingenting. Blir det helt likt, får alle halvparten. Du ser ikke hva de andre har valgt før det er avgjort.</p>}
+        {!readOnly && <p className="competition-rules">Velg ett av alternativene. Når alle har valgt eller dagen er over, får de som valgte <strong>det færrest valgte</strong> {scoring.max} poeng – de andre får ingenting. Blir det helt likt, får alle halvparten. Du ser ikke hva de andre har valgt før det er avgjort.</p>}
         <div className="either-choices" role="radiogroup" aria-label="Enten eller">
           {(["a", "b"] as const).map((value) => {
             const picked = (chosen ?? choice) === value;
@@ -888,7 +889,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
         {chosen !== null && (
           <div className={`quiz-result-message${counts ? (score && score.points > 0 ? " is-right" : " is-wrong") : ""}`} role="status">
             <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} «{label(chosen)}».</p>
-            {counts ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer når alle har valgt (senest når dagen er over, kl. 23:59).</p>}
+            {counts ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer når alle har valgt eller dagen er over.</p>}
             {counts && !remote && !readOnly && <p className="score-note">I forhåndsvisningen ser du resultatet med en gang. Mottakerne får det når alle har valgt.</p>}
           </div>
         )}

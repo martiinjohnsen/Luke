@@ -199,7 +199,7 @@ const paths: Record<IconName, React.ReactNode> = {
   edit: <path d="m15 4 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z" />,
   external: <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />,
   cloud: <path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.5 5.5 0 0 1 0 11H6Z" />,
-  fork: <><path d="M12 21v-7.5"/><path d="M12 13.5 6.5 8M12 13.5 17.5 8"/><path d="M10 4.5H6v4M14 4.5h4v4"/></>,
+  fork: <><path d="M12 2.5v2M12 9v2.5M12 16v5.5"/><path d="M12 4.5h6.2l2.3 2.25-2.3 2.25H12Z"/><path d="M12 11.5H5.8l-2.3 2.25 2.3 2.25H12Z"/><path d="M9 21.5h6"/></>,
   flag: <><path d="M5 21V4"/><path d="M5 4.5h12l-2.5 4 2.5 4H5"/></>,
   pair: <><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M13.6 14.6c.7-.4 1.5-.6 2.4-.6 3.1 0 5.5 2.3 5.5 5.5"/></>,
   coins: <><ellipse cx="9" cy="6" rx="5.5" ry="2.4"/><path d="M3.5 6v3.6c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V6"/><path d="M3.5 9.6v3.6c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15.5" cy="14.2" rx="5" ry="2.2"/><path d="M10.5 14.2v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4"/></>,

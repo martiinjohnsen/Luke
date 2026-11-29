@@ -473,7 +473,7 @@ export function DoorEditor({
         );
       case "number":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
+          <p className="field-help competition-intro">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen og poengene vises når alle har valgt eller dagen er over.</p>
           <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{...draft.number,prompt:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"number")} onChange={({max})=>change({number:{prompt:draft.number?.prompt ?? "",maxScore:max}})}/>
           <CommentEditor question={draft.number ?? {}} onChange={patch=>change({number:{...draft.number!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({number:{...previous.number!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("number")}/>
@@ -494,7 +494,7 @@ export function DoorEditor({
         </>;
       case "collect":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakerne velger én boks. Tallet er poengene de kan få, men velger to eller flere samme boks, får ingen av dem noe. Det lønner seg altså å velge høyt nok, men en boks ingen andre tar. Fordelingen vises etter at man har valgt.</p>
+          <p className="field-help competition-intro">Mottakerne velger én boks. Tallet er poengene de kan få, men velger to eller flere samme boks, får ingen av dem noe. Det lønner seg altså å velge høyt nok, men en boks ingen andre tar. Fordelingen og poengene vises når alle har valgt eller dagen er over.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall bokser
               <select value={draft.collect?.boxes ?? 10} onChange={event=>change({collect:{...draft.collect,boxes:Number(event.target.value)}})}>
@@ -508,7 +508,7 @@ export function DoorEditor({
         </div>;
       case "either":
         return <div className="competition-editor" {...validationAttributes(issues,"either")}>
-          <p className="field-help competition-intro">Mottakerne velger ett av to alternativer. Når alle har valgt (senest når dagen er over, kl. 23:59), får de som valgte det færrest valgte, poengene – de andre får ingenting. Blir det helt likt, får alle halvparten. Ingen ser fordelingen før det er avgjort.</p>
+          <p className="field-help competition-intro">Mottakerne velger ett av to alternativer. Når alle har valgt eller dagen er over, får de som valgte det færrest valgte, poengene – de andre får ingenting. Blir det helt likt, får alle halvparten. Ingen ser fordelingen før det er avgjort.</p>
           <label>Spørsmål<span className="optional">Valgfritt</span><input maxLength={300} value={draft.either?.question ?? ""} placeholder="For eksempel: Hva velger du?" onChange={event=>change({either:{...draft.either!,question:event.target.value}})}/></label>
           <div className="either-fields">
             <label>Alternativ A<input maxLength={80} value={draft.either?.a ?? ""} placeholder="Gløgg" onChange={event=>change({either:{...draft.either!,a:event.target.value}})}/></label>
@@ -520,14 +520,14 @@ export function DoorEditor({
         </div>;
       case "steal":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over (kl. 23:59), pares man med en annen som har svart.</p>
+          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over, pares man med en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
           <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("steal")}/>
         </div>;
       case "teams": {
         const teams=draft.teams ?? {count:2 as const,prizes:defaultTeamPrizes(2)};
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Lagkamp vises ikke i luka. Denne dagen deles mottakerne tilfeldig i lag, og alt de får av poeng den dagen teller for laget. Laget med flest poeng til sammen får premien – hver på laget – når alle er ferdige med dagens konkurranser (senest kl. 23:59). Lagene vises under ledertavla i konkurranseoversikten.</p>
+          <p className="field-help competition-intro">Lagkamp vises ikke i luka. Denne dagen deles mottakerne tilfeldig i lag, og alt de får av poeng den dagen teller for laget. Ved ujevne lag får laget med færrest en medhjelper med lagets snittpoeng. Laget med flest poeng til sammen får premien – hver på laget – når alle er ferdige med dagens konkurranser eller dagen er over. Lagene vises under ledertavla i konkurranseoversikten.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall lag
               <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>

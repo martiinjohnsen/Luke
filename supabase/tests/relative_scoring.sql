@@ -30,7 +30,7 @@ begin
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',a,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',a,1,'memory','{}',30);
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert s.points=71 and s.done and s.provisional,'Alone: only own time counts (71), still provisional, got '||s.points;
+  assert s.points=71 and s.done,'Alone: only own time counts (71), got '||s.points;
   -- B raskere (15 s): fristen regnes som 45 s (1,5 × tregeste), A får 43, B 99.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',b,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',b,1,'memory','{}',15);

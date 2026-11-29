@@ -1930,3 +1930,8 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 ### 2026-11-29: «Enten eller», og resultater så snart alt er avgjort
 - Enten eller (`door.either`: `question`, `a`, `b`, `maxScore`): alle velger A eller B. De som valgte det færrest valgte, får poengene; flertallet 0; likt gir halvparten til alle. Fordelingen holdes skjult til det er avgjort (migrering `202611290017_either.sql`).
 - Resultatene kommer så snart alt er avgjort, ikke først 23:59 (migrering `202611290018_early_results.sql`): Del eller stjel når begge i paret har valgt (ellers ved dagens slutt, med ny partner), Enten eller når alle har valgt, Lagkamp når alle er ferdige med dagens konkurranser.
+
+### 2026-11-29: Poengboks ved overskriften, «medhjelper» i lagkamp, fordeling når alt er avgjort
+- Poengboksen (maks og minuspoeng) står nå alltid ved overskriften til konkurransen, også for tidsquiz, setningsgåte, memory, puslespill og reaksjonstid.
+- «Velg et tall» og «Poengsamling»: fordeling og poeng vises når alle har valgt eller dagen er over (migrering `202611290019_settled_numbers.sql`). Når dagen er over, er ingen poeng lenger foreløpige. Tekstene nevner ikke klokkeslett.
+- Lagkamp: ved ujevne lag får laget med færrest en «medhjelper (lagets snitt)» som teller med lagets snittpoeng.
