@@ -10574,28 +10574,33 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .any-correct-toggle.is-off { opacity: .45; cursor: default; }
 .any-correct-toggle.is-off .switch-label, .any-correct-toggle.is-off input { cursor: default; }
 /* Kommentar til besvarelsen (redigering) og «Kommentar fra …» (mottaker): en post-it-lapp
-   med teip øverst og et brettet hjørne nede til høyre. */
+   med teip øverst og et brettet hjørne nede til høyre, i en mørkere tone av kalenderens farge
+   (lilla når ingen kalenderfarge gjelder). */
 .answer-comment-editor, .question-edit-card .answer-comment-editor, .quiz-author-comment {
+  --note-tone: var(--theme-color, #756383);
+  --note: color-mix(in oklch, var(--note-tone) 22%, #fff);
   position: relative; isolation: isolate; border: 0; border-radius: 0; padding: 20px 16px 22px; margin-top: 22px;
-  background: linear-gradient(315deg, transparent 0 17px, #fcf3cf 17px);
-  filter: drop-shadow(0 3px 4px #6b55242e);
+  background: linear-gradient(315deg, transparent 0 17px, var(--note) 17px);
+  filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--note-tone) 24%, transparent));
 }
 .answer-comment-editor::before, .quiz-author-comment::before {
   content: ""; position: absolute; top: -9px; left: 50%; width: 84px; height: 20px; transform: translateX(-50%) rotate(-2deg);
-  background: #ffffffa6; box-shadow: 0 0 0 1px #e8dcc066; pointer-events: none;
+  background: #ffffffa6; box-shadow: 0 0 0 1px color-mix(in srgb, var(--note-tone) 14%, transparent); pointer-events: none;
 }
 .answer-comment-editor::after, .quiz-author-comment::after {
   content: ""; position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; pointer-events: none;
-  background: linear-gradient(315deg, transparent 0 50%, #eadb9f 50%); border-radius: 0 0 0 4px;
+  background: linear-gradient(315deg, transparent 0 50%, color-mix(in oklch, var(--note-tone) 40%, #fff) 50%); border-radius: 0 0 0 4px;
 }
-.answer-comment-editor > label, .quiz-author-comment > strong { color: #7a6a45; }
-/* Mottakerens kommentar: samme lapp, venstrestilt som i redigeringen. */
-.quiz-author-comment { text-align: left; }
+.answer-comment-editor > label, .quiz-author-comment > strong { color: color-mix(in srgb, var(--note-tone) 80%, #222); }
+.answer-comment-editor textarea, .answer-comment-editor .button.secondary { background: color-mix(in srgb, var(--note-tone) 4%, #fff); border-color: color-mix(in srgb, var(--note-tone) 22%, #fff); }
+.answer-comment-editor .optional, .answer-comment-editor .field-help, .answer-comment-audio .field-help { color: color-mix(in srgb, var(--note-tone) 70%, #555); }
+/* Mottakeren: lappen er bare så bred som innholdet trenger (opptil 380 px), sentrert, med sentrert tekst.
+   Lang tekst brytes over flere linjer og bilder skaleres, så lappen vokser i høyden. */
+.quiz-author-comment { display: block; width: fit-content; min-width: min(100%, 220px); max-width: min(100%, 380px); margin-inline: auto; padding: 22px 22px 26px; text-align: center; box-sizing: border-box; }
 .quiz-author-comment > strong { font-weight: 500; }
-.quiz-author-comment > p { color: #4d4232; }
-.answer-comment-editor textarea, .answer-comment-editor .button.secondary { background: #fffdf7; border-color: #ece2c6; }
-.answer-comment-editor .optional { color: #a7966f; }
-.answer-comment-editor .field-help, .answer-comment-audio .field-help { color: #8c7d5c; }
+.quiz-author-comment > p { color: color-mix(in srgb, var(--note-tone) 40%, #2a2230); text-align: center; }
+.quiz-author-comment .quiz-author-image, .quiz-author-comment img { margin-inline: auto; max-width: 100%; }
+.quiz-author-comment .audio-player { margin-inline: auto; max-width: 100%; }
 /* Redigeringen: ikonet til innholdstypen ved siden av overskriften. */
 .content-block-header > h3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .block-head-icon { flex-shrink: 0; width: 20px; height: 20px; color: var(--primary); opacity: .85; }
