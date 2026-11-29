@@ -2,15 +2,18 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-type Drag = { index: number; x: number; y: number; dx: number; dy: number; width: number; height: number; moved: boolean };
+type Drag = { index: number; over: number; x: number; y: number; dx: number; dy: number; width: number; height: number; moved: boolean };
 
 /**
  * Dra for å endre rekkefølge. Elementet som dras løftes og følger pekeren
  * (en kopi i et eget lag), mens plassen det vil havne på står åpen som en
  * stiplet luke i listen helt til man slipper.
  */
-export function useDragReorder({ onMove, onTap, disabled = false }: {
-  onMove: (from: number, to: number) => void;
+export function useDragReorder({ onMove, onDrop, onTap, disabled = false }: {
+  /** Flytt mens man drar (lister). */
+  onMove?: (from: number, to: number) => void;
+  /** Bytt plass når man slipper (puslespill): `over` viser hvor den havner imens. */
+  onDrop?: (from: number, to: number) => void;
   onTap?: (index: number) => void;
   disabled?: boolean;
 }) {
@@ -29,7 +32,7 @@ export function useDragReorder({ onMove, onTap, disabled = false }: {
     const box = element.getBoundingClientRect();
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    current.current = { index, x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top, width: box.width, height: box.height, moved: false };
+    current.current = { index, over: index, x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top, width: box.width, height: box.height, moved: false };
     setDrag(current.current);
   }
   function move(event: React.PointerEvent<HTMLElement>) {
@@ -43,8 +46,13 @@ export function useDragReorder({ onMove, onTap, disabled = false }: {
       const distance = Math.hypot(event.clientX - (box.left + box.width / 2), (event.clientY - (box.top + box.height / 2)) * 1.6);
       if (distance < best) { best = distance; target = position; }
     });
-    if (target !== state.index) onMove(state.index, target);
-    current.current = { ...state, index: target, x: event.clientX, y: event.clientY, moved };
+    if (onDrop) {
+      current.current = { ...state, over: target, x: event.clientX, y: event.clientY, moved };
+      setDrag(current.current);
+      return;
+    }
+    if (target !== state.index) onMove?.(state.index, target);
+    current.current = { ...state, index: target, over: target, x: event.clientX, y: event.clientY, moved };
     setDrag(current.current);
   }
   function end() {
@@ -52,6 +60,7 @@ export function useDragReorder({ onMove, onTap, disabled = false }: {
     current.current = null;
     setDrag(null);
     if (state && !state.moved) onTap?.(state.index);
+    else if (state && onDrop && state.over !== state.index) onDrop(state.index, state.over);
   }
   const handlers = (index: number) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => start(event, index),
@@ -60,6 +69,7 @@ export function useDragReorder({ onMove, onTap, disabled = false }: {
     onPointerCancel: () => { current.current = null; setDrag(null); },
   });
   const lifted = drag?.moved ? drag.index : null;
+  const over = drag?.moved ? drag.over : null;
   function ghost(content: ReactNode, className = "") {
     if (!drag?.moved || typeof document === "undefined") return null;
     // Inne i en modal <dialog> (topplaget) må kopien ligge i dialogen, ellers havner den bak.
@@ -76,5 +86,5 @@ export function useDragReorder({ onMove, onTap, disabled = false }: {
     const style: CSSProperties = { left: drag.x - drag.dx - offsetX, top: drag.y - drag.dy - offsetY, width: drag.width, height: drag.height };
     return createPortal(<div className={`drag-ghost ${className}`} style={style} aria-hidden="true">{content}</div>, host);
   }
-  return { container, handlers, lifted, dragging: drag !== null, ghost };
+  return { container, handlers, lifted, over, dragging: drag !== null, ghost };
 }

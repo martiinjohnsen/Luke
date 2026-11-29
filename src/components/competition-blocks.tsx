@@ -11,6 +11,7 @@ import { AudioPlayer, MediaImage, useMedia } from "./media";
 import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { clock, stopwatch } from "./door-quiz-player";
+import { useDragReorder } from "./drag-reorder";
 
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null };
@@ -357,8 +358,6 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const [picked, setPicked] = useState<number | null>(null);
   const [peek, setPeek] = useState(false);
   const finished = useRef(false);
-  const board = useRef<HTMLDivElement>(null);
-  const dragFrom = useRef<number | null>(null);
   useEffect(() => { setTiles(shuffled(count, game.startedAt ?? 11)); setPicked(null); finished.current = false; }, [game.startedAt, count]);
   const solved = tiles.every((tile, index) => tile === index);
   useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; void game.finish(); } }, [solved, game.running]);
@@ -366,6 +365,12 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     if (a === b) return;
     setTiles((previous) => { const next = [...previous]; [next[a], next[b]] = [next[b], next[a]]; return next; });
   }
+  // Dra: biten løftes og følger fingeren, plassen under fingeren står åpen, og biten som lå der vises der den løftede kom fra.
+  const drag = useDragReorder({
+    disabled: !game.running,
+    onDrop: (from, to) => { swap(from, to); setPicked(null); },
+    onTap: (index) => { if (picked === null) setPicked(index); else { swap(picked, index); setPicked(null); } },
+  });
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section block="puzzle" title="Dagens puslespill"><div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div></Section>;
@@ -391,22 +396,21 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
           </>
         ) : (
           <>
-            <div ref={board} className="puzzle-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
-              {tiles.map((tile, index) => (
-                <button key={tile} type="button" data-index={index}
-                  className={`puzzle-tile${picked === index ? " is-picked" : ""}${tile === index ? " is-placed" : ""}`}
-                  style={tileStyle(tile)} disabled={!game.running} aria-label={`Bit ${index + 1}`}
-                  onPointerDown={(event) => { if (!game.running) return; dragFrom.current = index; event.currentTarget.releasePointerCapture?.(event.pointerId); }}
-                  onPointerUp={(event) => {
-                    const from = dragFrom.current; dragFrom.current = null;
-                    const target = (document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-index]");
-                    const to = target && board.current?.contains(target) ? Number(target.dataset.index) : index;
-                    if (from !== null && from !== to) { swap(from, to); setPicked(null); return; }
-                    if (picked === null) setPicked(index); else { swap(picked, index); setPicked(null); }
-                  }}
-                />
-              ))}
+            <div ref={(element) => { drag.container.current = element; }} className={`puzzle-board${drag.dragging ? " is-dragging" : ""}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
+              {tiles.map((_, index) => {
+                const lifting = drag.lifted !== null && drag.over !== null;
+                const shown = lifting && index === drag.lifted && drag.over !== drag.lifted ? tiles[drag.over!] : tiles[index];
+                const open = lifting && index === drag.over;
+                return (
+                  <button key={index} type="button" data-drag-item
+                    className={`puzzle-tile${picked === index ? " is-picked" : ""}${shown === index ? " is-placed" : ""}${open ? " is-placeholder" : ""}`}
+                    style={open ? undefined : tileStyle(shown)} disabled={!game.running} aria-label={`Bit ${index + 1}`}
+                    {...drag.handlers(index)}
+                  />
+                );
+              })}
             </div>
+            {drag.lifted !== null && drag.ghost(<span className="puzzle-tile is-ghost" style={tileStyle(tiles[drag.lifted])} />)}
             <div className="puzzle-tools">
               <p className="field-help">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
               <button type="button" className="text-link" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold for å se bildet</button>

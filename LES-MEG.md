@@ -1753,3 +1753,16 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 - Migrering `202611290003_number_percent.sql` (kjørt og verifisert i
   produksjon før push). Test `supabase/tests/number_percent.sql`.
 - Cachenavn `luke-shell-2026-11-29-number-percent-v73`.
+
+### 29. november 2026: Puslespill med løftet bit, memory 4×4, ikoner, luft i oversikten
+
+- `useDragReorder` har bytte-modus (`onDrop`): brukes i puslespillet. Biten
+  løftes og følger fingeren, plassen under står åpen, og biten som lå der vises
+  der den løftede kom fra til man slipper. Trykk på to biter bytter fortsatt.
+- Memory: bare 4 × 4 (8 par) for nye; kortene stokkes tilfeldig hver gang
+  spillet startes. Bildeknappen er en like stor boks sist i symbolraden.
+  Gamle 6 × 6 kan byttes til 4 × 4.
+- Puslespill: 3 × 3 eller 4 × 4 (5 × 5 vises bare for eksisterende).
+- Ikoner: puslebit kvadratisk, memorykortet bak skjules bak det fremste.
+- Oversikten: luft mellom flere konkurranser samme dag.
+- Cachenavn `luke-shell-2026-11-29-puzzle-drag-v74`.

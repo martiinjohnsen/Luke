@@ -474,7 +474,7 @@ export function DoorEditor({
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall biter
               <select value={draft.puzzle?.size ?? 3} onChange={event=>change({puzzle:{...draft.puzzle!,size:Number(event.target.value) as 3|4|5}})}>
-                <option value={3}>3 × 3 (9 biter)</option><option value={4}>4 × 4 (16 biter)</option><option value={5}>5 × 5 (25 biter)</option>
+                <option value={3}>3 × 3 (9 biter)</option><option value={4}>4 × 4 (16 biter)</option>{draft.puzzle?.size === 5 && <option value={5}>5 × 5 (25 biter)</option>}
               </select>
             </label>
             <label>Tidsfrist<TimeLimitInput value={draft.puzzle?.timeLimit ?? 120} onChange={timeLimit=>change({puzzle:{...draft.puzzle!,timeLimit:Math.max(10,timeLimit)}})}/></label>
@@ -897,14 +897,10 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
   return (
     <div className="competition-editor memory-editor">
       <div className="quiz-scoring-fields timed-limit-fields">
-        <label>Brett
-          <select value={value.size} onChange={(event) => resize(Number(event.target.value) as 4 | 6)}>
-            <option value={4}>4 × 4 (8 par)</option><option value={6}>6 × 6 (18 par)</option>
-          </select>
-        </label>
+        {value.size === 6 && <button type="button" className="button secondary small-button" onClick={() => resize(4)}>Bytt til 4 × 4</button>}
         <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
       </div>
-      <p className="field-help">Trykk på et par, og velg et symbol eller last opp et lite bilde til det.</p>
+      <p className="field-help">Mottakeren får 4 × 4 kort (8 par) i tilfeldig rekkefølge. Trykk på et par, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
       <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${value.size === 4 ? 4 : 6}, minmax(0, 1fr))` }}>
         {value.cards.map((card, index) => (
           <button key={index} type="button" className={`memory-pair${selected === index ? " is-selected" : ""}`} aria-label={`Par ${index + 1}`} aria-pressed={selected === index} onClick={() => setSelected(index)}>
@@ -918,7 +914,7 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
             <MemorySymbolArt symbol={symbol} size={26} />
           </button>
         ))}
-        <label className="button secondary small-button memory-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : "Eget bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(event) => { onUpload(event.target.files?.[0], selected); event.target.value = ""; }} /></label>
+        <label className="memory-symbol memory-upload" title="Eget bilde" aria-label="Last opp eget bilde"><Icon name="image" size={18} />{uploading && <span className="sr-only">Laster opp …</span>}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(event) => { onUpload(event.target.files?.[0], selected); event.target.value = ""; }} /></label>
       </div>
     </div>
   );
