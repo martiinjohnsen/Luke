@@ -58,13 +58,16 @@ export async function prepareWorkspaceMedia(data: AppData, userId: string, versi
         const scratchImage=payload.scratch?.image;
         if (scratchImage && !mediaBelongsTo(scratchImage,calendar.id,door.day,"door"))
           payload.scratch={...payload.scratch!,image:await uploadMedia(await downloadMedia(scratchImage,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"})};
-        if (payload.questions?.some(question=>question.explanationImage)) {
+        if (payload.questions?.some(question=>question.explanationImage || question.explanationAudio)) {
           const questions=[];
           for (const question of payload.questions) {
-            const source=question.explanationImage;
-            questions.push(source && !mediaBelongsTo(source,calendar.id,door.day,"door")
-              ? {...question,explanationImage:await uploadMedia(await downloadMedia(source,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"})}
-              : question);
+            const next={...question};
+            for (const field of ["explanationImage","explanationAudio"] as const) {
+              const source=next[field];
+              if (source && !mediaBelongsTo(source,calendar.id,door.day,"door"))
+                next[field]=await uploadMedia(await downloadMedia(source,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"});
+            }
+            questions.push(next);
           }
           payload.questions=questions;
         }

@@ -10160,3 +10160,45 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .sentence-preview { display: flex; flex-wrap: wrap; gap: 6px; }
 .sentence-preview span { padding: 5px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--neutral-fill); font: 14px var(--serif); color: var(--primary-dark); }
 @media (max-width: 600px) { .sentence-word { min-height: 40px; padding: 7px 12px; font-size: 16px; } }
+
+/* Dra og slipp: tydelig løftet element og en åpen luke der det havner */
+html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.drag-ghost { position: fixed; z-index: 10000; pointer-events: none; transform: rotate(-1.2deg) scale(1.05); filter: drop-shadow(0 16px 26px #3a244d3d); animation: drag-lift .14s ease-out; }
+.drag-ghost > * { width: 100%; height: 100%; box-sizing: border-box; margin: 0; }
+@keyframes drag-lift { from { transform: rotate(0) scale(1); } }
+.drag-ghost .sentence-word, .drag-ghost .quiz-order-item, .drag-ghost .order-edit-box { border-color: var(--theme-color, var(--primary)); background: color-mix(in srgb, var(--theme-color, var(--primary)) 12%, #fff); color: var(--primary-dark); }
+.drag-ghost .sentence-word { justify-content: center; }
+.order-edit-box.is-ghost { display: flex; align-items: center; padding: 0 14px; border-radius: 12px; border: 1px solid; font-size: 14px; }
+.order-edit-ghost-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sentence-word.is-placeholder, .quiz-order-item.is-placeholder, .order-edit-box.is-placeholder {
+  background: color-mix(in srgb, var(--theme-color, var(--primary)) 7%, transparent) !important; background-image: none !important;
+  border: 2px dashed color-mix(in srgb, var(--theme-color, var(--primary)) 55%, transparent) !important; box-shadow: none !important;
+}
+.sentence-word.is-placeholder { color: transparent; }
+.quiz-order-item.is-placeholder > *, .order-edit-box.is-placeholder > * { visibility: hidden; }
+.sentence-words, .quiz-order-list, .order-edit-list { transition: none; }
+.sentence-word, .quiz-order-item { transition: background .2s, border-color .2s; }
+
+/* Lukeredigering: kilden forsvinner og det åpner seg en plass der boksen havner */
+.is-sorting .drag-source { display: none; }
+.block-drop-slot { height: 58px; border-radius: 14px; border: 2px dashed color-mix(in srgb, var(--theme-color, var(--primary)) 55%, transparent); background: color-mix(in srgb, var(--theme-color, var(--primary)) 7%, transparent); animation: slot-open .16s ease-out; }
+@keyframes slot-open { from { height: 0; opacity: 0; } }
+.is-sorting .drop-before::before { display: none; }
+.block-drag-ghost { transform: rotate(-0.8deg) scale(1.02); box-shadow: 0 18px 40px #3a244d38; opacity: 1; background: color-mix(in srgb, var(--theme-pale) 70%, #fff); }
+.block-drag-ghost > svg { opacity: .6; }
+
+/* Konkurransetype som tegn i hjørnet */
+.door-quiz-player > .competition-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.competition-marks { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.competition-mark { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--theme-color, var(--primary)) 9%, #fff); color: var(--theme-color, var(--primary-dark)); }
+
+/* Kommentar til besvarelsen */
+.answer-comment-editor { display: grid; gap: 8px; }
+.answer-comment-media { display: flex; flex-wrap: wrap; gap: 8px; }
+.answer-comment-media .button { width: fit-content; display: inline-flex; align-items: center; gap: 6px; }
+.quiz-author-comment .quiz-author-image, .quiz-author-comment img { display: block; max-width: min(100%, 220px); max-height: 160px; width: auto; height: auto; object-fit: contain; border-radius: 10px; margin-top: 6px; }
+.quiz-author-comment .audio-player { margin-top: 8px; }
+.quiz-comment-image img { max-width: 160px; max-height: 120px; object-fit: contain; border-radius: 10px; }
+.shuffle-editor { display: grid; gap: 8px; }
+.shuffle-editor .field-help { margin: 0; }
+.shuffle-warning { color: #8b5261; }

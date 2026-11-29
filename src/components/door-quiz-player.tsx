@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import {
   correctChoices,
   correctOrder,
+  orderHits,
+  validOrder,
   isQuestionComplete,
   isQuizResponseCorrect,
   quizQuestionScore,
@@ -14,9 +16,10 @@ import {
 } from "@/lib/model";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
+import { useDragReorder } from "./drag-reorder";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
-import { MediaImage } from "./media";
+import { AudioPlayer, MediaImage } from "./media";
 export function DoorQuizPlayer({
   door,
   calendar,
@@ -48,7 +51,10 @@ export function DoorQuizPlayer({
   });
   return (
     <section className="door-quiz-player">
-      <h3>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</h3>
+      <h3 className="competition-heading">
+        {questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}
+        <CompetitionMarks questions={questions} />
+      </h3>
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
           key={`timed-${segment.group}`}
@@ -92,7 +98,7 @@ function saveLocalTimedTimes(calendarId: string, day: number, group: string, tim
 }
 /** Brukt tid på en tidsquiz (sekunder), når alle spørsmålene er besvart og tiden er registrert. */
 export function timedSeconds(items: { index: number; question: QuizQuestion }[], answers: QuizProgress, day: number): number | null {
-  const times = items.map(({ index, question }) => answers[questionKey(day, index, question)]?.result?.seconds);
+  const times = items.map(({ index, question }) => { const attempt = answers[questionKey(day, index, question)]; return attempt?.result?.seconds ?? attempt?.seconds; });
   return times.length && times.every((value) => typeof value === "number") ? Math.max(...(times as number[])) : null;
 }
 function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer, readOnly }: {
@@ -169,7 +175,7 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   return (
     <div className={`timed-quiz${running ? " is-running" : ""}`}>
       <header className="timed-quiz-header">
-        <strong><Icon name="hourglass" size={16} />{label}</strong>
+        <strong><Icon name={sentence ? "words" : "hourglass"} size={16} />{label}</strong>
         {running ? <span className={`timed-quiz-clock${remaining <= 10 ? " is-urgent" : ""}`} role="timer" aria-live="off">{stopwatch(remaining)}</span>
           : used !== null ? <span className="timed-quiz-used">{ownerView ? "Brukte" : "Du brukte:"} {stopwatch(used)}</span>
           : allAnswered || (ownerView && shown.every(({ index, question }) => answers[questionKey(day, index, question)])) ? <span className="timed-quiz-used">Fullført</span>
@@ -186,7 +192,8 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
           readOnly={locked && !answers[questionKey(day, index, question)]}
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
-            await onAnswer(index, question, response);
+            // Lokalt rettede svar (forhåndsvisning) tar med brukt tid; tjeneren måler selv for ekte mottakere.
+            await onAnswer(index, question, at !== null && !masked ? { ...response, seconds: Math.round(Math.min(seconds, at) * 1000) / 1000 } : response);
             if (at !== null && !masked) setLocalTimes((previous) => {
               const next = { ...previous, [index]: Math.round(Math.min(seconds, at) * 1000) / 1000 };
               saveLocalTimedTimes(calendar.id, day, group, next);
@@ -344,13 +351,7 @@ function QuestionPlayer({
               </strong>
             </p>
           )}
-          {(explanation || explanationImage) && (
-            <div className="quiz-author-comment">
-              <strong>Kommentar fra {sender || "avsender"}</strong>
-              {explanation && <p>{explanation}</p>}
-              {explanationImage && <MediaImage src={explanationImage} alt="Bilde til kommentaren"/>}
-            </div>
-          )}
+          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
       )}
     </form>
@@ -361,6 +362,7 @@ function QuestionPlayer({
 function initialOrder(question: QuizQuestion): number[] {
   const indices = question.options.map((_, index) => index);
   if (question.remote) return indices;
+  if (question.shuffle && validOrder(question.shuffle, indices.length)) return [...question.shuffle];
   let seed = 2166136261;
   for (const char of question.title + question.options.join("|")) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
   for (let i = indices.length - 1; i > 0; i--) {
@@ -386,13 +388,11 @@ function OrderQuestionPlayer({
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
   const [sending, setSending] = useState(false), [error, setError] = useState("");
-  const [dragging, setDragging] = useState<number | null>(null);
-  const list = useRef<HTMLOListElement>(null);
   const shown = attempt?.order ?? order;
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
   const score = attempt ? quizQuestionScore(question, attempt) : 0;
   const solution = attempt ? correctOrder(question, attempt) : [];
-  const hits = attempt ? shown.filter((value, position) => solution[position] === value).length : 0;
+  const hits = attempt ? orderHits(question, attempt) : 0;
   const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
   const explanationImage = question.remote ? attempt?.result?.explanationImage : question.explanationImage;
   const locked = !!attempt || sending || readOnly;
@@ -405,26 +405,7 @@ function OrderQuestionPlayer({
       return next;
     });
   }
-  function startDrag(event: React.PointerEvent<HTMLElement>, position: number) {
-    if (locked) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(position);
-  }
-  function dragMove(event: React.PointerEvent<HTMLElement>) {
-    if (dragging === null || !list.current) return;
-    const items = [...list.current.children] as HTMLElement[];
-    let target = dragging;
-    items.forEach((item, position) => {
-      const box = item.getBoundingClientRect();
-      if (position < dragging && event.clientY < box.top + box.height / 2) target = Math.min(target, position);
-      if (position > dragging && event.clientY > box.top + box.height / 2) target = Math.max(target, position);
-    });
-    if (target !== dragging) {
-      move(dragging, target);
-      setDragging(target);
-    }
-  }
+  const drag = useDragReorder({ onMove: move, disabled: locked });
   return (
     <form
       className="quiz-play-question"
@@ -444,18 +425,15 @@ function OrderQuestionPlayer({
     >
       <h4>{question.title}</h4>
       <p className="quiz-instruction">{attempt ? "Din rekkefølge" : "Dra alternativene i riktig rekkefølge, fra første til siste."}</p>
-      <ol ref={list} className={`quiz-order-list${dragging !== null ? " is-dragging" : ""}`}>
+      <ol ref={(element) => { drag.container.current = element; }} className={`quiz-order-list${drag.dragging ? " is-dragging" : ""}`}>
         {shown.map((option, position) => {
-          const state = attempt ? (solution[position] === option ? "is-correct" : "is-incorrect") : "";
+          const state = attempt ? (solution[position] === option || sameWord(question.options[option], question.options[solution[position]]) ? "is-correct" : "is-incorrect") : "";
           return (
-            <li key={option} className={`quiz-order-item ${state} ${dragging === position ? "is-lifted" : ""}`}>
+            <li key={option} data-drag-item className={`quiz-order-item ${state} ${drag.lifted === position ? "is-placeholder" : ""}`}>
               <span className="quiz-order-place">{position + 1}</span>
               <span
                 className="quiz-order-text"
-                onPointerDown={(event) => startDrag(event, position)}
-                onPointerMove={dragMove}
-                onPointerUp={() => setDragging(null)}
-                onPointerCancel={() => setDragging(null)}
+                {...drag.handlers(position)}
               >
                 {question.options[option]}
               </span>
@@ -472,10 +450,7 @@ function OrderQuestionPlayer({
                   <span
                     className="quiz-order-handle"
                     aria-hidden="true"
-                    onPointerDown={(event) => startDrag(event, position)}
-                    onPointerMove={dragMove}
-                    onPointerUp={() => setDragging(null)}
-                    onPointerCancel={() => setDragging(null)}
+                    {...drag.handlers(position)}
                   >
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
                   </span>
@@ -485,6 +460,12 @@ function OrderQuestionPlayer({
           );
         })}
       </ol>
+      {drag.lifted !== null && drag.ghost(
+        <div className="quiz-order-item is-ghost">
+          <span className="quiz-order-place">{drag.lifted + 1}</span>
+          <span className="quiz-order-text">{question.options[shown[drag.lifted]]}</span>
+        </div>,
+      )}
       {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
       {!attempt && !readOnly && (
         <button className="button primary quiz-submit" type="submit" disabled={sending}>
@@ -503,20 +484,14 @@ function OrderQuestionPlayer({
               <ol className="quiz-order-solution">{solution.map((option) => <li key={option}>{question.options[option]}</li>)}</ol>
             </div>
           )}
-          {(explanation || explanationImage) && (
-            <div className="quiz-author-comment">
-              <strong>Kommentar fra {sender || "avsender"}</strong>
-              {explanation && <p>{explanation}</p>}
-              {explanationImage && <MediaImage src={explanationImage} alt="Bilde til kommentaren"/>}
-            </div>
-          )}
+          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
       )}
     </form>
   );
 }
 
-const sameWord = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
+export const sameWord = (a?: string, b?: string) => a !== undefined && b !== undefined && a.trim().toLowerCase() === b.trim().toLowerCase();
 /** Setningsgåte: ordene står som brikker på rad og dras (eller trykkes) til riktig plass. */
 function SentencePlayer({
   question,
@@ -533,10 +508,7 @@ function SentencePlayer({
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
   const [sending, setSending] = useState(false), [error, setError] = useState("");
-  const [dragging, setDragging] = useState<number | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
-  const moved = useRef(false);
-  const row = useRef<HTMLOListElement>(null);
   const shown = attempt?.order ?? order;
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
   const score = attempt ? quizQuestionScore(question, attempt) : 0;
@@ -554,36 +526,12 @@ function SentencePlayer({
       return next;
     });
   }
-  function down(event: React.PointerEvent<HTMLElement>, position: number) {
-    if (locked) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    moved.current = false;
-    setDragging(position);
-  }
-  function drag(event: React.PointerEvent<HTMLElement>) {
-    if (dragging === null || !row.current) return;
-    const chips = [...row.current.children] as HTMLElement[];
-    let target = dragging, best = Infinity;
-    chips.forEach((chip, position) => {
-      const box = chip.getBoundingClientRect();
-      const distance = Math.hypot(event.clientX - (box.left + box.width / 2), (event.clientY - (box.top + box.height / 2)) * 2);
-      if (distance < best) { best = distance; target = position; }
-    });
-    if (target !== dragging) {
-      moved.current = true;
-      setPicked(null);
-      move(dragging, target);
-      setDragging(target);
-    }
-  }
-  function up(position: number) {
-    setDragging(null);
-    if (moved.current || locked) return;
+  const drag = useDragReorder({
+    disabled: locked,
+    onMove: (from, to) => { setPicked(null); move(from, to); },
     // Trykk på to ord etter hverandre for å flytte det første dit det andre står.
-    if (picked === null) setPicked(position);
-    else { move(picked, position); setPicked(null); }
-  }
+    onTap: (position) => { if (picked === null) setPicked(position); else { move(picked, position); setPicked(null); } },
+  });
   return (
     <form
       className="quiz-play-question sentence-question"
@@ -603,23 +551,22 @@ function SentencePlayer({
     >
       <h4>{question.title}</h4>
       <p className="quiz-instruction">{attempt ? "Din setning" : "Dra ordene til riktig plass – eller trykk på et ord og så der det skal stå."}</p>
-      <ol ref={row} className={`sentence-words${dragging !== null ? " is-dragging" : ""}`} aria-label="Ordene i setningen">
+      <ol ref={(element) => { drag.container.current = element; }} className={`sentence-words${drag.dragging ? " is-dragging" : ""}`} aria-label="Ordene i setningen">
         {shown.map((option, position) => {
           const state = attempt ? (solution[position] === option || sameWord(word(option), word(solution[position])) ? "is-correct" : "is-incorrect") : "";
           return (
             <li
               key={option}
-              className={`sentence-word ${state}${dragging === position ? " is-lifted" : ""}${picked === position ? " is-picked" : ""}`}
-              onPointerDown={(event) => down(event, position)}
-              onPointerMove={drag}
-              onPointerUp={() => up(position)}
-              onPointerCancel={() => setDragging(null)}
+              data-drag-item
+              className={`sentence-word ${state}${drag.lifted === position ? " is-placeholder" : ""}${picked === position ? " is-picked" : ""}`}
+              {...(attempt || readOnly ? {} : drag.handlers(position))}
             >
               {word(option)}
             </li>
           );
         })}
       </ol>
+      {drag.lifted !== null && drag.ghost(<span className="sentence-word is-ghost">{word(shown[drag.lifted])}</span>)}
       {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
       {!attempt && !readOnly && (
         <button className="button primary quiz-submit" type="submit" disabled={sending}>
@@ -635,15 +582,42 @@ function SentencePlayer({
           {!right && solution.length === shown.length && (
             <p className="quiz-correct-text">Riktig setning: <strong>{solution.map(word).join(" ")}</strong></p>
           )}
-          {(explanation || explanationImage) && (
-            <div className="quiz-author-comment">
-              <strong>Kommentar fra {sender || "avsender"}</strong>
-              {explanation && <p>{explanation}</p>}
-              {explanationImage && <MediaImage src={explanationImage} alt="Bilde til kommentaren"/>}
-            </div>
-          )}
+          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
       )}
     </form>
+  );
+}
+
+/** Avsenderens kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. */
+function AuthorComment({ sender, text, image, audio }: { sender: string; text?: string; image?: string; audio?: string }) {
+  if (!text && !image && !audio) return null;
+  return (
+    <div className="quiz-author-comment">
+      <strong>Kommentar fra {sender || "avsender"}</strong>
+      {text && <p>{text}</p>}
+      {image && <MediaImage className="quiz-author-image" src={image} alt="Bilde til kommentaren"/>}
+      {audio && <AudioPlayer src={audio} label="Lydkommentar" compact />}
+    </div>
+  );
+}
+
+/** Konkurransetypen(e) som små tegn i hjørnet, så man ser typen uten å lese. */
+export function competitionKinds(questions: readonly QuizQuestion[]): ("quiz" | "timed" | "sentence")[] {
+  const kinds = questions.map((question) => question.sentence ? "sentence" as const : question.timeLimit ? "timed" as const : "quiz" as const);
+  return (["quiz", "timed", "sentence"] as const).filter((kind) => kinds.includes(kind));
+}
+export const competitionNames = { quiz: "Quiz", timed: "Tidsquiz", sentence: "Setningsgåte" } as const;
+export const competitionIcons = { quiz: "quiz", timed: "hourglass", sentence: "words" } as const;
+function CompetitionMarks({ questions }: { questions: readonly QuizQuestion[] }) {
+  return (
+    <span className="competition-marks">
+      {competitionKinds(questions).map((kind) => (
+        <span key={kind} className={`competition-mark is-${kind}`} title={competitionNames[kind]}>
+          <Icon name={competitionIcons[kind]} size={16} />
+          <span className="sr-only">{competitionNames[kind]}</span>
+        </span>
+      ))}
+    </span>
   );
 }

@@ -1,0 +1,69 @@
+"use client";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+type Drag = { index: number; x: number; y: number; dx: number; dy: number; width: number; height: number; moved: boolean };
+
+/**
+ * Dra for å endre rekkefølge. Elementet som dras løftes og følger pekeren
+ * (en kopi i et eget lag), mens plassen det vil havne på står åpen som en
+ * stiplet luke i listen helt til man slipper.
+ */
+export function useDragReorder({ onMove, onTap, disabled = false }: {
+  onMove: (from: number, to: number) => void;
+  onTap?: (index: number) => void;
+  disabled?: boolean;
+}) {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const container = useRef<HTMLElement | null>(null);
+  const current = useRef<Drag | null>(null);
+  useEffect(() => {
+    if (!drag) return;
+    document.documentElement.classList.add("is-drag-reordering");
+    return () => document.documentElement.classList.remove("is-drag-reordering");
+  }, [drag !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function start(event: React.PointerEvent<HTMLElement>, index: number, item?: HTMLElement | null) {
+    if (disabled || (event.pointerType === "mouse" && event.button !== 0)) return;
+    const element = item ?? (event.currentTarget.closest("[data-drag-box]") as HTMLElement | null) ?? (event.currentTarget.closest("[data-drag-item]") as HTMLElement | null) ?? event.currentTarget;
+    const box = element.getBoundingClientRect();
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    current.current = { index, x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top, width: box.width, height: box.height, moved: false };
+    setDrag(current.current);
+  }
+  function move(event: React.PointerEvent<HTMLElement>) {
+    const state = current.current;
+    if (!state || !container.current) return;
+    const moved = state.moved || Math.hypot(event.clientX - (state.x), event.clientY - (state.y)) > 4;
+    const items = [...container.current.querySelectorAll<HTMLElement>(":scope > [data-drag-item]")];
+    let target = state.index, best = Infinity;
+    if (moved) items.forEach((item, position) => {
+      const box = item.getBoundingClientRect();
+      const distance = Math.hypot(event.clientX - (box.left + box.width / 2), (event.clientY - (box.top + box.height / 2)) * 1.6);
+      if (distance < best) { best = distance; target = position; }
+    });
+    if (target !== state.index) onMove(state.index, target);
+    current.current = { ...state, index: target, x: event.clientX, y: event.clientY, moved };
+    setDrag(current.current);
+  }
+  function end() {
+    const state = current.current;
+    current.current = null;
+    setDrag(null);
+    if (state && !state.moved) onTap?.(state.index);
+  }
+  const handlers = (index: number) => ({
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => start(event, index),
+    onPointerMove: move,
+    onPointerUp: end,
+    onPointerCancel: () => { current.current = null; setDrag(null); },
+  });
+  const lifted = drag?.moved ? drag.index : null;
+  function ghost(content: ReactNode, className = "") {
+    if (!drag?.moved || typeof document === "undefined") return null;
+    const style: CSSProperties = { left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.width, height: drag.height };
+    return createPortal(<div className={`drag-ghost ${className}`} style={style} aria-hidden="true">{content}</div>, document.body);
+  }
+  return { container, handlers, lifted, dragging: drag !== null, ghost };
+}

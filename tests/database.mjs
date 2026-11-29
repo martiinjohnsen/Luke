@@ -39,7 +39,7 @@ try {
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name === "timed_quiz.sql" || name === "map_sentence.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name === "timed_quiz.sql" || name === "map_sentence.sql" || name === "shuffle_comment_audio.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -162,6 +162,15 @@ try {
   console.log("after map/sentence: " + timedAgain.at(-1).rows[0].result);
   const orderThird = await db.exec(await readFile(new URL("../supabase/tests/quiz_order.sql", import.meta.url), "utf8"));
   console.log("after map/sentence: " + orderThird.at(-1).rows[0].result);
+  const shuffle = await readFile(new URL("../supabase/migrations/202611290001_shuffle_comment_audio.sql", import.meta.url), "utf8");
+  await db.exec(shuffle);
+  await db.exec(shuffle);
+  const shuffleResult = await db.exec(await readFile(new URL("../supabase/tests/shuffle_comment_audio.sql", import.meta.url), "utf8"));
+  console.log(shuffleResult.at(-1).rows[0].result);
+  for (const name of ["map_sentence.sql", "timed_quiz.sql", "quiz_order.sql"]) {
+    const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
+    console.log("after shuffle/audio: " + again.at(-1).rows[0].result);
+  }
 } catch (error) {
   console.error(error.message);
   if (error.detail) console.error(error.detail);

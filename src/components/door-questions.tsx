@@ -4,7 +4,11 @@ import type { DoorIssues } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
 import { MediaImage } from "./media";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useDragReorder } from "./drag-reorder";
+import { validOrder } from "@/lib/model";
+
+export type AudioInputRender = (value: string | undefined, onChange: (source: string | undefined) => void) => ReactNode;
 export function blankQuestion(
   type: "choice" | "text" | "order" = "choice",
 ): QuizQuestion {
@@ -34,18 +38,24 @@ export function DoorQuestionsEditor({
   issues = {},
   onImage,
   uploading = false,
+  audioInput,
 }: {
   value: QuizQuestion[];
   issues?: DoorIssues;
   onChange: (value: QuizQuestion[]) => void;
   onImage?: (index: number, file?: File) => void;
   uploading?: boolean;
+  audioInput?: AudioInputRender;
 }) {
   function change(index: number, patch: Partial<QuizQuestion>) {
     onChange(
-      value.map((question, i) =>
-        i === index ? { ...question, ...patch } : question,
-      ),
+      value.map((question, i) => {
+        if (i !== index) return question;
+        const next = { ...question, ...patch };
+        // En valgt rekkefølge gjelder bare så lenge antallet alternativer er det samme.
+        if (next.shuffle && (next.type !== "order" || !validOrder(next.shuffle, next.options.length))) delete next.shuffle;
+        return next;
+      }),
     );
   }
   function move(index: number, direction: number) {
@@ -303,20 +313,14 @@ export function DoorQuestionsEditor({
               {kind === "order" && <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!question.exactOrder} onChange={event=>change(index,{exactOrder:event.target.checked || undefined})}/><span className="switch"/></span><span>Mottakeren må ha helt riktig rekkefølge for å få poeng</span></label>}
               {kind === "choice" && <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/><span className="switch"/></span><span>Gi delpoeng for hvert riktig valgt alternativ</span></label>}
             </div>
-            <label>
-              Kommentar etter svaret<span className="optional">Valgfritt</span>
-              <textarea
-                maxLength={1000}
-                rows={2}
-                placeholder="Vises som en kommentar fra deg etter at mottakeren har svart."
-                value={question.explanation}
-                onChange={(event) =>
-                  change(index, { explanation: event.target.value })
-                }
-              />
-            </label>
-            {question.explanationImage && <div className="quiz-comment-image"><MediaImage src={question.explanationImage} alt="Bilde til kommentar etter svaret"/><button type="button" className="button secondary small-button" onClick={()=>change(index,{explanationImage:undefined})}>Fjern bilde</button></div>}
-            {onImage && <label className="button secondary small-button quiz-comment-upload">{uploading ? "Laster opp …" : question.explanationImage ? "Bytt kommentarbilde" : "Legg til bilde til kommentaren"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(index,event.target.files?.[0]);event.target.value="";}}/></label>}
+            {kind === "order" && <ShuffleEditor question={question} onChange={(shuffle) => change(index, { shuffle })} />}
+            <CommentEditor
+              question={question}
+              onChange={(patch) => change(index, patch)}
+              onImage={onImage ? (file) => onImage(index, file) : undefined}
+              uploading={uploading}
+              audioInput={audioInput}
+            />
           </section>
         );
       })}
@@ -341,32 +345,25 @@ function OrderOptionsEditor({ options, questionNumber, issues, issuePrefix, onCh
   issuePrefix: string;
   onChange: (options: string[]) => void;
 }) {
-  const [dragging, setDragging] = useState<number | null>(null);
-  const list = useRef<HTMLDivElement>(null);
+  // Latest options, so a drag can move several steps before React re-renders.
+  const latest = useRef(options);
+  latest.current = options;
   function move(from: number, to: number) {
-    if (to < 0 || to >= options.length || from === to) return;
-    const next = [...options];
+    const current = latest.current;
+    if (to < 0 || to >= current.length || from === to) return;
+    const next = [...current];
     const [item] = next.splice(from, 1);
     next.splice(to, 0, item);
+    latest.current = next;
     onChange(next);
   }
-  function dragMove(event: React.PointerEvent<HTMLElement>) {
-    if (dragging === null || !list.current) return;
-    const boxes = [...list.current.querySelectorAll<HTMLElement>(".order-edit-box")];
-    let target = dragging;
-    boxes.forEach((box, position) => {
-      const rect = box.getBoundingClientRect();
-      if (position < dragging && event.clientY < rect.top + rect.height / 2) target = Math.min(target, position);
-      if (position > dragging && event.clientY > rect.top + rect.height / 2) target = Math.max(target, position);
-    });
-    if (target !== dragging) { move(dragging, target); setDragging(target); }
-  }
+  const drag = useDragReorder({ onMove: move });
   return (
-    <div ref={list} className={`order-edit-list${dragging !== null ? " is-dragging" : ""}`}>
+    <div ref={(element) => { drag.container.current = element; }} className={`order-edit-list${drag.dragging ? " is-dragging" : ""}`}>
       {options.map((option, i) => (
-        <div key={i} className="order-edit-row">
+        <div key={i} data-drag-item className="order-edit-row">
           <span className="order-edit-number" aria-hidden="true">{i + 1}</span>
-          <div className={`order-edit-box${dragging === i ? " is-lifted" : ""}`}>
+          <div data-drag-box className={`order-edit-box${drag.lifted === i ? " is-placeholder" : ""}`}>
             <input
               {...validationAttributes(issues, `${issuePrefix}-option-${i}`)}
               aria-label={`Spørsmål ${questionNumber}, plass ${i + 1}`}
@@ -406,10 +403,7 @@ function OrderOptionsEditor({ options, questionNumber, issues, issuePrefix, onCh
               type="button"
               className="order-edit-grip"
               aria-label={`Flytt plass ${i + 1}. Dra, eller bruk pil opp og ned.`}
-              onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); setDragging(i); }}
-              onPointerMove={dragMove}
-              onPointerUp={() => setDragging(null)}
-              onPointerCancel={() => setDragging(null)}
+              {...drag.handlers(i)}
               onKeyDown={(event) => {
                 const next = event.key === "ArrowUp" ? i - 1 : event.key === "ArrowDown" ? i + 1 : -1;
                 if (next < 0 || next >= options.length) return;
@@ -423,6 +417,95 @@ function OrderOptionsEditor({ options, questionNumber, issues, issuePrefix, onCh
           <FieldError issues={issues} field={`${issuePrefix}-option-${i}`} />
         </div>
       ))}
+      {drag.lifted !== null && drag.ghost(<div className="order-edit-box is-ghost"><span className="order-edit-ghost-text">{options[drag.lifted] || `Plass ${drag.lifted + 1}`}</span></div>)}
+    </div>
+  );
+}
+
+/** Kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. Vises etter at mottakeren har svart. */
+export function CommentEditor({ question, onChange, onImage, uploading = false, audioInput }: {
+  question: QuizQuestion;
+  onChange: (patch: Partial<QuizQuestion>) => void;
+  onImage?: (file?: File) => void;
+  uploading?: boolean;
+  audioInput?: AudioInputRender;
+}) {
+  return (
+    <div className="answer-comment-editor">
+      <label>
+        Kommentar til besvarelsen<span className="optional">Valgfritt</span>
+        <textarea
+          maxLength={1000}
+          rows={2}
+          placeholder="Vises som en kommentar fra deg etter at mottakeren har svart."
+          value={question.explanation}
+          onChange={(event) => onChange({ explanation: event.target.value })}
+        />
+      </label>
+      {question.explanationImage && <div className="quiz-comment-image"><MediaImage src={question.explanationImage} alt="Bilde til kommentaren"/><button type="button" className="button secondary small-button" onClick={() => onChange({ explanationImage: undefined })}>Fjern bilde</button></div>}
+      <div className="answer-comment-media">
+        {onImage && <label className="button secondary small-button quiz-comment-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : question.explanationImage ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(event.target.files?.[0]);event.target.value="";}}/></label>}
+      </div>
+      {audioInput && <div className="answer-comment-audio">{audioInput(question.explanationAudio, (source) => onChange({ explanationAudio: source || undefined }))}</div>}
+    </div>
+  );
+}
+
+/** Stabil «tilfeldig» rekkefølge (aldri riktig rekkefølge) som utgangspunkt når eieren vil velge selv. */
+export function suggestedShuffle(count: number, seedText: string): number[] {
+  const indices = Array.from({ length: count }, (_, index) => index);
+  let seed = 2166136261;
+  for (const char of seedText) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
+  for (let i = indices.length - 1; i > 0; i--) {
+    seed = Math.imul(seed ^ (seed >>> 13), 16777619) >>> 0;
+    const j = seed % (i + 1);
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  if (count > 1 && indices.every((value, position) => value === position)) indices.push(indices.shift()!);
+  return indices;
+}
+
+/** Eieren velger rekkefølgen mottakeren ser alternativene/ordene i (ellers tilfeldig). */
+export function ShuffleEditor({ question, onChange, words = false }: { question: QuizQuestion; onChange: (shuffle: number[] | undefined) => void; words?: boolean }) {
+  const count = question.options.length;
+  const chosen = question.shuffle && validOrder(question.shuffle, count) ? question.shuffle : undefined;
+  const latest = useRef(chosen);
+  latest.current = chosen;
+  const drag = useDragReorder({
+    disabled: !chosen,
+    onMove: (from, to) => {
+      if (!latest.current) return;
+      const next = [...latest.current];
+      latest.current = next;
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      onChange(next);
+    },
+  });
+  if (count < 2) return null;
+  const solved = !!chosen && chosen.every((value, position) => value === position || question.options[value]?.trim().toLowerCase() === question.options[position]?.trim().toLowerCase());
+  return (
+    <div className="shuffle-editor">
+      <label className="quiz-scoring-check quiz-scoring-toggle">
+        <span className="switch-label"><input type="checkbox" checked={!!chosen} onChange={(event) => onChange(event.target.checked ? suggestedShuffle(count, question.title + question.options.join("|")) : undefined)} /><span className="switch" /></span>
+        <span>Velg selv rekkefølgen mottakeren ser {words ? "ordene" : "alternativene"} i</span>
+      </label>
+      {chosen ? (
+        <>
+          <p className="field-help">Dra {words ? "ordene" : "boksene"} slik mottakeren skal se dem før de begynner.</p>
+          <ol ref={(element) => { drag.container.current = element; }} className={`sentence-words shuffle-words${drag.dragging ? " is-dragging" : ""}`}>
+            {chosen.map((option, position) => (
+              <li key={option} data-drag-item className={`sentence-word${drag.lifted === position ? " is-placeholder" : ""}`} {...drag.handlers(position)}>
+                {question.options[option] || `Alternativ ${option + 1}`}
+              </li>
+            ))}
+          </ol>
+          {drag.lifted !== null && drag.ghost(<span className="sentence-word is-ghost">{question.options[chosen[drag.lifted]] || `Alternativ ${chosen[drag.lifted] + 1}`}</span>)}
+          {solved && <p className="field-help shuffle-warning">Nå står de i riktig rekkefølge – mottakeren får gåten ferdig løst.</p>}
+        </>
+      ) : (
+        <p className="field-help">Mottakeren får {words ? "ordene" : "alternativene"} i en tilfeldig rekkefølge.</p>
+      )}
     </div>
   );
 }

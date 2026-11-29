@@ -6,7 +6,7 @@ import { awards, awardsFor, delayText, leaderboard, participantPoints, type Part
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
-import { DoorQuizPlayer, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
+import { DoorQuizPlayer, competitionKinds, competitionNames, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
 
 type Summary = ReturnType<typeof quizSummary>;
 type Mode = "single" | "group";
@@ -36,7 +36,10 @@ function competitionDays(calendar: AdventCalendar) {
   return calendar.doors
     .slice()
     .sort((a, b) => a.day - b.day)
-    .map((door) => ({ day: door.day, door, count: questionsForDoor(door, calendar).filter(isQuestionComplete).length }))
+    .map((door) => {
+      const questions = questionsForDoor(door, calendar).filter(isQuestionComplete);
+      return { day: door.day, door, count: questions.length, label: competitionKinds(questions).map((kind) => competitionNames[kind]).join(" · ") };
+    })
     .filter((item) => item.count > 0);
 }
 
@@ -176,13 +179,13 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
       </dl>
       {days.length ? (
         <div className="own-results-days">
-          {days.map(({ day, door, count }) => {
+          {days.map(({ day, door, label }) => {
             const locked = day > available;
             const result = summary.days.find((entry) => entry.day === day);
             const expanded = open === day && !locked && !!result?.answered;
             const done = !!result && result.total > 0 && result.answered >= result.total;
             const started = !!result?.answered;
-            const status = locked ? `Åpner ${day}. desember` : done ? `${count} spørsmål · ${result!.points ?? result!.correct} poeng` : started ? `Delvis gjennomført · ${result!.points ?? result!.correct} poeng` : "Ikke gjennomført";
+            const status = locked ? `Åpner ${day}. desember` : done ? `${label} · ${result!.points ?? result!.correct} poeng` : started ? `Delvis gjennomført · ${result!.points ?? result!.correct} poeng` : "Ikke gjennomført";
             return (
               <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked || !started ? " is-locked" : ""}`}>
                 <button type="button" aria-expanded={expanded} disabled={locked || !started} onClick={() => setOpen(expanded ? null : day)}>
@@ -209,14 +212,14 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
   return (
     <section className="owner-days" aria-label="Svar dag for dag">
       <h3>Svar dag for dag</h3>
-      <div className="group-quiz-days">{days.map(({ day, door, count }) => {
+      <div className="group-quiz-days">{days.map(({ day, door, label }) => {
         const locked = day > available;
         const person = people.find((entry) => entry.id === selection?.id && selection?.day === day);
         return (
           <section key={day} className="group-quiz-day">
             <header>
               <span className="quiz-day-number">{day}</span>
-              <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${count} spørsmål · ${people.filter((p) => { const d = p.summary.days.find((entry) => entry.day === day); return !!d && d.total > 0 && d.answered >= d.total; }).length} av ${people.length} ferdige`}</small></div>
+              <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${label} · ${people.filter((p) => { const d = p.summary.days.find((entry) => entry.day === day); return !!d && d.total > 0 && d.answered >= d.total; }).length} av ${people.length} ferdige`}</small></div>
             </header>
             {people.length > 0 && (
               <div className="owner-day-people">

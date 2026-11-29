@@ -34,7 +34,7 @@ import { MediaImage } from "./media";
 import { Icon, type IconName } from "./icons";
 import { Dialog } from "./dialog";
 import { AutoTextarea } from "./auto-textarea";
-import { DoorQuestionsEditor, blankQuestion } from "./door-questions";
+import { CommentEditor, DoorQuestionsEditor, ShuffleEditor, blankQuestion, type AudioInputRender } from "./door-questions";
 import { ContentStack } from "./content-stack";
 import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
@@ -174,7 +174,7 @@ export function DoorEditor({
     return quizzes.length<3 && !quizzes.some(id=>quizBlockType(draft,id)===type);
   }
   function addQuiz(type:"quiz"|"timed"|"sentence") {
-    const question:QuizQuestion=type==="sentence" ? {type:"order",sentence:true,exactOrder:true,points:3,title:"",options:[],answerIndex:0,explanation:"",timeLimit:60,timedGroup:"quiz"}
+    const question:QuizQuestion=type==="sentence" ? {type:"order",sentence:true,exactOrder:true,points:3,title:SENTENCE_PROMPT,options:[],answerIndex:0,explanation:"",timeLimit:60,timedGroup:"quiz"}
       : type==="timed" ? {...blankQuestion(),timeLimit:30,timedGroup:"quiz"} : blankQuestion();
     const added=addDoorBlock(draft,"quiz",{questions:[question]});
     if(!added) return;
@@ -182,6 +182,12 @@ export function DoorEditor({
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
   function changeBlock(id:DoorBlockId,patch:Partial<Door>) {setError("");setDraft(previous=>patchDoorBlock(previous,id,patch));}
+  /** Lydkommentar til besvarelsen (opptak eller fil), samme som lydhilsen. */
+  function commentAudio(id:DoorBlockId):AudioInputRender|undefined {
+    if(!user) return undefined;
+    const task=`${id}-comment` as DoorBlockId;
+    return (value,onChange)=><AudioInput value={value} context={{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"}} onChange={source=>onChange(source)} onBusyChange={busy=>blockBusy(task,busy)} disabled={uploading || (audioBusy && !audioTasks.current.has(task))} beforeUpload={store.syncNow} />;
+  }
   function blockBusy(id:DoorBlockId,busy:boolean) {if(busy) audioTasks.current.add(id);else audioTasks.current.delete(id);setAudioBusy(audioTasks.current.size>0);}
   function remove(block: DoorBlockId) {
     if ((blockKind(block) === "image" || blockKind(block) === "scratch") && uploadingId.current===block) {
@@ -429,6 +435,9 @@ export function DoorEditor({
               <SentenceEditor
                 question={draft.questions?.[0]}
                 onChange={(question) => change({ questions: withTimeLimit([question], question.timeLimit ?? 60, id) })}
+                onImage={(file) => void uploadQuestionImage(file,id,0)}
+                uploading={uploading}
+                audioInput={commentAudio(id)}
               />
             </div>
           );
@@ -449,6 +458,7 @@ export function DoorEditor({
               onChange={(questions) => change({ questions: withTimeLimit(questions, blockTimeLimit(rootDraft,id), id) })}
               onImage={(index,file) => void uploadQuestionImage(file,id,index)}
               uploading={uploading}
+              audioInput={commentAudio(id)}
             />
           </div>
         );
@@ -754,8 +764,9 @@ function MapEditor({ value, issues, onChange }: { value: { query: string; url: s
 }
 
 /** Setningsgåte: eieren skriver en beskrivelse og en setning. Mottakeren får ordene stokket. */
-function SentenceEditor({ question, onChange }: { question?: QuizQuestion; onChange: (question: QuizQuestion) => void }) {
-  const base: QuizQuestion = question ?? { type: "order", sentence: true, exactOrder: true, points: 3, title: "", options: [], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" };
+const SENTENCE_PROMPT = "Sett ordene i riktig rekkefølge!";
+function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: { question?: QuizQuestion; onChange: (question: QuizQuestion) => void; onImage: (file?: File) => void; uploading: boolean; audioInput?: AudioInputRender }) {
+  const base: QuizQuestion = question ?? { type: "order", sentence: true, exactOrder: true, points: 3, title: SENTENCE_PROMPT, options: [], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" };
   const [sentence, setSentence] = useState(base.options.join(" "));
   const words = sentenceWords(sentence);
   return (
@@ -779,7 +790,9 @@ function SentenceEditor({ question, onChange }: { question?: QuizQuestion; onCha
           onChange={(event) => {
             const next = sentenceWords(event.target.value).length > SENTENCE_MAX_WORDS ? sentence : event.target.value;
             setSentence(next);
-            onChange({ ...base, options: sentenceWords(next).map((word) => word.slice(0, 180)) });
+            const options = sentenceWords(next).map((word) => word.slice(0, 180));
+            // En valgt rekkefølge gjelder bare så lenge antallet ord er det samme.
+            onChange({ ...base, options, shuffle: base.shuffle?.length === options.length ? base.shuffle : undefined });
           }}
         />
       </label>
@@ -789,6 +802,7 @@ function SentenceEditor({ question, onChange }: { question?: QuizQuestion; onCha
         </div>
       )}
       {words.length === 1 && <p className="field-help">Skriv minst to ord.</p>}
+      <ShuffleEditor words question={base} onChange={(shuffle) => onChange({ ...base, shuffle })} />
       <div className="quiz-scoring-fields timed-limit-fields">
         <label>Tidsfrist
           <TimeLimitInput value={base.timeLimit ?? 60} onChange={(timeLimit) => onChange({ ...base, timeLimit })} />
@@ -800,6 +814,7 @@ function SentenceEditor({ question, onChange }: { question?: QuizQuestion; onCha
         </label>
         <p className="field-help">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng.</p>
       </div>
+      <CommentEditor question={base} onChange={(patch) => onChange({ ...base, ...patch })} onImage={onImage} uploading={uploading} audioInput={audioInput} />
     </div>
   );
 }

@@ -100,7 +100,10 @@ export interface QuizQuestion {
   masked?: boolean;
   /** Setningsgåte: alternativene er ordene i setningen, i riktig rekkefølge. */
   sentence?: boolean;
+  /** Rekkefølgen mottakeren ser alternativene i (eierens valg). Mangler = tilfeldig. */
+  shuffle?: number[];
   explanationImage?: string;
+  explanationAudio?: string;
 }
 export interface CalendarQuiz {
   title: string;
@@ -149,6 +152,7 @@ export interface QuizResponse {
     acceptedAnswer?: string;
     explanation?: string;
     explanationImage?: string;
+    explanationAudio?: string;
     points?: number;
     score?: number;
   };
@@ -157,6 +161,8 @@ export interface QuizResponse {
   text?: string;
   /** Rekkefølgen mottakeren satte, som indekser i alternativene slik de ble vist. */
   order?: number[];
+  /** Brukt tid på tidsquiz når svaret rettes lokalt (forhåndsvisning). */
+  seconds?: number;
 }
 export interface Door {
   day: number;
@@ -586,6 +592,8 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
   if (value.masked !== undefined && typeof value.masked !== "boolean") return false;
   if (value.sentence !== undefined && (typeof value.sentence !== "boolean" || (value.sentence && value.type !== "order"))) return false;
+  if (value.explanationAudio !== undefined && (!string(value.explanationAudio, 3000) || (value.explanationAudio && !isAudioSource(value.explanationAudio)))) return false;
+  if (value.shuffle !== undefined && (value.type !== "order" || !validOrder(value.shuffle, value.options.length))) return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (
     value.remote !== undefined &&

@@ -1663,3 +1663,31 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 - SQL-resultater i Supabase leses fra `.rdg-cell`-elementene (de står ikke i
   `innerText`).
 - Cachenavn `luke-shell-2026-11-28-map-sentence-v65`.
+
+### 29. november 2026: Tydelig dra-og-slipp, konkurransetegn, kommentar med lyd, egen rekkefølge
+
+- `useDragReorder` (`src/components/drag-reorder.tsx`): elementet som dras
+  løftes og følger pekeren (kopi i et lag på `document.body`), og plassen det
+  havner på står som en stiplet luke (`.is-placeholder`) til man slipper.
+  Brukes i «Riktig rekkefølge» (mottaker og editor), setningsgåten og
+  «Velg selv rekkefølgen». Lukeredigeringens bokser (`ContentStack`) skjuler
+  kilden og viser en åpen plass (`.block-drop-slot`) der boksen havner.
+- Konkurransetype vises som tegn i hjørnet av «Dagens …»-overskriften
+  (`CompetitionMarks`: quiz, timeglass for tidsquiz, ordbrikker for
+  setningsgåte). Oversikten skriver typen («Setningsgåte · 3 poeng») i stedet
+  for «1 spørsmål».
+- Brukt tid i forhåndsvisning lagres nå sammen med svaret (`response.seconds`,
+  også i `luke_preview_payload`), så oversikten viser tiden i stedet for
+  «Fullført».
+- «Kommentar til besvarelsen» (tidligere «Kommentar etter svaret») har tekst,
+  lite bilde og lyd (`explanationAudio`, opptak eller fil) for alle quiztyper
+  og setningsgåten (`CommentEditor`). Bildet vises maks ca. 220×160 px.
+- Eieren kan velge rekkefølgen mottakeren ser alternativene/ordene i
+  (`question.shuffle`, `ShuffleEditor`). Setningsgåten har ferdig beskrivelse
+  «Sett ordene i riktig rekkefølge!».
+- Migrering `202611290001_shuffle_comment_audio.sql` (kjørt og verifisert i
+  produksjon før push): `luke_question_perm`, `luke_safe_question`,
+  `submit_luke_answer`, `luke_door_media`, `luke_preview_payload`,
+  `luke_question_key` (lyd endrer ikke nøkkelen). Test:
+  `supabase/tests/shuffle_comment_audio.sql`.
+- Cachenavn `luke-shell-2026-11-29-drag-comments-v66`.

@@ -1,5 +1,6 @@
 "use client";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useId,
@@ -144,6 +145,8 @@ export function ContentStack({
       </span>
       {order.length>1 && <div className="content-stack-tools"><button type="button" className="button secondary small-button" onClick={()=>setCollapsed(collapsed.size===order.length ? new Set() : new Set(order))}>{collapsed.size===order.length ? "Vis alle" : "Minimer alle"}</button></div>}
       {order.map((block, index) => (
+        <Fragment key={block}>
+        {drag && target === block && <div className="block-drop-slot" aria-hidden="true" />}
         <section
           key={block}
           ref={(element) => {
@@ -214,12 +217,11 @@ export function ContentStack({
             {renderBlock(block)}
           </div>
         </section>
+        </Fragment>
       ))}
       {drag && (
         <>
-          <div
-            className={`block-drop-end ${target === undefined ? "visible" : ""}`}
-          />
+          {target === undefined && <div className="block-drop-slot" aria-hidden="true" />}
           <div
             className="block-drag-ghost"
             style={{
@@ -231,7 +233,7 @@ export function ContentStack({
             aria-hidden="true"
           >
             <strong>{label(drag.block)}</strong>
-            <span>Flytt hit</span>
+            <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="currentColor">{[7, 12, 17].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" />))}</svg>
           </div>
         </>
       )}
