@@ -52,6 +52,9 @@ function validateSingleDoor(door:Door):DoorIssues {
       case "puzzle":
         if (!door.puzzle?.image) issues.puzzle = "Velg et bilde til puslespillet.";
         break;
+      case "either":
+        if (!door.either?.a.trim() || !door.either?.b.trim()) issues.either = "Skriv begge alternativene.";
+        break;
       case "map":
         if (!door.map?.query.trim()) issues.map = "Skriv en adresse, eller lim inn en kartlenke vi kan lese.";
         break;

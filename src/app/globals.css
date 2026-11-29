@@ -10550,3 +10550,15 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
   .team-board.teams-2 .team-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .team-board.teams-2 .team-versus { display: none; }
 }
+
+/* Enten eller */
+.either-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.either-choice { position: relative; overflow: hidden; display: grid; place-items: center; gap: 4px; min-height: 84px; padding: 12px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--neutral-fill); background-image: var(--control-sheen); color: var(--primary-dark); cursor: pointer; text-align: center; }
+.either-choice > span { position: relative; z-index: 1; font: 600 18px/1.2 var(--font); overflow-wrap: anywhere; }
+.either-choice > small { position: relative; z-index: 1; font-size: 11px; color: var(--muted); }
+.either-choice > i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--theme-color, var(--primary)) 14%, transparent); }
+.either-choice.is-picked { border: 2px solid var(--theme-color, var(--primary)); background: color-mix(in srgb, var(--theme-color, var(--primary)) 12%, #fff); }
+.either-choice:disabled { cursor: default; opacity: 1; }
+.either-choice.is-locked:not(.is-picked) { opacity: .75; }
+.either-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) { .either-choice { min-height: 70px; } .either-choice > span { font-size: 16px; } }

@@ -53,8 +53,8 @@ const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams", "either"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "either", "teams"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -93,6 +93,7 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   reaction: "bolt",
   steal: "pair",
   teams: "flag",
+  either: "fork",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -192,6 +193,7 @@ export function DoorEditor({
     if(block==="collect") patch.collect={};
     if(block==="reaction") patch.reaction={target:"sym:star",count:4};
     if(block==="steal") patch.steal={};
+    if(block==="either") patch.either={question:"",a:"",b:""};
     if(block==="teams") patch.teams={count:2,prizes:defaultTeamPrizes(2)};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
@@ -504,16 +506,28 @@ export function DoorEditor({
           <ScoreFields withMinus={false} {...entryScoring(draft,"collect")} onChange={({max})=>change({collect:{...draft.collect,maxScore:max}})}/>
           <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("collect")}/>
         </div>;
+      case "either":
+        return <div className="competition-editor" {...validationAttributes(issues,"either")}>
+          <p className="field-help competition-intro">Mottakerne velger ett av to alternativer. Når alle har valgt (senest når dagen er over, kl. 23:59), får de som valgte det færrest valgte, poengene – de andre får ingenting. Blir det helt likt, får alle halvparten. Ingen ser fordelingen før det er avgjort.</p>
+          <label>Spørsmål<span className="optional">Valgfritt</span><input maxLength={300} value={draft.either?.question ?? ""} placeholder="For eksempel: Hva velger du?" onChange={event=>change({either:{...draft.either!,question:event.target.value}})}/></label>
+          <div className="either-fields">
+            <label>Alternativ A<input maxLength={80} value={draft.either?.a ?? ""} placeholder="Gløgg" onChange={event=>change({either:{...draft.either!,a:event.target.value}})}/></label>
+            <label>Alternativ B<input maxLength={80} value={draft.either?.b ?? ""} placeholder="Kakao" onChange={event=>change({either:{...draft.either!,b:event.target.value}})}/></label>
+          </div>
+          <FieldError issues={issues} field="either" />
+          <ScoreFields withMinus={false} {...entryScoring(draft,"either")} onChange={({max})=>change({either:{...draft.either!,maxScore:max}})}/>
+          <CommentEditor question={draft.either ?? {}} onChange={patch=>change({either:{...draft.either!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({either:{...previous.either!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("either")}/>
+        </div>;
       case "steal":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer når dagen er over (kl. 23:59). Er det et oddetall, eller svarer ikke partneren, pares man med en annen som har svart.</p>
+          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over (kl. 23:59), pares man med en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
           <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("steal")}/>
         </div>;
       case "teams": {
         const teams=draft.teams ?? {count:2 as const,prizes:defaultTeamPrizes(2)};
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Lagkamp vises ikke i luka. Denne dagen deles mottakerne tilfeldig i lag, og alt de får av poeng den dagen teller for laget. Laget med flest poeng til sammen når dagen er over (kl. 23:59), får premien – hver på laget. Lagene vises under ledertavla i konkurranseoversikten.</p>
+          <p className="field-help competition-intro">Lagkamp vises ikke i luka. Denne dagen deles mottakerne tilfeldig i lag, og alt de får av poeng den dagen teller for laget. Laget med flest poeng til sammen får premien – hver på laget – når alle er ferdige med dagens konkurranser (senest kl. 23:59). Lagene vises under ledertavla i konkurranseoversikten.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall lag
               <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>

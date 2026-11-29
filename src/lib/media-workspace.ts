@@ -11,7 +11,7 @@ export function stageNewMedia(data:AppData,versions:Record<string,number>,ids:Se
   return {pending,data:{...data,calendars:data.calendars.map(calendar=>{
     if(!ids.has(calendar.id) || versions[calendar.id] || !needsMediaMigration(calendar)) return calendar;
     pending.add(calendar.id);
-    return {...calendar,doors:calendar.doors.map(door=>mapDoorPayloads(door,payload=>stagePayload(payload,{...payload,...(payload.image ? {image:""} : {}),...(payload.audio ? {audio:""} : {}),...(payload.scratch?.image ? {scratch:{...payload.scratch,image:""}} : {}),...(payload.memory ? {memory:{...payload.memory,cards:payload.memory.cards.map((card,index)=>card.startsWith("sym:") ? card : `sym:${MEMORY_SYMBOLS[index % MEMORY_SYMBOLS.length]}`)}} : {}),...(payload.puzzle?.image ? {puzzle:{...payload.puzzle,image:""}} : {}),...Object.fromEntries((["number","challenge","memory","puzzle","collect","reaction","steal"] as const).filter(block=>payload[block]?.explanationImage || payload[block]?.explanationAudio).map(block=>[block,{...payload[block]!,...(payload[block]!.explanationImage ? {explanationImage:""} : {}),...(payload[block]!.explanationAudio ? {explanationAudio:""} : {})}])),...(payload.questions ? {questions:payload.questions.map(question=>question.explanationImage || question.explanationAudio ? {...question,...(question.explanationImage ? {explanationImage:""} : {}),...(question.explanationAudio ? {explanationAudio:""} : {})} : question)} : {})})))};
+    return {...calendar,doors:calendar.doors.map(door=>mapDoorPayloads(door,payload=>stagePayload(payload,{...payload,...(payload.image ? {image:""} : {}),...(payload.audio ? {audio:""} : {}),...(payload.scratch?.image ? {scratch:{...payload.scratch,image:""}} : {}),...(payload.memory ? {memory:{...payload.memory,cards:payload.memory.cards.map((card,index)=>card.startsWith("sym:") ? card : `sym:${MEMORY_SYMBOLS[index % MEMORY_SYMBOLS.length]}`)}} : {}),...(payload.puzzle?.image ? {puzzle:{...payload.puzzle,image:""}} : {}),...Object.fromEntries((["number","challenge","memory","puzzle","collect","reaction","steal","either"] as const).filter(block=>payload[block]?.explanationImage || payload[block]?.explanationAudio).map(block=>[block,{...payload[block]!,...(payload[block]!.explanationImage ? {explanationImage:""} : {}),...(payload[block]!.explanationAudio ? {explanationAudio:""} : {})}])),...(payload.questions ? {questions:payload.questions.map(question=>question.explanationImage || question.explanationAudio ? {...question,...(question.explanationImage ? {explanationImage:""} : {}),...(question.explanationAudio ? {explanationAudio:""} : {})} : question)} : {})})))};
   })}};
 }
 export function restoreStagedMedia(server:AppData,current:AppData,pending:Set<string>):AppData {
@@ -21,7 +21,7 @@ export function restoreStagedMedia(server:AppData,current:AppData,pending:Set<st
 
 /** Kommentarene på konkurranser med innsending (tall, utfordring, memory, puslespill). */
 export function entryNotes(payload: Door): AuthorNote[] {
-  return [payload.number, payload.challenge, payload.memory, payload.puzzle, payload.collect, payload.reaction, payload.steal].filter((value): value is NonNullable<typeof value> => !!value);
+  return [payload.number, payload.challenge, payload.memory, payload.puzzle, payload.collect, payload.reaction, payload.steal, payload.either].filter((value): value is NonNullable<typeof value> => !!value);
 }
 
 /** Etter at vedleggene er tatt ut: memorykort og reaksjonsfigur får et symbol til bildet er lastet opp. */

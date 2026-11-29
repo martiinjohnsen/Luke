@@ -83,3 +83,10 @@ test("steal and team battle are valid door blocks", async () => {
   calendar.doors[0] = { ...door, teams: { count: 4, prizes: [30, 10] } };
   assert.equal(isCalendar(calendar), false);
 });
+
+test("either/or: fewest wins, tie halves", async () => {
+  const { eitherPoints } = await import("../src/lib/scoring.ts");
+  assert.equal(eitherPoints(100, { a: 1, b: 3 }, "a"), 100);
+  assert.equal(eitherPoints(100, { a: 1, b: 3 }, "b"), 0);
+  assert.equal(eitherPoints(100, { a: 2, b: 2 }, "a"), 50);
+});

@@ -133,6 +133,7 @@ export const DOOR_BLOCKS = [
   "reaction",
   "steal",
   "teams",
+  "either",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -157,6 +158,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   reaction: "Reaksjonstid",
   steal: "Del eller stjel",
   teams: "Lagkamp",
+  either: "Enten eller",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -222,6 +224,8 @@ export interface Door {
   steal?: { maxScore?: number } & AuthorNote;
   /** Lagkamp (vises ikke i luka): deltakerne deles i 2 eller 4 lag den dagen; premie per plass når dagen er over. */
   teams?: { count: 2 | 4; prizes: number[] };
+  /** Enten eller: alle velger A eller B; de som valgte det færrest valgte, får poengene når dagen er over. */
+  either?: { question: string; a: string; b: string; maxScore?: number } & AuthorNote;
 }
 export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;
 /** Lagkamp: standardpremie (1. plass 20, resten 0). */
@@ -785,6 +789,7 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.reaction) inferred.push("reaction");
   if (door.steal) inferred.push("steal");
   if (door.teams) inferred.push("teams");
+  if (door.either) inferred.push("either");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -831,6 +836,7 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "reaction") delete next.reaction;
   if (block === "steal") delete next.steal;
   if (block === "teams") delete next.teams;
+  if (block === "either") delete next.either;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -863,6 +869,8 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.steal);
     case "teams":
       return Boolean(door.teams);
+    case "either":
+      return Boolean(door.either?.a.trim() && door.either?.b.trim());
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -1005,7 +1013,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -1037,10 +1045,11 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.reaction !== undefined && (!record(door.reaction) || !string(door.reaction.target, 3000) || !(door.reaction.target.startsWith("sym:") ? MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) : isImageSource(door.reaction.target)) ||
       !(REACTION_COUNTS as readonly number[]).includes(Number(door.reaction.count)))) return false;
     if (door.steal !== undefined && (!record(door.steal) || !scoreSetting(door.steal.maxScore))) return false;
+    if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || (door.teams.count !== 2 && door.teams.count !== 4) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
     for (const game of [door.memory, door.puzzle, door.reaction]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || (door.memory.rows !== undefined && (door.memory.size !== 4 || ![2, 3, 4].includes(door.memory.rows as number))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6, door.memory.rows as 2 | 3 | 4 | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1166,7 +1175,7 @@ export type MemorySymbol = (typeof MEMORY_SYMBOLS)[number];
 export function memoryPairs(size: 4 | 6, rows?: 2 | 3 | 4): number { return size * (size === 4 ? rows ?? 4 : size) / 2; }
 export function defaultMemoryCards(size: 4 | 6, rows?: 2 | 3 | 4): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 

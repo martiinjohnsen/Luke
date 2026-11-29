@@ -15,6 +15,14 @@ export function exampleNumberPicks(calendarId: string, day: number): number[] {
 export function exampleNumberCounts(calendarId: string, day: number, mine: number | null): Record<string, number> {
   return [...(mine ? [mine] : []), ...exampleNumberPicks(calendarId, day)].reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
 }
+/** Valgene (A/B) eksemplene tar i «Enten eller» en gitt dag. */
+export function exampleEitherPicks(calendarId: string, day: number): ("a" | "b")[] {
+  return EXAMPLE_NAMES.map((name) => exampleRandom(calendarId, name, "either", day) < 0.5 ? "a" : "b");
+}
+export function exampleEitherCounts(calendarId: string, day: number, mine: "a" | "b" | null): { a: number; b: number } {
+  const picks = [...(mine ? [mine] : []), ...exampleEitherPicks(calendarId, day)];
+  return { a: picks.filter((pick) => pick === "a").length, b: picks.filter((pick) => pick === "b").length };
+}
 /** Boksene (10–100) eksemplene velger i «Poengsamling» en gitt dag. De fleste går høyt. */
 export function exampleCollectPicks(calendarId: string, day: number, values: number[]): number[] {
   // Flest velger blant de høyeste boksene.
