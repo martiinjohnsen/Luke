@@ -1957,3 +1957,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 
 ### 29. november 2026: Del/Stjel-knappene i nettsidens stil
 - «Del» og «Stjel» har myke pastellflater med tynn kant som resten av siden (gull `#fbf4e1`/`#ecdcae`, rød `#fbecee`/`#efcbd0`); valgt knapp får sterkere tone og en myk ring. Cachenavn `luke-shell-2026-11-29-steal-buttons-v123`.
+- Mottakerens «Kommentar fra …» (`.quiz-author-comment`) har samme post-it-utseende som «Kommentar til besvarelsen» i redigeringen, venstrestilt. Cachenavn `luke-shell-2026-11-29-comment-postit-v124`.
