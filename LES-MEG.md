@@ -1738,3 +1738,4 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   å være alene. Gamle «Skriv et tall!»-overskrifter vises som «Velg et tall!».
 - Feltet heter «Overskrift» både i «Velg et tall» og setningsgåten.
 - Cachenavn `luke-shell-2026-11-29-pick-number-v71`.
+- Forhåndsvisning av «Velg et tall», utfordring, memory og puslespill for eier/samarbeidspartner lagres på enheten; bare `access === "received"` sender til tjeneren (ellers «Kalenderen er ikke tilgjengelig»). Cachenavn `luke-shell-2026-11-29-preview-entries-v72`.

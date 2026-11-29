@@ -29,7 +29,8 @@ export function numberPoints(sameOthers: number) {
 /** Innsendinger for én luke: fra tjeneren for mottakere, ellers lagret på denne enheten (forhåndsvisning). */
 function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, given?: EntryState) {
   const { user } = useAccount();
-  const remote = !!calendar.remote && !readOnly;
+  // Bare mottakere lagrer på tjeneren; eier og samarbeidspartnere ser forhåndsvisning (lagres på enheten).
+  const remote = calendar.access === "received" && !readOnly;
   const key = `luke:entries:${calendar.id}:${day}`;
   const [state, setState] = useState<EntryState | null>(() => given ?? null);
   const [error, setError] = useState("");
