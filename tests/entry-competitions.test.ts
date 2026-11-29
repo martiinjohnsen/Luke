@@ -32,3 +32,15 @@ test("number, challenge, memory and puzzle accept a comment with text, image and
   calendar.doors[0] = { ...emptyDoor(1), memory: { size: 4, cards: defaultMemoryCards(4), timeLimit: 90, explanation: "x".repeat(1001) } };
   assert.equal(isCalendar(calendar), false);
 });
+
+test("memory can be 4 × 2, 4 × 3 or 4 × 4", () => {
+  assert.equal(memoryPairs(4, 2), 4);
+  assert.equal(memoryPairs(4, 3), 6);
+  assert.equal(memoryPairs(4), 8);
+  const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
+  calendar.doors[0] = { ...emptyDoor(1), memory: { size: 4, rows: 3, cards: defaultMemoryCards(4, 3), timeLimit: 60 } };
+  assert.equal(isCalendar(calendar), true);
+  assert.equal(isDoorComplete(addDoorBlock(emptyDoor(1), "memory", { memory: { size: 4, rows: 3, cards: defaultMemoryCards(4, 3), timeLimit: 60 } })!.door), true);
+  calendar.doors[0] = { ...emptyDoor(1), memory: { size: 4, rows: 3, cards: defaultMemoryCards(4), timeLimit: 60 } };
+  assert.equal(isCalendar(calendar), false);
+});

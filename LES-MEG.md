@@ -1911,3 +1911,7 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - «Dine resultater» har også Tregeste oppgave (rød), Raskeste oppgave (grønn) og Beste dag.
 - Morgenfugl-ikonet er en strektegning som de andre utmerkelsene.
 - Forhåndsvisning med «Flere»: fem eksempeldeltakere som får poeng og tider ut fra eierens egne resultater hver dag (Eksempel A litt bedre, de andre litt dårligere). «I dag» er den siste dagen eieren har testet, så fremdrift, dagens resultater og klatring vises som om det var den dagen.
+
+### 2026-11-29: Memory 4 × 2 / 4 × 3, egen forhåndsvisning i luka
+- Memory kan være 4 × 2 (8 kort), 4 × 3 (12 kort) eller 4 × 4 (16 kort), valgt i «Antall kort» til venstre for tidsfristen (`door.memory.rows`; mangler = 4). Parene vises kompakt i redigeringen (6 par som 3 × 2).
+- «Forhåndsvis» inne i luka bruker et eget, midlertidig lager (`<kalender-id>~luke-preview`) som tømmes hver gang man åpner eller lukker forhåndsvisningen. Ingenting derfra blandes med kalenderens forhåndsvisning eller lagres.

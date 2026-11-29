@@ -44,6 +44,9 @@ import { ContentStack } from "./content-stack";
 import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
+import { clearLocalCompetitions } from "./competition-blocks";
+/** Forhåndsvisning av én luke i redigeringen har sitt eget, midlertidige lager (ikke kalenderens forhåndsvisning). */
+const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
@@ -101,6 +104,7 @@ export function DoorEditor({
   const draft=rootDraft;
   const [revealKey,setRevealKey]=useState(0);
   const [previewing,setPreviewing]=useState(false),[previewAnswers,setPreviewAnswers]=useState<QuizProgress>({});
+  useEffect(()=>()=>clearLocalCompetitions(doorPreviewId(calendar.id)),[calendar.id]);
   const audioTasks=useRef(new Set<DoorBlockId>()),uploadingId=useRef<DoorBlockId|null>(null);
   const [validationAttempted, setValidationAttempted] = useState(false);
   const allIssues = validationAttempted ? validateDoor(draft) : {};
@@ -598,6 +602,8 @@ export function DoorEditor({
           aria-label={previewing ? "Tilbake til redigering" : "Forhåndsvis luka"}
           disabled={uploading || audioBusy}
           onClick={() => {
+            // Luka starter alltid på nytt: ingenting fra forrige gang (eller fra kalenderens forhåndsvisning) blir med.
+            clearLocalCompetitions(doorPreviewId(calendar.id));
             if (previewing) { setPreviewing(false); return; }
             setPreviewAnswers({});
             setPreviewing(true);
@@ -634,10 +640,10 @@ export function DoorEditor({
     >
       {previewing && (() => {
         const shown: Door = { ...draft, contentOrder: order, videoUrl: draft.videoUrl?.trim() };
-        const previewCalendar: AdventCalendar = { ...calendar, quiz: undefined, doors: calendar.doors.map((item) => item.day === shown.day ? shown : item) };
+        const previewCalendar: AdventCalendar = { ...calendar, id: doorPreviewId(calendar.id), quiz: undefined, doors: calendar.doors.map((item) => item.day === shown.day ? shown : item) };
         return (
           <div className="door-editor-preview">
-            <p className="door-editor-preview-note"><Icon name="eye" size={14} />Slik ser mottakeren luka. Svar på quiz lagres ikke.</p>
+            <p className="door-editor-preview-note"><Icon name="eye" size={14} />Slik ser mottakeren luka. Ingenting lagres, og luka starter på nytt hver gang du forhåndsviser.</p>
             <DoorReveal
               door={shown}
               calendar={previewCalendar}
@@ -645,7 +651,7 @@ export function DoorEditor({
               onAnswer={(index, question, response) => setPreviewAnswers((previous) => ({ ...previous, [questionKey(shown.day, index, question)]: response }))}
             >
               <div className="reveal-navigation">
-                <button type="button" className="button secondary" onClick={() => setPreviewing(false)}>
+                <button type="button" className="button secondary" onClick={() => { clearLocalCompetitions(doorPreviewId(calendar.id)); setPreviewing(false); }}>
                   <Icon name="edit" size={16} />Tilbake til redigering
                 </button>
               </div>
@@ -888,14 +894,18 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
 /** Memory: størrelse, tidsfrist og et symbol eller minibilde bak hvert par. */
 function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNullable<Door["memory"]>; onChange: (memory: NonNullable<Door["memory"]>) => void; onUpload: (file: File | undefined, pair: number) => void; uploading: boolean }) {
   const [selected, setSelected] = useState(0);
-  function resize(size: 4 | 6) {
-    const pairs = memoryPairs(size);
+  const rows = value.size === 4 ? value.rows ?? 4 : 6;
+  function resize(size: 4 | 6, nextRows?: 2 | 3 | 4) {
+    const pairs = memoryPairs(size, nextRows);
     const used = new Set(value.cards);
     const extra = MEMORY_SYMBOLS.map((symbol) => `sym:${symbol}`).filter((card) => !used.has(card));
     const cards = value.cards.length >= pairs ? value.cards.slice(0, pairs) : [...value.cards, ...extra.slice(0, pairs - value.cards.length)];
     setSelected((current) => Math.min(current, pairs - 1));
-    onChange({ ...value, size, cards });
+    const next = { ...value, size, cards };
+    if (size === 4 && nextRows && nextRows !== 4) next.rows = nextRows; else delete next.rows;
+    onChange(next);
   }
+  const pairs = memoryPairs(value.size, value.rows);
   // Samme symbol kan bare brukes på ett par: brukes det allerede, bytter parene symbol.
   const pick = (card: string) => {
     const other = value.cards.findIndex((current, index) => current === card && index !== selected);
@@ -903,13 +913,18 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
   };
   return (
     <div className="competition-editor memory-editor">
-      <p className="field-help competition-intro">Mottakeren får 4 × 4 kort (8 par) i tilfeldig rekkefølge og skal finne alle parene. Jo raskere, jo flere poeng, og går tiden ut, gis minuspoengene. Trykk på et par under, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
+      <p className="field-help competition-intro">Mottakeren får {value.size} × {rows} kort ({pairs} par) i tilfeldig rekkefølge og skal finne alle parene. Jo raskere, jo flere poeng, og går tiden ut, gis minuspoengene. Trykk på et par under, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
       <div className="quiz-scoring-fields timed-limit-fields">
-        {value.size === 6 && <button type="button" className="button secondary small-button" onClick={() => resize(4)}>Bytt til 4 × 4</button>}
+        <label>Antall kort
+          <select value={`${value.size}x${rows}`} onChange={(event) => { const [size, next] = event.target.value.split("x").map(Number); resize(size as 4 | 6, size === 4 ? next as 2 | 3 | 4 : undefined); }}>
+            <option value="4x2">4 × 2 (8 kort)</option><option value="4x3">4 × 3 (12 kort)</option><option value="4x4">4 × 4 (16 kort)</option>{value.size === 6 && <option value="6x6">6 × 6 (36 kort)</option>}
+          </select>
+        </label>
         <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
       </div>
       <ScoreFields max={value.maxScore ?? 100} minus={value.minusScore ?? 0} onChange={({ max, minus }) => onChange({ ...value, maxScore: max, minusScore: minus })} />
-      <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${value.size === 4 ? 4 : 6}, minmax(0, 1fr))` }}>
+      {/* Parene vises kompakt: 4 par på én rad, 6 par som 3 × 2, 8 par som 4 × 2. */}
+      <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${pairs === 6 ? 3 : pairs === 18 ? 6 : 4}, minmax(0, 1fr))` }}>
         {value.cards.map((card, index) => (
           <button key={index} type="button" className={`memory-pair${selected === index ? " is-selected" : ""}`} aria-label={`Par ${index + 1}`} aria-pressed={selected === index} onClick={() => setSelected(index)}>
             {card.startsWith("sym:") ? <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={30} /> : <MediaImage src={card} alt={`Bilde til par ${index + 1}`} />}
