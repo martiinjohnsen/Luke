@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { ENTRY_BLOCKS, blockDoor, isQuestionComplete, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
+import { useCallback, useEffect, useState } from "react";
+import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
 import { entryScoring, localQuizScore, quizBlocks, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
@@ -33,7 +33,90 @@ export function BirdMark({ size = 18 }: { size?: number }) {
   );
 }
 function AwardIcon({ award, size = 15 }: { award: string; size?: number }) {
-  return award === "Morgenfugl" ? <BirdMark size={size + 2} /> : <Icon name="flame" size={size} />;
+  if (award === "Morgenfugl") return <BirdMark size={size + 2} />;
+  return <Icon name={award === "Lynrask" ? "hourglass" : award === "Skarpest" ? "star" : award === "Flittigst" ? "check" : "flame"} size={size} />;
+}
+
+/* ---------------- Reaksjon på pallen ---------------- */
+type ReactionStyle = "speech" | "thought" | "shout";
+type Reaction = { text: string; style: ReactionStyle };
+const reactionStyles: { id: ReactionStyle; label: string }[] = [
+  { id: "speech", label: "Snakkeboble" },
+  { id: "thought", label: "Tenkeboble" },
+  { id: "shout", label: "Skrikeboble" },
+];
+const PREVIEW_SELF = "preview-self";
+const localReactionKey = (calendarId: string) => `luke:reaction:${calendarId}`;
+/** Reaksjonene til alle i kalenderen (fra tjeneren), pluss egen reaksjon i forhåndsvisningen (på denne enheten). */
+function useReactions(calendar: AdventCalendar, remote: boolean) {
+  const { user } = useAccount();
+  const [server, setServer] = useState<Record<string, Reaction>>({});
+  const [local, setLocal] = useState<Reaction | null>(() => {
+    try { return JSON.parse(localStorage.getItem(localReactionKey(calendar.id)) ?? "null"); } catch { return null; }
+  });
+  const load = useCallback(async () => {
+    if (!user || !remote) return;
+    const { data, error } = await rpcForUser(user.id, "get_luke_reactions", { p_calendar_id: calendar.id });
+    if (!error && data && typeof data === "object") setServer(data as Record<string, Reaction>);
+  }, [user, remote, calendar.id]);
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15000);
+    return () => clearInterval(timer);
+  }, [load]);
+  const reactions: Record<string, Reaction> = { ...server, ...(local ? { [PREVIEW_SELF]: local } : {}) };
+  async function save(personId: string, reaction: Reaction | null): Promise<string> {
+    if (personId === PREVIEW_SELF) {
+      setLocal(reaction);
+      try { if (reaction) localStorage.setItem(localReactionKey(calendar.id), JSON.stringify(reaction)); else localStorage.removeItem(localReactionKey(calendar.id)); } catch {}
+      return "";
+    }
+    if (!user) return "Du må være logget inn.";
+    setServer((previous) => { const next = { ...previous }; if (reaction) next[personId] = reaction; else delete next[personId]; return next; });
+    const { error } = await rpcForUser(user.id, "set_luke_reaction", { p_calendar_id: calendar.id, p_text: reaction?.text ?? "", p_style: reaction?.style ?? "speech" });
+    if (error) return authMessage(error);
+    void load();
+    return "";
+  }
+  return { reactions, save };
+}
+function ReactionBubble({ reaction }: { reaction: Reaction }) {
+  return (
+    <span className={`podium-bubble is-${reaction.style}`} aria-label={`Reaksjon: ${reaction.text}`}>
+      <span className="podium-bubble-body">{reaction.text}</span>
+    </span>
+  );
+}
+function ReactionEditor({ current, onSave }: { current: Reaction | null; onSave: (reaction: Reaction | null) => Promise<string> }) {
+  const [text, setText] = useState(current?.text ?? "");
+  const [style, setStyle] = useState<ReactionStyle>(current?.style ?? "speech");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const changed = text.trim() !== (current?.text ?? "") || (!!text.trim() && style !== (current?.style ?? "speech"));
+  async function submit(reaction: Reaction | null) {
+    setBusy(true); setError("");
+    const message = await onSave(reaction);
+    setBusy(false); setError(message);
+    if (!reaction) setText("");
+  }
+  return (
+    <form className="podium-reaction" onSubmit={(event) => { event.preventDefault(); void submit(text.trim() ? { text: text.trim(), style } : null); }}>
+      <label htmlFor="podium-reaction-text">Reaksjon</label>
+      <div className="podium-reaction-row">
+        <input id="podium-reaction-text" value={text} maxLength={24} placeholder="Et ord eller en emoji" onChange={(event) => setText(event.target.value)} />
+        <button type="submit" className="button primary small-button" disabled={busy || !changed}>Vis</button>
+        {current && <button type="button" className="button secondary small-button" disabled={busy} onClick={() => void submit(null)}>Fjern</button>}
+      </div>
+      <div className="podium-reaction-styles" role="radiogroup" aria-label="Type boble">
+        {reactionStyles.map((option) => (
+          <button key={option.id} type="button" role="radio" aria-checked={style === option.id} className={style === option.id ? "is-active" : ""} onClick={() => setStyle(option.id)}>
+            <span className={`bubble-sample is-${option.id}`} aria-hidden="true" />{option.label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="form-error">{error}</p>}
+    </form>
+  );
 }
 
 /** Dager med konkurranser (foreløpig quiz), med antall spørsmål. */
@@ -141,20 +224,25 @@ function ownerAnswers(calendar: AdventCalendar, person: Participant): QuizProgre
   return result;
 }
 
-function Leaderboard({ people, salt }: { people: readonly Participant[]; salt: string }) {
+function Leaderboard({ people, salt, reactions, onReact }: { people: readonly Participant[]; salt: string; reactions: Record<string, Reaction>; onReact: (personId: string, reaction: Reaction | null) => Promise<string> }) {
   const ranked = leaderboard(people);
+  const podium = ranked.slice(0, 3);
+  const selfOnPodium = podium.find((entry) => entry.person.self)?.person;
+  const anyBubble = podium.some((entry) => reactions[entry.person.id]);
   return (
     <section className="quiz-leaderboard" aria-label="Ledertavle">
       <h3>Ledertavle</h3>
-      <div className="quiz-podium" aria-label="Lederpall">{[1, 2, 3].map((place) => {
+      <div className={`quiz-podium${anyBubble ? " has-bubbles" : ""}`} aria-label="Lederpall">{[1, 2, 3].map((place) => {
         const entry = ranked[place - 1];
+        const reaction = entry ? reactions[entry.person.id] : undefined;
         return (
           <div key={place} className={`quiz-podium-place podium-${place}`}>
-            <div className="podium-character">{entry && <AvatarFigure value={entry.person.avatar} seed={entry.person.name} title={`Avatar for ${entry.person.name}`} />}</div>
+            <div className="podium-character">{entry && <AvatarFigure value={entry.person.avatar} seed={entry.person.name} title={`Avatar for ${entry.person.name}`} />}{reaction && <ReactionBubble reaction={reaction} />}</div>
             <div className="podium-step"><span className="podium-medal">{entry?.rank ?? place}.</span><strong>{entry?.person.name ?? "Ledig plass"}</strong><span>{entry ? `${participantPoints(entry.person)} poeng` : "–"}</span></div>
           </div>
         );
       })}</div>
+      {selfOnPodium && <ReactionEditor key={selfOnPodium.id} current={reactions[selfOnPodium.id] ?? null} onSave={(reaction) => onReact(selfOnPodium.id, reaction)} />}
       <ol>{ranked.map(({ person, rank }) => {
         const badges = awardsFor(person, people, salt);
         return (
@@ -177,7 +265,7 @@ function Leaderboard({ people, salt }: { people: readonly Participant[]; salt: s
 }
 
 function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
-  const { morningBird, streak, bestStreak } = awards(people, salt);
+  const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect, diligent, bestDone } = awards(people, salt);
   const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
   const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
   return (
@@ -186,12 +274,16 @@ function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: st
     <div className="quiz-key-numbers competition-awards">
       <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak.length ? names(streak) : "Ingen ennå"}</strong><span className="award-detail">{bestStreak ? `${bestStreak} riktige på rad` : "Ingen streak ennå"}</span></div>
       <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `I snitt ${delayText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
+      <div><small>Lynrask</small><strong><Icon name="hourglass" size={19} />{fastest.length ? names(fastest) : "Ingen ennå"}</strong><span className="award-detail">{bestTime !== null ? `Raskeste oppgave: ${stopwatch(bestTime)}` : "Ingen oppgaver på tid ennå"}</span></div>
+      <div><small>Skarpest</small><strong><Icon name="star" size={19} />{sharpest.length ? names(sharpest) : "Ingen ennå"}</strong><span className="award-detail">{bestCorrect ? `${bestCorrect} riktige quizsvar` : "Ingen riktige svar ennå"}</span></div>
+      <div><small>Flittigst</small><strong><Icon name="check" size={19} />{diligent.length ? names(diligent) : "Ingen ennå"}</strong><span className="award-detail">{bestDone ? `${bestDone} gjennomførte konkurranser` : "Ingen gjennomført ennå"}</span></div>
     </div>
     </section>
   );
 }
 
 function Progress({ mode, people, available, todayCompetition }: { mode: Mode; people: readonly Participant[]; available: number; todayCompetition?: boolean }) {
+  // «available» er dagens dato i desember (0 før 1. desember), ikke hvor mye som er fylt ut.
   const percent = Math.round((available / 24) * 100);
   const done = people.filter((person) => person.todayDone).length;
   const detail = available === 0
@@ -209,7 +301,7 @@ function Progress({ mode, people, available, todayCompetition }: { mode: Mode; p
 }
 
 /** Resultater for én person: nøkkeltall og dag for dag. */
-function Results({ title, calendar, summary, answers, readOnly, available, horizon = available, streak, badges, entries, scores }: {
+function Results({ title, calendar, summary, answers, readOnly, available, activityHorizon = false, streak, badges, entries, scores }: {
   title: string;
   calendar: AdventCalendar;
   summary: Summary;
@@ -217,8 +309,8 @@ function Results({ title, calendar, summary, answers, readOnly, available, horiz
   onAnswer?: AnswerHandler;
   readOnly: boolean;
   available: number;
-  /** Dager som teller med i «x / hittil» (forhåndsvisning: til og med siste åpnede luke). */
-  horizon?: number;
+  /** Forhåndsvisning: «hittil» er til og med siste dag man har gjort noe på (alle luker kan åpnes). */
+  activityHorizon?: boolean;
   streak: number;
   badges?: string[];
   entries?: readonly ParticipantEntry[];
@@ -231,23 +323,28 @@ function Results({ title, calendar, summary, answers, readOnly, available, horiz
   const dayScores = new Map(days.map((item) => [item.day, dayScoresFor(calendar, item, answers, states.get(item.day)!, scores)]));
   const answeredOn = (day: number) => summary.days.find((entry) => entry.day === day)?.answered ?? 0;
   const statusOf = (item: DayItem) => dayStatus(item, dayScores.get(item.day)!, answeredOn(item.day));
-  const held = days.filter((item) => item.day <= horizon);
+  const reached = activityHorizon ? Math.max(0, ...days.filter((item) => item.day <= available && statusOf(item).started).map((item) => item.day)) : available;
+  const held = days.filter((item) => item.day <= reached);
   // Raskeste oppgave på tid: tidsquiz, setningsgåte, memory eller puslespill.
   const gameTimes = held.flatMap((item) => (["memory", "puzzle"] as const).map((block) => states.get(item.day)?.entries[block]?.seconds).filter((value): value is number => typeof value === "number"));
   const quizFastest = fastestTimed(calendar, answers);
   const fastest = [...gameTimes, ...(quizFastest === null ? [] : [quizFastest])].reduce<number | null>((best, value) => best === null || value < best ? value : best, null);
-  // Spørsmål man har kunnet svare på hittil (låste dager teller ikke med).
-  const possible = summary.days.filter((entry) => !entry.locked && entry.day <= horizon).reduce((sum, entry) => sum + entry.total, 0);
-  const completed = held.filter((item) => statusOf(item).done).length;
+  // Quizspørsmål hittil (setningsgåter er egne konkurranser og teller ikke her).
+  const quizItems = held.flatMap((item) => item.quizzes.flatMap((quiz) => quiz.items.filter(({ question }) => !(question.type === "order" && question.sentence)).map((entry) => ({ day: item.day, ...entry }))));
+  const possible = quizItems.length;
+  const quizCorrect = quizItems.filter(({ day, index, question }) => { const attempt = answers[questionKey(day, index, question)]; return !!attempt && isQuizResponseCorrect(question, attempt); }).length;
+  // Konkurranser hittil: hver quiz, setningsgåte, memory osv. teller for seg.
+  const competitions = held.reduce((sum, item) => sum + item.ids.length, 0);
+  const completed = held.reduce((sum, item) => sum + item.ids.filter((id) => dayScores.get(item.day)![id]?.done).length, 0);
   const total = held.reduce((sum, item) => sum + statusOf(item).points, 0);
   const provisional = held.some((item) => statusOf(item).provisional);
   return (
     <section className="own-results" aria-label={title}>
       <h3>{title}</h3>
       <dl className={`own-results-stats${badges ? " has-awards" : ""}`}>
-        <div><dt>Gjennomførte konkurranser</dt><dd>{completed}<span> / {held.length}</span></dd></div>
+        <div><dt>Riktige svar på quiz</dt><dd>{quizCorrect}<span> / {possible}</span></dd></div>
+        <div><dt>Gjennomførte konkurranser</dt><dd>{completed}<span> / {competitions}</span></dd></div>
         <div><dt>Poeng</dt><dd>{total}</dd></div>
-        <div><dt>Riktige svar på quiz</dt><dd>{summary.correct}<span> / {possible}</span></dd></div>
         <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
         <div><dt>Raskeste oppgave</dt><dd>{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
         {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span> : <span className="own-results-none">Ingen ennå</span>}</dd></div>}
@@ -341,6 +438,11 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
 }
 
 /** Sum av egne poeng på denne enheten (forhåndsvisning). */
+/** Egne poeng per konkurranse i forhåndsvisningen (til utmerkelsene). */
+function localScores(calendar: AdventCalendar, answers: QuizProgress, available: number): ParticipantScore[] {
+  return competitionDays(calendar).filter((item) => item.day <= available).flatMap((item) =>
+    Object.entries(dayScoresFor(calendar, item, answers, entryStateFor(calendar, item.day))).map(([block, score]) => ({ day: item.day, block, ...score })));
+}
 function localTotal(calendar: AdventCalendar, answers: QuizProgress, available: number) {
   return competitionDays(calendar).filter((item) => item.day <= available)
     .reduce((sum, item) => sum + dayStatus(item, dayScoresFor(calendar, item, answers, entryStateFor(calendar, item.day))).points, 0);
@@ -353,12 +455,10 @@ function examplePeople(base: readonly Participant[], self?: Participant): Partic
   return people.length >= 2 ? people : [...people, ...fill.slice(0, 3 - people.length)];
 }
 
-export function CompetitionOverview({ calendar, people, available, opened, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
+export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
   calendar: AdventCalendar;
   people: readonly Participant[];
   available: number;
-  /** Åpnede luker (forhåndsvisning: «hittil» er til og med siste åpnede luke). */
-  opened?: readonly number[];
   todayCompetition?: boolean;
   /** Eier i kalenderredigeringen: ser alle deltakeres svar. */
   owner?: boolean;
@@ -375,11 +475,14 @@ export function CompetitionOverview({ calendar, people, available, opened, today
   const salt = calendar.id;
   const self = people.find((person) => person.self);
   const ownSelf: Participant | undefined = preview && summary && !self
-    ? { id: "preview-self", name: "Du", self: true, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak, bestStreak: streak, openDelay: null, todayDone: false, summary: { ...summary, points: localTotal(calendar, answers ?? {}, available) } }
+    ? { id: PREVIEW_SELF, name: "Du", self: true, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak, bestStreak: streak, openDelay: null, todayDone: false, summary: { ...summary, points: localTotal(calendar, answers ?? {}, available) }, scores: localScores(calendar, answers ?? {}, available) }
     : undefined;
   const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(people, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
   const me = shown.find((person) => person.self);
   const single = owner && mode === "single" ? people[0] : undefined;
+  const { reactions, save: react } = useReactions(calendar, people.length > 0);
+  // Fremdriften følger datoen (1. desember = 1 av 24), også i forhåndsvisningen der alle luker kan åpnes.
+  const today = preview ? availableDay(calendar.year) : available;
   return (
     <Dialog
       title="Oversikt"
@@ -394,9 +497,9 @@ export function CompetitionOverview({ calendar, people, available, opened, today
     >
       <div className="calendar-overview competition-overview">
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
-        {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} />}
+        {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} />}
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
-        <Progress mode={mode} people={shown} available={available} todayCompetition={todayCompetition} />
+        <Progress mode={mode} people={shown} available={today} todayCompetition={todayCompetition} />
         {owner ? (
           mode === "group"
             ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} />
@@ -404,7 +507,7 @@ export function CompetitionOverview({ calendar, people, available, opened, today
               ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} streak={single.streak ?? 0} entries={single.entries ?? []} scores={single.scores ?? []} />
               : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
         ) : summary && answers ? (
-          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} horizon={preview ? Math.min(available, Math.max(0, ...(opened ?? []))) : available} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
+          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} activityHorizon={preview} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
         ) : null}
       </div>
     </Dialog>

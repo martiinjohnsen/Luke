@@ -1899,3 +1899,9 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - «Gjennomførte konkurranser» og «Riktige svar på quiz» teller bare til og med i dag (i forhåndsvisningen: til og med siste åpnede luke).
 - Alle 24 datoene står i listen, også dager uten konkurranse («Ingen konkurranse» når dagen er åpnet, ellers «Åpner …»).
 - Poengboksen ligger inne i quizkortet også i oversikten; 0 og minuspoeng vises i rødt.
+
+### 2026-11-29: Reaksjon på pallen, nye utmerkelser, riktig telling
+- De tre på pallen kan legge igjen en reaksjon (et ord eller en emoji, maks 24 tegn) som svever i en snakke-, tenke- eller skrikeboble over figuren. Alle i kalenderen ser den. Lagres i `luke_reactions` (migrering `202611290009_podium_reactions.sql`, RPC `set_luke_reaction`/`get_luke_reactions`). I forhåndsvisningen lagres egen reaksjon bare på enheten.
+- Nye utmerkelser: Lynrask (raskeste oppgave på tid), Skarpest (flest riktige quizsvar), Flittigst (flest gjennomførte konkurranser). Deles bare ut når noen har kvalifisert seg.
+- «Dine resultater»: Riktige svar på quiz, Gjennomførte konkurranser, Poeng, deretter resten. Hver konkurranse teller for seg (quiz + setningsgåte = 2), setningsgåter teller ikke som quizsvar. I forhåndsvisningen er «hittil» til og med siste dag man har gjort noe på.
+- «Felles fremdrift» følger datoen (1. desember = 4 %), også i forhåndsvisningen.

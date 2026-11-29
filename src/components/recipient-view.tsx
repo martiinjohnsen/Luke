@@ -456,7 +456,6 @@ export function RecipientView({
           calendar={calendar}
           people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
           available={limit}
-          opened={opened}
           todayCompetition={participants.data?.todayCompetition}
           summary={summary}
           answers={answers}
