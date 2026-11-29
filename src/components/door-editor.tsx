@@ -607,6 +607,7 @@ export function DoorEditor({
         return (
           <div {...validationAttributes(issues, "quiz")}>
             <FieldError issues={issues} field="quiz" />
+            <p className="field-help competition-intro">{blockTimeLimit(rootDraft,id) !== undefined ? "Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng. Poengene deles likt på spørsmålene, og svarer man feil eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
             <div className="quiz-timed-row">
               <label className="quiz-scoring-check quiz-scoring-toggle">
                 <span className="switch-label"><input type="checkbox" checked={blockTimeLimit(rootDraft,id) !== undefined} onChange={(event) => change({ questions: withScoring(withTimeLimit(draft.questions ?? [], event.target.checked ? 30 : undefined, id), quizScoring(draft.questions ?? [])) })} /><span className="switch" /></span>
@@ -618,7 +619,6 @@ export function DoorEditor({
                 </label>
               )}
             </div>
-            <p className="field-help competition-intro">{blockTimeLimit(rootDraft,id) !== undefined ? "Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng. Poengene deles likt på spørsmålene, og svarer man feil eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
             <ScoreFields {...quizScoring(draft.questions ?? [])} onChange={(scoring) => change({ questions: withScoring(draft.questions ?? [], scoring) })} />
             <DoorQuestionsEditor
               issues={issues}

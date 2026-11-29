@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
+  anyCorrectApplies,
   correctChoices,
   correctOrder,
   orderHits,
@@ -308,7 +309,7 @@ function QuestionPlayer({
     correct = question.remote
       ? (attempt?.result?.correctAnswers ?? [])
       : correctChoices(question),
-    multiple = question.remote ? question.remote.multiple : correct.length > 1;
+    multiple = question.remote ? question.remote.multiple : correct.length > 1 && !anyCorrectApplies(question);
   const explanation = question.remote
     ? attempt?.result?.explanation
     : question.explanation;

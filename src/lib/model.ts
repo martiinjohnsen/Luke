@@ -91,6 +91,8 @@ export interface QuizQuestion {
   points?: number;
   penalty?: number | boolean;
   partialCredit?: boolean;
+  /** Flere riktige svar: mottakeren velger ett, og ett av de riktige holder. */
+  anyCorrect?: boolean;
   /** Bare for "order": true = alle eller ingen poeng; ellers poeng per riktig plassering. */
   exactOrder?: boolean;
   /** Tidsquiz: tidsfrist i sekunder for hele blokken, og blokkens ID (f.eks. "quiz:2"). */
@@ -600,7 +602,13 @@ export function isQuizResponseCorrect(
   const selected = [...(response.answers ?? [response.answer!])].sort(
     (a, b) => a - b,
   );
-  return JSON.stringify(selected) === JSON.stringify(correctChoices(question));
+  const correct = correctChoices(question);
+  if (anyCorrectApplies(question)) return selected.length === 1 && correct.includes(selected[0]);
+  return JSON.stringify(selected) === JSON.stringify(correct);
+}
+/** «Ett riktig holder» gjelder bare når flere svar er merket riktige. */
+export function anyCorrectApplies(question: QuizQuestion): boolean {
+  return !!question.anyCorrect && question.type !== "text" && question.type !== "order" && correctChoices(question).length > 1;
 }
 export function quizQuestionScore(question: QuizQuestion, response: QuizResponse): number {
   if (!validQuizResponse(question, response)) return 0;
@@ -647,6 +655,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.points !== undefined && (!Number.isInteger(value.points) || Number(value.points) < 0 || Number(value.points) > 5)) return false;
   if (value.penalty !== undefined && typeof value.penalty !== "boolean" && (!Number.isInteger(value.penalty) || Number(value.penalty) < 0 || Number(value.penalty) > 5)) return false;
   if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
+  if (value.anyCorrect !== undefined && typeof value.anyCorrect !== "boolean") return false;
   if (!scoreSetting(value.maxScore) || !scoreSetting(value.minusScore)) return false;
   if (value.exactOrder !== undefined && typeof value.exactOrder !== "boolean") return false;
   if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 5 || Number(value.timeLimit) > 3600)) return false;

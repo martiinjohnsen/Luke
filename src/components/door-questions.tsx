@@ -327,6 +327,12 @@ export function DoorQuestionsEditor({
                 )}
               </>
             )}
+            {kind !== "order" && !text && (
+              <label className={`quiz-scoring-check quiz-scoring-toggle any-correct-toggle${correct.length < 2 ? " is-off" : ""}`}>
+                <span className="switch-label"><input type="checkbox" disabled={correct.length < 2} checked={correct.length >= 2 && !!question.anyCorrect} onChange={(event) => change(index, { anyCorrect: event.target.checked || undefined })} /><span className="switch" /></span>
+                <span>{correct.length >= 2 && question.anyCorrect ? "Holder å velge ett av de riktige svarene" : "Må velge alle de riktige svarene"}</span>
+              </label>
+            )}
             {kind === "order" && <ShuffleEditor question={question} onChange={(shuffle) => change(index, { shuffle })} />}
             <CommentEditor
               question={question}
