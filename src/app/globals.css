@@ -10477,12 +10477,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .reaction-board { max-width: 380px; margin: 0 auto; width: 100%; }
 .collect-box > strong .collect-p { margin-left: 1px; font: 600 12px var(--font); color: var(--muted); }
 /* Poengboksen øverst til høyre skal ikke dekke figuren man skal trykke på. */
-.reaction-start .reaction-target { margin-top: 46px; }
 @media (max-width: 480px) { .reaction-board { gap: 7px; padding: 10px; } }
 @media (max-width: 480px) { .collect-box > strong { font-size: 19px; } .collect-box > strong .collect-p { font-size: 10.5px; } }
 /* Poengboksen helt ute i hjørnet på reaksjonstid, så den ikke dekker figuren. */
-.reaction-start.has-score-badge > .score-badge { top: 8px; right: 8px; }
-.reaction-start .reaction-target { margin-top: 40px; }
 .reaction-photo { display: block; width: 62%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
 .reaction-target .reaction-photo { width: 58px; height: 58px; }
 .memory-upload img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
