@@ -1766,3 +1766,19 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 - Ikoner: puslebit kvadratisk, memorykortet bak skjules bak det fremste.
 - Oversikten: luft mellom flere konkurranser samme dag.
 - Cachenavn `luke-shell-2026-11-29-puzzle-drag-v74`.
+
+### 29. november 2026: Spill på tid fortsetter etter lukking, ferdiglastede bilder, nullstilt forhåndsvisning
+
+- Juks hindret: memory, puslespill, tidsquiz og setningsgåte nullstilles ikke
+  og klokka stopper ikke om luka lukkes og åpnes igjen. Mottakere: tjeneren
+  sier når spillet startet (`luke_entry_state` gir `started` og `now`,
+  migrering `202611290004_game_resume.sql`, kjørt og verifisert før push), og
+  fremdrift (funne par, bitenes plass) lagres på enheten
+  (`luke:game:<kal>:<dag>:<blokk>`). Tidsquiz husker start i
+  `luke:timed-start:<kal>:<dag>:<gruppe>` og fortsetter automatisk.
+- Bilder: signerte adresser deles i en hurtigbuffer (`media.tsx`), og memory-
+  og puslespillbilder hentes og lastes før spillet starter
+  (`usePreloadedImages`), så «Henter bildet …» ikke vises på kortene.
+- «Start på nytt» i forhåndsvisningen sletter også konkurranser lagret på
+  enheten (`clearLocalCompetitions`).
+- Cachenavn `luke-shell-2026-11-29-resume-v75`.

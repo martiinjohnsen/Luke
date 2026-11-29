@@ -131,6 +131,7 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   const ownLocal = (shown.length ? shown : items).every(({ index, question }) => { const attempt = answers[questionKey(day, index, question)]; return !!attempt && !attempt.result; });
   const used = serverUsed ?? (ownLocal && localValues.length && localValues.every((value) => typeof value === "number") ? Math.max(...(localValues as number[])) : null);
   const running = startedAt !== null && remaining > 0 && !allAnswered && !readOnly;
+  const startKey = `luke:timed-start:${calendar.id}:${day}:${group}`;
   async function start() {
     if (busy) return;
     setBusy(true); setError("");
@@ -142,14 +143,25 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
         setSkew(Date.parse(result.now) - Date.now());
         setStartedAt(Date.parse(result.startedAt));
         setRevealed(result.questions);
+        try { localStorage.setItem(startKey, result.startedAt); } catch {}
       } else {
-        setStartedAt(Date.now());
+        // Forhåndsvisning: samme starttid om luka lukkes og åpnes igjen.
+        let begun = Date.now();
+        try { const saved = Number(localStorage.getItem(startKey)); if (saved > 0) begun = saved; else localStorage.setItem(startKey, String(begun)); } catch {}
+        setStartedAt(begun);
       }
     } catch (error) { setError(authMessage(error)); }
     finally { setBusy(false); }
   }
   // Allerede startet (svar finnes): hent spørsmålene uten å starte en ny klokke.
   useEffect(() => { if (masked && answeredAny && !revealed) void start(); }, [masked, answeredAny]);
+  // Påbegynt tidsquiz: fortsett automatisk (klokka stopper ikke) når luka åpnes igjen.
+  useEffect(() => {
+    if (readOnly || answeredAny || startedAt !== null) return;
+    let begun = false;
+    try { begun = !!localStorage.getItem(startKey); } catch {}
+    if (begun) void start();
+  }, []);
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setNow(Date.now()), 50);

@@ -175,6 +175,7 @@ try {
   await db.exec(entries);
   await db.exec(entries);
   await db.exec(await readFile(new URL("../supabase/migrations/202611290003_number_percent.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290004_game_resume.sql", import.meta.url), "utf8"));
   const entriesResult = await db.exec(await readFile(new URL("../supabase/tests/entry_competitions.sql", import.meta.url), "utf8"));
   console.log(entriesResult.at(-1).rows[0].result);
   for (const name of ["competition_overview.sql", "map_sentence.sql", "media_greetings.sql"]) {
@@ -184,6 +185,7 @@ try {
   const percent = await readFile(new URL("../supabase/migrations/202611290003_number_percent.sql", import.meta.url), "utf8");
   await db.exec(percent);
   await db.exec(percent);
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290004_game_resume.sql", import.meta.url), "utf8"));
   for (const name of ["number_percent.sql", "entry_competitions.sql"]) {
     const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
     console.log(again.at(-1).rows[0].result);

@@ -31,6 +31,7 @@ do $$ declare r jsonb; begin
   exception when others then if sqlerrm='unstarted game accepted' then raise; end if; end;
   r:=public.start_luke_game('entry-test',2,'memory');
   assert (r->>'seconds')::integer=60,'Game limit is returned';
+  assert public.get_luke_entries('entry-test',2)->'started'->>'memory' is not null,'Started game is reported so the clock resumes';
   r:=public.submit_luke_entry('entry-test',2,'memory','{}');
   assert (r->'entries'->'memory'->>'seconds') is not null,'Time is measured on the server';
   assert (r->'entries'->'memory'->'points')::numeric>3,'Fast memory gets a speed bonus';

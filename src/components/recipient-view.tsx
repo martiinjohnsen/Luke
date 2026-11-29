@@ -37,7 +37,7 @@ import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
-import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock } from "./competition-blocks";
+import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock, clearLocalCompetitions } from "./competition-blocks";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -294,7 +294,7 @@ export function RecipientView({
             {!savePreviewProgress && (opened.length > 0 || Object.keys(answers).length > 0) && (
               <button
                 className="button secondary small-button preview-reset"
-                onClick={() => {greetings.clearPreview(calendar.id);setState({ key: progressKey, opened: [], answers: {} });}}
+                onClick={() => {greetings.clearPreview(calendar.id);clearLocalCompetitions(calendar.id);setState({ key: progressKey, opened: [], answers: {} });}}
               >Start på nytt</button>
             )}
           </div>

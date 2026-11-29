@@ -7,14 +7,30 @@ import { uploadMedia } from "@/lib/cloud/media";
 import { compressImage } from "@/lib/storage";
 import { useAccount } from "./account-provider";
 import { Icon, type IconName } from "./icons";
-import { AudioPlayer, MediaImage, useMedia } from "./media";
+import { AudioPlayer, MediaImage, useMedia, usePreloadedImages } from "./media";
 import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
 
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null }; seconds?: number | null; rank?: number | null; points?: number };
-export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null };
+export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; started?: Record<string, string>; now?: string };
+/** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
+type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[] };
+const sessionKey = (calendarId: string, day: number, block: string) => `luke:game:${calendarId}:${day}:${block}`;
+function readSession(key: string): GameSession | null {
+  try { return JSON.parse(localStorage.getItem(key) ?? "null"); } catch { return null; }
+}
+function writeSession(key: string, session: GameSession | null) {
+  try { if (session) localStorage.setItem(key, JSON.stringify(session)); else localStorage.removeItem(key); } catch {}
+}
+/** Nullstill forhåndsvisningens konkurranser på denne enheten («Start på nytt»). */
+export function clearLocalCompetitions(calendarId: string) {
+  try {
+    for (const key of Object.keys(localStorage))
+      if ([`luke:entries:${calendarId}:`, `luke:game:${calendarId}:`, `luke:timed-used:${calendarId}:`, `luke:timed-start:${calendarId}:`].some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key);
+  } catch {}
+}
 
 export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle" };
@@ -253,8 +269,32 @@ function shuffled(count: number, seed: number) {
 function useTimedGame(calendar: AdventCalendar, door: Door, block: "memory" | "puzzle", limit: number, readOnly: boolean, given?: EntryState) {
   const entries = useEntries(calendar, door.day, readOnly, given);
   const done = entries.state?.entries[block];
+  const key = sessionKey(calendar.id, door.day, block);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [skew, setSkew] = useState(0);
+  const [session, setSession] = useState<GameSession | null>(null);
+  // Fortsett et påbegynt spill: klokka stopper ikke og spillet nullstilles ikke om luka lukkes og åpnes igjen.
+  useEffect(() => {
+    if (readOnly || done || startedAt !== null || !entries.state) return;
+    const saved = readSession(key);
+    const serverStart = entries.remote ? entries.state.started?.[block] : undefined;
+    if (entries.remote && serverStart) {
+      const begun = Date.parse(serverStart);
+      const offset = entries.state.now ? Date.parse(entries.state.now) - Date.now() : 0;
+      setSkew(offset); setStartedAt(begun);
+      setSession(saved && saved.startedAt === begun ? saved : { startedAt: begun });
+    } else if (!entries.remote && saved) {
+      setSkew(saved.skew ?? 0); setStartedAt(saved.startedAt); setSession(saved);
+    }
+  }, [entries.state, done, readOnly]);
+  function saveProgress(patch: Partial<GameSession>) {
+    setSession((previous) => {
+      if (!previous) return previous;
+      const next = { ...previous, ...patch };
+      writeSession(key, next);
+      return next;
+    });
+  }
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState("");
   const running = startedAt !== null && !done && !readOnly;
   const now = useGameClock(limit, running);
@@ -263,27 +303,35 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: "memory" | "p
   async function start() {
     if (busy) return;
     setBusy(true); setFailure("");
-    try { const result = await entries.start(block); setSkew(result.skew); setStartedAt(result.startedAt); }
+    try {
+      const result = await entries.start(block);
+      const saved = readSession(key);
+      const next = saved && saved.startedAt === result.startedAt ? saved : { startedAt: result.startedAt, skew: result.skew };
+      writeSession(key, next); setSession(next); setSkew(result.skew); setStartedAt(result.startedAt);
+    }
     catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
   }
   async function finish() {
     if (startedAt === null) return;
     const seconds = Math.round(Math.min(limit, (Date.now() + skew - startedAt) / 1000) * 1000) / 1000;
-    try { await entries.submit(block, {}, { seconds, points: localGamePoints(seconds, limit) }); }
+    try { await entries.submit(block, {}, { seconds, points: localGamePoints(seconds, limit) }); writeSession(key, null); }
     catch (error) { setFailure(authMessage(error)); }
   }
-  return { ...entries, done, startedAt, running: running && remaining > 0, remaining, over: startedAt !== null && remaining <= 0 && !done, start, finish, busy, failure };
+  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over: startedAt !== null && remaining <= 0 && !done, start, finish, busy, failure };
 }
 
 /* ---------------- Memory ---------------- */
 function MemoryFace({ card }: { card: string }) {
+  const media = useMedia(card.startsWith("sym:") ? "" : card);
   if (card.startsWith("sym:")) return <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={44} />;
-  return <MediaImage className="memory-photo" src={card} alt="" />;
+  return media.url ? <img className="memory-photo" src={media.url} alt="" draggable={false} /> : null;
 }
 export function MemoryBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const memory = door.memory!;
   const limit = memory.timeLimit;
   const game = useTimedGame(calendar, door, "memory", limit, readOnly, given);
+  // Bildene hentes og lastes før spillet starter, så kortene vises med en gang de snus.
+  usePreloadedImages(memory.cards.filter((card) => !card.startsWith("sym:")));
   const deck = useMemo(() => {
     const cards = memory.cards.flatMap((card, pair) => [{ pair, card }, { pair, card }]);
     return shuffled(cards.length, game.startedAt ?? 7).map((index) => cards[index]);
@@ -292,7 +340,8 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const [found, setFound] = useState<Set<number>>(new Set());
   const [moves, setMoves] = useState(0);
   const finished = useRef(false);
-  useEffect(() => { setOpen([]); setFound(new Set()); setMoves(0); finished.current = false; }, [game.startedAt]);
+  useEffect(() => { setOpen([]); setFound(new Set(game.session?.found ?? [])); setMoves(game.session?.moves ?? 0); finished.current = false; }, [game.startedAt]);
+  useEffect(() => { if (game.running) game.saveProgress({ found: [...found], moves }); }, [found.size, moves]);
   useEffect(() => {
     if (open.length !== 2) return;
     const [a, b] = open;
@@ -333,7 +382,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
                     onClick={() => { setOpen((previous) => previous.length >= 2 ? previous : [...previous, index]); if (open.length === 1) setMoves((value) => value + 1); }}>
                     <span className="memory-card-inner">
                       <span className="memory-back" aria-hidden="true"><Icon name="star" size={18} /></span>
-                      <span className="memory-front">{shown && <MemoryFace card={item.card} />}</span>
+                      <span className="memory-front"><MemoryFace card={item.card} /></span>
                     </span>
                   </button>
                 );
@@ -353,12 +402,17 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const puzzle = door.puzzle!;
   const size = puzzle.size, count = size * size, limit = puzzle.timeLimit;
   const game = useTimedGame(calendar, door, "puzzle", limit, readOnly, given);
+  usePreloadedImages([puzzle.image]);
   const media = useMedia(puzzle.image);
   const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
   const [picked, setPicked] = useState<number | null>(null);
   const [peek, setPeek] = useState(false);
   const finished = useRef(false);
-  useEffect(() => { setTiles(shuffled(count, game.startedAt ?? 11)); setPicked(null); finished.current = false; }, [game.startedAt, count]);
+  useEffect(() => {
+    const saved = game.session?.tiles;
+    setTiles(saved && saved.length === count ? saved : shuffled(count, game.startedAt ?? 11)); setPicked(null); finished.current = false;
+  }, [game.startedAt, count]);
+  useEffect(() => { if (game.running) game.saveProgress({ tiles }); }, [tiles.join(",")]);
   const solved = tiles.every((tile, index) => tile === index);
   useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; void game.finish(); } }, [solved, game.running]);
   function swap(a: number, b: number) {
