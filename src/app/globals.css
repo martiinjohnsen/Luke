@@ -10361,3 +10361,9 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .score-points.is-low { color: #a33d53; }
 /* Poengene inne i quizkortet */
 form > .quiz-block-score:last-child { margin-top: 14px; }
+
+/* Hver konkurranse i luka og i oversikten får en litt tydeligere ramme, så det er lett å se hvor en ny ting begynner. */
+.timed-quiz, .number-game, .challenge-game, .quiz-play-question:not(.timed-quiz .quiz-play-question) {
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--line) 70%, var(--ink) 30%);
+}
