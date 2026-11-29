@@ -1,0 +1,17 @@
+/** Eksempeldeltakere i forhåndsvisningen (bare for eieren; vises aldri for ekte mottakere). */
+export const EXAMPLE_NAMES = ["Eksempel A", "Eksempel B", "Eksempel C", "Eksempel D", "Eksempel E"];
+/** Fast «tilfeldig» tall 0–1, så eksemplene ikke hopper rundt hver gang noe åpnes. */
+export function exampleRandom(...parts: (string | number)[]) {
+  let hash = 2166136261;
+  for (const char of parts.join(":")) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507) >>> 0;
+  return (hash % 10000) / 10000;
+}
+/** Tallene (1–5) eksemplene velger i «Velg et tall» en gitt dag. */
+export function exampleNumberPicks(calendarId: string, day: number): number[] {
+  return EXAMPLE_NAMES.map((name) => 1 + Math.floor(exampleRandom(calendarId, name, "number", day) * 5));
+}
+/** Fordelingen av tall når eksemplene og ditt eget tall er med. */
+export function exampleNumberCounts(calendarId: string, day: number, mine: number | null): Record<string, number> {
+  return [...(mine ? [mine] : []), ...exampleNumberPicks(calendarId, day)].reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
+}

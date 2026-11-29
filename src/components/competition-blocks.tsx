@@ -1,4 +1,5 @@
 "use client";
+import { exampleNumberCounts } from "@/lib/examples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
 import { MEMORY_SYMBOLS } from "@/lib/model";
@@ -48,6 +49,10 @@ export function localGamePoints(scoring: Scoring, seconds: number, limit: number
   return competitionPoints(scoring, timedPerformance(seconds, limit), 0);
 }
 /** Velg et tall alene: hele andelen (maks poeng). */
+function entryScoringFor(calendar: AdventCalendar, day: number) {
+  const door = calendar.doors.find((item) => item.day === day);
+  return door ? entryScoring(door, "number") : { max: 100, minus: 0 };
+}
 export function localNumberPoints(scoring: Scoring, numbers: Record<string, number>, mine: number) {
   return Math.round(scoring.max * numberShare(numbers, mine) / 100);
 }
@@ -71,7 +76,17 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       });
       return () => { alive = false; };
     }
-    try { setState(JSON.parse(localStorage.getItem(key) ?? "null") ?? { entries: {} }); } catch { setState({ entries: {} }); }
+    try {
+      const stored: EntryState = JSON.parse(localStorage.getItem(key) ?? "null") ?? { entries: {} };
+      // Tall valgt før eksempeldeltakerne fikk tall: legg dem til, og regn ut poengene på nytt.
+      const mine = stored.entries.number?.value.number;
+      if (mine && Object.values(stored.numbers ?? {}).reduce((sum, value) => sum + value, 0) <= 1) {
+        stored.numbers = exampleNumberCounts(calendar.id, day, mine);
+        stored.entries.number = { ...stored.entries.number!, points: localNumberPoints(entryScoringFor(calendar, day), stored.numbers, mine) };
+        localStorage.setItem(key, JSON.stringify(stored));
+      }
+      setState(stored);
+    } catch { setState({ entries: {} }); }
   }, [remote, key, user?.id, given]);
   async function submit(block: EntryBlock, value: EntryInfo["value"], local?: Partial<EntryInfo>) {
     if (readOnly) return;
@@ -89,7 +104,8 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       const base: EntryState = { ...(previous ?? { entries: {} }), ...(stored ?? {}), entries: { ...(previous?.entries ?? {}), ...(stored?.entries ?? {}) } };
       if (base.entries[block]) return base;
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
-      if (block === "number" && value.number) next.numbers = { [String(value.number)]: 1 };
+      // Forhåndsvisning: eksempeldeltakerne har også valgt et tall (samme tall som i konkurranseoversikten).
+      if (block === "number" && value.number) next.numbers = exampleNumberCounts(calendar.id, day, value.number);
       // Lyd fra denne økten (blob:) lagres ikke på enheten.
       try { localStorage.setItem(key, JSON.stringify(next, (field, item) => field === "audio" && typeof item === "string" && item.startsWith("blob:") ? null : item)); } catch {}
       return next;
@@ -169,7 +185,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
             setSending(true); setFailure("");
-            try { await submit("number", { number: choice }, { points: localNumberPoints(scoring, { [String(choice)]: 1 }, choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+            try { await submit("number", { number: choice }, { points: localNumberPoints(scoring, exampleNumberCounts(calendar.id, door.day, choice), choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
           }}>{sending ? "Sender …" : choice === null ? "Velg et tall" : `Velg ${choice}`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}

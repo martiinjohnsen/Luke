@@ -9,6 +9,7 @@ import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock, entryNames, entr
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
+import { EXAMPLE_NAMES, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
 import { DoorQuizPlayer, competitionKinds, competitionNames, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
@@ -568,14 +569,6 @@ function localTotal(calendar: AdventCalendar, answers: QuizProgress, available: 
     .reduce((sum, item) => sum + dayStatus(item, dayScoresFor(calendar, item, answers, entryStateFor(calendar, item.day))).points, 0);
 }
 /** Eksempeldeltakere når eieren vil se hvordan oversikten blir for flere, før den er delt. */
-const EXAMPLE_NAMES = ["Eksempel A", "Eksempel B", "Eksempel C", "Eksempel D", "Eksempel E"];
-/** Fast «tilfeldig» tall 0–1 for eksempeldeltakerne, så de ikke hopper rundt hver gang oversikten åpnes. */
-function exampleRandom(...parts: (string | number)[]) {
-  let hash = 2166136261;
-  for (const char of parts.join(":")) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-  hash = Math.imul(hash ^ (hash >>> 15), 2246822507) >>> 0;
-  return (hash % 10000) / 10000;
-}
 /**
  * Eksempeldeltakere i forhåndsvisningen (opptil 6 med deg). De får poeng og tider ut fra dine egne resultater
  * hver dag: de fleste litt dårligere, Eksempel A alltid litt bedre. Da kan ledertavle, klatring og utmerkelser testes.
@@ -599,11 +592,8 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
     return [day, { person: others[Math.floor(exampleRandom(salt, "fail", day) * others.length)], block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
   }));
   // «Velg et tall»: eksemplene velger et tilfeldig tall (1–5) hver dag; poengene regnes som for alle andre.
-  const picks = (day: number) => [
-    Number(entryStateFor(calendar, day).entries.number?.value?.number) || 0,
-    ...EXAMPLE_NAMES.map((name) => 1 + Math.floor(exampleRandom(salt, name, "number", day) * 5)),
-  ];
-  const numberCounts = (day: number) => picks(day).filter(Boolean).reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
+  const picks = (day: number) => [Number(entryStateFor(calendar, day).entries.number?.value?.number) || 0, ...exampleNumberPicks(calendar.id, day)];
+  const numberCounts = (day: number) => exampleNumberCounts(calendar.id, day, picks(day)[0] || null);
   const fill = EXAMPLE_NAMES.map((name, index): Participant => {
     const scores = own.map((score) => {
       const failure = failures.get(score.day), scoring = scoringFor(score.day, score.block);
