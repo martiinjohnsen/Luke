@@ -10358,3 +10358,6 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
   .dialog { backdrop-filter: none; -webkit-backdrop-filter: none; background: #faf7fc; }
   .dialog-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: #f8f5fa; }
 }
+.score-points.is-low { color: #a33d53; }
+/* Poengene inne i quizkortet */
+form > .quiz-block-score:last-child { margin-top: 14px; }

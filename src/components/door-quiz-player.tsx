@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   correctChoices,
   correctOrder,
@@ -106,8 +106,15 @@ function PlainSection({ calendar, day, blockId, scores, items, answers, onAnswer
 }) {
   const finished = items.every(({ index, question }) => answers[questionKey(day, index, question)]);
   const score = useQuizBlockScore(calendar, day, blockId, items, answers, finished, readOnly, scores);
-  const questions = items.map(({ index, question }) => (
-    <QuestionPlayer key={questionKey(day, index, question)} question={question} attempt={answers[questionKey(day, index, question)]} sender={calendar.sender} readOnly={readOnly} onAnswer={(response) => onAnswer(index, question, response)} />
+  const footer = !readOnly && finished && items.length > 0 ? (
+    <div className="quiz-block-score" role="status">
+      <strong>{items.length > 1 ? "Quizen er ferdig" : "Ferdig"}</strong>
+      {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
+    </div>
+  ) : null;
+  // Poengene står inne i det siste spørsmålskortet, så det er tydelig at de hører til quizen.
+  const questions = items.map(({ index, question }, position) => (
+    <QuestionPlayer key={questionKey(day, index, question)} question={question} attempt={answers[questionKey(day, index, question)]} sender={calendar.sender} readOnly={readOnly} onAnswer={(response) => onAnswer(index, question, response)} footer={position === items.length - 1 ? footer : undefined} />
   ));
   if (readOnly) return (
     <div className="timed-quiz">
@@ -118,17 +125,7 @@ function PlainSection({ calendar, day, blockId, scores, items, answers, onAnswer
       {questions}
     </div>
   );
-  return (
-    <>
-      {questions}
-      {finished && items.length > 0 && (
-        <div className="quiz-block-score" role="status">
-          <strong>{items.length > 1 ? "Quizen er ferdig" : "Ferdig"}</strong>
-          {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
-        </div>
-      )}
-    </>
-  );
+  return <>{questions}</>;
 }
 /** Hele minutter som m:ss (brukes for fristen). */
 export function clock(seconds: number) {
@@ -286,12 +283,14 @@ function QuestionPlayer({
   attempt,
   sender,
   onAnswer,
+  footer,
   readOnly = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
   sender: string;
   onAnswer: (response: QuizResponse) => void | Promise<void>;
+  footer?: ReactNode;
   readOnly?: boolean;
 }) {
   const [selected, setSelected] = useState<number[]>([]),
@@ -300,9 +299,9 @@ function QuestionPlayer({
   const [sending, setSending] = useState(false),
     [error, setError] = useState("");
   if (question.type === "order" && question.sentence)
-    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} />;
+    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} />;
   if (question.type === "order")
-    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} />;
+    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} />;
   const textQuestion = question.type === "text",
     correct = question.remote
       ? (attempt?.result?.correctAnswers ?? [])
@@ -428,6 +427,7 @@ function QuestionPlayer({
           <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
       )}
+      {footer}
     </form>
   );
 }
@@ -452,12 +452,14 @@ function OrderQuestionPlayer({
   attempt,
   sender,
   onAnswer,
+  footer,
   readOnly = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
   sender: string;
   onAnswer: (response: QuizResponse) => void | Promise<void>;
+  footer?: ReactNode;
   readOnly?: boolean;
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
@@ -559,6 +561,7 @@ function OrderQuestionPlayer({
           <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
       )}
+      {footer}
     </form>
   );
 }
@@ -570,12 +573,14 @@ function SentencePlayer({
   attempt,
   sender,
   onAnswer,
+  footer,
   readOnly = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
   sender: string;
   onAnswer: (response: QuizResponse) => void | Promise<void>;
+  footer?: ReactNode;
   readOnly?: boolean;
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
@@ -655,6 +660,7 @@ function SentencePlayer({
           <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
       )}
+      {footer}
     </form>
   );
 }

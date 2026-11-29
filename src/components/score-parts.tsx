@@ -23,7 +23,7 @@ export function ScoreLine({ score }: { score: BlockScore | null | undefined }) {
   if (!score) return null;
   return (
     <>
-      <p className="score-points">{signed(score.points)}</p>
+      <p className={`score-points${score.points <= 0 ? " is-low" : ""}`}>{signed(score.points)}</p>
       {score.provisional && <p className="score-note">{PROVISIONAL_NOTE}</p>}
     </>
   );
