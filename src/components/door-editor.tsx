@@ -455,18 +455,18 @@ export function DoorEditor({
         );
       case "number":
         return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
           <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{...draft.number,prompt:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"number")} onChange={({max})=>change({number:{prompt:draft.number?.prompt ?? "",maxScore:max}})}/>
-          <p className="field-help">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
           <CommentEditor question={draft.number ?? {}} onChange={patch=>change({number:{...draft.number!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({number:{...previous.number!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("number")}/>
         </div>;
       case "challenge":
         return <div className="competition-editor" {...validationAttributes(issues,"challenge")}>
+          <p className="field-help competition-intro">Mottakerne sender inn tekst, bilde og/eller lyd. Du ser innsendingene og rangerer dem i konkurranseoversikten. 1. plass får maks poeng.</p>
           <label>Utfordringen<input maxLength={120} value={draft.challenge?.title ?? ""} placeholder="For eksempel: Bygg den fineste snømannen" onChange={event=>change({challenge:{...draft.challenge,title:event.target.value,body:draft.challenge?.body ?? ""}})}/></label>
           <FieldError issues={issues} field="challenge" />
           <label>Beskrivelse<span className="optional">Valgfritt</span><AutoTextarea rows={3} maxLength={3000} value={draft.challenge?.body ?? ""} placeholder="Forklar reglene, og hva de skal sende inn." onChange={event=>change({challenge:{...draft.challenge,title:draft.challenge?.title ?? "",body:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"challenge")} onChange={({max})=>change({challenge:{title:draft.challenge?.title ?? "",body:draft.challenge?.body ?? "",maxScore:max}})}/>
-          <p className="field-help">Mottakerne sender inn tekst, bilde og/eller lyd. Du ser innsendingene og rangerer dem i konkurranseoversikten. 1. plass får maks poeng.</p>
           <CommentEditor question={draft.challenge ?? {}} onChange={patch=>change({challenge:{...draft.challenge!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({challenge:{...previous.challenge!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("challenge")}/>
         </div>;
       case "memory":
@@ -476,6 +476,7 @@ export function DoorEditor({
         </>;
       case "puzzle":
         return <div className="competition-editor" {...validationAttributes(issues,"puzzle")}>
+          <p className="field-help competition-intro">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
           {draft.puzzle?.image && <MediaImage className="puzzle-editor-image" src={draft.puzzle.image} alt="Bildet i puslespillet"/>}
           <label className="button secondary small-button">{uploading ? "Laster opp …" : draft.puzzle?.image ? "Bytt bilde" : "Velg bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{void uploadCompetitionImage(event.target.files?.[0],(image,previous)=>({puzzle:{...previous.puzzle!,image}}),true);event.target.value="";}}/></label>
           <FieldError issues={issues} field="puzzle" />
@@ -488,7 +489,6 @@ export function DoorEditor({
             <label>Tidsfrist<TimeLimitInput value={draft.puzzle?.timeLimit ?? 120} onChange={timeLimit=>change({puzzle:{...draft.puzzle!,timeLimit:Math.max(10,timeLimit)}})}/></label>
           </div>
           <ScoreFields {...entryScoring(draft,"puzzle")} onChange={({max,minus})=>change({puzzle:{...draft.puzzle!,maxScore:max,minusScore:minus}})}/>
-          <p className="field-help">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng. Minuspoengene gis hvis tiden går ut.</p>
           <CommentEditor question={draft.puzzle ?? {}} onChange={patch=>change({puzzle:{...draft.puzzle!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({puzzle:{...previous.puzzle!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("puzzle")}/>
         </div>;
       case "map":
@@ -510,16 +510,15 @@ export function DoorEditor({
         return (
           <div {...validationAttributes(issues, "quiz")}>
             <FieldError issues={issues} field="quiz" />
+            <p className="field-help competition-intro">{blockTimeLimit(rootDraft,id) !== undefined ? "Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng. Poengene deles likt på spørsmålene, og svarer man feil eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
             {blockTimeLimit(rootDraft,id) !== undefined && (
               <div className="quiz-scoring-fields timed-limit-fields">
                 <label>Tidsfrist for hele tidsquizen
                   <TimeLimitInput value={blockTimeLimit(rootDraft,id) ?? 30} onChange={(seconds) => change({ questions: withTimeLimit(draft.questions ?? [], seconds, id) })} />
                 </label>
-                <p className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng.</p>
               </div>
             )}
             <ScoreFields {...quizScoring(draft.questions ?? [])} onChange={(scoring) => change({ questions: withScoring(draft.questions ?? [], scoring) })} />
-            <p className="field-help score-help">{blockTimeLimit(rootDraft,id) !== undefined ? "Poengene deles likt på spørsmålene. Svarer man feil, eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
             <DoorQuestionsEditor
               issues={issues}
               value={draft.questions ?? []}
@@ -842,6 +841,7 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
   const words = sentenceWords(sentence);
   return (
     <div className="sentence-editor">
+      <p className="field-help competition-intro">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng. Minuspoengene gis ved feil setning eller hvis tiden går ut.</p>
       <label>
         Overskrift
         <AutoTextarea
@@ -878,7 +878,6 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
         <label>Tidsfrist
           <TimeLimitInput value={base.timeLimit ?? 60} onChange={(timeLimit) => onChange({ ...base, timeLimit })} />
         </label>
-        <p className="field-help">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng. Minuspoengene gis ved feil setning eller hvis tiden går ut.</p>
       </div>
       <ScoreFields {...quizScoring([base])} onChange={(scoring) => onChange(withScoring([base], scoring)[0])} />
       <CommentEditor question={base} onChange={(patch) => onChange({ ...base, ...patch })} onImage={onImage} uploading={uploading} audioInput={audioInput} />
@@ -904,12 +903,12 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
   };
   return (
     <div className="competition-editor memory-editor">
+      <p className="field-help competition-intro">Mottakeren får 4 × 4 kort (8 par) i tilfeldig rekkefølge og skal finne alle parene. Jo raskere, jo flere poeng, og går tiden ut, gis minuspoengene. Trykk på et par under, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
       <div className="quiz-scoring-fields timed-limit-fields">
         {value.size === 6 && <button type="button" className="button secondary small-button" onClick={() => resize(4)}>Bytt til 4 × 4</button>}
         <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
       </div>
       <ScoreFields max={value.maxScore ?? 100} minus={value.minusScore ?? 0} onChange={({ max, minus }) => onChange({ ...value, maxScore: max, minusScore: minus })} />
-      <p className="field-help">Mottakeren får 4 × 4 kort (8 par) i tilfeldig rekkefølge. Trykk på et par, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
       <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${value.size === 4 ? 4 : 6}, minmax(0, 1fr))` }}>
         {value.cards.map((card, index) => (
           <button key={index} type="button" className={`memory-pair${selected === index ? " is-selected" : ""}`} aria-label={`Par ${index + 1}`} aria-pressed={selected === index} onClick={() => setSelected(index)}>

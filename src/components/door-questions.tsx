@@ -12,8 +12,8 @@ import { validOrder } from "@/lib/model";
 export function ScoreFields({ max, minus, onChange, withMinus = true }: { max: number; minus: number; onChange: (value: { max: number; minus: number }) => void; withMinus?: boolean }) {
   return (
     <div className="quiz-scoring-fields score-fields">
-      <label>Maks poeng<span className="optional">0–100</span><ScoreInput label="Maks poeng" value={max} onChange={(value) => onChange({ max: value, minus })} /></label>
-      {withMinus && <label>Minuspoeng ved feil<span className="optional">0–100</span><ScoreInput label="Minuspoeng ved feil" value={minus} onChange={(value) => onChange({ max, minus: value })} /></label>}
+      <label className="score-field"><span className="score-field-label">Maks poeng<small>0–100</small></span><ScoreInput label="Maks poeng" value={max} onChange={(value) => onChange({ max: value, minus })} /></label>
+      {withMinus && <label className="score-field"><span className="score-field-label">Minuspoeng ved feil<small>0–100</small></span><ScoreInput label="Minuspoeng ved feil" value={minus} onChange={(value) => onChange({ max, minus: value })} /></label>}
     </div>
   );
 }

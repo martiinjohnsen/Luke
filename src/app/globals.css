@@ -10342,3 +10342,13 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 /* Litt luft under «Legg til alternativ» før valgt rekkefølge og streken til kommentaren */
 .question-edit-card .shuffle-editor { margin-top: 14px; }
 .question-edit-card .answer-comment-editor { margin-top: 16px; padding-top: 14px; }
+
+/* Forklaringen øverst i hver konkurranse, og kompakte poengfelt */
+.competition-intro { margin: 0 0 10px !important; }
+.content-block-body > div > .competition-intro:first-child, .content-block-body > div > .field-error + .competition-intro { margin-top: 0 !important; }
+.score-fields { gap: 10px 16px; margin: 4px 0 8px; }
+.score-fields > label.score-field { display: grid; gap: 5px; min-width: 0; margin: 0; }
+.score-field-label { display: flex; align-items: baseline; gap: 6px; }
+.score-field-label small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.score-fields input { margin: 0 !important; width: 110px; max-width: 110px; }
+.timed-limit-fields + .score-fields, .competition-intro + .timed-limit-fields { margin-top: 0; }

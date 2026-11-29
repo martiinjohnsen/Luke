@@ -1893,3 +1893,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   til i `luke_door_media`. Da kontrolleres vedleggene ved lagring, og mottakerne kan lese dem.
   Migreringen er kjørt og kontrollert i produksjon før push.
 - **Mediekopiering:** bildene og lyden er også med i `media-workspace.ts` og `cloud/media.ts`.
+- **Konkurranseredigering:** forklaringen av hver konkurranse står nå øverst, før tidsfrist og andre felt. «0–100» står ved siden av «Maks poeng» og «Minuspoeng ved feil», og feltene er smalere og nærmere teksten.
