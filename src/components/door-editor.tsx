@@ -13,6 +13,7 @@ import {
   defaultMemoryCards,
   memoryPairs,
   MEMORY_SYMBOLS,
+  collectValues,
   type MemorySymbol,
   type ReactionCount,
   sentenceWords,
@@ -486,13 +487,21 @@ export function DoorEditor({
         </>;
       case "collect":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakerne velger én av ti bokser: 100, 90, 80 og så videre ned til 10. Tallet er poengene de kan få, men velger to eller flere samme boks, får ingen av dem noe. Det lønner seg altså å velge høyt nok, men en boks ingen andre tar. Fordelingen vises etter at man har valgt.</p>
+          <p className="field-help competition-intro">Mottakerne velger én boks. Tallet er poengene de kan få, men velger to eller flere samme boks, får ingen av dem noe. Det lønner seg altså å velge høyt nok, men en boks ingen andre tar. Fordelingen vises etter at man har valgt.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall bokser
+              <select value={draft.collect?.boxes ?? 10} onChange={event=>change({collect:{...draft.collect,boxes:Number(event.target.value)}})}>
+                {[2,3,4,5,6,7,8,9,10].map(n=><option key={n} value={n}>{n} bokser</option>)}
+              </select>
+            </label>
+            <p className="field-help collect-values">Boksene: {collectValues(draft.collect?.boxes).join(" · ")} p</p>
+          </div>
           <ScoreFields withMinus={false} {...entryScoring(draft,"collect")} onChange={({max})=>change({collect:{...draft.collect,maxScore:max}})}/>
           <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("collect")}/>
         </div>;
       case "reaction":
         return <div className="competition-editor reaction-editor">
-          <p className="field-help competition-intro">Mottakeren ser figuren under og trykker «Start». Feltet blir blankt, og et sted mellom 3 og 5 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
+          <p className="field-help competition-intro">Mottakeren ser figuren (eller bildet ditt) og trykker «Start». Feltet blir blankt, og et sted mellom 3 og 5 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall figurer
               <select value={draft.reaction?.count ?? 4} onChange={event=>change({reaction:{...draft.reaction!,count:Number(event.target.value) as ReactionCount}})}>
@@ -508,6 +517,11 @@ export function DoorEditor({
                 <MemorySymbolArt symbol={symbol} size={26} />
               </button>
             ))}
+            <label className={`memory-symbol memory-upload${draft.reaction && !draft.reaction.target.startsWith("sym:") ? " is-selected" : ""}`} title="Eget bilde" aria-label="Last opp eget bilde">
+              {draft.reaction && !draft.reaction.target.startsWith("sym:") ? <MediaImage src={draft.reaction.target} alt="Eget bilde" /> : <Icon name="image" size={18} />}
+              {uploading && <span className="sr-only">Laster opp …</span>}
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(event) => { void uploadCompetitionImage(event.target.files?.[0],(image,previous)=>({reaction:{...previous.reaction!,target:image}}),true); event.target.value = ""; }} />
+            </label>
           </div>
           <CommentEditor question={draft.reaction ?? {}} onChange={patch=>change({reaction:{...draft.reaction!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({reaction:{...previous.reaction!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("reaction")}/>
         </div>;

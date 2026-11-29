@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
+import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
 import { collectPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
@@ -596,12 +596,13 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const numberCounts = (day: number) => exampleNumberCounts(calendar.id, day, picks(day)[0] || null);
   // «Poengsamling»: eksemplene velger hver sin boks; samme boks som noen andre gir 0.
   const ownBox = (day: number) => Number(entryStateFor(calendar, day).entries.collect?.value?.box) || null;
-  const boxCounts = (day: number) => exampleCollectCounts(calendar.id, day, ownBox(day));
+  const boxValues = (day: number) => collectValues(calendar.doors.find((item) => item.day === day)?.collect?.boxes);
+  const boxCounts = (day: number) => exampleCollectCounts(calendar.id, day, ownBox(day), boxValues(day));
   const fill = EXAMPLE_NAMES.map((name, index): Participant => {
     const scores = own.map((score) => {
       const failure = failures.get(score.day), scoring = scoringFor(score.day, score.block);
       if (score.block === "number") return { ...score, points: Math.round(scoring.max * numberShare(numberCounts(score.day), picks(score.day)[index + 1]) / 100), seconds: null, provisional: false };
-      if (score.block === "collect") return { ...score, points: collectPoints(scoring, boxCounts(score.day), exampleCollectPicks(calendar.id, score.day)[index]), seconds: null, provisional: false };
+      if (score.block === "collect") return { ...score, points: collectPoints(scoring, boxCounts(score.day), exampleCollectPicks(calendar.id, score.day, boxValues(score.day))[index]), seconds: null, provisional: false };
       if (failure && failure.person === index && failure.block === score.block) return { ...score, points: -scoring.minus, failed: true, seconds: null, provisional: false };
       const r = exampleRandom(salt, name, score.day, score.block);
       const rival = index === rivalOf(score.day);

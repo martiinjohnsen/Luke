@@ -52,5 +52,18 @@ do $$ declare p integer; s record; begin
   assert (select value->>'reason' from public.luke_entries where user_id='e1000000-0000-4000-8000-000000000004' and block='reaction')='wrong','Reason stored';
   assert (select seconds from public.luke_scores('cr-test') where user_id='e1000000-0000-4000-8000-000000000002' and block='reaction') is null,'Reaction time does not count as task time';
 end $$;
+update public.luke_calendars set document=jsonb_set(document,'{doors,0,collect,boxes}','3') where id='cr-test';
+delete from public.luke_entries where calendar_id='cr-test' and block='collect';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000002',true);
+do $$ declare ok boolean:=false; begin
+  begin perform public.submit_luke_entry('cr-test',1,'collect','{"box":90}'); exception when others then ok:=true; end;
+  assert ok,'With three boxes (100, 70, 30) a 90 box is rejected';
+  perform public.submit_luke_entry('cr-test',1,'collect','{"box":70}');
+end $$;
+reset role;
 rollback;
-select 'Collect and reaction: unique boxes score, shared boxes zero, reaction speed with rank blend, early or wrong taps fail' as result;
+do $$ begin
+  assert exists(select 1 from public.luke_door_media(jsonb_build_object('doors',jsonb_build_array(jsonb_build_object('day',3,'reaction',jsonb_build_object('target','luke-media:abc/x.webp','count',4))))) where source='luke-media:abc/x.webp' and day=3),'Reaction image counts as door media';
+end $$;
+select 'Collect and reaction: unique boxes score, shared boxes zero, reaction speed with rank blend, early or wrong taps fail, own reaction image is door media' as result;

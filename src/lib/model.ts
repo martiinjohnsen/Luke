@@ -211,11 +211,16 @@ export interface Door {
   /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
   puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Poengsamling: velg en boks (10–100). Boksens poeng gis bare hvis ingen andre valgte den. */
-  collect?: { maxScore?: number } & AuthorNote;
-  /** Reaksjonstid: etter 3–5 s dukker figurene opp; trykk på riktig figur så fort som mulig. */
+  collect?: { /** Antall bokser (2–10, standard 10). */ boxes?: number; maxScore?: number } & AuthorNote;
+  /** Reaksjonstid: etter 3–5 s dukker figurene opp; trykk på riktig figur så fort som mulig. Figuren er «sym:<navn>» eller et eget bilde. */
   reaction?: { target: string; count: ReactionCount; maxScore?: number; minusScore?: number } & AuthorNote;
 }
 export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;
+/** Boksene i «Poengsamling»: fordelt jevnt fra 100 og ned, rundet til nærmeste 10 (samme som tjeneren). */
+export function collectValues(boxes = 10): number[] {
+  const n = Number.isInteger(boxes) && boxes >= 2 && boxes <= 10 ? boxes : 10;
+  return Array.from({ length: n }, (_, i) => Math.round(100 * (n - i) / n / 10) * 10);
+}
 export type ReactionCount = (typeof REACTION_COUNTS)[number];
 export interface AdventCalendar {
   remote?: boolean;
@@ -1010,8 +1015,8 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       return false;
     if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300) || !scoreSetting(door.number.maxScore))) return false;
     if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000) || !scoreSetting(door.challenge.maxScore))) return false;
-    if (door.collect !== undefined && (!record(door.collect) || !scoreSetting(door.collect.maxScore))) return false;
-    if (door.reaction !== undefined && (!record(door.reaction) || typeof door.reaction.target !== "string" || !door.reaction.target.startsWith("sym:") || !MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) ||
+    if (door.collect !== undefined && (!record(door.collect) || !scoreSetting(door.collect.maxScore) || (door.collect.boxes !== undefined && (!Number.isInteger(door.collect.boxes) || Number(door.collect.boxes) < 2 || Number(door.collect.boxes) > 10)))) return false;
+    if (door.reaction !== undefined && (!record(door.reaction) || !string(door.reaction.target, 3000) || !(door.reaction.target.startsWith("sym:") ? MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) : isImageSource(door.reaction.target)) ||
       !(REACTION_COUNTS as readonly number[]).includes(Number(door.reaction.count)))) return false;
     for (const game of [door.memory, door.puzzle, door.reaction]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
     for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;

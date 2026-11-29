@@ -58,3 +58,12 @@ test("collect and reaction competitions are valid door blocks", () => {
   calendar.doors[0] = { ...door, reaction: { target: "sym:star", count: 3 as never } };
   assert.equal(isCalendar(calendar), false);
 });
+
+test("collect box values are spread evenly from 100", async () => {
+  const { collectValues } = await import("../src/lib/model.ts");
+  assert.deepEqual(collectValues(2), [100, 50]);
+  assert.deepEqual(collectValues(3), [100, 70, 30]);
+  assert.deepEqual(collectValues(5), [100, 80, 60, 40, 20]);
+  assert.deepEqual(collectValues(), [100, 90, 80, 70, 60, 50, 40, 30, 20, 10]);
+  for (let n = 2; n <= 10; n++) assert.equal(new Set(collectValues(n)).size, n);
+});

@@ -2,7 +2,7 @@
 import { exampleCollectCounts, exampleNumberCounts } from "@/lib/examples";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
-import { MEMORY_SYMBOLS } from "@/lib/model";
+import { MEMORY_SYMBOLS, collectValues } from "@/lib/model";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { uploadMedia } from "@/lib/cloud/media";
 import { compressImage } from "@/lib/storage";
@@ -111,7 +111,7 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
       // Forhåndsvisning: eksempeldeltakerne har også valgt et tall (samme tall som i konkurranseoversikten).
       if (block === "number" && value.number) next.numbers = exampleNumberCounts(calendar.id, day, value.number);
-      if (block === "collect" && value.box) next.boxes = exampleCollectCounts(calendar.id, day, value.box);
+      if (block === "collect" && value.box) next.boxes = exampleCollectCounts(calendar.id, day, value.box, collectValues(calendar.doors.find((item) => item.day === day)?.collect?.boxes));
       // Lyd fra denne økten (blob:) lagres ikke på enheten.
       try { localStorage.setItem(key, JSON.stringify(next, (field, item) => field === "audio" && typeof item === "string" && item.startsWith("blob:") ? null : item)); } catch {}
       return next;
@@ -579,7 +579,6 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
 export { MEMORY_SYMBOLS };
 
 /* ---------------- Poengsamling ---------------- */
-const COLLECT_BOXES = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
 export function CollectBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
   const [choice, setChoice] = useState<number | null>(null);
@@ -591,13 +590,15 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   const score = entryScore(state, "collect");
   const worth = (box: number) => Math.round(scoring.max * box / 100);
   const shared = chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
+  const values = collectValues(door.collect?.boxes);
+  const columns = values.length <= 5 ? values.length : Math.ceil(values.length / 2);
   return (
     <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
       <div className="number-game collect-game">
         {readOnly && <SummaryHeader block="collect" points={score?.points} />}
         {!readOnly && <p className="competition-rules">Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang.</p>}
-        <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks">
-          {COLLECT_BOXES.map((box) => {
+        <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+          {values.map((box) => {
             const picked = (chosen ?? choice) === box;
             const count = boxes?.[String(box)] ?? 0;
             return (
@@ -613,7 +614,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
             setSending(true); setFailure("");
-            try { await submit("collect", { box: choice }, { points: collectPoints(scoring, exampleCollectCounts(calendar.id, door.day, choice), choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+            try { await submit("collect", { box: choice }, { points: collectPoints(scoring, exampleCollectCounts(calendar.id, door.day, choice, values), choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
           }}>{sending ? "Sender …" : choice === null ? "Velg en boks" : `Velg ${worth(choice)} p`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
@@ -634,7 +635,8 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
 /** Figurene stilles opp i et rutenett: 1, 2 ved siden av hverandre, 2 × 2, 3 × 3 eller 4 × 4. */
 const reactionColumns = (count: number) => count === 1 ? 1 : count === 2 ? 2 : Math.round(Math.sqrt(count));
 function ReactionFigure({ card, size }: { card: string; size: number }) {
-  return <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={size} />;
+  if (card.startsWith("sym:")) return <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={size} />;
+  return <MediaImage className="reaction-photo" src={card} alt="" />;
 }
 export function ReactionBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const reaction = door.reaction!;
@@ -648,6 +650,8 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   const [failure, setFailure] = useState("");
   const shownAt = useRef(0), timers = useRef<number[]>([]), answered = useRef(false);
   const count = reaction.count, columns = reactionColumns(count);
+  // Eget bilde lastes på forhånd, så det vises i samme øyeblikk som de andre figurene.
+  usePreloadedImages(reaction.target.startsWith("sym:") ? [] : [reaction.target]);
   const clear = () => { timers.current.forEach((timer) => clearTimeout(timer)); timers.current = []; };
   useEffect(() => clear, []);
   // Startet på tjeneren men aldri trykket (luka ble lukket underveis): det teller som feil.
