@@ -10338,3 +10338,7 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .share-edit-note { margin: 2px 0 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #ffffffa8; font-size: 13px; line-height: 1.5; color: var(--primary-dark); }
 .share-edit-note strong { color: #a33d53; margin-right: 3px; }
 @media (max-width: 600px) { .preview-controls > .preview-note { margin-top: -4px; font-size: 11px; } }
+
+/* Litt luft under «Legg til alternativ» før valgt rekkefølge og streken til kommentaren */
+.question-edit-card .shuffle-editor { margin-top: 14px; }
+.question-edit-card .answer-comment-editor { margin-top: 16px; padding-top: 14px; }

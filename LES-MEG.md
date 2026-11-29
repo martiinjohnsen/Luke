@@ -1879,3 +1879,4 @@ Migrering `202611290007_adaptive_limit.sql` er kjørt og kontrollert i produksjo
   For eksempel slettet utfordringen tallet man hadde valgt i «Velg et tall».
   Hver konkurranse hadde sin egen kopi av `luke:entries:<kalender>:<dag>`. Nå leses det
   lagrede først, og den nye innsendingen legges til.
+- **Quizredigering:** mer luft under «Legg til alternativ», både før bryteren for valgt rekkefølge og før streken til «Kommentar til besvarelsen».
