@@ -103,7 +103,8 @@ export function localQuizScore(day: number, items: readonly Item[], answers: Qui
   const seconds = limit ? (all && times.length ? Math.min(limit, Math.max(...times)) : limit) : null;
   const share = correct / items.length;
   const performance = correct === 0 ? 0 : limit ? share * timedPerformance(seconds ?? limit, limit) : share;
-  return { points: competitionPoints(scoring, performance, 1 - share), done: true, failed: performance === 0, seconds: limit && all ? seconds : null };
+  // Tiden teller bare når alt er riktig (ellers ingen «raskeste oppgave»).
+  return { points: competitionPoints(scoring, performance, 1 - share), done: true, failed: performance === 0, seconds: limit && all && correct === items.length ? seconds : null };
 }
 
 /** Rammer for poengboksen før start: maks poeng og eventuelle minuspoeng. */

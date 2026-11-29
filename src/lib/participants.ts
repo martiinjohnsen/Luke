@@ -39,7 +39,7 @@ export function awards(people:readonly Participant[],salt="luke") {
   const fastest=Number.isFinite(bestTime) ? people.filter(person=>fastestOf(person)===bestTime) : [];
   // Skarpest: flest riktige quizsvar. Ved likt antall vinner den som i snitt brukte kortest tid på oppgavene sine.
   const bestCorrect=Math.max(0,...people.map(person=>person.summary.correct ?? 0));
-  const averageOf=(person:Participant)=>{const times=(person.scores ?? []).filter(score=>score.done && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds));return times.length ? times.reduce((sum,value)=>sum+value,0)/times.length : Infinity;};
+  const averageOf=(person:Participant)=>{const times=(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds));return times.length ? times.reduce((sum,value)=>sum+value,0)/times.length : Infinity;};
   const tied=bestCorrect>0 ? people.filter(person=>(person.summary.correct ?? 0)===bestCorrect) : [];
   const bestAverage=Math.min(Infinity,...tied.map(averageOf));
   const sharpest=tied.length>1 && Number.isFinite(bestAverage) ? tied.filter(person=>averageOf(person)===bestAverage) : tied;

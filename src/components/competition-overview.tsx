@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
-import { entryScoring, localQuizScore, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
+import { entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
@@ -309,7 +309,9 @@ function timedTimes(calendar: AdventCalendar, answers: QuizProgress, until: numb
       const local = localTimedTimes(calendar.id, door.day, items[0].question.timedGroup ?? "quiz");
       const localValues = items.map(({ index }) => local[index]);
       const used = timedSeconds(items, answers, door.day) ?? (localValues.every((value) => typeof value === "number") && items.every(({ index, question }) => { const attempt = answers[questionKey(door.day, index, question)]; return !!attempt && !attempt.result; }) ? Math.max(...(localValues as number[])) : null);
-      if (used !== null) times.push(used);
+      // Bare helt riktige besvarelser teller som tid (feil svar gir ingen «beste tid»).
+      const allCorrect = items.every(({ index, question }) => { const attempt = answers[questionKey(door.day, index, question)]; return !!attempt && isQuizResponseCorrect(question, attempt); });
+      if (used !== null && allCorrect) times.push(used);
     }
   }
   return times;
@@ -582,30 +584,42 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const own = self?.scores?.filter((score) => score.done && score.day <= today) ?? [];
   // Hver dag mislykkes én av de andre (ikke Eksempel A) i én konkurranse: minuspoeng hvis konkurransen har det, ellers 0.
   const days = competitionDays(calendar);
-  const minusFor = (day: number, block: string) => {
+  const scoringFor = (day: number, block: string) => {
     const item = days.find((entry) => entry.day === day);
-    if (!item) return 0;
-    const quiz = item.quizzes.find((entry) => entry.id === block);
-    if (quiz) return quizScoring(quiz.questions).minus;
-    return item.blocks.includes(block as EntryBlock) ? entryScoring(item.door, block as EntryBlock).minus : 0;
+    const quiz = item?.quizzes.find((entry) => entry.id === block);
+    if (quiz) return quizScoring(quiz.questions);
+    return item && item.blocks.includes(block as EntryBlock) ? entryScoring(item.door, block as EntryBlock) : { max: 100, minus: 0 };
   };
+  // Hvem som er litt bedre enn deg byttes fra dag til dag.
+  const rivalOf = (day: number) => Math.floor(exampleRandom(salt, "rival", day) * EXAMPLE_NAMES.length);
   const failures = new Map([...new Set(own.map((score) => score.day))].map((day) => {
-    const blocks = own.filter((score) => score.day === day).map((score) => score.block);
-    return [day, { person: 1 + Math.floor(exampleRandom(salt, "fail", day) * (EXAMPLE_NAMES.length - 1)), block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
+    // «Velg et tall» og «Dagens utfordring» kan ikke mislykkes.
+    const blocks = own.filter((score) => score.day === day && score.block !== "number" && score.block !== "challenge").map((score) => score.block);
+    const others = EXAMPLE_NAMES.map((_, index) => index).filter((index) => index !== rivalOf(day));
+    return [day, { person: others[Math.floor(exampleRandom(salt, "fail", day) * others.length)], block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
   }));
+  // «Velg et tall»: eksemplene velger et tilfeldig tall (1–5) hver dag; poengene regnes som for alle andre.
+  const picks = (day: number) => [
+    Number(entryStateFor(calendar, day).entries.number?.value?.number) || 0,
+    ...EXAMPLE_NAMES.map((name) => 1 + Math.floor(exampleRandom(salt, name, "number", day) * 5)),
+  ];
+  const numberCounts = (day: number) => picks(day).filter(Boolean).reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
   const fill = EXAMPLE_NAMES.map((name, index): Participant => {
-    const rival = index === 0;
     const scores = own.map((score) => {
-      const failure = failures.get(score.day);
-      if (failure && failure.person === index && failure.block === score.block) return { ...score, points: -minusFor(score.day, score.block), failed: true, seconds: null, provisional: false };
+      const failure = failures.get(score.day), scoring = scoringFor(score.day, score.block);
+      if (score.block === "number") return { ...score, points: Math.round(scoring.max * numberShare(numberCounts(score.day), picks(score.day)[index + 1]) / 100), seconds: null, provisional: false };
+      if (failure && failure.person === index && failure.block === score.block) return { ...score, points: -scoring.minus, failed: true, seconds: null, provisional: false };
       const r = exampleRandom(salt, name, score.day, score.block);
+      const rival = index === rivalOf(score.day);
+      // Mislyktes du selv, får de andre en vanlig score (40–90 % av maks) og en vanlig tid.
+      if (score.failed || score.points <= 0) return { ...score, points: Math.round(scoring.max * (0.4 + r * 0.5)), failed: false, seconds: typeof score.seconds === "number" ? Math.round(score.seconds * (0.8 + r * 0.6) * 100) / 100 : null, provisional: false };
       const points = rival
         ? Math.min(100, score.points >= 0 ? Math.round(score.points * (1.02 + r * 0.1)) + 1 : score.points + Math.round(r * 6))
         : score.points > 0 ? Math.round(score.points * (0.5 + r * 0.42)) : score.points - Math.round(r * 12);
       const seconds = typeof score.seconds === "number" ? Math.round(score.seconds * (rival ? 0.84 + r * 0.1 : 1.12 + r * 0.7) * 100) / 100 : score.seconds;
       return { ...score, points, seconds, provisional: false };
     });
-    const r = exampleRandom(salt, name);
+    const r = exampleRandom(salt, name), rival = r > 0.7;
     const ownCorrect = self?.summary.correct ?? 0, ownBest = self?.bestStreak ?? 0;
     const correct = rival ? ownCorrect + (r < 0.5 ? 1 : 0) : Math.max(0, ownCorrect - Math.floor(r * 3));
     const bestStreak = rival ? ownBest + 1 : Math.floor(r * (ownBest + 1));
@@ -616,7 +630,15 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
       summary: { total: 0, answered: 0, correct, points: scores.reduce((sum, score) => sum + score.points, 0), unlocked: 0, days: [] },
     };
   });
-  const people = [...(self ? [self] : []), ...base];
+  // Ditt eget tall deler også poeng med eksemplene som valgte det samme.
+  const adjusted = self && self.scores ? (() => {
+    const scores = self.scores!.map((score) => score.block === "number" && score.done && picks(score.day)[0]
+      ? { ...score, points: Math.round(scoringFor(score.day, "number").max * numberShare(numberCounts(score.day), picks(score.day)[0]) / 100) }
+      : score);
+    const delta = scores.reduce((sum, score, i) => sum + score.points - self.scores![i].points, 0);
+    return { ...self, scores, summary: { ...self.summary, points: (self.summary.points ?? 0) + delta } };
+  })() : self;
+  const people = [...(adjusted ? [adjusted] : []), ...base];
   return people.length >= 2 ? people : [...people, ...fill.slice(0, 6 - people.length)];
 }
 
