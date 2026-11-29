@@ -9,14 +9,16 @@ const full = { max: 100, minus: 0 };
 test("time curve: fast is near max, slow never below the floor when completed", () => {
   assert.equal(speedShare(0, 60), 1);
   assert.equal(Math.round(speedShare(60, 60) * 1000), 0);
-  assert.equal(competitionPoints(full, timedPerformance(5, 20), 0), 95);
-  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0), 72);
+  assert.equal(competitionPoints(full, timedPerformance(5, 20), 0), 96);
+  assert.equal(competitionPoints(full, timedPerformance(1, 10), 0), 100);
+  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0), 71);
+  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0, 0), 64);
   assert.equal(competitionPoints(full, timedPerformance(18, 20), 0), 23);
   assert.equal(competitionPoints(full, timedPerformance(20, 20), 0), 20);
 });
 
 test("max points scale the score, and minus points apply to failures", () => {
-  assert.equal(competitionPoints({ max: 40, minus: 0 }, timedPerformance(30, 60), 0), 29);
+  assert.equal(competitionPoints({ max: 40, minus: 0 }, timedPerformance(30, 60), 0), 28);
   assert.equal(competitionPoints({ max: 100, minus: 30 }, 0, 1), -30);
   assert.equal(competitionPoints({ max: 50, minus: 10 }, 0.5, 0.5), 20);
 });

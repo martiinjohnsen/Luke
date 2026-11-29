@@ -4,8 +4,9 @@
  * Hver konkurranse har maks poeng (0–100, standard 100) og minuspoeng ved feil
  * eller ikke fullført (0–100, standard 0). Ytelsen P (0–1):
  *   quiz: andel riktige
- *   på tid: andel riktige × (0,2 + 0,8 × fart), fart = (1+cos(π·(t/T)^1,3))/2
- * Er flere ferdige, blandes ytelsen med plasseringen: 0,65·P + 0,35·(0,2 + 0,8·r).
+ *   på tid: andel riktige × (0,2 + 0,8 × fart); de første 10 % av fristen er gratis,
+ *   deretter fart = (1+cos(π·x'^1,1))/2 med x' = (t/T − 0,1)/0,9
+ * Er flere ferdige, justeres scoren med plasseringen: ×(1 + 0,1·(2r − 1)), dvs. ±10 %.
  * Poeng = maks × blanding − minus × andel feil (avrundet).
  * I forhåndsvisning og lokale kalendere er man alltid alene, så bare ytelsen teller.
  */
@@ -56,13 +57,16 @@ export function hasMinus(block: string) { return block !== "number" && block !==
 /** Fart 0–1: 1 ved 0 sekunder, 0 ved fristen. */
 export function speedShare(seconds: number, limit: number): number {
   const x = Math.min(1, Math.max(0, limit > 0 ? seconds / limit : 1));
-  return (1 + Math.cos(Math.PI * Math.pow(x, 1.3))) / 2;
+  // De første 10 % av fristen koster ingenting.
+  const rest = Math.max(0, (x - 0.1) / 0.9);
+  return (1 + Math.cos(Math.PI * Math.pow(rest, 1.1))) / 2;
 }
 export function timedPerformance(seconds: number, limit: number) { return 0.2 + 0.8 * speedShare(seconds, limit); }
 /** Poeng ut fra ytelse, andel feil og (når flere er ferdige) plassering r (1 = best). */
 export function competitionPoints(scoring: Scoring, performance: number, failShare: number, rank: number | null = null): number {
   if (performance <= 0) return Math.round(-scoring.minus * failShare);
-  const blend = rank === null ? performance : 0.65 * performance + 0.35 * (0.2 + 0.8 * rank);
+  // Plasseringen endrer egen score med høyst ±10 %, aldri over maks og aldri under bunnen på 20 %.
+  const blend = rank === null ? performance : Math.max(Math.min(performance, 0.2), Math.min(1, performance * (1 + 0.1 * (2 * rank - 1))));
   return Math.round(scoring.max * blend - scoring.minus * failShare);
 }
 /** «Velg et tall»: 100 minus andelen som valgte samme tall; har alle valgt likt, deles 100 på antallet. Skaleres til maks. */

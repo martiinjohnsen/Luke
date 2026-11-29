@@ -1836,3 +1836,18 @@ rettigheter, og `luke_scores` er kjørt på alle kalendere uten feil.
   også kontolagringen via `reset_luke_preview`.
 - **Tester:** `tests/scoring.test.ts` og `supabase/tests/relative_scoring.sql`.
   Eksempler: 30 av 60 sekunder alene gir 72. Når en annen er raskere, faller det til 54.
+
+### 29. november 2026: Mildere tidskurve og plassering (±10 %)
+
+Martin syntes plasseringen talte for mye. Han ville også at starten av fristen skulle koste mindre.
+Migrering `202611290006_gentler_scoring.sql` er kjørt og kontrollert i produksjon før push.
+
+- **Tidskurven:** de første 10 % av fristen er gratis. Deretter er fart = (1+cos(π·x'^1,1))/2,
+  der x' = (t/T − 0,1)/0,9. Bunnen på 20 % er uendret.
+  - 5 av 20 sekunder gir 96 poeng.
+  - 30 av 60 sekunder gir 71 poeng.
+  - 18 av 20 sekunder gir 23 poeng.
+- **Plassering:** endrer egen score med høyst ±10 %, beregnet som ×(1 + 0,1·(2r − 1)).
+  Poengene blir aldri over maks og aldri under 20 %.
+  - 71 alene blir 64 for den dårligste.
+  - Med maks 40 blir 28 til 26 for den dårligste.

@@ -26,24 +26,24 @@ begin
   insert into public.luke_answers(calendar_id,user_id,question_key,response,result) values('rs-test',b,k1,'{"answers":[0]}','{"correct":true}');
   select * into s from public.luke_scores('rs-test') where user_id=b and block='quiz';
   assert not s.done and s.points=0,'Unfinished quiz is not counted';
-  -- Memory: A alene, 30 av 60 sekunder → 72.
+  -- Memory: A alene, 30 av 60 sekunder → 71.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',a,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',a,1,'memory','{}',30);
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert s.points=72 and s.done and s.provisional,'Alone: only own time counts (72), still provisional, got '||s.points;
-  -- B raskere (15 s): A faller til 54, B får 97.
+  assert s.points=71 and s.done and s.provisional,'Alone: only own time counts (71), still provisional, got '||s.points;
+  -- B raskere (15 s): A faller til 64 (−10 %), B får 100 (maks).
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',b,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',b,1,'memory','{}',15);
   select points into p from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert p=54,'Slowest of two drops to 54, got '||p;
+  assert p=64,'Slowest of two drops 10 % to 64, got '||p;
   select points into p from public.luke_scores('rs-test') where user_id=b and block='memory';
-  assert p=97,'Fastest of two gets 97, got '||p;
+  assert p=100,'Fastest of two is capped at max 100, got '||p;
   -- C startet, men tiden gikk ut: ferdig, mislyktes, −20. A er nå midt på treet.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',c,1,'game:memory',now()-interval '5 minutes');
   select * into s from public.luke_scores('rs-test') where user_id=c and block='memory';
   assert s.done and s.failed and s.points=-20,'Timed out game gives the minus points';
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert s.points=68 and not s.provisional,'Middle of three gets 68 and is final when everyone is done, got '||s.points;
+  assert s.points=71 and not s.provisional,'Middle of three keeps 71 and is final when everyone is done, got '||s.points;
   -- Velg et tall skaleres til maks (40): alene 40, to av to på samme → 20.
   insert into public.luke_entries(calendar_id,user_id,day,block,value) values('rs-test',a,1,'number','{"number":3}');
   select points into p from public.luke_scores('rs-test') where user_id=a and block='number';
@@ -57,11 +57,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000002',true);
 do $$ declare r jsonb; person jsonb; begin
   r:=public.get_luke_entries('rs-test',1);
-  assert (r->'scores'->'memory'->>'points')::integer=68,'Entry state has scores per competition';
+  assert (r->'scores'->'memory'->>'points')::integer=71,'Entry state has scores per competition';
   assert (r->'scores'->'quiz'->>'points')::integer=20,'Entry state includes quiz block score';
-  assert (r->'entries'->'memory'->>'points')::integer=68,'Entry points follow the new scores';
+  assert (r->'entries'->'memory'->>'points')::integer=71,'Entry points follow the new scores';
   select value into person from jsonb_array_elements(public.get_luke_participants('rs-test')->'participants') where (value->>'self')::boolean;
-  assert (person->'summary'->>'points')::numeric=20+68+20,'Total is the sum of competition scores, got '||(person->'summary'->>'points');
+  assert (person->'summary'->>'points')::numeric=20+71+20,'Total is the sum of competition scores, got '||(person->'summary'->>'points');
   assert (person->>'todayDone')::boolean is not distinct from false or true,'todayDone present';
   assert jsonb_array_length(person->'scores')=3,'Participants carry scores';
 end $$;

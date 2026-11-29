@@ -1,0 +1,109 @@
+-- Mildere poeng (Martins tilbakemelding):
+-- * Tidskurven: de første 10 % av fristen koster ingenting, deretter
+--   fart = (1+cos(π·x'^1,1))/2 med x' = (t/T − 0,1)/0,9. Halve tiden gir ~71.
+-- * Plasseringen endrer egen score med høyst ±10 % (best ×1,1, dårligst ×0,9,
+--   aldri over maks og aldri under 20 % for den som fullførte).
+begin;
+
+create or replace function public.luke_speed_share(p_seconds numeric,p_limit numeric) returns numeric
+language sql immutable set search_path='' as $$
+  select ((1+cos(pi()*power(greatest(0::float8,(least(1::float8,greatest(0::float8,coalesce(p_seconds,p_limit)::float8/nullif(p_limit,0)::float8))-0.1)/0.9),1.1::float8)))/2)::numeric
+$$;
+
+create or replace function public.luke_scores(p_calendar_id text,p_day integer default null)
+returns table(user_id uuid,day integer,block text,points integer,done boolean,failed boolean,seconds numeric,provisional boolean)
+language sql stable security definer set search_path='' as $$
+with cal as (
+  select c.id,c.document doc,public.luke_available_day((c.document->>'year')::integer) lim from public.luke_calendars c where c.id=p_calendar_id
+), people as (
+  select m.user_id from public.luke_members m where m.calendar_id=p_calendar_id
+    and not exists(select 1 from public.luke_collaborators e where e.calendar_id=p_calendar_id and e.user_id=m.user_id)
+), members as (select count(*)::integer n from people
+), doors as (
+  select (d->>'day')::integer as day,d,cal.doc from cal cross join jsonb_array_elements(cal.doc->'doors') d
+  where (d->>'day')::integer between 1 and cal.lim and (p_day is null or (d->>'day')::integer=p_day)
+), slots as (
+  select doors.day,s.slot,s.ord,public.luke_primary_questions(case when s.slot='quiz' then doors.d else doors.d->'extra'->s.slot end,doors.doc) qs
+  from doors cross join (values('quiz',1),('quiz:2',2),('quiz:3',3)) s(slot,ord)
+), offsets as (
+  select s.*,coalesce(sum(jsonb_array_length(s.qs)) over(partition by s.day order by s.ord rows between unbounded preceding and 1 preceding),0)::integer off
+  from slots s
+), quiz_blocks as (
+  select o.day,o.slot block,jsonb_array_length(o.qs) n,
+    (select max((q->>'timeLimit')::numeric) from jsonb_array_elements(o.qs) q where q->>'timeLimit' ~ '^[0-9]{1,4}$') lim,
+    (select coalesce(q->>'timedGroup','quiz') from jsonb_array_elements(o.qs) q where q->>'timeLimit' ~ '^[0-9]{1,4}$' limit 1) grp,
+    public.luke_score_setting(o.qs->0->>'maxScore',100) mx,public.luke_score_setting(o.qs->0->>'minusScore',0) mn,
+    (select array_agg(public.luke_question_key(o.day,o.off+t.n::integer-1,t.q)) from jsonb_array_elements(o.qs) with ordinality t(q,n)) keys
+  from offsets o where jsonb_array_length(o.qs)>0
+), quiz_rows as (
+  select p.user_id,b.day,b.block,b.n,b.lim,b.mx,b.mn,
+    count(a.question_key)::integer answered,
+    count(a.question_key) filter(where coalesce((a.result->>'correct')::boolean,false))::integer correct,
+    max((a.result->>'seconds')::numeric) secs,
+    (select s.started_at from public.luke_timed_starts s where s.calendar_id=p_calendar_id and s.user_id=p.user_id and s.day=b.day and s.grp=b.grp) started
+  from quiz_blocks b cross join people p
+  left join public.luke_answers a on a.calendar_id=p_calendar_id and a.user_id=p.user_id and a.question_key=any(b.keys)
+  group by p.user_id,b.day,b.block,b.n,b.lim,b.mx,b.mn,b.grp
+), quiz_scored as (
+  select r.user_id,r.day,r.block,r.mx,r.mn,
+    r.answered>=r.n or (r.lim is not null and r.started is not null and now()>r.started+make_interval(secs=>(r.lim+5)::float8)) done,
+    case when r.correct=0 then 0::numeric when r.lim is null then r.correct::numeric/r.n
+      else r.correct::numeric/r.n*(0.2+0.8*public.luke_speed_share(case when r.answered>=r.n then least(r.secs,r.lim) else r.lim end,r.lim)) end perf,
+    (r.n-r.correct)::numeric/r.n fail,
+    case when r.lim is not null and r.answered>=r.n then least(r.secs,r.lim) end secs,
+    null::integer fixed
+  from quiz_rows r
+), entry_blocks as (
+  select doors.day,b.block,doors.d->b.block cfg from doors cross join unnest(array['number','challenge','memory','puzzle']) b(block)
+  where jsonb_typeof(doors.d->b.block)='object' and (b.block<>'puzzle' or coalesce(doors.d->'puzzle'->>'image','')<>'')
+), entry_rows as (
+  select p.user_id,b.day,b.block,b.cfg,e.value,e.seconds esecs,e.rank,e.user_id is not null sent,
+    public.luke_score_setting(b.cfg->>'maxScore',100) mx,public.luke_score_setting(b.cfg->>'minusScore',0) mn,
+    case when b.cfg->>'timeLimit' ~ '^[0-9]{1,4}$' then (b.cfg->>'timeLimit')::numeric else 120 end lim,
+    (select s.started_at from public.luke_timed_starts s where s.calendar_id=p_calendar_id and s.user_id=p.user_id and s.day=b.day and s.grp='game:'||b.block) started,
+    (select count(*) from public.luke_entries o where o.calendar_id=p_calendar_id and o.day=b.day and o.block='number') num_total,
+    (select count(*) from public.luke_entries o where o.calendar_id=p_calendar_id and o.day=b.day and o.block='number' and o.value->'number'=e.value->'number') num_same,
+    (select count(*) from public.luke_entries o where o.calendar_id=p_calendar_id and o.day=b.day and o.block='challenge' and o.rank is not null) ranked,
+    (select count(*) from public.luke_entries o where o.calendar_id=p_calendar_id and o.day=b.day and o.block='challenge' and o.rank>e.rank) ranked_below,
+    (select count(*) from public.luke_entries o where o.calendar_id=p_calendar_id and o.day=b.day and o.block='challenge' and o.rank=e.rank) ranked_same
+  from entry_blocks b cross join people p
+  left join public.luke_entries e on e.calendar_id=p_calendar_id and e.user_id=p.user_id and e.day=b.day and e.block=b.block
+), entry_scored as (
+  select r.user_id,r.day,r.block,r.mx,r.mn,
+    case when r.block in ('memory','puzzle') then r.sent or (r.started is not null and now()>r.started+make_interval(secs=>(r.lim+5)::float8)) else r.sent end done,
+    case when r.block in ('memory','puzzle') and r.sent then 0.2+0.8*public.luke_speed_share(r.esecs,r.lim) else 0::numeric end perf,
+    case when r.block in ('memory','puzzle') and not r.sent then 1::numeric else 0::numeric end fail,
+    case when r.block in ('memory','puzzle') then least(r.esecs,r.lim) end secs,
+    case r.block
+      when 'number' then case when not r.sent or r.num_same=0 or r.num_total=0 then 0
+        when r.num_same=r.num_total then round(r.mx*(100.0/r.num_same)/100)::integer
+        else round(r.mx*(100-r.num_same*100.0/r.num_total)/100)::integer end
+      when 'challenge' then case when not r.sent or r.rank is null then 0 when r.ranked<=1 then r.mx
+        else round(r.mx*(0.2+0.8*(r.ranked_below+0.5*(r.ranked_same-1))/(r.ranked-1)))::integer end
+    end fixed
+  from entry_rows r
+), scored as (
+  select * from quiz_scored union all select * from entry_scored
+), finished as (
+  select s.user_id,s.day,s.block,
+    count(*) over(partition by s.day,s.block) n_done,
+    rank() over(partition by s.day,s.block order by round(s.perf,4))-1 lower,
+    count(*) over(partition by s.day,s.block,round(s.perf,4)) same
+  from scored s where s.done
+)
+select s.user_id,s.day,s.block,
+  case when not s.done then 0
+    when s.fixed is not null then s.fixed
+    when s.perf>0 then round(s.mx*case when f.n_done<=1 then s.perf
+      else greatest(least(s.perf,0.2),least(1,s.perf*(1+0.1*(2*(f.lower+0.5*(f.same-1))/(f.n_done-1)-1)))) end-s.mn*s.fail)::integer
+    else round(-s.mn*s.fail)::integer end points,
+  s.done,
+  s.done and s.fixed is null and s.perf=0 failed,
+  round(s.secs,3) seconds,
+  (select n from members)>1 and coalesce(f.n_done,(select count(*) from finished x where x.day=s.day and x.block=s.block))<(select n from members) provisional
+from scored s left join finished f on f.user_id=s.user_id and f.day=s.day and f.block=s.block
+$$;
+
+revoke all on function public.luke_speed_share(numeric,numeric),public.luke_scores(text,integer) from public,anon,authenticated;
+notify pgrst,'reload schema';
+commit;
