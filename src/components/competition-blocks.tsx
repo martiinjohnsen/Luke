@@ -77,8 +77,8 @@ function Section({ block, children, title }: { block: EntryBlock; title: string;
   return (
     <section className={`competition-block competition-${block}`}>
       <h3 className="competition-heading">
-        {title}
-        <span className="competition-marks"><span className={`competition-mark is-${block}`} title={entryNames[block]}><Icon name={entryIcons[block]} size={16} /><span className="sr-only">{entryNames[block]}</span></span></span>
+        <span className="competition-marks"><span className={`competition-mark is-${block}`} title={entryNames[block]}><Icon name={entryIcons[block]} size={20} /><span className="sr-only">{entryNames[block]}</span></span></span>
+        <span>{title}</span>
       </h3>
       {children}
     </section>

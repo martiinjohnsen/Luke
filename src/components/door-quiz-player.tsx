@@ -52,8 +52,8 @@ export function DoorQuizPlayer({
   return (
     <section className="door-quiz-player">
       <h3 className="competition-heading">
-        {questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}
         <CompetitionMarks questions={questions} />
+        <span>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</span>
       </h3>
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
@@ -614,7 +614,7 @@ function CompetitionMarks({ questions }: { questions: readonly QuizQuestion[] })
     <span className="competition-marks">
       {competitionKinds(questions).map((kind) => (
         <span key={kind} className={`competition-mark is-${kind}`} title={competitionNames[kind]}>
-          <Icon name={competitionIcons[kind]} size={16} />
+          <Icon name={competitionIcons[kind]} size={20} />
           <span className="sr-only">{competitionNames[kind]}</span>
         </span>
       ))}

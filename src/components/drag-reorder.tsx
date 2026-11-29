@@ -62,8 +62,19 @@ export function useDragReorder({ onMove, onTap, disabled = false }: {
   const lifted = drag?.moved ? drag.index : null;
   function ghost(content: ReactNode, className = "") {
     if (!drag?.moved || typeof document === "undefined") return null;
-    const style: CSSProperties = { left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.width, height: drag.height };
-    return createPortal(<div className={`drag-ghost ${className}`} style={style} aria-hidden="true">{content}</div>, document.body);
+    // Inne i en modal <dialog> (topplaget) må kopien ligge i dialogen, ellers havner den bak.
+    const host = (container.current?.closest("dialog") as HTMLElement | null) ?? document.body;
+    let offsetX = 0, offsetY = 0;
+    if (host !== document.body) {
+      const computed = getComputedStyle(host);
+      // transform/filter gjør dialogen til referanse for position: fixed.
+      if (computed.transform !== "none" || computed.filter !== "none" || computed.backdropFilter !== "none" || computed.willChange.includes("transform") || computed.contain.includes("paint")) {
+        const box = host.getBoundingClientRect();
+        offsetX = box.left + host.clientLeft; offsetY = box.top + host.clientTop;
+      }
+    }
+    const style: CSSProperties = { left: drag.x - drag.dx - offsetX, top: drag.y - drag.dy - offsetY, width: drag.width, height: drag.height };
+    return createPortal(<div className={`drag-ghost ${className}`} style={style} aria-hidden="true">{content}</div>, host);
   }
   return { container, handlers, lifted, dragging: drag !== null, ghost };
 }

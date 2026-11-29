@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-11-29-comment-divider-v68";
+const CACHE = "luke-shell-2026-11-29-tighter-v69";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

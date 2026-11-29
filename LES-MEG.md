@@ -1720,3 +1720,13 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   og opprydding for nye vedlegg. Test: `supabase/tests/entry_competitions.sql`,
   `tests/entry-competitions.test.ts`.
 - Cachenavn `luke-shell-2026-11-29-competitions-v67`.
+
+### 29. november 2026: Tettere konkurranseredigering, tegn til venstre, synlig dra-kopi
+
+- Konkurransetegnet står til venstre for «Dagens …»-overskriften og er større.
+- Tettere luft i redigeringen av setningsgåte, tall, utfordring, memory,
+  puslespill, kart og «Kommentar til besvarelsen» (labels uten ekstra
+  toppmarg i disse rutenettene, mindre luft under skillestreken).
+- Dra-kopien (`useDragReorder`) legges nå i nærmeste `<dialog>` (modal i
+  topplaget) i stedet for `document.body`, ellers lå den usynlig bak dialogen.
+- Cachenavn `luke-shell-2026-11-29-tighter-v69`.

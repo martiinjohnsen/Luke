@@ -10278,3 +10278,19 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 
 /* Skillestrek mellom selve konkurransen og «Kommentar til besvarelsen» (samme som før «Åpningseffekt») */
 .answer-comment-editor { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 18px; }
+
+/* Konkurransetegn til venstre for overskriften, litt større */
+.door-quiz-player > .competition-heading, .competition-block > .competition-heading { justify-content: flex-start; gap: 10px; }
+.competition-mark { width: 38px; height: 38px; border-radius: 11px; }
+
+/* Tettere redigering i konkurransene */
+.sentence-editor, .competition-editor, .shuffle-editor, .map-editor, .challenge-form { gap: 10px; }
+.sentence-editor > label, .competition-editor > label, .answer-comment-editor > label, .map-editor > label, .challenge-form > label { margin: 0; }
+.sentence-editor > label > input, .sentence-editor > label > textarea, .competition-editor > label > input, .competition-editor > label > textarea, .answer-comment-editor > label > textarea { margin-top: 6px; }
+.sentence-editor .quiz-scoring-fields, .competition-editor .quiz-scoring-fields { margin: 2px 0 0; }
+.sentence-editor .quiz-scoring-fields > .field-help, .competition-editor .quiz-scoring-fields > .field-help { margin: 0; flex-basis: 100%; }
+.shuffle-editor { gap: 6px; }
+.answer-comment-editor { gap: 8px; padding-top: 12px; margin-top: 4px; }
+.question-edit-card .answer-comment-editor { margin-top: 0; }
+.question-edit-card .quiz-scoring-fields { margin-bottom: 12px; }
+.drag-ghost { opacity: .93; }
