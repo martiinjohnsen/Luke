@@ -10275,3 +10275,6 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
   .challenge-submission header { grid-template-columns: auto 1fr; }
   .challenge-submission header select { grid-column: 1 / -1; width: 100%; }
 }
+
+/* Skillestrek mellom selve konkurransen og «Kommentar til besvarelsen» (samme som før «Åpningseffekt») */
+.answer-comment-editor { border-top: 1px solid var(--line); padding-top: 20px; margin-top: 18px; }
