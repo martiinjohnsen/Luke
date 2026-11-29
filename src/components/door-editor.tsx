@@ -505,7 +505,7 @@ export function DoorEditor({
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall figurer
               <select value={draft.reaction?.count ?? 4} onChange={event=>change({reaction:{...draft.reaction!,count:Number(event.target.value) as ReactionCount}})}>
-                <option value={1}>1 (bare trykk så fort du kan)</option><option value={2}>2 ved siden av hverandre</option><option value={4}>4 (2 × 2)</option><option value={9}>9 (3 × 3)</option><option value={16}>16 (4 × 4)</option>
+                <option value={1}>1</option><option value={2}>2</option><option value={4}>4 (2 × 2)</option><option value={9}>9 (3 × 3)</option><option value={16}>16 (4 × 4)</option>
               </select>
             </label>
           </div>
