@@ -10373,7 +10373,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .podium-character { position: relative; }
 .quiz-podium.has-bubbles { margin-top: 70px; }
 /* Lik plassering for alle tre: til høyre over hodet, med halen ned mot figuren. */
-.podium-bubble { position: absolute; bottom: 104%; left: calc(50% - 2px); z-index: 3; pointer-events: none; }
+.podium-bubble { position: absolute; bottom: 104%; left: calc(50% - 12px); z-index: 3; pointer-events: none; }
 .podium-bubble-float { position: relative; display: block; animation: podium-bubble-float 6s ease-in-out infinite; filter: drop-shadow(0 3px 5px #2a1d3012); }
 .podium-2 .podium-bubble-float { animation-delay: -2s; }
 .podium-3 .podium-bubble-float { animation-delay: -4s; }
@@ -10388,7 +10388,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 @media (prefers-reduced-motion: reduce) { .podium-bubble-float { animation: none; } }
 @media (max-width: 480px) {
   .quiz-podium.has-bubbles { margin-top: 64px; }
-  .podium-bubble { left: calc(50% - 7px); }
+  .podium-bubble { left: calc(50% - 14px); }
   .podium-bubble-text { font-size: 13px; padding: 9px 13px 8px; }
   .podium-bubble.is-thought .podium-bubble-text { padding: 12px 19px 10px; }
   .podium-bubble.is-shout .podium-bubble-text { padding: 13px 18px 11px; font-size: 12px; }

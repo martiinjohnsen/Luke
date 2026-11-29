@@ -105,7 +105,7 @@ function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: numbe
   const onEllipse = (rx: number, ry: number, degrees: number): Point => [cx + rx * Math.cos(degrees * Math.PI / 180), cy + ry * Math.sin(degrees * Math.PI / 180)];
   if (style === "speech") {
     const rx = cx - 1, ry = cy - 1;
-    return { d: `M${pt(onEllipse(rx, ry, 100))} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 0 ${pt(onEllipse(rx, ry, 126))} L${pt([w * -0.03, h - 1])} Z`, circles: [] as [number, number, number][] };
+    return { d: `M${pt(onEllipse(rx, ry, 100))} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 0 ${pt(onEllipse(rx, ry, 126))} L${pt([w * 0.2, h - 1])} Z`, circles: [] as [number, number, number][] };
   }
   if (style === "thought") {
     const r = Math.min(9, bh * 0.26), rx = cx - r * 0.8 - 1, ry = cy - r * 0.8 - 1;
@@ -115,8 +115,8 @@ function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: numbe
     points.forEach((p, i) => { const q = points[(i + 1) % n]; const radius = Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.6; d += ` A${radius.toFixed(1)},${radius.toFixed(1)} 0 0 1 ${pt(q)}`; });
     // Tre små bobler i stedet for hale: like store mellomrom, ingen overlapp, skrått ned mot figuren.
     const k = tail / TAIL, gap = 2.3 * k, radii = [4 * k, 3 * k, 2.1 * k];
-    const dx = -0.62, dy = 1, length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length;
-    let x = w * 0.3, y = bh - r * 0.55, previous = 0;
+    const dx = -0.28, dy = 1, length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length;
+    let x = w * 0.32, y = bh - r * 0.55, previous = 0;
     const circles = radii.map((radius) => { const step = previous + (previous ? gap : gap * 0.4) + radius; x += ux * step; y += uy * step; previous = radius; return [x, y, radius] as [number, number, number]; });
     return { d: d + " Z", circles };
   }
@@ -130,7 +130,7 @@ function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: numbe
   // Halen: den ytre spissen nærmest nede til venstre peker ned mot figuren.
   let tailIndex = 0, best = Infinity;
   points.forEach((p, i) => { if (i % 2 === 0) { const distance = Math.hypot(p[0] - w * 0.25, p[1] - bh); if (distance < best) { best = distance; tailIndex = i; } } });
-  points[tailIndex] = [w * -0.03, h - 1];
+  points[tailIndex] = [w * 0.2, h - 1];
   return { d: `M${points.map(pt).join(" L")} Z`, circles: [] as [number, number, number][] };
 }
 const TAIL = 21;
