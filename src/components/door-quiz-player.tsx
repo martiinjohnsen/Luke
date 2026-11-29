@@ -51,10 +51,10 @@ export function DoorQuizPlayer({
   });
   return (
     <section className="door-quiz-player">
-      <h3 className="competition-heading">
+      {!readOnly && <h3 className="competition-heading">
         <CompetitionMarks questions={questions} />
         <span>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</span>
-      </h3>
+      </h3>}
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
           key={`timed-${segment.group}`}
@@ -67,6 +67,16 @@ export function DoorQuizPlayer({
           onAnswer={onAnswer}
           readOnly={readOnly}
         />
+      ) : readOnly ? (
+        <div key={`plain-${part}`} className="timed-quiz">
+          <header className="timed-quiz-header">
+            <strong><Icon name="quiz" size={16} />Quiz</strong>
+            <span className="timed-quiz-used">{Math.round(segment.items.reduce((sum, { index, question }) => { const attempt = answers[questionKey(door.day, index, question)]; return sum + (attempt ? quizQuestionScore(question, attempt) : 0); }, 0) * 100) / 100} poeng</span>
+          </header>
+          {segment.items.map(({ index, question }) => (
+            <QuestionPlayer key={`${part}-${questionKey(door.day, index, question)}`} question={question} attempt={answers[questionKey(door.day, index, question)]} sender={calendar.sender} readOnly onAnswer={(response) => onAnswer(index, question, response)} />
+          ))}
+        </div>
       ) : segment.items.map(({ index, question }) => (
         <QuestionPlayer
           key={`${part}-${questionKey(door.day, index, question)}`}

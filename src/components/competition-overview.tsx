@@ -44,7 +44,8 @@ function competitionDays(calendar: AdventCalendar) {
       const questions = questionsForDoor(door, calendar).filter(isQuestionComplete);
       const blocks = entryBlocksOf(door);
       const names = [...competitionKinds(questions).map((kind) => competitionNames[kind]), ...blocks.map((block) => entryNames[block])];
-      return { day: door.day, door, count: questions.length + blocks.length, questions: questions.length, blocks, label: names.join(" · ") };
+      // Flere konkurranser samme dag: «Flere» (poengene er dagens sum).
+      return { day: door.day, door, count: questions.length + blocks.length, questions: questions.length, blocks, label: names.length > 1 ? "Flere" : names[0] ?? "" };
     })
     .filter((item) => item.count > 0);
 }
@@ -219,14 +220,15 @@ function Results({ title, calendar, summary, answers, onAnswer, readOnly, availa
             const locked = day > available;
             const state = states.get(day)!;
             const { done, started, points } = dayStatus(item, summary, state);
-            const expanded = open === day && !locked && started;
-            const status = locked ? `Åpner ${day}. desember` : done ? `${label} · ${points} poeng` : started ? `Delvis gjennomført · ${points} poeng` : "Ikke gjennomført";
+            // Resultatene for en dag vises først når alt den dagen er gjennomført.
+            const expanded = open === day && !locked && done;
+            const status = locked ? `Åpner ${day}. desember` : done ? `${label} · ${points} poeng` : started && item.count > 1 ? "Ikke gjennomført alt" : "Ikke gjennomført";
             return (
-              <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked || !started ? " is-locked" : ""}`}>
-                <button type="button" aria-expanded={expanded} disabled={locked || !started} onClick={() => setOpen(expanded ? null : day)}>
+              <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked || !done ? " is-locked" : ""}`}>
+                <button type="button" aria-expanded={expanded} disabled={locked || !done} onClick={() => setOpen(expanded ? null : day)}>
                   <span className="quiz-day-number">{day}</span>
                   <span><strong>{day}. desember</strong><small>{status}</small></span>
-                  {locked ? <Icon name="lock" size={16} /> : started ? <Icon name="chevron" size={16} /> : null}
+                  {locked ? <Icon name="lock" size={16} /> : done ? <Icon name="chevron" size={16} /> : null}
                 </button>
                 {expanded && <div className="own-results-detail"><DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={onAnswer} readOnly /><EntryBlocksView door={door} calendar={calendar} blocks={item.blocks} state={state} /></div>}
               </section>

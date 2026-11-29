@@ -1782,3 +1782,14 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 - «Start på nytt» i forhåndsvisningen sletter også konkurranser lagret på
   enheten (`clearLocalCompetitions`).
 - Cachenavn `luke-shell-2026-11-29-resume-v75`.
+
+### 29. november 2026: Oversiktens dager – «Flere», kun ferdige dager kan åpnes
+
+- Dagslisten i «Dine resultater»/«Resultater for …»: flere konkurranser samme
+  dag vises som «Flere · <sum> poeng». En dag kan bare åpnes når alt er
+  gjennomført; ellers står det «Ikke gjennomført» eller «Ikke gjennomført alt»
+  (så uløste setningsgåter o.l. ikke kan ses).
+- I oversikten har boksene ingen «Dagens …»-overskrift; tegn, navn og poeng
+  (eller tid/plassering) står i en overskrift inne i hver boks, også for vanlig
+  quiz (sum poeng).
+- Cachenavn `luke-shell-2026-11-29-overview-days-v76`.
