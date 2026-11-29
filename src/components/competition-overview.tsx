@@ -398,7 +398,7 @@ function localTeams(people: readonly Participant[], salt: string, day: number, c
   const order = people.slice().sort((a, b) => exampleRandom(salt, day, "team", a.id) - exampleRandom(salt, day, "team", b.id));
   return { count, prizes, ended: false, members: order.map((person, index) => ({ id: person.id, team: index % count, points: dayPoints(person, day) })) };
 }
-function TeamsBoard({ view, people }: { view: TeamView; people: readonly Participant[] }) {
+function TeamsBoard({ view, people, example }: { view: TeamView; people: readonly Participant[]; example?: number }) {
   const teams = Array.from({ length: view.count }, (_, team) => {
     const members = view.members.filter((member) => member.team === team).map((member) => ({ ...member, person: people.find((person) => person.id === member.id) })).filter((member) => member.person);
     return { team, name: TEAM_NAMES[team], members, total: members.reduce((sum, member) => sum + member.points, 0) };
@@ -410,6 +410,7 @@ function TeamsBoard({ view, people }: { view: TeamView; people: readonly Partici
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
       <h3>Dagens lag</h3>
+      {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
       <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText} Lagene trekkes på nytt hver dag, og alt dere får av poeng i dag teller for laget.</p>
       <div className="team-grid">
         {teams.map((team, index) => {
@@ -733,8 +734,12 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   // Lagkamp i dagens luke: lag fra tjeneren for ekte deltakere, ellers trukket her (forhåndsvisning).
   const todayTeams = calendar.doors.find((door) => door.day === today)?.teams;
   const serverTeams = useServerTeams(calendar, today, !preview && !!todayTeams && people.length > 1);
-  const teamView = mode === "group" && shown.length > 1 && todayTeams
-    ? (people.length < 2 ? localTeams(shown, salt, today, todayTeams.count, todayTeams.prizes) : serverTeams)
+  // Forhåndsvisning: vis alltid en tenkt lagfordeling – dagens lagkamp, ellers den første luka med lagkamp.
+  const exampleTeamDoor = preview && !todayTeams ? calendar.doors.filter((door) => door.teams).sort((a, b) => a.day - b.day)[0] : undefined;
+  const teamDay = todayTeams ? today : exampleTeamDoor?.day ?? 0;
+  const teamSettings = todayTeams ?? exampleTeamDoor?.teams;
+  const teamView = mode === "group" && shown.length > 1 && teamSettings
+    ? (people.length < 2 ? localTeams(shown, salt, teamDay, teamSettings.count, teamSettings.prizes) : serverTeams)
     : null;
   const me = shown.find((person) => person.self);
   const single = owner && mode === "single" ? people[0] : undefined;
@@ -754,7 +759,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
       <div className="calendar-overview competition-overview">
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
         {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} />}
-        {teamView && <TeamsBoard view={teamView} people={shown} />}
+        {teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />}
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />
         {owner ? (

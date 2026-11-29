@@ -10562,3 +10562,4 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .either-choice.is-locked:not(.is-picked) { opacity: .75; }
 .either-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 480px) { .either-choice { min-height: 70px; } .either-choice > span { font-size: 16px; } }
+.team-board-example { margin: -2px 0 6px; font-size: 12px; font-style: italic; color: var(--muted); }
