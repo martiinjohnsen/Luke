@@ -14,9 +14,13 @@ do $$ declare r jsonb; begin
   perform public.set_luke_reaction('pr-test','Hmm','nonsense');
   assert public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'style'='speech','Unknown style falls back to speech';
   perform public.set_luke_reaction('pr-test',repeat('x',40),'speech');
-  assert char_length(public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text')=16,'Text is cut to 16 characters';
+  assert char_length(public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text')=10,'Words are cut to 10 characters';
   perform public.set_luke_reaction('pr-test','  heisan   det er ','thought');
   assert public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text'='heisan','Only the first word is kept';
+  perform public.set_luke_reaction('pr-test','🎉 og mer','speech');
+  assert public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text'='🎉','A single emoji is kept';
+  perform public.set_luke_reaction('pr-test','Blåbærsyltetøy','speech');
+  assert public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text'='Blåbærsylt','Norwegian letters count as letters';
 end $$;
 select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000001',true);
 do $$ begin

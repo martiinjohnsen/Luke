@@ -208,6 +208,7 @@ try {
   }
   await db.exec(await readFile(new URL("../supabase/migrations/202611290009_podium_reactions.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202611290010_reaction_one_word.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290011_reaction_ten_letters.sql", import.meta.url), "utf8"));
   const reactions = await db.exec(await readFile(new URL("../supabase/tests/podium_reactions.sql", import.meta.url), "utf8"));
   console.log(reactions.at(-1).rows[0].result);
 } catch (error) {

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
 import { entryScoring, localQuizScore, quizBlocks, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
@@ -80,37 +80,97 @@ function useReactions(calendar: AdventCalendar, remote: boolean) {
   }
   return { reactions, save };
 }
-const DEFAULT_WORDS = ["Yay", "Kult", "Best", "Woho", "Jippi", "Hurra", "Wow", "Yes", "Nice", "Heia", "Jess", "Topp", "Juhu", "Digg", "Tjohei", "Woop", "Rått", "Konge", "Gøy", "Jaaa"];
-/** Standardreaksjon: et fast, tilfeldig valgt ord i snakkeboble (samme for alle som ser pallen). */
+const DEFAULT_REACTIONS = ["Yay", "Kult", "Best", "Woho", "Jippi", "Hurra", "Wow", "Yes", "Nice", "Heia", "Jess", "Topp", "Juhu", "Digg", "Tjohei", "Woop", "Rått", "Konge", "Gøy", "Jaaa", "Hahaha!", "Hehe", "Yess!", "Kos", "Wiii", "Jippii", "\u{1F389}", "\u{1F973}", "\u{1F60E}", "\u{1F525}", "\u{1F64C}", "✨", "\u{1F604}", "\u{1F929}", "\u{1F4AA}", "\u{1F3C6}", "\u{1F606}", "\u{1F31F}"];
+/** Standardreaksjon: et fast, tilfeldig valgt ord eller en emoji i snakkeboble (samme for alle som ser pallen). */
 function defaultReaction(salt: string, personId: string): Reaction {
   let hash = 2166136261;
   for (const char of `${salt}:${personId}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
-  return { text: DEFAULT_WORDS[hash % DEFAULT_WORDS.length], style: "speech" };
+  return { text: DEFAULT_REACTIONS[hash % DEFAULT_REACTIONS.length], style: "speech" };
 }
-/** Bare ett ord, høyst 16 tegn. */
-const oneWord = (value: string) => value.replace(/\s+/g, "").slice(0, 16);
-const BUBBLE_PATHS: Record<ReactionStyle, string> = {
-  speech: "M48,56.1 A54,26 0 1 0 27.3,50.9 L14,76 Z",
-  thought: "M109.0,30.0 A8.9,8.9 0 0 1 99.0,41.7 A17.2,17.2 0 0 1 70.2,48.7 A17.6,17.6 0 0 1 39.9,46.8 A14.6,14.6 0 0 1 17.3,35.9 A8.2,8.2 0 0 1 19.4,22.0 A16.4,16.4 0 0 1 45.9,12.1 A20.8,20.8 0 0 1 81.9,12.8 A14.2,14.2 0 0 1 104.6,22.0 A5.3,5.3 0 0 1 109.0,30.0 Z",
-  shout: "M117.6,34.4 L100.8,38.3 L108.1,46.9 L89.5,46.5 L88.1,55.8 L72.0,51.1 L62.0,59.0 L52.1,51.1 L16.0,78.0 L34.5,46.5 L15.9,46.9 L23.3,38.4 L6.4,34.4 L20.9,28.5 L9.6,21.1 L27.9,19.2 L24.8,10.1 L42.7,12.7 L48.6,3.8 L62.0,10.3 L75.4,3.8 L81.2,12.6 L99.1,10.0 L96.1,19.2 L114.3,21.0 L103.1,28.5 Z",
-};
-function BubbleShape({ style }: { style: ReactionStyle }) {
+const EMOJI = /\p{Extended_Pictographic}/u;
+const isEmoji = (text: string) => EMOJI.test(text) && !/[\p{L}\p{N}]/u.test(text);
+/** Ett ord (høyst 10 tegn) eller én emoji. Alt etter første mellomrom forsvinner. */
+function reactionText(value: string) {
+  const trimmed = value.replace(/^\s+/, "");
+  if (!trimmed) return "";
+  const first = new Intl.Segmenter("nb", { granularity: "grapheme" }).segment(trimmed)[Symbol.iterator]().next().value?.segment ?? "";
+  if (EMOJI.test(first)) return first;
+  return [...trimmed.split(/\s/)[0]].filter((char) => /[\p{L}\p{N}!?.,'-]/u.test(char)).join("").slice(0, 10);
+}
+type Point = [number, number];
+const pt = ([x, y]: Point) => `${x.toFixed(1)},${y.toFixed(1)}`;
+/** Boblen tegnes i full størrelse rundt teksten (ikke strukket), så formen er lik uansett lengde. */
+function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: number) {
+  const cx = w / 2, cy = bh / 2, h = bh + tail;
+  const onEllipse = (rx: number, ry: number, degrees: number): Point => [cx + rx * Math.cos(degrees * Math.PI / 180), cy + ry * Math.sin(degrees * Math.PI / 180)];
+  if (style === "speech") {
+    const rx = cx - 1, ry = cy - 1;
+    return { d: `M${pt(onEllipse(rx, ry, 100))} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 0 ${pt(onEllipse(rx, ry, 126))} L${pt([w * 0.1, h - 1])} Z`, circles: [] as [number, number, number][] };
+  }
+  if (style === "thought") {
+    const r = Math.min(9, bh * 0.26), rx = cx - r * 0.8 - 1, ry = cy - r * 0.8 - 1;
+    const n = Math.max(7, Math.round((2 * Math.PI * Math.sqrt((rx * rx + ry * ry) / 2)) / (r * 1.75)));
+    const points = Array.from({ length: n }, (_, i) => onEllipse(rx, ry, (360 * i) / n + 8));
+    let d = `M${pt(points[0])}`;
+    points.forEach((p, i) => { const q = points[(i + 1) % n]; const radius = Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.6; d += ` A${radius.toFixed(1)},${radius.toFixed(1)} 0 0 1 ${pt(q)}`; });
+    return { d: d + " Z", circles: [[w * 0.2, bh + 3.5, 3.6], [w * 0.11, h - 2.6, 2.2]] as [number, number, number][] };
+  }
+  const rx = cx - 1, ry = cy - 1, depth = Math.min(7, bh * 0.2);
+  const n = Math.max(9, Math.round((2 * Math.PI * Math.sqrt((rx * rx + ry * ry) / 2)) / 17));
+  const points: Point[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const degrees = (180 * i) / n + 6, outer = i % 2 === 0;
+    points.push(onEllipse(outer ? rx : rx - depth, outer ? ry : ry - depth, degrees));
+  }
+  // Halen: den ytre spissen nærmest nede til venstre peker ned mot figuren.
+  let tailIndex = 0, best = Infinity;
+  points.forEach((p, i) => { if (i % 2 === 0) { const distance = Math.hypot(p[0] - w * 0.25, p[1] - bh); if (distance < best) { best = distance; tailIndex = i; } } });
+  points[tailIndex] = [w * 0.1, h - 1];
+  return { d: `M${points.map(pt).join(" L")} Z`, circles: [] as [number, number, number][] };
+}
+const TAIL = 15;
+function BubbleShape({ style, width, height, tail = TAIL }: { style: ReactionStyle; width: number; height: number; tail?: number }) {
+  const { d, circles } = bubbleGeometry(style, width, height, tail);
   return (
-    <svg className="bubble-shape" viewBox="0 0 124 80" preserveAspectRatio="none" aria-hidden="true">
-      <path d={BUBBLE_PATHS[style]} vectorEffect="non-scaling-stroke" />
-      {style === "thought" && <><circle cx="22" cy="62" r="5" vectorEffect="non-scaling-stroke" /><circle cx="12" cy="73" r="3" vectorEffect="non-scaling-stroke" /></>}
+    <svg className="bubble-shape" width={width} height={height + tail} viewBox={`0 0 ${width} ${height + tail}`} aria-hidden="true">
+      <path d={d} />
+      {circles.map(([x, y, r], index) => <circle key={index} cx={x} cy={y} r={r} />)}
     </svg>
   );
 }
+/** Lite ikon av boblen til typevelgeren. */
+function BubbleIcon({ style }: { style: ReactionStyle }) {
+  return <span className="bubble-icon"><BubbleShape style={style} width={30} height={17} tail={8} /></span>;
+}
 function ReactionBubble({ reaction }: { reaction: Reaction }) {
+  const text = useRef<HTMLSpanElement>(null);
+  const outer = useRef<HTMLSpanElement>(null);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const element = text.current;
+    if (!element) return;
+    const measure = () => {
+      setSize({ width: element.offsetWidth, height: element.offsetHeight });
+      // Lange ord helt til høyre: flytt boblen inn så den ikke går utenfor pallen.
+      const box = outer.current?.getBoundingClientRect(), area = outer.current?.closest(".quiz-podium")?.getBoundingClientRect();
+      if (box && area) setShift((previous) => Math.min(0, area.right + 6 - (box.right - previous)));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [reaction.text, reaction.style]);
   return (
-    <span className={`podium-bubble is-${reaction.style}`} aria-label={`Reaksjon: ${reaction.text}`}>
-      <BubbleShape style={reaction.style} />
-      <span className="podium-bubble-text">{reaction.text}</span>
+    <span ref={outer} className={`podium-bubble is-${reaction.style}${isEmoji(reaction.text) ? " is-emoji" : ""}`} style={shift ? { marginLeft: shift } : undefined} aria-label={`Reaksjon: ${reaction.text}`}>
+      <span className="podium-bubble-float">
+        {size && <BubbleShape style={reaction.style} width={size.width} height={size.height} />}
+        <span ref={text} className="podium-bubble-text">{reaction.text}</span>
+      </span>
     </span>
   );
 }
-/** Egen reaksjon på pallen: ett ord og type boble. Lagres automatisk; tomt felt gir standardordet tilbake. */
+/** Egen reaksjon på pallen: ett ord eller én emoji og type boble. Lagres automatisk; tomt felt gir standarden tilbake. */
 function ReactionEditor({ current, fallback, onSave }: { current: Reaction | null; fallback: Reaction; onSave: (reaction: Reaction | null) => Promise<string> }) {
   const [text, setText] = useState(current?.text ?? fallback.text);
   const [style, setStyle] = useState<ReactionStyle>(current?.style ?? "speech");
@@ -130,16 +190,16 @@ function ReactionEditor({ current, fallback, onSave }: { current: Reaction | nul
     <div className="podium-reaction">
       <div className="podium-reaction-head"><label htmlFor="podium-reaction-text">Din reaksjon</label>{status && <small role="status">{status}</small>}</div>
       <div className="podium-reaction-row">
-        <input id="podium-reaction-text" value={text} maxLength={16} autoComplete="off" spellCheck={false} aria-describedby="podium-reaction-help" onChange={(event) => setText(oneWord(event.target.value))} onBlur={() => { if (!text) setText(fallback.text); }} />
+        <input id="podium-reaction-text" value={text} autoComplete="off" spellCheck={false} aria-describedby="podium-reaction-help" onChange={(event) => setText(reactionText(event.target.value))} onBlur={() => { if (!text) setText(fallback.text); }} />
         <div className="podium-reaction-styles" role="radiogroup" aria-label="Type boble">
           {reactionStyles.map((option) => (
             <button key={option.id} type="button" role="radio" aria-checked={style === option.id} aria-label={option.label} title={option.label} className={style === option.id ? "is-active" : ""} onClick={() => setStyle(option.id)}>
-              <BubbleShape style={option.id} />
+              <BubbleIcon style={option.id} />
             </button>
           ))}
         </div>
       </div>
-      <small id="podium-reaction-help" className="podium-reaction-help">Ett ord eller en emoji. Vises over figuren din for alle.</small>
+      <small id="podium-reaction-help" className="podium-reaction-help">Ett ord (høyst 10 bokstaver) eller én emoji. Vises over figuren din for alle.</small>
     </div>
   );
 }
