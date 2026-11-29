@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
-import { entryScoring, localQuizScore, quizBlocks, type DayScores } from "@/lib/scoring";
+import { entryScoring, localQuizScore, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
@@ -578,11 +578,26 @@ function exampleRandom(...parts: (string | number)[]) {
  * Eksempeldeltakere i forhåndsvisningen (opptil 6 med deg). De får poeng og tider ut fra dine egne resultater
  * hver dag: de fleste litt dårligere, Eksempel A alltid litt bedre. Da kan ledertavle, klatring og utmerkelser testes.
  */
-function examplePeople(base: readonly Participant[], salt: string, today: number, self?: Participant): Participant[] {
+function examplePeople(calendar: AdventCalendar, base: readonly Participant[], salt: string, today: number, self?: Participant): Participant[] {
   const own = self?.scores?.filter((score) => score.done && score.day <= today) ?? [];
+  // Hver dag mislykkes én av de andre (ikke Eksempel A) i én konkurranse: minuspoeng hvis konkurransen har det, ellers 0.
+  const days = competitionDays(calendar);
+  const minusFor = (day: number, block: string) => {
+    const item = days.find((entry) => entry.day === day);
+    if (!item) return 0;
+    const quiz = item.quizzes.find((entry) => entry.id === block);
+    if (quiz) return quizScoring(quiz.questions).minus;
+    return item.blocks.includes(block as EntryBlock) ? entryScoring(item.door, block as EntryBlock).minus : 0;
+  };
+  const failures = new Map([...new Set(own.map((score) => score.day))].map((day) => {
+    const blocks = own.filter((score) => score.day === day).map((score) => score.block);
+    return [day, { person: 1 + Math.floor(exampleRandom(salt, "fail", day) * (EXAMPLE_NAMES.length - 1)), block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
+  }));
   const fill = EXAMPLE_NAMES.map((name, index): Participant => {
     const rival = index === 0;
     const scores = own.map((score) => {
+      const failure = failures.get(score.day);
+      if (failure && failure.person === index && failure.block === score.block) return { ...score, points: -minusFor(score.day, score.block), failed: true, seconds: null, provisional: false };
       const r = exampleRandom(salt, name, score.day, score.block);
       const points = rival
         ? Math.min(100, score.points >= 0 ? Math.round(score.points * (1.02 + r * 0.1)) + 1 : score.points + Math.round(r * 6))
@@ -632,7 +647,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   const ownSelf: Participant | undefined = preview && summary && !self
     ? { id: PREVIEW_SELF, name: "Du", self: true, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak, bestStreak: streak, openDelay: null, todayDone: todayScores.length > 0 && todayScores.every((score) => score.done), summary: { ...summary, points: localTotal(calendar, answers ?? {}, available) }, scores: ownScores }
     : undefined;
-  const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(people, salt, today, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
+  const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(calendar, people, salt, today, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
   const trends = mode === "group" && shown.length > 1 && today > 0 ? dailyTrends(shown, today) : null;
   const me = shown.find((person) => person.self);
   const single = owner && mode === "single" ? people[0] : undefined;
