@@ -70,11 +70,16 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
     if (remote) {
       if (!user) return;
       let alive = true;
-      void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
+      // Hentes på nytt jevnlig, så fordelingen i «Velg et tall» og poengene følger med når andre svarer.
+      const load = () => void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
         if (!alive) return;
-        if (error) setError(authMessage(error)); else setState(data as EntryState);
+        if (error) setError(authMessage(error)); else { setError(""); setState(data as EntryState); }
       });
-      return () => { alive = false; };
+      load();
+      const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+      const visible = () => { if (document.visibilityState === "visible") load(); };
+      document.addEventListener("visibilitychange", visible);
+      return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
     }
     try {
       const stored: EntryState = JSON.parse(localStorage.getItem(key) ?? "null") ?? { entries: {} };
@@ -151,13 +156,30 @@ function EntryNote({ note, sender, show }: { note?: AuthorNote; sender: string; 
 }
 
 /* ---------------- Velg et tall ---------------- */
+/** Fordelingen i «Velg et tall» fra tjeneren, oppdatert jevnlig (brukes i konkurranseoversikten). */
+function useLiveNumbers(calendar: AdventCalendar, day: number, enabled: boolean) {
+  const { user } = useAccount();
+  const [numbers, setNumbers] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    if (!enabled || !user) return;
+    let alive = true;
+    const load = () => void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
+      if (alive && !error) setNumbers((data as EntryState | null)?.numbers ?? null);
+    });
+    load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [enabled, user?.id, calendar.id, day]);
+  return numbers;
+}
 export function NumberBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
   const [choice, setChoice] = useState<number | null>(null);
   const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
   const mine = state?.entries.number;
   const chosen = mine?.value.number ?? null;
-  const numbers = state?.numbers ?? null;
+  const live = useLiveNumbers(calendar, door.day, readOnly && calendar.access === "received" && chosen !== null);
+  const numbers = live ?? state?.numbers ?? null;
   const total = numbers ? Object.values(numbers).reduce((sum, value) => sum + value, 0) : 0;
   const scoring = entryScoring(door, "number");
   const score = entryScore(state, "number");
