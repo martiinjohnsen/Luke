@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 export type IconName =
+  | "bird"
   | "user"
   | "home"
   | "calendar"
@@ -193,6 +194,7 @@ const paths: Record<IconName, React.ReactNode> = {
   edit: <path d="m15 4 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z" />,
   external: <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />,
   cloud: <path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.5 5.5 0 0 1 0 11H6Z" />,
+  bird: <><path d="M14.6 5.2c-2.2 0-3.9 1.6-4.2 3.7-3.3.2-5.9 2.6-5.9 5.6 0 2.9 2.6 5 6.3 5 4.6 0 8-3.6 8-8.4V8.9a3.7 3.7 0 0 0-4.2-3.7Z"/><path d="m18.8 8.6 2.7 1.1-2.7 1"/><path d="M4.7 15.8 2.2 17.6l3.6.4"/><path d="M8.3 13.2c1.4 2.3 4.2 2.9 6.3 1.6"/><circle cx="15.6" cy="8.4" r=".8" fill="currentColor" stroke="none"/></>,
   flame: <path d="M12 22c-4.2 0-7-2.8-7-7 0-2.8 1.5-5 3.2-6.5.1 2.1 1 3 1.8 3.3C9.6 8.4 11 5.1 14 2c-.1 3.8 2.4 5.1 4.1 7.5A9.8 9.8 0 0 1 19 15c0 4.2-2.8 7-7 7Zm0-2c2.6 0 4-1.5 4-3.8 0-1.3-.6-2.4-1.7-3.4-.2 1.6-1 2.5-2.2 3.1-.4-1-1-1.7-1.9-2.4-.3 1.2-2.2 2.2-2.2 3.7C8 18.5 9.4 20 12 20Z" />,
 };
 export function Icon({

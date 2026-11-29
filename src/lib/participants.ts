@@ -57,3 +57,14 @@ export function delayText(minutes:number) {
   const hours=minutes/60;
   return hours<24 ? `${hours.toFixed(1).replace(".",",")} t etter åpning` : `${Math.round(hours/24)} døgn etter åpning`;
 }
+/** Poeng en person fikk på én dag (sum av ferdige konkurranser den dagen). */
+export function dayPoints(person:Participant,day:number) {
+  return (person.scores ?? []).filter(score=>score.day===day && score.done).reduce((sum,score)=>sum+score.points,0);
+}
+/** Dagens endring: poeng i dag og hvor mange plasser personen har klatret (positiv) eller falt (negativ) i dag. */
+export function dailyTrends(people:readonly Participant[],day:number) {
+  const now=new Map(leaderboard(people).map(({person,rank})=>[person.id,rank]));
+  const yesterday=people.map(person=>({...person,summary:{...person.summary,points:participantPoints(person)-dayPoints(person,day)}}));
+  const before=new Map(leaderboard(yesterday).map(({person,rank})=>[person.id,rank]));
+  return new Map(people.map(person=>[person.id,{today:day>0 ? dayPoints(person,day) : 0,climb:day>0 ? (before.get(person.id) ?? 0)-(now.get(person.id) ?? 0) : 0}]));
+}

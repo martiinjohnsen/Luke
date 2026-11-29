@@ -10409,3 +10409,35 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .podium-reaction-styles button.is-active { border-color: color-mix(in srgb, var(--primary-dark) 55%, var(--line)); background: color-mix(in srgb, var(--primary) 16%, #fff); }
 .podium-reaction-styles button.is-active .bubble-shape path, .podium-reaction-styles button.is-active .bubble-shape ellipse { stroke: var(--primary-dark); fill: #fff; }
 .podium-reaction-help { font-size: 11px; color: var(--muted); }
+
+/* Dagens endring: poeng i dag (grønn opp / rød ned) til venstre for summen, plasser klatret til høyre */
+.leaderboard-score { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.leaderboard-score > strong { color: var(--primary-dark); font-size: 19px; font-variant-numeric: tabular-nums; }
+.leaderboard-score > strong > span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.today-change { display: inline-flex; align-items: center; gap: 3px; font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.today-change svg path { fill: currentColor; }
+.today-change.is-up { color: #3d8a57; }
+.today-change.is-down { color: #b4454f; }
+.rank-change { display: inline-flex; align-items: center; justify-content: flex-start; gap: 2px; min-width: 25px; color: var(--theme-color, var(--primary-dark)); font: 700 11.5px/1 var(--font); font-variant-numeric: tabular-nums; }
+.rank-change.is-up svg { transform: rotate(-90deg); }
+.rank-change.is-down svg { transform: rotate(90deg); }
+.rank-dot { display: inline-block; width: 5px; height: 5px; margin: 0 4px 0 3px; border-radius: 50%; background: currentColor; }
+.own-results-points dd { gap: 7px; }
+.own-results-points .own-results-total { font: inherit; color: inherit; }
+.own-results-stats dd.is-fast { color: #3d8a57; }
+.own-results-stats dd.is-slow { color: #b4454f; }
+.own-results-stats dd.is-fast svg, .own-results-stats dd.is-slow svg { color: currentColor; }
+.own-results-stats, .own-results-stats.has-awards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 600px) {
+  .own-results-stats, .own-results-stats.has-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .leaderboard-score { gap: 5px; }
+  .leaderboard-score > strong { font-size: 16px; }
+  .leaderboard-score > strong > span { font-size: 11px; }
+  .today-change, .rank-change { font-size: 10.5px; }
+}
+.own-results-stats .own-results-points dd > .own-results-total { font-size: inherit; font-weight: inherit; color: inherit; }
+.own-results-stats dd > .today-change { font-size: 11.5px; font-weight: 700; }
+.own-results-stats dd > .today-change.is-up { color: #3d8a57; }
+.own-results-stats dd > .today-change.is-down { color: #b4454f; }
+.own-results-stats dd > .rank-change { font-size: 11.5px; font-weight: 700; color: var(--theme-color, var(--primary-dark)); }
+.own-results-stats dd > .today-change svg, .quiz-leaderboard .today-change svg { color: inherit; }

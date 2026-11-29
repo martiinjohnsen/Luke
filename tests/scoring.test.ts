@@ -71,3 +71,12 @@ test("timed quiz that ran out counts unanswered questions as wrong", () => {
   assert.equal(score.done, true);
   assert.equal(score.points, -25);
 });
+
+test("daily trends: today's points and places climbed since yesterday", async () => {
+  const { dailyTrends } = await import("../src/lib/participants.ts");
+  const person = (id: string, points: number, today: number) => ({ id, name: id, self: false, joinedAt: "", openedCount: 0, opened: [], summary: { total: 0, answered: 0, correct: 0, points, unlocked: 0, days: [] }, scores: [{ day: 2, block: "quiz", points: today, done: true }] });
+  const trends = dailyTrends([person("a", 100, 10), person("b", 120, 90), person("c", 60, -10)] as never, 2);
+  assert.deepEqual(trends.get("b"), { today: 90, climb: 2 });
+  assert.deepEqual(trends.get("a"), { today: 10, climb: -1 });
+  assert.deepEqual(trends.get("c"), { today: -10, climb: -1 });
+});

@@ -7,7 +7,7 @@ import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
 import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
-import { awards, awardsFor, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
+import { awards, awardsFor, dailyTrends, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
@@ -18,23 +18,37 @@ type Mode = "single" | "group";
 type AnswerHandler = (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
 const noAnswer: AnswerHandler = () => {};
 
-/** Morgenfugl: liten, flat fugl i dempet blågrått, tegnet for Luke (ingen emoji). */
+/** Morgenfugl: strektegnet fugl som de andre utmerkelsene. */
 export function BirdMark({ size = 18 }: { size?: number }) {
-  return (
-    <svg className="bird-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3.5 15.5c2.6.4 4.8-.2 6.3-1.9" stroke="#7d97ad" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-      <ellipse cx="11.5" cy="14" rx="7.2" ry="5.4" fill="#8aa6bd" />
-      <path d="M8.5 15.8c1.8 1.9 5.2 2.2 7.5.6-2.6.1-5-.3-7.5-.6Z" fill="#c9d8e3" />
-      <circle cx="16.4" cy="9.2" r="3.9" fill="#8aa6bd" />
-      <path d="m20 8.6 2.6 1-2.6 1Z" fill="#e3a24f" />
-      <circle cx="17.4" cy="8.6" r=".95" fill="#3a3340" />
-      <path d="M9.2 12.6c1.2-1.6 3.1-2.4 5-2.1-1.3 1.4-3 2.2-5 2.1Z" fill="#7290a8" />
-    </svg>
-  );
+  return <Icon name="bird" size={size} className="bird-mark" />;
 }
 function AwardIcon({ award, size = 15 }: { award: string; size?: number }) {
   if (award === "Morgenfugl") return <BirdMark size={size + 2} />;
   return <Icon name={award === "Lynrask" ? "hourglass" : award === "Skarpest" ? "star" : "flame"} size={size} />;
+}
+
+/* ---------------- Dagens endring ---------------- */
+type Trend = { today: number; climb: number };
+/** Grønn trekant opp med dagens poeng, eller rød trekant ned når man gikk ned i dag. */
+function TodayChange({ points }: { points: number }) {
+  if (!points) return null;
+  const up = points > 0;
+  return (
+    <span className={`today-change ${up ? "is-up" : "is-down"}`} title={up ? `${points} poeng i dag` : `${points} poeng i dag`}>
+      <svg width="9" height="8" viewBox="0 0 10 9" aria-hidden="true"><path d={up ? "M5 0.5 9.6 8.5H0.4Z" : "M5 8.5 9.6 0.5H0.4Z"} /></svg>
+      {up ? `+${points}` : points}
+    </span>
+  );
+}
+/** Plasser klatret (pil opp) eller falt (pil ned) i dag; samme plass gir en prikk og 0. */
+function RankChange({ climb }: { climb: number }) {
+  const label = climb > 0 ? `Klatret ${climb} ${climb === 1 ? "plass" : "plasser"} i dag` : climb < 0 ? `Falt ${-climb} ${climb === -1 ? "plass" : "plasser"} i dag` : "Samme plass som i går";
+  return (
+    <span className={`rank-change${climb > 0 ? " is-up" : climb < 0 ? " is-down" : ""}`} title={label} aria-label={label}>
+      {climb === 0 ? <span className="rank-dot" aria-hidden="true" /> : <Icon name="arrow" size={13} />}
+      {Math.abs(climb)}
+    </span>
+  );
 }
 
 /* ---------------- Reaksjon på pallen ---------------- */
@@ -281,9 +295,10 @@ function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calend
 }
 
 /** Raskeste fullførte tidsquiz (sekunder), eller null. */
-function fastestTimed(calendar: AdventCalendar, answers: QuizProgress): number | null {
-  let best: number | null = null;
-  for (const door of calendar.doors) {
+/** Brukt tid på hver ferdige tidsquiz og setningsgåte. */
+function timedTimes(calendar: AdventCalendar, answers: QuizProgress, until: number): number[] {
+  const times: number[] = [];
+  for (const door of calendar.doors.filter((door) => door.day <= until)) {
     const groups = new Map<string, { index: number; question: QuizQuestion }[]>();
     questionsForDoor(door, calendar).filter(isQuestionComplete).forEach((question, index) => {
       if (!question.timeLimit) return;
@@ -294,10 +309,10 @@ function fastestTimed(calendar: AdventCalendar, answers: QuizProgress): number |
       const local = localTimedTimes(calendar.id, door.day, items[0].question.timedGroup ?? "quiz");
       const localValues = items.map(({ index }) => local[index]);
       const used = timedSeconds(items, answers, door.day) ?? (localValues.every((value) => typeof value === "number") && items.every(({ index, question }) => { const attempt = answers[questionKey(door.day, index, question)]; return !!attempt && !attempt.result; }) ? Math.max(...(localValues as number[])) : null);
-      if (used !== null && (best === null || used < best)) best = used;
+      if (used !== null) times.push(used);
     }
   }
-  return best;
+  return times;
 }
 
 /** Svar fra tjeneren er lagret med tjenerens nøkler; finn dem på dag og nummer, og vis rekkefølgesvar i eierens rekkefølge. */
@@ -314,7 +329,7 @@ function ownerAnswers(calendar: AdventCalendar, person: Participant): QuizProgre
   return result;
 }
 
-function Leaderboard({ people, salt, reactions, onReact }: { people: readonly Participant[]; salt: string; reactions: Record<string, Reaction>; onReact: (personId: string, reaction: Reaction | null) => Promise<string> }) {
+function Leaderboard({ people, salt, reactions, onReact, trends }: { people: readonly Participant[]; salt: string; reactions: Record<string, Reaction>; onReact: (personId: string, reaction: Reaction | null) => Promise<string>; trends: Map<string, Trend> | null }) {
   const ranked = leaderboard(people);
   const podium = ranked.slice(0, 3);
   const selfOnPodium = podium.find((entry) => entry.person.self)?.person;
@@ -346,7 +361,11 @@ function Leaderboard({ people, salt, reactions, onReact }: { people: readonly Pa
                 {badges.length > 0 && <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span>}
               </span>
             </span>
-            <strong>{participantPoints(person)}<span> poeng</span></strong>
+            <span className="leaderboard-score">
+              {trends && <TodayChange points={trends.get(person.id)?.today ?? 0} />}
+              <strong>{participantPoints(person)}<span> poeng</span></strong>
+              {trends && <RankChange climb={trends.get(person.id)?.climb ?? 0} />}
+            </span>
           </li>
         );
       })}</ol>
@@ -390,7 +409,7 @@ function Progress({ mode, people, available, todayCompetition }: { mode: Mode; p
 }
 
 /** Resultater for én person: nøkkeltall og dag for dag. */
-function Results({ title, calendar, summary, answers, readOnly, available, activityHorizon = false, streak, badges, entries, scores }: {
+function Results({ title, calendar, summary, answers, readOnly, available, activityHorizon = false, streak, badges, entries, scores, today, climb }: {
   title: string;
   calendar: AdventCalendar;
   summary: Summary;
@@ -400,6 +419,10 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   available: number;
   /** Forhåndsvisning: «hittil» er til og med siste dag man har gjort noe på (alle luker kan åpnes). */
   activityHorizon?: boolean;
+  /** Dagens dato i desember (i forhåndsvisningen: dagen man tester). */
+  today?: number;
+  /** Plasser klatret i dag (bare når flere deltar). */
+  climb?: number | null;
   streak: number;
   badges?: string[];
   entries?: readonly ParticipantEntry[];
@@ -416,8 +439,9 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   const held = days.filter((item) => item.day <= reached);
   // Raskeste oppgave på tid: tidsquiz, setningsgåte, memory eller puslespill.
   const gameTimes = held.flatMap((item) => (["memory", "puzzle"] as const).map((block) => states.get(item.day)?.entries[block]?.seconds).filter((value): value is number => typeof value === "number"));
-  const quizFastest = fastestTimed(calendar, answers);
-  const fastest = [...gameTimes, ...(quizFastest === null ? [] : [quizFastest])].reduce<number | null>((best, value) => best === null || value < best ? value : best, null);
+  const allTimes = [...gameTimes, ...timedTimes(calendar, answers, reached)];
+  const fastest = allTimes.length ? Math.min(...allTimes) : null;
+  const slowest = allTimes.length > 1 ? Math.max(...allTimes) : null;
   // Quizspørsmål hittil (setningsgåter er egne konkurranser og teller ikke her).
   const quizItems = held.flatMap((item) => item.quizzes.flatMap((quiz) => quiz.items.filter(({ question }) => !(question.type === "order" && question.sentence)).map((entry) => ({ day: item.day, ...entry }))));
   const possible = quizItems.length;
@@ -427,15 +451,20 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   const completed = held.reduce((sum, item) => sum + item.ids.filter((id) => dayScores.get(item.day)![id]?.done).length, 0);
   const total = held.reduce((sum, item) => sum + statusOf(item).points, 0);
   const provisional = held.some((item) => statusOf(item).provisional);
+  const todayItem = today ? days.find((item) => item.day === today && item.day <= available) : undefined;
+  const todayPoints = todayItem ? statusOf(todayItem).points : 0;
+  const bestDay = held.map((item) => ({ day: item.day, ...statusOf(item) })).filter((item) => item.done).sort((a, b) => b.points - a.points || a.day - b.day)[0];
   return (
     <section className="own-results" aria-label={title}>
       <h3>{title}</h3>
       <dl className={`own-results-stats${badges ? " has-awards" : ""}`}>
         <div><dt>Riktige svar på quiz</dt><dd>{quizCorrect}<span> / {possible}</span></dd></div>
         <div><dt>Gjennomførte konkurranser</dt><dd>{completed}<span> / {competitions}</span></dd></div>
-        <div><dt>Poeng</dt><dd>{total}</dd></div>
+        <div className="own-results-points"><dt>Poeng</dt><dd><TodayChange points={todayPoints} /><span className="own-results-total">{total}</span>{typeof climb === "number" && <RankChange climb={climb} />}</dd></div>
         <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
-        <div><dt>Raskeste oppgave</dt><dd>{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
+        <div><dt>Raskeste oppgave</dt><dd className="is-fast">{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
+        <div><dt>Tregeste oppgave</dt><dd className="is-slow">{slowest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(slowest)}</>}</dd></div>
+        <div><dt>Beste dag</dt><dd>{bestDay ? <>{bestDay.points}<span> p · {bestDay.day}. des</span></> : <span className="own-results-none">Ingen ennå</span>}</dd></div>
         {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span> : <span className="own-results-none">Ingen ennå</span>}</dd></div>}
       </dl>
       {provisional && <p className="score-note own-results-note">Poengene kan endre seg når flere har gjennomført.</p>}
@@ -537,11 +566,43 @@ function localTotal(calendar: AdventCalendar, answers: QuizProgress, available: 
     .reduce((sum, item) => sum + dayStatus(item, dayScoresFor(calendar, item, answers, entryStateFor(calendar, item.day))).points, 0);
 }
 /** Eksempeldeltakere når eieren vil se hvordan oversikten blir for flere, før den er delt. */
-function examplePeople(base: readonly Participant[], self?: Participant): Participant[] {
-  const empty: Summary = { total: 0, answered: 0, correct: 0, points: 0, unlocked: 0, days: [] };
-  const fill = ["Eksempel A", "Eksempel B", "Eksempel C"].map((name, index) => ({ id: `example-${index}`, name, self: false, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak: 0, bestStreak: 0, openDelay: null, todayDone: false, summary: empty }));
+const EXAMPLE_NAMES = ["Eksempel A", "Eksempel B", "Eksempel C", "Eksempel D", "Eksempel E"];
+/** Fast «tilfeldig» tall 0–1 for eksempeldeltakerne, så de ikke hopper rundt hver gang oversikten åpnes. */
+function exampleRandom(...parts: (string | number)[]) {
+  let hash = 2166136261;
+  for (const char of parts.join(":")) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507) >>> 0;
+  return (hash % 10000) / 10000;
+}
+/**
+ * Eksempeldeltakere i forhåndsvisningen (opptil 6 med deg). De får poeng og tider ut fra dine egne resultater
+ * hver dag: de fleste litt dårligere, Eksempel A alltid litt bedre. Da kan ledertavle, klatring og utmerkelser testes.
+ */
+function examplePeople(base: readonly Participant[], salt: string, today: number, self?: Participant): Participant[] {
+  const own = self?.scores?.filter((score) => score.done && score.day <= today) ?? [];
+  const fill = EXAMPLE_NAMES.map((name, index): Participant => {
+    const rival = index === 0;
+    const scores = own.map((score) => {
+      const r = exampleRandom(salt, name, score.day, score.block);
+      const points = rival
+        ? Math.min(100, score.points >= 0 ? Math.round(score.points * (1.02 + r * 0.1)) + 1 : score.points + Math.round(r * 6))
+        : score.points > 0 ? Math.round(score.points * (0.5 + r * 0.42)) : score.points - Math.round(r * 12);
+      const seconds = typeof score.seconds === "number" ? Math.round(score.seconds * (rival ? 0.84 + r * 0.1 : 1.12 + r * 0.7) * 100) / 100 : score.seconds;
+      return { ...score, points, seconds, provisional: false };
+    });
+    const r = exampleRandom(salt, name);
+    const ownCorrect = self?.summary.correct ?? 0, ownBest = self?.bestStreak ?? 0;
+    const correct = rival ? ownCorrect + (r < 0.5 ? 1 : 0) : Math.max(0, ownCorrect - Math.floor(r * 3));
+    const bestStreak = rival ? ownBest + 1 : Math.floor(r * (ownBest + 1));
+    return {
+      id: `example-${index}`, name, self: false, joinedAt: "", openedCount: 0, opened: [], avatar: null,
+      streak: Math.min(bestStreak, Math.floor(r * 3)), bestStreak, openDelay: own.length ? Math.round(15 + r * 600) : null,
+      todayDone: scores.some((score) => score.day === today), scores,
+      summary: { total: 0, answered: 0, correct, points: scores.reduce((sum, score) => sum + score.points, 0), unlocked: 0, days: [] },
+    };
+  });
   const people = [...(self ? [self] : []), ...base];
-  return people.length >= 2 ? people : [...people, ...fill.slice(0, 3 - people.length)];
+  return people.length >= 2 ? people : [...people, ...fill.slice(0, 6 - people.length)];
 }
 
 export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
@@ -563,15 +624,19 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   const [mode, setMode] = useState<Mode>(people.length > 1 ? "group" : "single");
   const salt = calendar.id;
   const self = people.find((person) => person.self);
+  const ownScores = preview && summary ? localScores(calendar, answers ?? {}, available) : [];
+  // Forhåndsvisning: «i dag» er den siste dagen du har testet (f.eks. 6. desember), ellers dagens dato.
+  const tested = Math.max(0, ...ownScores.filter((score) => score.done).map((score) => score.day), ...(summary?.days ?? []).filter((entry) => entry.answered > 0 && entry.day <= available).map((entry) => entry.day));
+  const today = preview ? (tested || availableDay(calendar.year)) : available;
+  const todayScores = ownScores.filter((score) => score.day === today);
   const ownSelf: Participant | undefined = preview && summary && !self
-    ? { id: PREVIEW_SELF, name: "Du", self: true, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak, bestStreak: streak, openDelay: null, todayDone: false, summary: { ...summary, points: localTotal(calendar, answers ?? {}, available) }, scores: localScores(calendar, answers ?? {}, available) }
+    ? { id: PREVIEW_SELF, name: "Du", self: true, joinedAt: "", openedCount: 0, opened: [], avatar: null, streak, bestStreak: streak, openDelay: null, todayDone: todayScores.length > 0 && todayScores.every((score) => score.done), summary: { ...summary, points: localTotal(calendar, answers ?? {}, available) }, scores: ownScores }
     : undefined;
-  const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(people, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
+  const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(people, salt, today, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
+  const trends = mode === "group" && shown.length > 1 && today > 0 ? dailyTrends(shown, today) : null;
   const me = shown.find((person) => person.self);
   const single = owner && mode === "single" ? people[0] : undefined;
   const { reactions, save: react } = useReactions(calendar, people.length > 0);
-  // Fremdriften følger datoen (1. desember = 1 av 24), også i forhåndsvisningen der alle luker kan åpnes.
-  const today = preview ? availableDay(calendar.year) : available;
   return (
     <Dialog
       title="Oversikt"
@@ -586,17 +651,17 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
     >
       <div className="calendar-overview competition-overview">
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
-        {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} />}
+        {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} />}
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
-        <Progress mode={mode} people={shown} available={today} todayCompetition={todayCompetition} />
+        <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />
         {owner ? (
           mode === "group"
             ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} />
             : single
-              ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} streak={single.streak ?? 0} entries={single.entries ?? []} scores={single.scores ?? []} />
+              ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} today={available} streak={single.streak ?? 0} entries={single.entries ?? []} scores={single.scores ?? []} />
               : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
         ) : summary && answers ? (
-          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} activityHorizon={preview} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
+          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} activityHorizon={preview} today={today} climb={me && trends ? trends.get(me.id)?.climb ?? 0 : null} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
         ) : null}
       </div>
     </Dialog>

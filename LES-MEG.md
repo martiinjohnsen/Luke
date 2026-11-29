@@ -1905,3 +1905,9 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - Nye utmerkelser: Lynrask (raskeste oppgave på tid) og Skarpest (flest riktige quizsvar; likt antall avgjøres av kortest snittid på oppgavene). Deles bare ut når noen har kvalifisert seg.
 - «Dine resultater»: Riktige svar på quiz, Gjennomførte konkurranser, Poeng, deretter resten. Hver konkurranse teller for seg (quiz + setningsgåte = 2), setningsgåter teller ikke som quizsvar. I forhåndsvisningen er «hittil» til og med siste dag man har gjort noe på.
 - «Felles fremdrift» følger datoen (1. desember = 4 %), også i forhåndsvisningen.
+
+### 2026-11-29: Dagens endring, mer statistikk, flere eksempeldeltakere
+- Ledertavla og «Dine resultater»: grønn trekant opp med dagens poeng (eller rød ned) til venstre for summen, og pil opp/ned med antall plasser klatret i dag til høyre (prikk og 0 ved samme plass). Regnes ut fra poengene per dag (`dailyTrends` i `participants.ts`).
+- «Dine resultater» har også Tregeste oppgave (rød), Raskeste oppgave (grønn) og Beste dag.
+- Morgenfugl-ikonet er en strektegning som de andre utmerkelsene.
+- Forhåndsvisning med «Flere»: fem eksempeldeltakere som får poeng og tider ut fra eierens egne resultater hver dag (Eksempel A litt bedre, de andre litt dårligere). «I dag» er den siste dagen eieren har testet, så fremdrift, dagens resultater og klatring vises som om det var den dagen.
