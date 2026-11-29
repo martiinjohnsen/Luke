@@ -10352,3 +10352,9 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .score-field-label small { font-size: 11px; font-weight: 500; color: var(--muted); }
 .score-fields input { margin: 0 !important; width: 110px; max-width: 110px; }
 .timed-limit-fields + .score-fields, .competition-intro + .timed-limit-fields { margin-top: 0; }
+
+/* iPhone: uskarphet bak vinduet og den faste toppen får rullefeltet til å flimre når man slutter å bla. Tett bakgrunn i stedet. */
+@media (hover: none) and (pointer: coarse) {
+  .dialog { backdrop-filter: none; -webkit-backdrop-filter: none; background: #faf7fc; }
+  .dialog-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: #f8f5fa; }
+}
