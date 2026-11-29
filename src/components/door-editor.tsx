@@ -201,13 +201,14 @@ export function DoorEditor({
     setDraft(added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
-  function canAddQuiz(type:"quiz"|"timed"|"sentence") {
+  function canAddQuiz(type:"quiz"|"sentence") {
     const quizzes=doorBlockOrder(draft).filter(id=>blockKind(id)==="quiz");
-    return quizzes.length<3 && !quizzes.some(id=>quizBlockType(draft,id)===type);
+    // Inntil to quizer (med eller uten tid) og én setningsgåte per luke.
+    return quizzes.length<3 && (type==="sentence" ? !quizzes.some(id=>quizBlockType(draft,id)==="sentence") : quizzes.filter(id=>quizBlockType(draft,id)!=="sentence").length<2);
   }
-  function addQuiz(type:"quiz"|"timed"|"sentence") {
+  function addQuiz(type:"quiz"|"sentence") {
     const question:QuizQuestion=type==="sentence" ? {type:"order",sentence:true,title:SENTENCE_PROMPT,options:[],answerIndex:0,explanation:"",timeLimit:60,timedGroup:"quiz"}
-      : type==="timed" ? {...blankQuestion(),timeLimit:30,timedGroup:"quiz"} : blankQuestion();
+      : blankQuestion();
     const added=addDoorBlock(draft,"quiz",{questions:[question]});
     if(!added) return;
     setDraft(type!=="quiz" ? syncTimedQuestions(added.door) : added.door);setError("");
@@ -606,14 +607,18 @@ export function DoorEditor({
         return (
           <div {...validationAttributes(issues, "quiz")}>
             <FieldError issues={issues} field="quiz" />
-            <p className="field-help competition-intro">{blockTimeLimit(rootDraft,id) !== undefined ? "Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng. Poengene deles likt på spørsmålene, og svarer man feil eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
-            {blockTimeLimit(rootDraft,id) !== undefined && (
-              <div className="quiz-scoring-fields timed-limit-fields">
-                <label>Tidsfrist for hele tidsquizen
+            <div className="quiz-timed-row">
+              <label className="quiz-scoring-check quiz-scoring-toggle">
+                <span className="switch-label"><input type="checkbox" checked={blockTimeLimit(rootDraft,id) !== undefined} onChange={(event) => change({ questions: withScoring(withTimeLimit(draft.questions ?? [], event.target.checked ? 30 : undefined, id), quizScoring(draft.questions ?? [])) })} /><span className="switch" /></span>
+                <span>På tid</span>
+              </label>
+              {blockTimeLimit(rootDraft,id) !== undefined && (
+                <label className="quiz-timed-limit">Tidsfrist for hele quizen
                   <TimeLimitInput value={blockTimeLimit(rootDraft,id) ?? 30} onChange={(seconds) => change({ questions: withTimeLimit(draft.questions ?? [], seconds, id) })} />
                 </label>
-              </div>
-            )}
+              )}
+            </div>
+            <p className="field-help competition-intro">{blockTimeLimit(rootDraft,id) !== undefined ? "Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng. Poengene deles likt på spørsmålene, og svarer man feil eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
             <ScoreFields {...quizScoring(draft.questions ?? [])} onChange={(scoring) => change({ questions: withScoring(draft.questions ?? [], scoring) })} />
             <DoorQuestionsEditor
               issues={issues}
@@ -799,7 +804,7 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
-              labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Tidsquiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
+              labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Quiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
             />
           </div>
           <div className="add-content-menu">
@@ -824,14 +829,13 @@ export function DoorEditor({
               <h3>Konkurranse</h3>
               <div>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>
-                <button type="button" className="button secondary small-button" disabled={!canAddQuiz("timed")} onClick={() => addQuiz("timed")}><Icon name="hourglass" size={16} />Tidsquiz</button>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>
                 {entryKinds.map(block=>(
                   <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(draft,block)===0} onClick={() => add(block)}><Icon name={blockIcons[block]} size={16} />{blockNames[block]}</button>
                 ))}
               </div>
             </div>
-            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("timed") && !canAddQuiz("sentence") && entryKinds.every(block=>remainingBlocks(draft,block)===0) && (
+            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("sentence") && entryKinds.every(block=>remainingBlocks(draft,block)===0) && (
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>

@@ -1935,3 +1935,8 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - Poengboksen (maks og minuspoeng) står nå alltid ved overskriften til konkurransen, også for tidsquiz, setningsgåte, memory, puslespill og reaksjonstid.
 - «Velg et tall» og «Poengsamling»: fordeling og poeng vises når alle har valgt eller dagen er over (migrering `202611290019_settled_numbers.sql`). Når dagen er over, er ingen poeng lenger foreløpige. Tekstene nevner ikke klokkeslett.
 - Lagkamp: ved ujevne lag får laget med færrest en «medhjelper (lagets snitt)» som teller med lagets snittpoeng.
+
+### 29. november 2026: Quiz og tidsquiz er slått sammen
+- «Legg til» har bare «Quiz» (og Setningsgåte). Øverst i quizen er en bryter «På tid» med tidsfristen ved siden av; spørsmål og poeng beholdes når den skrus av og på (bare `timeLimit`/`timedGroup` endres via `withTimeLimit`).
+- Inntil to quizer (med eller uten tid) og én setningsgåte per luke. Mottakeren ser «Quiz» også for quiz på tid.
+- Cachenavn `luke-shell-2026-11-29-quiz-switch-v117`.

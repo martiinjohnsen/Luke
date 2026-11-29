@@ -232,7 +232,7 @@ function competitionDays(calendar: AdventCalendar) {
     .map((door) => {
       const questions = questionsForDoor(door, calendar).filter(isQuestionComplete);
       const blocks = entryBlocksOf(door);
-      const names = [...competitionKinds(questions).map((kind) => competitionNames[kind]), ...blocks.map((block) => entryNames[block])];
+      const names = [...new Set(competitionKinds(questions).map((kind) => kind === "timed" ? "Quiz" : competitionNames[kind])), ...blocks.map((block) => entryNames[block])];
       // Flere konkurranser samme dag: «Flere» (poengene er dagens sum).
       const quizzes = quizBlocks(door, calendar);
       return { day: door.day, door, count: questions.length + blocks.length, questions: questions.length, blocks, quizzes, ids: [...quizzes.map((quiz) => quiz.id as string), ...blocks], label: names.length > 1 ? "Flere" : names[0] ?? "" };

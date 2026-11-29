@@ -10562,3 +10562,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .team-board-example { margin: -2px 0 6px; font-size: 12px; font-style: italic; color: var(--muted); }
 .team-helper { display: grid; place-items: center; color: var(--team); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--team) 10%, #fff) 0 6px, #fff 6px 12px); border-style: dashed; }
 .team-names li.is-helper { font-style: italic; color: var(--muted); }
+/* Quiz: bryter for «På tid» øverst, fristen ved siden av. */
+.quiz-timed-row { display: flex; flex-wrap: wrap; align-items: end; gap: 6px 16px; margin: 0 0 8px; }
+.quiz-timed-row > .quiz-scoring-toggle { min-height: 40px; font-weight: 700; }
+.quiz-timed-limit { margin: 0; flex: 1 1 180px; }
