@@ -35,7 +35,7 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonshastighet" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
@@ -603,7 +603,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
             return (
               <button key={box} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
                 className={`collect-box${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${boxes && count > 1 ? " is-shared" : ""}`} onClick={() => setChoice(box)}>
-                <strong>{worth(box)}</strong>
+                <strong>{worth(box)}<span className="collect-p">p</span></strong>
                 {boxes && <small>{count === 0 ? "–" : count === 1 ? "1 valgte" : `${count} valgte`}</small>}
               </button>
             );
@@ -614,12 +614,12 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
             if (choice === null) return;
             setSending(true); setFailure("");
             try { await submit("collect", { box: choice }, { points: collectPoints(scoring, exampleCollectCounts(calendar.id, door.day, choice), choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
-          }}>{sending ? "Sender …" : choice === null ? "Velg en boks" : `Velg ${worth(choice)}`}<Icon name="arrow" size={15} /></button>
+          }}>{sending ? "Sender …" : choice === null ? "Velg en boks" : `Velg ${worth(choice)} p`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
         {chosen !== null && (
           <div className={`quiz-result-message ${shared ? "is-wrong" : "is-right"}`} role="status">
-            <p className="quiz-result-status">{shared ? `Noen andre valgte også ${worth(chosen)}` : readOnly ? `Valgte ${worth(chosen)}` : `Du valgte ${worth(chosen)}`}</p>
+            <p className="quiz-result-status">{shared ? `Noen andre valgte også ${worth(chosen)} p` : readOnly ? `Valgte ${worth(chosen)} p` : `Du valgte ${worth(chosen)} p`}</p>
             <ScoreLine score={score} />
           </div>
         )}
@@ -630,7 +630,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   );
 }
 
-/* ---------------- Reaksjonshastighet ---------------- */
+/* ---------------- Reaksjonstid ---------------- */
 /** Figurene stilles opp i et rutenett: 1, 2 ved siden av hverandre, 2 × 2, 3 × 3 eller 4 × 4. */
 const reactionColumns = (count: number) => count === 1 ? 1 : count === 2 ? 2 : Math.round(Math.sqrt(count));
 function ReactionFigure({ card, size }: { card: string; size: number }) {
@@ -676,8 +676,8 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
     board.splice(Math.floor(Math.random() * count), 0, reaction.target);
     setFigures(board);
     setPhase("waiting");
-    // Figurene dukker opp et tilfeldig sted mellom 5 og 7 sekunder etter start.
-    timers.current.push(window.setTimeout(() => setPhase("showing"), 5000 + Math.random() * 2000));
+    // Figurene dukker opp et tilfeldig sted mellom 3 og 5 sekunder etter start.
+    timers.current.push(window.setTimeout(() => setPhase("showing"), 3000 + Math.random() * 2000));
   }
   // Klokka starter i det figurene tegnes på skjermen (neste bilde), og stopper ved trykket.
   useLayoutEffect(() => {
@@ -696,11 +696,11 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   }
   const result = mine?.value;
   const resultText = result?.ok ? `Reaksjonstid: ${stopwatch((result.ms ?? 0) / 1000)}` : result?.reason === "early" ? "Tjuvstart! Du trykket før figurene kom." : result?.reason === "late" ? "Du trykket for sent." : "Feil figur, eller ingen trykk.";
-  const figureSize = count <= 2 ? 72 : count <= 4 ? 56 : count <= 9 ? 44 : 34;
+  const rows = Math.ceil(count / columns);
   if (readOnly || mine) return (
-    <Section readOnly={readOnly} block="reaction" title="Reaksjonshastighet">
+    <Section readOnly={readOnly} block="reaction" title="Reaksjonstid">
       <div className="timed-quiz reaction-game">
-        {readOnly ? <SummaryHeader block="reaction" points={score?.points} /> : <header className="timed-quiz-header"><strong><Icon name="bolt" size={16} />Reaksjonshastighet</strong></header>}
+        {readOnly ? <SummaryHeader block="reaction" points={score?.points} /> : <header className="timed-quiz-header"><strong><Icon name="bolt" size={16} />Reaksjonstid</strong></header>}
         {mine ? (
           <div className={`quiz-result-message ${result?.ok ? "is-right" : "is-wrong"}`} role="status">
             <p className="quiz-result-status">{resultText}</p>
@@ -712,31 +712,30 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
     </Section>
   );
   if (phase === "idle" || phase === "starting") return (
-    <Section block="reaction" title="Reaksjonshastighet">
+    <Section block="reaction" title="Reaksjonstid">
       <div className="timed-quiz timed-quiz-start has-score-badge reaction-start">
         <ScoreBadge scoring={scoring} />
         <div className="reaction-target" aria-label="Figuren du skal trykke på">
           <ReactionFigure card={reaction.target} size={58} />
-          <span>{count === 1 ? "Denne figuren dukker opp" : "Trykk på denne figuren"}</span>
+          <span>Trykk på denne figuren</span>
         </div>
         <ol className="reaction-steps">
           <li>Trykk «Start». Feltet blir helt blankt.</li>
-          <li>Etter noen sekunder dukker {count === 1 ? "figuren" : `${count} figurer`} opp – {count === 1 ? "trykk på den så fort du kan." : "trykk på figuren over så fort du kan."}</li>
-          <li>Tiden måles fra {count === 1 ? "figuren" : "figurene"} vises til du trykker. Du har bare ett forsøk.</li>
+          <li>Etter noen sekunder dukker det opp figurer – trykk på figuren over så fort du kan.</li>
+          <li>Tiden måles fra figurene vises til du trykker. Du har bare ett forsøk.</li>
         </ol>
-        <p className="timed-quiz-warning">{count === 1 ? "Trykker du før figuren kommer" : "Trykker du før figurene kommer, eller på feil figur"}, teller det som feil{scoring.minus > 0 ? ` (−${scoring.minus} poeng)` : ""}. Ikke lukk luka underveis.</p>
         <button type="button" className="button primary quiz-submit" disabled={phase === "starting"} onClick={() => void start()}><Icon name="bolt" size={16} />{phase === "starting" ? "Starter …" : "Start"}</button>
         {failure && <p className="form-error" role="alert">{failure}</p>}
       </div>
     </Section>
   );
   return (
-    <Section block="reaction" title="Reaksjonshastighet">
+    <Section block="reaction" title="Reaksjonstid">
       <div className={`reaction-board is-${phase}`} onPointerDown={(event) => { if (event.target === event.currentTarget) tap(event, null); }}
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} aria-live="off">
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, aspectRatio: `${columns} / ${rows}` }} aria-live="off">
         {phase === "showing" && figures.map((card, index) => (
           <button key={index} type="button" className="reaction-figure" onPointerDown={(event) => tap(event, card)} aria-label={`Figur ${index + 1}`}>
-            <ReactionFigure card={card} size={figureSize} />
+            <ReactionFigure card={card} size={24} />
           </button>
         ))}
         {phase === "sending" && <p className="reaction-sending">Sender …</p>}

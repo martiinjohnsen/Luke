@@ -212,6 +212,7 @@ try {
   const reactions = await db.exec(await readFile(new URL("../supabase/tests/podium_reactions.sql", import.meta.url), "utf8"));
   console.log(reactions.at(-1).rows[0].result);
   await db.exec(await readFile(new URL("../supabase/migrations/202611290012_collect_reaction.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290013_reaction_sooner.sql", import.meta.url), "utf8"));
   for (const name of ["collect_reaction.sql", "relative_scoring.sql", "entry_competitions.sql", "number_percent.sql", "entry_notes.sql"]) {
     const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
     console.log("after collect/reaction: " + again.at(-1).rows[0].result);

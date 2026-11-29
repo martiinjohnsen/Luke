@@ -10454,16 +10454,18 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .collect-box.is-locked:not(.is-picked) { opacity: .75; }
 @media (max-width: 480px) { .collect-boxes { gap: 6px; } .collect-box { min-height: 56px; } .collect-box > strong { font-size: 21px; } }
 
-/* Reaksjonshastighet */
+/* Reaksjonstid */
 .reaction-start { display: grid; gap: 10px; }
 .reaction-target { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--primary-dark); font-weight: 600; font-size: 13px; }
 .reaction-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; line-height: 1.45; color: var(--primary-dark); }
 .reaction-start .timed-quiz-warning { margin: 0; }
 .reaction-start .quiz-submit { justify-self: start; }
-.reaction-board { display: grid; place-content: center; gap: 10px; min-height: 260px; padding: 16px; border: 1.5px solid color-mix(in srgb, var(--line) 70%, var(--ink) 30%); border-radius: 16px; background: #fff; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.reaction-board { display: grid; gap: 10px; padding: 14px; border: 1.5px solid color-mix(in srgb, var(--line) 70%, var(--ink) 30%); border-radius: 16px; background: #fff; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .reaction-board.is-waiting { cursor: wait; }
-.reaction-figure { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--neutral-fill); cursor: pointer; touch-action: manipulation; }
-.reaction-board.is-showing { grid-auto-rows: minmax(0, auto); place-content: stretch; align-content: center; }
+.reaction-figure { display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--neutral-fill); cursor: pointer; touch-action: manipulation; }
+/* Figurene fyller alltid samme flate: flere figurer gir mindre figurer. */
+.reaction-figure svg { width: 62%; height: 62%; }
+.reaction-board { max-height: 380px; }
 .reaction-sending { grid-column: 1 / -1; margin: 0; text-align: center; color: var(--muted); font-size: 13px; }
 .reaction-palette { margin-bottom: 4px; }
 .field-label-text { margin: 4px 0 6px; font-size: 13px; font-weight: 600; color: var(--primary-dark); }
@@ -10472,4 +10474,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .reaction-start { text-align: left; }
 .reaction-start .reaction-steps, .reaction-start .timed-quiz-warning { text-align: left; }
 .reaction-steps { padding-left: 18px; }
-.reaction-board { max-width: 420px; margin: 0 auto; width: 100%; }
+.reaction-board { max-width: 380px; margin: 0 auto; width: 100%; }
+.collect-box > strong .collect-p { margin-left: 1px; font: 600 12px var(--font); color: var(--muted); }
+/* Poengboksen øverst til høyre skal ikke dekke figuren man skal trykke på. */
+.reaction-start .reaction-target { margin-top: 46px; }
+@media (max-width: 480px) { .reaction-board { gap: 7px; padding: 10px; } }
+@media (max-width: 480px) { .collect-box > strong { font-size: 19px; } .collect-box > strong .collect-p { font-size: 10.5px; } }

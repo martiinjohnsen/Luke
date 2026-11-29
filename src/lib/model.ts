@@ -152,7 +152,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   memory: "Memory",
   puzzle: "Puslespill",
   collect: "Poengsamling",
-  reaction: "Reaksjonshastighet",
+  reaction: "Reaksjonstid",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -212,7 +212,7 @@ export interface Door {
   puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Poengsamling: velg en boks (10–100). Boksens poeng gis bare hvis ingen andre valgte den. */
   collect?: { maxScore?: number } & AuthorNote;
-  /** Reaksjonshastighet: etter 5–7 s dukker figurene opp; trykk på riktig figur så fort som mulig. */
+  /** Reaksjonstid: etter 3–5 s dukker figurene opp; trykk på riktig figur så fort som mulig. */
   reaction?: { target: string; count: ReactionCount; maxScore?: number; minusScore?: number } & AuthorNote;
 }
 export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;

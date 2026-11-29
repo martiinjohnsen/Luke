@@ -20,7 +20,7 @@ reset role;
 insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values
   ('cr-test','e1000000-0000-4000-8000-000000000002',1,'game:reaction',now()-interval '10 seconds'),
   ('cr-test','e1000000-0000-4000-8000-000000000003',1,'game:reaction',now()-interval '10 seconds'),
-  ('cr-test','e1000000-0000-4000-8000-000000000004',1,'game:reaction',now()-interval '2 seconds');
+  ('cr-test','e1000000-0000-4000-8000-000000000004',1,'game:reaction',now()-interval '1 seconds');
 set local role authenticated;
 do $$ begin
   perform public.submit_luke_entry('cr-test',1,'reaction','{"ms":250,"correct":true}');
@@ -31,7 +31,7 @@ do $$ begin
   perform public.submit_luke_entry('cr-test',1,'collect','{"box":100}');
   perform public.submit_luke_entry('cr-test',1,'reaction','{"ms":725,"correct":true}');
 end $$;
--- C: poengsamling 70 (alene), reaksjon «riktig» bare 2 s etter start: umulig, regnes som tjuvstart/feil.
+-- C: poengsamling 70 (alene), reaksjon «riktig» bare 1 s etter start: umulig, regnes som tjuvstart/feil.
 select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000004',true);
 do $$ begin
   perform public.submit_luke_entry('cr-test',1,'collect','{"box":70}');

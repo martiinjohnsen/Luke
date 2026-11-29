@@ -492,7 +492,7 @@ export function DoorEditor({
         </div>;
       case "reaction":
         return <div className="competition-editor reaction-editor">
-          <p className="field-help competition-intro">Mottakeren ser figuren under og trykker «Start». Feltet blir blankt, og et sted mellom 5 og 7 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
+          <p className="field-help competition-intro">Mottakeren ser figuren under og trykker «Start». Feltet blir blankt, og et sted mellom 3 og 5 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall figurer
               <select value={draft.reaction?.count ?? 4} onChange={event=>change({reaction:{...draft.reaction!,count:Number(event.target.value) as ReactionCount}})}>
