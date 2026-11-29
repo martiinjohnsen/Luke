@@ -105,7 +105,7 @@ function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: numbe
   const onEllipse = (rx: number, ry: number, degrees: number): Point => [cx + rx * Math.cos(degrees * Math.PI / 180), cy + ry * Math.sin(degrees * Math.PI / 180)];
   if (style === "speech") {
     const rx = cx - 1, ry = cy - 1;
-    return { d: `M${pt(onEllipse(rx, ry, 100))} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 0 ${pt(onEllipse(rx, ry, 126))} L${pt([w * 0.03, h - 1])} Z`, circles: [] as [number, number, number][] };
+    return { d: `M${pt(onEllipse(rx, ry, 100))} A${rx.toFixed(1)},${ry.toFixed(1)} 0 1 0 ${pt(onEllipse(rx, ry, 126))} L${pt([w * -0.03, h - 1])} Z`, circles: [] as [number, number, number][] };
   }
   if (style === "thought") {
     const r = Math.min(9, bh * 0.26), rx = cx - r * 0.8 - 1, ry = cy - r * 0.8 - 1;
@@ -116,8 +116,8 @@ function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: numbe
     // Tre små bobler i stedet for hale: like store mellomrom, ingen overlapp, skrått ned mot figuren.
     const k = tail / TAIL, gap = 2.3 * k, radii = [4 * k, 3 * k, 2.1 * k];
     const dx = -0.62, dy = 1, length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length;
-    let x = w * 0.3, y = bh - r * 0.15, previous = 0;
-    const circles = radii.map((radius) => { const step = previous + gap + radius; x += ux * step; y += uy * step; previous = radius; return [x, y, radius] as [number, number, number]; });
+    let x = w * 0.3, y = bh - r * 0.55, previous = 0;
+    const circles = radii.map((radius) => { const step = previous + (previous ? gap : gap * 0.4) + radius; x += ux * step; y += uy * step; previous = radius; return [x, y, radius] as [number, number, number]; });
     return { d: d + " Z", circles };
   }
   const rx = cx - 1, ry = cy - 1, depth = Math.min(7, bh * 0.2);
@@ -130,16 +130,16 @@ function bubbleGeometry(style: ReactionStyle, w: number, bh: number, tail: numbe
   // Halen: den ytre spissen nærmest nede til venstre peker ned mot figuren.
   let tailIndex = 0, best = Infinity;
   points.forEach((p, i) => { if (i % 2 === 0) { const distance = Math.hypot(p[0] - w * 0.25, p[1] - bh); if (distance < best) { best = distance; tailIndex = i; } } });
-  points[tailIndex] = [w * 0.03, h - 1];
+  points[tailIndex] = [w * -0.03, h - 1];
   return { d: `M${points.map(pt).join(" L")} Z`, circles: [] as [number, number, number][] };
 }
-const TAIL = 19;
+const TAIL = 21;
 function BubbleShape({ style, width, height, tail = TAIL }: { style: ReactionStyle; width: number; height: number; tail?: number }) {
   const { d, circles } = bubbleGeometry(style, width, height, tail);
   return (
     <svg className="bubble-shape" width={width} height={height + tail} viewBox={`0 0 ${width} ${height + tail}`} aria-hidden="true">
       <path d={d} />
-      {circles.map(([x, y, r], index) => <circle key={index} cx={x} cy={y} r={r} />)}
+      {circles.map(([x, y, r], index) => <ellipse key={index} cx={x} cy={y} rx={r * 1.3} ry={r} />)}
     </svg>
   );
 }
