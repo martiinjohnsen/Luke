@@ -494,7 +494,7 @@ export function DoorEditor({
                 {[2,3,4,5,6,7,8,9,10].map(n=><option key={n} value={n}>{n} bokser</option>)}
               </select>
             </label>
-            <p className="field-help collect-values">Boksene: {collectValues(draft.collect?.boxes).join(" · ")} p</p>
+            <p className="field-help collect-values">Boksene: {collectValues(draft.collect?.boxes).map(value=>Math.round(entryScoring(draft,"collect").max*value/100)).join(" · ")} p</p>
           </div>
           <ScoreFields withMinus={false} {...entryScoring(draft,"collect")} onChange={({max})=>change({collect:{...draft.collect,maxScore:max}})}/>
           <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("collect")}/>
