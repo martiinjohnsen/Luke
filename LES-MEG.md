@@ -1894,3 +1894,8 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   Migreringen er kjørt og kontrollert i produksjon før push.
 - **Mediekopiering:** bildene og lyden er også med i `media-workspace.ts` og `cloud/media.ts`.
 - **Konkurranseredigering:** forklaringen av hver konkurranse står nå øverst, før tidsfrist og andre felt. «0–100» står ved siden av «Maks poeng» og «Minuspoeng ved feil», og feltene er smalere og nærmere teksten.
+
+### 2026-11-29: Oversikten røper ikke fremtidige konkurranser
+- «Gjennomførte konkurranser» og «Riktige svar på quiz» teller bare til og med i dag (i forhåndsvisningen: til og med siste åpnede luke).
+- Alle 24 datoene står i listen, også dager uten konkurranse («Ingen konkurranse» når dagen er åpnet, ellers «Åpner …»).
+- Poengboksen ligger inne i quizkortet også i oversikten; 0 og minuspoeng vises i rødt.

@@ -209,7 +209,7 @@ function Progress({ mode, people, available, todayCompetition }: { mode: Mode; p
 }
 
 /** Resultater for én person: nøkkeltall og dag for dag. */
-function Results({ title, calendar, summary, answers, readOnly, available, streak, badges, entries, scores }: {
+function Results({ title, calendar, summary, answers, readOnly, available, horizon = available, streak, badges, entries, scores }: {
   title: string;
   calendar: AdventCalendar;
   summary: Summary;
@@ -217,6 +217,8 @@ function Results({ title, calendar, summary, answers, readOnly, available, strea
   onAnswer?: AnswerHandler;
   readOnly: boolean;
   available: number;
+  /** Dager som teller med i «x / hittil» (forhåndsvisning: til og med siste åpnede luke). */
+  horizon?: number;
   streak: number;
   badges?: string[];
   entries?: readonly ParticipantEntry[];
@@ -229,13 +231,13 @@ function Results({ title, calendar, summary, answers, readOnly, available, strea
   const dayScores = new Map(days.map((item) => [item.day, dayScoresFor(calendar, item, answers, states.get(item.day)!, scores)]));
   const answeredOn = (day: number) => summary.days.find((entry) => entry.day === day)?.answered ?? 0;
   const statusOf = (item: DayItem) => dayStatus(item, dayScores.get(item.day)!, answeredOn(item.day));
-  const held = days.filter((item) => item.day <= available);
+  const held = days.filter((item) => item.day <= horizon);
   // Raskeste oppgave på tid: tidsquiz, setningsgåte, memory eller puslespill.
   const gameTimes = held.flatMap((item) => (["memory", "puzzle"] as const).map((block) => states.get(item.day)?.entries[block]?.seconds).filter((value): value is number => typeof value === "number"));
   const quizFastest = fastestTimed(calendar, answers);
   const fastest = [...gameTimes, ...(quizFastest === null ? [] : [quizFastest])].reduce<number | null>((best, value) => best === null || value < best ? value : best, null);
   // Spørsmål man har kunnet svare på hittil (låste dager teller ikke med).
-  const possible = summary.days.filter((entry) => !entry.locked).reduce((sum, entry) => sum + entry.total, 0);
+  const possible = summary.days.filter((entry) => !entry.locked && entry.day <= horizon).reduce((sum, entry) => sum + entry.total, 0);
   const completed = held.filter((item) => statusOf(item).done).length;
   const total = held.reduce((sum, item) => sum + statusOf(item).points, 0);
   const provisional = held.some((item) => statusOf(item).provisional);
@@ -253,9 +255,20 @@ function Results({ title, calendar, summary, answers, readOnly, available, strea
       {provisional && <p className="score-note own-results-note">Poengene kan endre seg når flere har gjennomført.</p>}
       {days.length ? (
         <div className="own-results-days">
-          {days.map((item) => {
-            const { day, door, label } = item;
+          {Array.from({ length: 24 }, (_, index) => index + 1).map((day) => {
+            const item = days.find((entry) => entry.day === day);
             const locked = day > available;
+            // Alle datoene vises, så man ikke kan se hvilke dager som har konkurranser før de åpner.
+            if (!item) return (
+              <section key={day} className="own-results-day is-locked">
+                <button type="button" disabled>
+                  <span className="quiz-day-number">{day}</span>
+                  <span><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : "Ingen konkurranse"}</small></span>
+                  {locked ? <Icon name="lock" size={16} /> : null}
+                </button>
+              </section>
+            );
+            const { door, label } = item;
             const state = states.get(day)!;
             const { done, started, points } = statusOf(item);
             // Resultatene for en dag vises først når alt den dagen er gjennomført.
@@ -340,10 +353,12 @@ function examplePeople(base: readonly Participant[], self?: Participant): Partic
   return people.length >= 2 ? people : [...people, ...fill.slice(0, 3 - people.length)];
 }
 
-export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
+export function CompetitionOverview({ calendar, people, available, opened, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
   calendar: AdventCalendar;
   people: readonly Participant[];
   available: number;
+  /** Åpnede luker (forhåndsvisning: «hittil» er til og med siste åpnede luke). */
+  opened?: readonly number[];
   todayCompetition?: boolean;
   /** Eier i kalenderredigeringen: ser alle deltakeres svar. */
   owner?: boolean;
@@ -389,7 +404,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
               ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} streak={single.streak ?? 0} entries={single.entries ?? []} scores={single.scores ?? []} />
               : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
         ) : summary && answers ? (
-          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
+          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} horizon={preview ? Math.min(available, Math.max(0, ...(opened ?? []))) : available} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
         ) : null}
       </div>
     </Dialog>

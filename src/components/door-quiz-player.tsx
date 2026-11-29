@@ -106,9 +106,9 @@ function PlainSection({ calendar, day, blockId, scores, items, answers, onAnswer
 }) {
   const finished = items.every(({ index, question }) => answers[questionKey(day, index, question)]);
   const score = useQuizBlockScore(calendar, day, blockId, items, answers, finished, readOnly, scores);
-  const footer = !readOnly && finished && items.length > 0 ? (
+  const footer = items.length > 0 && (readOnly ? !!score : finished) ? (
     <div className="quiz-block-score" role="status">
-      <strong>{items.length > 1 ? "Quizen er ferdig" : "Ferdig"}</strong>
+      <strong>{readOnly ? "Poeng" : items.length > 1 ? "Quizen er ferdig" : "Ferdig"}</strong>
       {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
     </div>
   ) : null;
@@ -120,7 +120,7 @@ function PlainSection({ calendar, day, blockId, scores, items, answers, onAnswer
     <div className="timed-quiz">
       <header className="timed-quiz-header">
         <strong><Icon name="quiz" size={16} />Quiz</strong>
-        <span className="timed-quiz-used">{score ? `${score.points} poeng` : "Ikke ferdig"}</span>
+        {!score && <span className="timed-quiz-used">Ikke ferdig</span>}
       </header>
       {questions}
     </div>
