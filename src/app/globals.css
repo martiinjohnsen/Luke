@@ -10570,3 +10570,12 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .any-correct-toggle { margin: 4px 0 2px; }
 .any-correct-toggle.is-off { opacity: .45; cursor: default; }
 .any-correct-toggle.is-off .switch-label, .any-correct-toggle.is-off input { cursor: default; }
+/* Kommentar til besvarelsen ser ut som en liten notatlapp, så den skiller seg fra resten av redigeringen. */
+.answer-comment-editor, .question-edit-card .answer-comment-editor {
+  position: relative; border: 1px solid #eadcb8; border-radius: 4px 14px 4px 4px; padding: 12px 14px 14px; margin-top: 16px;
+  background: linear-gradient(225deg, #efe2c0 0 10px, #fbf4df 10px); box-shadow: 0 2px 6px #6b552414;
+}
+.answer-comment-editor > label { color: #7a6740; }
+.answer-comment-editor textarea, .answer-comment-editor .button.secondary { background: #fffdf6; border-color: #eadcb8; }
+.answer-comment-editor .optional { color: #a3916a; }
+.answer-comment-editor .field-help, .answer-comment-audio .field-help { color: #8a7a58; }

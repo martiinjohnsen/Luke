@@ -1945,3 +1945,7 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - Alternativspørsmål med flere riktige svar har en bryter under alternativene: «Må velge alle de riktige svarene» / «Holder å velge ett av de riktige svarene» (`anyCorrect`). Bryteren er grå og inaktiv før minst to svar er merket riktige. Mottakeren velger da ett alternativ (radioknapp). Tjeneren retter dette i `submit_luke_answer` (migrasjon `202611290020_any_correct.sql`, kjørt og kontrollert i produksjon); test i `supabase/tests/any_correct.sql`.
 - Quizen: forklaringsteksten øverst igjen, så «På tid»-bryteren, og «Tidsfrist for hele quizen» med feltet under bryteren.
 - Cachenavn `luke-shell-2026-11-29-any-correct-v118` (v119: mindre luft over «På tid»).
+
+### 29. november 2026: Kommentaren ser ut som en notatlapp
+- «Kommentar til besvarelsen» (`CommentEditor`, `.answer-comment-editor`) har lys gul papirfarge, brettet hjørne oppe til høyre og tynn kant, så den skiller seg fra resten av redigeringen. Samme komponent brukes i alle konkurransene (quizspørsmål, setningsgåte og alle innsendingskonkurransene), så alle får samme utseende.
+- Cachenavn `luke-shell-2026-11-29-comment-note-v120`.
