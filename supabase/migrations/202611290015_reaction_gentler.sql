@@ -1,4 +1,4 @@
--- Reaksjonstid: bunnen (20 % av maks) nås først ved 2,5 sekunder (før 1,2 s).
+-- Reaksjonstid: bunnen (20 % av maks) nås først ved 1,8 sekunder (før 1,2 s).
 -- Full fart er fortsatt 250 ms eller raskere. Bare poengberegningen endres.
 begin;
 create or replace function public.luke_scores(p_calendar_id text,p_day integer default null)
@@ -67,8 +67,8 @@ with cal as (
     case when r.block in ('memory','puzzle') then r.sent or (r.started is not null and now()>r.started+make_interval(secs=>(r.lim+5)::float8))
       when r.block='reaction' then r.sent or (r.reaction_started is not null and now()>r.reaction_started+interval '40 seconds') else r.sent end done,
     case when r.block in ('memory','puzzle') and r.sent then 1::numeric
-      -- Reaksjonstid: 250 ms eller raskere gir full fart, 2,5 s eller tregere gir bunnen (0,2).
-      when r.block='reaction' and r.sent and r.value->>'ok'='true' then 0.2+0.8*least(1,greatest(0,(2.5-(r.value->>'ms')::numeric/1000)/2.25))
+      -- Reaksjonstid: 250 ms eller raskere gir full fart, 1,8 s eller tregere gir bunnen (0,2).
+      when r.block='reaction' and r.sent and r.value->>'ok'='true' then 0.2+0.8*least(1,greatest(0,(1.8-(r.value->>'ms')::numeric/1000)/1.55))
       else 0::numeric end share,
     case when r.block in ('memory','puzzle','reaction') and not (r.sent and coalesce(r.value->>'ok','true')='true') then 1::numeric else 0::numeric end fail,
     case when r.block in ('memory','puzzle') then least(r.esecs,r.lim) end secs,

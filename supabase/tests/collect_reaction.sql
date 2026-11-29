@@ -46,7 +46,7 @@ do $$ declare p integer; s record; begin
   select points into p from public.luke_scores('cr-test') where user_id='e1000000-0000-4000-8000-000000000002' and block='reaction';
   assert p=100,'Fastest reaction gets max, got '||p;
   select points into p from public.luke_scores('cr-test') where user_id='e1000000-0000-4000-8000-000000000003' and block='reaction';
-  assert p=83,'Middle reaction keeps its own score, got '||p;
+  assert p=75,'Middle reaction keeps its own score, got '||p;
   select * into s from public.luke_scores('cr-test') where user_id='e1000000-0000-4000-8000-000000000004' and block='reaction';
   assert s.failed and s.points=-20,'Impossible early tap fails with minus points, got '||s.points;
   assert (select value->>'reason' from public.luke_entries where user_id='e1000000-0000-4000-8000-000000000004' and block='reaction')='wrong','Reason stored';
