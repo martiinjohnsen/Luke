@@ -7,7 +7,6 @@ import {
   validOrder,
   isQuestionComplete,
   isQuizResponseCorrect,
-  quizQuestionScore,
   questionsForDoor,
   type AdventCalendar,
   type Door,
@@ -20,6 +19,8 @@ import { useDragReorder } from "./drag-reorder";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
+import { localQuizScore, quizScoring, type BlockScore, type DayScores } from "@/lib/scoring";
+import { ScoreBadge, ScoreLine, useServerDayScores } from "./score-parts";
 export function DoorQuizPlayer({
   door,
   calendar,
@@ -27,12 +28,18 @@ export function DoorQuizPlayer({
   onAnswer,
   offset=0,
   readOnly=false,
+  blockId="quiz",
+  scores,
 }: {
   door: Door;
   calendar: AdventCalendar;
   answers: QuizProgress;
   offset?:number;
   readOnly?: boolean;
+  /** Quizblokken («quiz», «quiz:2», «quiz:3») poengene hører til. */
+  blockId?: string;
+  /** Poeng fra tjeneren (oversikten); ellers hentes eller regnes de ut. */
+  scores?: DayScores;
   onAnswer: (
     index: number,
     question: QuizQuestion,
@@ -49,11 +56,14 @@ export function DoorQuizPlayer({
     if (last && last.group === group) last.items.push({ index: position + offset, question });
     else segments.push({ group, seconds: question.timeLimit, items: [{ index: position + offset, question }] });
   });
+  const scoring = quizScoring(questions);
+  const plainDone = segments.every((segment) => segment.group || segment.items.every(({ index, question }) => answers[questionKey(door.day, index, question)]));
   return (
     <section className="door-quiz-player">
       {!readOnly && <h3 className="competition-heading">
         <CompetitionMarks questions={questions} />
         <span>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</span>
+        {!segments.some((segment) => segment.group) && !plainDone && <ScoreBadge scoring={scoring} />}
       </h3>}
       {segments.map((segment, part) => segment.group ? (
         <TimedSection
@@ -61,33 +71,63 @@ export function DoorQuizPlayer({
           calendar={calendar}
           day={door.day}
           group={segment.group}
+          blockId={blockId}
+          scores={scores}
           seconds={segment.seconds ?? 60}
           items={segment.items}
           answers={answers}
           onAnswer={onAnswer}
           readOnly={readOnly}
         />
-      ) : readOnly ? (
-        <div key={`plain-${part}`} className="timed-quiz">
-          <header className="timed-quiz-header">
-            <strong><Icon name="quiz" size={16} />Quiz</strong>
-            <span className="timed-quiz-used">{Math.round(segment.items.reduce((sum, { index, question }) => { const attempt = answers[questionKey(door.day, index, question)]; return sum + (attempt ? quizQuestionScore(question, attempt) : 0); }, 0) * 100) / 100} poeng</span>
-          </header>
-          {segment.items.map(({ index, question }) => (
-            <QuestionPlayer key={`${part}-${questionKey(door.day, index, question)}`} question={question} attempt={answers[questionKey(door.day, index, question)]} sender={calendar.sender} readOnly onAnswer={(response) => onAnswer(index, question, response)} />
-          ))}
-        </div>
-      ) : segment.items.map(({ index, question }) => (
-        <QuestionPlayer
-          key={`${part}-${questionKey(door.day, index, question)}`}
-          question={question}
-          attempt={answers[questionKey(door.day, index, question)]}
-          sender={calendar.sender}
-          readOnly={readOnly}
-          onAnswer={(response) => onAnswer(index, question, response)}
-        />
-      )))}
+      ) : (
+        <PlainSection key={`plain-${part}`} calendar={calendar} day={door.day} blockId={blockId} scores={scores} items={segment.items} answers={answers} onAnswer={onAnswer} readOnly={readOnly} />
+      ))}
     </section>
+  );
+}
+type Items = { index: number; question: QuizQuestion }[];
+/** Poengene for én quizblokk når den er ferdig: fra oversikten, fra tjeneren (mottakere) eller regnet ut lokalt. */
+function useQuizBlockScore(calendar: AdventCalendar, day: number, blockId: string, items: Items, answers: QuizProgress, finished: boolean, readOnly: boolean, given?: DayScores): BlockScore | null {
+  const remote = items.some(({ question }) => question.remote);
+  const answered = items.filter(({ index, question }) => answers[questionKey(day, index, question)]).length;
+  const server = useServerDayScores(calendar, day, `${answered}:${finished}`, remote && !readOnly && !given && finished);
+  if (given) return given[blockId] ?? null;
+  if (!finished && !readOnly) return null;
+  if (remote) return server?.[blockId] ?? null;
+  const group = items.find(({ question }) => question.timeLimit)?.question.timedGroup ?? "quiz";
+  let started: number | null = null;
+  try { const saved = localStorage.getItem(`luke:timed-start:${calendar.id}:${day}:${group}`); if (saved) started = Number(saved) || Date.parse(saved) || null; } catch {}
+  const score = localQuizScore(day, items, answers, started);
+  return score.done ? score : null;
+}
+function PlainSection({ calendar, day, blockId, scores, items, answers, onAnswer, readOnly }: {
+  calendar: AdventCalendar; day: number; blockId: string; scores?: DayScores; items: Items; answers: QuizProgress;
+  onAnswer: (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>; readOnly: boolean;
+}) {
+  const finished = items.every(({ index, question }) => answers[questionKey(day, index, question)]);
+  const score = useQuizBlockScore(calendar, day, blockId, items, answers, finished, readOnly, scores);
+  const questions = items.map(({ index, question }) => (
+    <QuestionPlayer key={questionKey(day, index, question)} question={question} attempt={answers[questionKey(day, index, question)]} sender={calendar.sender} readOnly={readOnly} onAnswer={(response) => onAnswer(index, question, response)} />
+  ));
+  if (readOnly) return (
+    <div className="timed-quiz">
+      <header className="timed-quiz-header">
+        <strong><Icon name="quiz" size={16} />Quiz</strong>
+        <span className="timed-quiz-used">{score ? `${score.points} poeng` : "Ikke ferdig"}</span>
+      </header>
+      {questions}
+    </div>
+  );
+  return (
+    <>
+      {questions}
+      {finished && items.length > 0 && (
+        <div className="quiz-block-score" role="status">
+          <strong>{items.length > 1 ? "Quizen er ferdig" : "Ferdig"}</strong>
+          {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
+        </div>
+      )}
+    </>
   );
 }
 /** Hele minutter som m:ss (brukes for fristen). */
@@ -111,10 +151,12 @@ export function timedSeconds(items: { index: number; question: QuizQuestion }[],
   const times = items.map(({ index, question }) => { const attempt = answers[questionKey(day, index, question)]; return attempt?.result?.seconds ?? attempt?.seconds; });
   return times.length && times.every((value) => typeof value === "number") ? Math.max(...(times as number[])) : null;
 }
-function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer, readOnly }: {
+function TimedSection({ calendar, day, group, blockId, scores, seconds, items, answers, onAnswer, readOnly }: {
   calendar: AdventCalendar;
   day: number;
   group: string;
+  blockId: string;
+  scores?: DayScores;
   seconds: number;
   items: { index: number; question: QuizQuestion }[];
   answers: QuizProgress;
@@ -141,6 +183,9 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   const ownLocal = (shown.length ? shown : items).every(({ index, question }) => { const attempt = answers[questionKey(day, index, question)]; return !!attempt && !attempt.result; });
   const used = serverUsed ?? (ownLocal && localValues.length && localValues.every((value) => typeof value === "number") ? Math.max(...(localValues as number[])) : null);
   const running = startedAt !== null && remaining > 0 && !allAnswered && !readOnly;
+  const finished = allAnswered || (startedAt !== null && remaining <= 0);
+  const score = useQuizBlockScore(calendar, day, blockId, shown.length ? shown : items, answers, finished, readOnly, scores);
+  const scoring = quizScoring(items.map(({ question }) => question));
   const startKey = `luke:timed-start:${calendar.id}:${day}:${group}`;
   async function start() {
     if (busy) return;
@@ -179,9 +224,12 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
   }, [running]);
   const ownerView = readOnly && !masked;
   if (!ownerView && startedAt === null && !answeredAny) {
-    if (readOnly) return <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
+    if (readOnly) return score?.done
+      ? <div className="timed-quiz"><header className="timed-quiz-header"><strong><Icon name={sentence ? "words" : "hourglass"} size={16} />{label}</strong><span className="timed-quiz-used is-over">Tiden gikk ut</span></header><div className="quiz-result-message is-wrong"><ScoreLine score={score} /></div></div>
+      : <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
     return (
-      <div className="timed-quiz timed-quiz-start">
+      <div className="timed-quiz timed-quiz-start has-score-badge">
+        <ScoreBadge scoring={scoring} />
         <button type="button" className="timed-quiz-tap" disabled={busy} onClick={() => void start()}>
           <Icon name="tap" size={34} />
           <strong>{busy ? "Starter …" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte tidsquizen"}</strong>
@@ -224,6 +272,12 @@ function TimedSection({ calendar, day, group, seconds, items, answers, onAnswer,
           }}
         />
       ))}
+      {(finished || (readOnly && score)) && (
+        <div className="quiz-block-score" role="status">
+          <strong>{readOnly ? "Poeng" : allAnswered ? (sentence ? "Setningsgåten er ferdig" : "Tidsquizen er ferdig") : "Tiden er ute"}</strong>
+          {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -262,7 +316,6 @@ function QuestionPlayer({
     attempt?.answers ??
     (attempt?.answer !== undefined ? [attempt.answer] : selected);
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
-  const score = attempt ? quizQuestionScore(question, attempt) : 0;
   return (
     <form
       className="quiz-play-question"
@@ -362,7 +415,6 @@ function QuestionPlayer({
           <p className="quiz-result-status">
             {right ? "Riktig svar!" : "Ikke helt riktig"}
           </p>
-          <p>{score > 0 ? `+${score}` : score} poeng</p>
           {textQuestion && !right && (
             <p className="quiz-correct-text">
               Et godkjent svar:{" "}
@@ -412,7 +464,6 @@ function OrderQuestionPlayer({
   const [sending, setSending] = useState(false), [error, setError] = useState("");
   const shown = attempt?.order ?? order;
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
-  const score = attempt ? quizQuestionScore(question, attempt) : 0;
   const solution = attempt ? correctOrder(question, attempt) : [];
   const hits = attempt ? orderHits(question, attempt) : 0;
   const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
@@ -499,7 +550,6 @@ function OrderQuestionPlayer({
       {attempt && (
         <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
           <p className="quiz-result-status">{right ? "Helt riktig rekkefølge!" : `${hits} av ${shown.length} på riktig plass`}</p>
-          <p>{score > 0 ? `+${score}` : score} poeng</p>
           {!right && solution.length === shown.length && (
             <div className="quiz-correct-text">
               Riktig rekkefølge:
@@ -533,7 +583,6 @@ function SentencePlayer({
   const [picked, setPicked] = useState<number | null>(null);
   const shown = attempt?.order ?? order;
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
-  const score = attempt ? quizQuestionScore(question, attempt) : 0;
   const solution = attempt ? correctOrder(question, attempt) : [];
   const word = (index: number) => question.options[index];
   const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
@@ -600,7 +649,6 @@ function SentencePlayer({
       {attempt && (
         <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
           <p className="quiz-result-status">{right ? "Helt riktig setning!" : "Ikke helt riktig"}</p>
-          <p>{score > 0 ? `+${score}` : score} poeng</p>
           {!right && solution.length === shown.length && (
             <p className="quiz-correct-text">Riktig setning: <strong>{solution.map(word).join(" ")}</strong></p>
           )}

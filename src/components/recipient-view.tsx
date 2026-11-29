@@ -291,12 +291,16 @@ export function RecipientView({
               <span className="switch" />
               Lagre fremdrift
             </label>
-            {!savePreviewProgress && (opened.length > 0 || Object.keys(answers).length > 0) && (
-              <button
-                className="button secondary small-button preview-reset"
-                onClick={() => {greetings.clearPreview(calendar.id);clearLocalCompetitions(calendar.id);setState({ key: progressKey, opened: [], answers: {} });}}
-              >Start på nytt</button>
-            )}
+            <button
+              className="button secondary small-button preview-reset"
+              title="Nullstiller åpnede luker, svar og konkurranser i forhåndsvisningen"
+              onClick={() => {
+                greetings.clearPreview(calendar.id);
+                clearLocalCompetitions(calendar.id);
+                setState({ key: progressKey, opened: [], answers: {} });
+                if (savePreviewProgress) void preview.reset();
+              }}
+            >Start på nytt</button>
           </div>
         </div>
       )}
@@ -640,6 +644,7 @@ export function DoorReveal({
                     key={block}
                     door={payload}
                     offset={blockQuestionOffset(door,block,calendar)}
+                    blockId={block}
                     calendar={calendar}
                     answers={answers}
                     onAnswer={onAnswer}

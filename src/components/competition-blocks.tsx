@@ -12,9 +12,11 @@ import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
+import { competitionPoints, entryScoring, hasMinus, numberShare, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
+import { ScoreBadge, ScoreLine } from "./score-parts";
 
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null }; seconds?: number | null; rank?: number | null; points?: number };
-export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; started?: Record<string, string>; now?: string };
+export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[] };
 const sessionKey = (calendarId: string, day: number, block: string) => `luke:game:${calendarId}:${day}:${block}`;
@@ -34,17 +36,20 @@ export function clearLocalCompetitions(calendarId: string) {
 
 export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle" };
-const BASE = 3;
-/** Poeng i forhåndsvisning (samme regler som tjeneren). */
-export function localGamePoints(seconds: number, limit: number) {
-  return Math.round(BASE * (1 + Math.max(0, limit - seconds) / limit) * 100) / 100;
+/** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
+export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
+  const server = state?.scores?.[block];
+  if (server) return server;
+  const entry = state?.entries[block];
+  return entry ? { points: entry.points ?? 0, done: true } : null;
 }
-/** Velg et tall: andelen som valgte samme tall gir «motsatt» poeng (66 % → 34). Har alle valgt samme tall, deles 100 på antallet. */
-export function numberPoints(numbers: Record<string, number>, mine: number) {
-  const total = Object.values(numbers).reduce((sum, value) => sum + value, 0);
-  const same = numbers[String(mine)] ?? 0;
-  if (!total || !same) return 0;
-  return same === total ? Math.round(100 / same) : Math.round(100 - same / total * 100);
+/** Poeng for et spill på tid når man er alene (forhåndsvisning). */
+export function localGamePoints(scoring: Scoring, seconds: number, limit: number) {
+  return competitionPoints(scoring, timedPerformance(seconds, limit), 0);
+}
+/** Velg et tall alene: hele andelen (maks poeng). */
+export function localNumberPoints(scoring: Scoring, numbers: Record<string, number>, mine: number) {
+  return Math.round(scoring.max * numberShare(numbers, mine) / 100);
 }
 
 /** Innsendinger for én luke: fra tjeneren for mottakere, ellers lagret på denne enheten (forhåndsvisning). */
@@ -80,7 +85,7 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       const base = previous ?? { entries: {} };
       if (base.entries[block]) return base;
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
-      if (block === "number" && value.number) { next.numbers = { [String(value.number)]: 1 }; next.entries.number!.points = numberPoints(next.numbers, value.number); }
+      if (block === "number" && value.number) next.numbers = { [String(value.number)]: 1 };
       // Lyd fra denne økten (blob:) lagres ikke på enheten.
       try { localStorage.setItem(key, JSON.stringify(next, (field, item) => field === "audio" && typeof item === "string" && item.startsWith("blob:") ? null : item)); } catch {}
       return next;
@@ -96,12 +101,13 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
   return { state, error, submit, start, remote, user };
 }
 
-function Section({ block, children, title, readOnly = false }: { block: EntryBlock; title: string; children: React.ReactNode; readOnly?: boolean }) {
+function Section({ block, children, title, readOnly = false, badge }: { block: EntryBlock; title: string; children: React.ReactNode; readOnly?: boolean; badge?: Scoring | null }) {
   return (
     <section className={`competition-block competition-${block}${readOnly ? " is-summary" : ""}`}>
       {!readOnly && <h3 className="competition-heading">
         <span className="competition-marks"><span className={`competition-mark is-${block}`} title={entryNames[block]}><Icon name={entryIcons[block]} size={20} /><span className="sr-only">{entryNames[block]}</span></span></span>
         <span>{title}</span>
+        {badge && <ScoreBadge scoring={badge} withMinus={hasMinus(block)} />}
       </h3>}
       {children}
     </section>
@@ -127,10 +133,12 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   const chosen = mine?.value.number ?? null;
   const numbers = state?.numbers ?? null;
   const total = numbers ? Object.values(numbers).reduce((sum, value) => sum + value, 0) : 0;
+  const scoring = entryScoring(door, "number");
+  const score = entryScore(state, "number");
   return (
-    <Section readOnly={readOnly} block="number" title="Dagens tall">
+    <Section readOnly={readOnly} block="number" title="Dagens tall" badge={chosen === null ? scoring : null}>
       <div className="number-game">
-        {readOnly && <SummaryHeader block="number" points={mine?.points} />}
+        {readOnly && <SummaryHeader block="number" points={score?.points} />}
         {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
         {!readOnly && <p className="competition-rules">Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang.</p>}
         <div className="number-choices" role="radiogroup" aria-label="Velg et tall">
@@ -151,14 +159,14 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
             setSending(true); setFailure("");
-            try { await submit("number", { number: choice }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+            try { await submit("number", { number: choice }, { points: localNumberPoints(scoring, { [String(choice)]: 1 }, choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
           }}>{sending ? "Sender …" : choice === null ? "Velg et tall" : `Velg ${choice}`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
         {chosen !== null && (
           <div className="quiz-result-message is-right" role="status">
             <p className="quiz-result-status">{readOnly ? `Valgte ${chosen}` : `Du valgte ${chosen}`}</p>
-            <p>{mine?.points ?? 0} poeng {readOnly ? "" : "så langt – det kan endre seg når flere velger."}</p>
+            <ScoreLine score={score} />
           </div>
         )}
         {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
@@ -187,9 +195,9 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
     finally { setBusy(false); }
   }
   return (
-    <Section readOnly={readOnly} block="challenge" title="Dagens utfordring">
+    <Section readOnly={readOnly} block="challenge" title="Dagens utfordring" badge={mine ? null : entryScoring(door, "challenge")}>
       <div className="challenge-game">
-        {readOnly && <SummaryHeader block="challenge" detail={mine?.rank ? `Plass ${mine.rank}` : "Ikke rangert ennå"} />}
+        {readOnly && <SummaryHeader block="challenge" detail={mine?.rank ? `Plass ${mine.rank} · ${entryScore(state, "challenge")?.points ?? 0} poeng` : "Ikke rangert ennå"} />}
         {door.challenge?.title && <p className="competition-prompt">{door.challenge.title}</p>}
         {door.challenge?.body && <p className="challenge-body">{door.challenge.body}</p>}
         {mine && !editing && (
@@ -198,7 +206,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             {mine.value.text && <p>{mine.value.text}</p>}
             {mine.value.image && <MediaImage className="challenge-image" src={mine.value.image} alt="Innsendt bilde" />}
             {mine.value.audio && <AudioPlayer src={mine.value.audio} label="Innsendt lyd" compact />}
-            {mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="field-help">{readOnly ? "Ikke rangert ennå." : `${calendar.sender || "Avsender"} rangerer innsendingene.`}</p>}
+            {mine.rank ? <><p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p>{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke rangert ennå." : `${calendar.sender || "Avsender"} rangerer innsendingene.`}</p>}
           </div>
         )}
         {readOnly && !mine && <p className="quiz-not-answered">Ikke sendt inn</p>}
@@ -242,14 +250,15 @@ function useGameClock(limit: number, running: boolean) {
   }, [running]);
   return now;
 }
-function GameStart({ block, limit, onStart, busy, error }: { block: "memory" | "puzzle"; limit: number; onStart: () => void; busy: boolean; error: string }) {
+function GameStart({ block, limit, onStart, busy, error, scoring }: { block: "memory" | "puzzle"; limit: number; onStart: () => void; busy: boolean; error: string; scoring: Scoring }) {
   return (
-    <div className="timed-quiz timed-quiz-start">
+    <div className="timed-quiz timed-quiz-start has-score-badge">
+      <ScoreBadge scoring={scoring} />
       <button type="button" className="timed-quiz-tap" disabled={busy} onClick={onStart}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : block === "memory" ? "Trykk for å starte memory" : "Trykk for å starte puslespillet"}</strong>
         <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
-        <span className="timed-quiz-warning">{block === "memory" ? "Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng." : "Tiden starter når du trykker. Bytt plass på bitene til bildet er helt – jo raskere, jo flere poeng."}</span>
+        <span className="timed-quiz-warning">{block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : ""}` : `Tiden starter når du trykker. Bytt plass på bitene til bildet er helt – jo raskere, jo flere poeng.${scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : ""}`}</span>
       </button>
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
@@ -326,10 +335,34 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: "memory" | "p
   async function finish() {
     if (startedAt === null) return;
     const seconds = Math.round(Math.min(limit, (Date.now() + skew - startedAt) / 1000) * 1000) / 1000;
-    try { await entries.submit(block, {}, { seconds, points: localGamePoints(seconds, limit) }); writeSession(key, null); }
+    try { await entries.submit(block, {}, { seconds, points: localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); }
     catch (error) { setFailure(authMessage(error)); }
   }
-  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over: startedAt !== null && remaining <= 0 && !done, start, finish, busy, failure };
+  const over = startedAt !== null && remaining <= 0 && !done;
+  const scoring = entryScoring(door, block);
+  // Fullført: poeng fra tjeneren (kan endre seg) eller lokalt. Tiden ute: minuspoengene.
+  const score: BlockScore | null = entryScore(entries.state, block) ?? (over ? { points: -scoring.minus, done: true, failed: true } : null);
+  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score };
+}
+
+function TimedOutMessage({ score }: { score: BlockScore | null }) {
+  return (
+    <div className="quiz-result-message is-wrong" role="status">
+      <p className="quiz-result-status">Tiden er ute</p>
+      <ScoreLine score={score} />
+    </div>
+  );
+}
+function TimedOut({ block, score, readOnly }: { block: "memory" | "puzzle"; score: BlockScore; readOnly?: boolean }) {
+  return (
+    <div className="timed-quiz">
+      <header className="timed-quiz-header">
+        <strong><Icon name={entryIcons[block]} size={16} />{entryNames[block]}</strong>
+        <span className="timed-quiz-used is-over">{readOnly ? "Tiden gikk ut" : "Tiden er ute"}</span>
+      </header>
+      <TimedOutMessage score={score} />
+    </div>
+  );
 }
 
 /* ---------------- Memory ---------------- */
@@ -370,18 +403,18 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   }, [found.size, game.running]);
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="memory" title="Dagens memory"><div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div></Section>;
-    return <Section readOnly={readOnly} block="memory" title="Dagens memory"><GameStart block="memory" limit={limit} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    if (readOnly) return <Section readOnly={readOnly} block="memory" title="Dagens memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
+    return <Section readOnly={readOnly} block="memory" title="Dagens memory"><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="memory" title="Dagens memory">
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="memory" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
-        {game.done ? (
+        {game.over ? <TimedOutMessage score={game.score} /> : game.done ? (
           <div className="quiz-result-message is-right" role="status">
             <p className="quiz-result-status">{readOnly ? "Fullført" : "Alle par funnet!"}</p>
-            <p>{game.done.points ?? 0} poeng</p>
+            <ScoreLine score={game.score} />
           </div>
         ) : (
           <>
@@ -439,8 +472,8 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   });
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill"><div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div></Section>;
-    return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill"><GameStart block="puzzle" limit={limit} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
+    return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill"><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   const tileStyle = (tile: number): React.CSSProperties => ({
     backgroundImage: media.url ? `url("${media.url}")` : undefined,
@@ -452,12 +485,12 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="puzzle" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
-        {game.done ? (
+        {game.over ? <TimedOutMessage score={game.score} /> : game.done ? (
           <>
             {media.url && <div className="puzzle-done" style={{ backgroundImage: `url("${media.url}")` }} role="img" aria-label="Det ferdige bildet" />}
             <div className="quiz-result-message is-right" role="status">
               <p className="quiz-result-status">{readOnly ? "Fullført" : "Bildet er helt!"}</p>
-              <p>{game.done.points ?? 0} poeng</p>
+              <ScoreLine score={game.score} />
             </div>
           </>
         ) : (

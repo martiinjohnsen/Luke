@@ -38,7 +38,8 @@ import { MediaImage } from "./media";
 import { Icon, type IconName } from "./icons";
 import { Dialog } from "./dialog";
 import { AutoTextarea } from "./auto-textarea";
-import { CommentEditor, DoorQuestionsEditor, ShuffleEditor, blankQuestion, type AudioInputRender } from "./door-questions";
+import { CommentEditor, DoorQuestionsEditor, ScoreFields, ShuffleEditor, blankQuestion, type AudioInputRender } from "./door-questions";
+import { entryScoring, quizScoring, withScoring } from "@/lib/scoring";
 import { ContentStack } from "./content-stack";
 import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
@@ -187,7 +188,7 @@ export function DoorEditor({
     return quizzes.length<3 && !quizzes.some(id=>quizBlockType(draft,id)===type);
   }
   function addQuiz(type:"quiz"|"timed"|"sentence") {
-    const question:QuizQuestion=type==="sentence" ? {type:"order",sentence:true,exactOrder:true,points:3,title:SENTENCE_PROMPT,options:[],answerIndex:0,explanation:"",timeLimit:60,timedGroup:"quiz"}
+    const question:QuizQuestion=type==="sentence" ? {type:"order",sentence:true,title:SENTENCE_PROMPT,options:[],answerIndex:0,explanation:"",timeLimit:60,timedGroup:"quiz"}
       : type==="timed" ? {...blankQuestion(),timeLimit:30,timedGroup:"quiz"} : blankQuestion();
     const added=addDoorBlock(draft,"quiz",{questions:[question]});
     if(!added) return;
@@ -454,15 +455,17 @@ export function DoorEditor({
         );
       case "number":
         return <div className="competition-editor">
-          <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{prompt:event.target.value}})}/></label>
+          <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{...draft.number,prompt:event.target.value}})}/></label>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"number")} onChange={({max})=>change({number:{prompt:draft.number?.prompt ?? "",maxScore:max}})}/>
           <p className="field-help">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
         </div>;
       case "challenge":
         return <div className="competition-editor" {...validationAttributes(issues,"challenge")}>
-          <label>Utfordringen<input maxLength={120} value={draft.challenge?.title ?? ""} placeholder="For eksempel: Bygg den fineste snømannen" onChange={event=>change({challenge:{title:event.target.value,body:draft.challenge?.body ?? ""}})}/></label>
+          <label>Utfordringen<input maxLength={120} value={draft.challenge?.title ?? ""} placeholder="For eksempel: Bygg den fineste snømannen" onChange={event=>change({challenge:{...draft.challenge,title:event.target.value,body:draft.challenge?.body ?? ""}})}/></label>
           <FieldError issues={issues} field="challenge" />
-          <label>Beskrivelse<span className="optional">Valgfritt</span><AutoTextarea rows={3} maxLength={3000} value={draft.challenge?.body ?? ""} placeholder="Forklar reglene, og hva de skal sende inn." onChange={event=>change({challenge:{title:draft.challenge?.title ?? "",body:event.target.value}})}/></label>
-          <p className="field-help">Mottakerne sender inn tekst, bilde og/eller lyd. Du ser innsendingene og rangerer dem i konkurranseoversikten.</p>
+          <label>Beskrivelse<span className="optional">Valgfritt</span><AutoTextarea rows={3} maxLength={3000} value={draft.challenge?.body ?? ""} placeholder="Forklar reglene, og hva de skal sende inn." onChange={event=>change({challenge:{...draft.challenge,title:draft.challenge?.title ?? "",body:event.target.value}})}/></label>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"challenge")} onChange={({max})=>change({challenge:{title:draft.challenge?.title ?? "",body:draft.challenge?.body ?? "",maxScore:max}})}/>
+          <p className="field-help">Mottakerne sender inn tekst, bilde og/eller lyd. Du ser innsendingene og rangerer dem i konkurranseoversikten. 1. plass får maks poeng.</p>
         </div>;
       case "memory":
         return <MemoryEditor value={draft.memory!} uploading={uploading} onChange={memory=>change({memory})} onUpload={(file,pair)=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,cards:previous.memory!.cards.map((card,index)=>index===pair ? image : card)}}),true)}/>;
@@ -479,7 +482,8 @@ export function DoorEditor({
             </label>
             <label>Tidsfrist<TimeLimitInput value={draft.puzzle?.timeLimit ?? 120} onChange={timeLimit=>change({puzzle:{...draft.puzzle!,timeLimit:Math.max(10,timeLimit)}})}/></label>
           </div>
-          <p className="field-help">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng.</p>
+          <ScoreFields {...entryScoring(draft,"puzzle")} onChange={({max,minus})=>change({puzzle:{...draft.puzzle!,maxScore:max,minusScore:minus}})}/>
+          <p className="field-help">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng. Minuspoengene gis hvis tiden går ut.</p>
         </div>;
       case "map":
         return <MapEditor value={draft.map ?? {query:"",url:""}} issues={issues} onChange={map=>change({map})}/>;
@@ -490,7 +494,7 @@ export function DoorEditor({
               <FieldError issues={issues} field="quiz" />
               <SentenceEditor
                 question={draft.questions?.[0]}
-                onChange={(question) => change({ questions: withTimeLimit([question], question.timeLimit ?? 60, id) })}
+                onChange={(question) => change({ questions: withScoring(withTimeLimit([question], question.timeLimit ?? 60, id), {}) })}
                 onImage={(file) => void uploadQuestionImage(file,id,0)}
                 uploading={uploading}
                 audioInput={commentAudio(id)}
@@ -508,10 +512,12 @@ export function DoorEditor({
                 <p className="field-help">Mottakeren ser spørsmålene først når de trykker «Start». Jo raskere riktige svar, jo flere poeng.</p>
               </div>
             )}
+            <ScoreFields {...quizScoring(draft.questions ?? [])} onChange={(scoring) => change({ questions: withScoring(draft.questions ?? [], scoring) })} />
+            <p className="field-help score-help">{blockTimeLimit(rootDraft,id) !== undefined ? "Poengene deles likt på spørsmålene. Svarer man feil, eller tiden går ut, gis minuspoengene for de spørsmålene." : "Poengene deles likt på spørsmålene, og hvert svar må være helt riktig. Feil svar gir minuspoeng for det spørsmålet."}</p>
             <DoorQuestionsEditor
               issues={issues}
               value={draft.questions ?? []}
-              onChange={(questions) => change({ questions: withTimeLimit(questions, blockTimeLimit(rootDraft,id), id) })}
+              onChange={(questions) => change({ questions: withScoring(withTimeLimit(questions, blockTimeLimit(rootDraft,id), id), quizScoring(draft.questions ?? [])) })}
               onImage={(index,file) => void uploadQuestionImage(file,id,index)}
               uploading={uploading}
               audioInput={commentAudio(id)}
@@ -825,7 +831,7 @@ function MapEditor({ value, issues, onChange }: { value: { query: string; url: s
 /** Setningsgåte: eieren skriver en beskrivelse og en setning. Mottakeren får ordene stokket. */
 const SENTENCE_PROMPT = "Sett ordene i riktig rekkefølge!";
 function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: { question?: QuizQuestion; onChange: (question: QuizQuestion) => void; onImage: (file?: File) => void; uploading: boolean; audioInput?: AudioInputRender }) {
-  const base: QuizQuestion = question ?? { type: "order", sentence: true, exactOrder: true, points: 3, title: SENTENCE_PROMPT, options: [], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" };
+  const base: QuizQuestion = question ?? { type: "order", sentence: true, title: SENTENCE_PROMPT, options: [], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" };
   const [sentence, setSentence] = useState(base.options.join(" "));
   const words = sentenceWords(sentence);
   return (
@@ -866,13 +872,9 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
         <label>Tidsfrist
           <TimeLimitInput value={base.timeLimit ?? 60} onChange={(timeLimit) => onChange({ ...base, timeLimit })} />
         </label>
-        <label>Poeng for riktig setning
-          <select value={base.points ?? 3} onChange={(event) => onChange({ ...base, points: Number(event.target.value) })}>
-            {[0, 1, 2, 3, 4, 5].map((points) => <option key={points} value={points}>{points} poeng</option>)}
-          </select>
-        </label>
-        <p className="field-help">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng.</p>
+        <p className="field-help">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng. Minuspoengene gis ved feil setning eller hvis tiden går ut.</p>
       </div>
+      <ScoreFields {...quizScoring([base])} onChange={(scoring) => onChange(withScoring([base], scoring)[0])} />
       <CommentEditor question={base} onChange={(patch) => onChange({ ...base, ...patch })} onImage={onImage} uploading={uploading} audioInput={audioInput} />
     </div>
   );
@@ -900,6 +902,7 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
         {value.size === 6 && <button type="button" className="button secondary small-button" onClick={() => resize(4)}>Bytt til 4 × 4</button>}
         <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
       </div>
+      <ScoreFields max={value.maxScore ?? 100} minus={value.minusScore ?? 0} onChange={({ max, minus }) => onChange({ ...value, maxScore: max, minusScore: minus })} />
       <p className="field-help">Mottakeren får 4 × 4 kort (8 par) i tilfeldig rekkefølge. Trykk på et par, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
       <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${value.size === 4 ? 4 : 6}, minmax(0, 1fr))` }}>
         {value.cards.map((card, index) => (

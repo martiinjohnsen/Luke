@@ -8,6 +8,36 @@ import { useRef, useState, type ReactNode } from "react";
 import { useDragReorder } from "./drag-reorder";
 import { validOrder } from "@/lib/model";
 
+/** Maks poeng og minuspoeng for en konkurranse (0–100 hver). */
+export function ScoreFields({ max, minus, onChange, withMinus = true }: { max: number; minus: number; onChange: (value: { max: number; minus: number }) => void; withMinus?: boolean }) {
+  return (
+    <div className="quiz-scoring-fields score-fields">
+      <label>Maks poeng<span className="optional">0–100</span><ScoreInput label="Maks poeng" value={max} onChange={(value) => onChange({ max: value, minus })} /></label>
+      {withMinus && <label>Minuspoeng ved feil<span className="optional">0–100</span><ScoreInput label="Minuspoeng ved feil" value={minus} onChange={(value) => onChange({ max, minus: value })} /></label>}
+    </div>
+  );
+}
+function ScoreInput({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
+  const [text, setText] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      maxLength={3}
+      aria-label={label}
+      value={focused ? text : String(value)}
+      onFocus={() => { setText(String(value)); setFocused(true); }}
+      onBlur={() => setFocused(false)}
+      onChange={(event) => {
+        const digits = event.target.value.replace(/[^0-9]/g, "").slice(0, 3);
+        setText(digits);
+        if (digits !== "") onChange(Math.min(100, Number(digits)));
+      }}
+    />
+  );
+}
 export type AudioInputRender = (value: string | undefined, onChange: (source: string | undefined) => void) => ReactNode;
 export function blankQuestion(
   type: "choice" | "text" | "order" = "choice",
@@ -142,10 +172,8 @@ export function DoorQuestionsEditor({
                             title: q.title,
                             explanation: q.explanation,
                             explanationImage: q.explanationImage,
-                            points: q.points,
-                            penalty: q.penalty,
-                            partialCredit: type === "choice" ? q.partialCredit : undefined,
-                            exactOrder: type === "order" ? q.exactOrder : undefined,
+                            maxScore: q.maxScore,
+                            minusScore: q.minusScore,
                           }
                           : q,
                       ),
@@ -299,20 +327,6 @@ export function DoorQuestionsEditor({
                 )}
               </>
             )}
-            <div className="quiz-scoring-fields">
-              <label>{kind === "order" ? (question.exactOrder ? "Poeng for helt riktig rekkefølge" : "Poeng per riktig plassering") : "Poeng for riktig svar"}
-                <select value={question.points ?? 1} onChange={event=>change(index,{points:Number(event.target.value)})}>
-                  {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} poeng</option>)}
-                </select>
-              </label>
-              <label>{kind === "order" ? "Minuspoeng ved feil rekkefølge" : "Minuspoeng for feil svar"}
-                <select value={question.penalty === true ? 1 : question.penalty || 0} onChange={event=>change(index,{penalty:Number(event.target.value)})}>
-                  {[0,1,2,3,4,5].map(points=><option key={points} value={points}>{points} minuspoeng</option>)}
-                </select>
-              </label>
-              {kind === "order" && <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!question.exactOrder} onChange={event=>change(index,{exactOrder:event.target.checked || undefined})}/><span className="switch"/></span><span>Mottakeren må ha helt riktig rekkefølge for å få poeng</span></label>}
-              {kind === "choice" && <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!question.partialCredit} onChange={event=>change(index,{partialCredit:event.target.checked})}/><span className="switch"/></span><span>Gi delpoeng for hvert riktig valgt alternativ</span></label>}
-            </div>
             {kind === "order" && <ShuffleEditor question={question} onChange={(shuffle) => change(index, { shuffle })} />}
             <CommentEditor
               question={question}

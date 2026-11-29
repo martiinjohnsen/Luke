@@ -91,12 +91,20 @@ export function usePreviewProgress(userId: string | null, calendarId: string, ye
     catch (error) { report(error); }
     finally { setPending(previous => previous === identity ? "" : previous); }
   };
+  /** «Start på nytt»: tømmer lagret prøvefremdrift i begge modusene. */
+  const reset = async () => {
+    try {
+      const { error } = await rpcForUser(userId, "reset_luke_preview", { p_calendar_id: calendarId });
+      if (error) throw error;
+      accept(await request("load"));
+    } catch (error) { report(error); }
+  };
   const active = snapshot.identity === identity;
   return {
     data: active ? snapshot.data : emptyPreviewProgress,
     ready: active && snapshot.ready,
     error: active ? snapshot.error : "",
     pending: pending === identity,
-    setSaving, merge,
+    setSaving, merge, reset,
   };
 }

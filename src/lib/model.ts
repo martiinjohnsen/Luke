@@ -104,6 +104,9 @@ export interface QuizQuestion {
   shuffle?: number[];
   explanationImage?: string;
   explanationAudio?: string;
+  /** Maks poeng (0–100) og minuspoeng ved feil (0–100) for hele quizblokken; samme verdi på alle spørsmål i blokken. */
+  maxScore?: number;
+  minusScore?: number;
 }
 export interface CalendarQuiz {
   title: string;
@@ -194,13 +197,13 @@ export interface Door {
   activity?: { title: string; body: string };
   scratch?: { text: string; image: string };
   /** Velg et tall: alle velger 1–5, og færrest like valg gir flest poeng. */
-  number?: { prompt: string };
+  number?: { prompt: string; maxScore?: number };
   /** Dagens utfordring: mottakerne sender inn tekst, bilde og/eller lyd, og eieren rangerer. */
-  challenge?: { title: string; body: string };
+  challenge?: { title: string; body: string; maxScore?: number };
   /** Memory: 4×4 (8 par) eller 6×6 (18 par). Kort er «sym:<navn>» eller en bildekilde. */
-  memory?: { size: 4 | 6; cards: string[]; timeLimit: number };
+  memory?: { size: 4 | 6; cards: string[]; timeLimit: number; maxScore?: number; minusScore?: number };
   /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
-  puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number };
+  puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number };
 }
 export interface AdventCalendar {
   remote?: boolean;
@@ -590,6 +593,10 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
   const misses = selected.length - hits;
   return Math.round((hits * points / correct.length - penalty * misses) * 100) / 100;
 }
+/** Maks poeng/minuspoeng: helt tall 0–100 (eller ikke satt). */
+function scoreSetting(value: unknown): boolean {
+  return value === undefined || (Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100);
+}
 function isQuestion(value: unknown): value is QuizQuestion {
   if (
     !record(value) ||
@@ -603,6 +610,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.points !== undefined && (!Number.isInteger(value.points) || Number(value.points) < 0 || Number(value.points) > 5)) return false;
   if (value.penalty !== undefined && typeof value.penalty !== "boolean" && (!Number.isInteger(value.penalty) || Number(value.penalty) < 0 || Number(value.penalty) > 5)) return false;
   if (value.partialCredit !== undefined && typeof value.partialCredit !== "boolean") return false;
+  if (!scoreSetting(value.maxScore) || !scoreSetting(value.minusScore)) return false;
   if (value.exactOrder !== undefined && typeof value.exactOrder !== "boolean") return false;
   if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 5 || Number(value.timeLimit) > 3600)) return false;
   if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
@@ -974,8 +982,9 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         !string(door.activity.body, 3000))
     )
       return false;
-    if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300))) return false;
-    if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000))) return false;
+    if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300) || !scoreSetting(door.number.maxScore))) return false;
+    if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000) || !scoreSetting(door.challenge.maxScore))) return false;
+    for (const game of [door.memory, door.puzzle]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;

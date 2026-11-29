@@ -1,0 +1,108 @@
+/**
+ * Poengsystemet (samme regler som luke_scores på tjeneren).
+ *
+ * Hver konkurranse har maks poeng (0–100, standard 100) og minuspoeng ved feil
+ * eller ikke fullført (0–100, standard 0). Ytelsen P (0–1):
+ *   quiz: andel riktige
+ *   på tid: andel riktige × (0,2 + 0,8 × fart), fart = (1+cos(π·(t/T)^1,3))/2
+ * Er flere ferdige, blandes ytelsen med plasseringen: 0,65·P + 0,35·(0,2 + 0,8·r).
+ * Poeng = maks × blanding − minus × andel feil (avrundet).
+ * I forhåndsvisning og lokale kalendere er man alltid alene, så bare ytelsen teller.
+ */
+import {
+  blockDoor,
+  blockQuestionOffset,
+  isQuestionComplete,
+  isQuizResponseCorrect,
+  questionsForDoor,
+  validQuizResponse,
+  type AdventCalendar,
+  type Door,
+  type DoorBlockId,
+  type EntryBlock,
+  type QuizQuestion,
+} from "./model.ts";
+import { questionKey, type QuizProgress } from "./quiz-progress.ts";
+
+export const DEFAULT_MAX_SCORE = 100;
+export type Scoring = { max: number; minus: number };
+export type BlockScore = { points: number; done: boolean; failed?: boolean; seconds?: number | null; provisional?: boolean };
+/** Poeng for alle konkurranser i én luke, med blokk-ID som nøkkel («quiz», «quiz:2», «memory» …). */
+export type DayScores = Record<string, BlockScore>;
+
+const clampScore = (value: unknown, fallback: number) =>
+  typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100 ? value : fallback;
+
+/** Innstillingene for en quizblokk ligger på hvert spørsmål (samme verdi); det første gjelder. */
+export function quizScoring(questions: readonly QuizQuestion[]): Scoring {
+  return { max: clampScore(questions[0]?.maxScore, DEFAULT_MAX_SCORE), minus: clampScore(questions[0]?.minusScore, 0) };
+}
+export function withScoring(questions: QuizQuestion[], scoring: Partial<Scoring>): QuizQuestion[] {
+  return questions.map((question) => {
+    const rest = { ...question };
+    // Gamle innstillinger per spørsmål gjelder ikke lenger.
+    delete rest.points; delete rest.penalty; delete rest.partialCredit; delete rest.exactOrder;
+    const max = scoring.max ?? question.maxScore, minus = scoring.minus ?? question.minusScore;
+    return { ...rest, ...(max !== undefined ? { maxScore: max } : {}), ...(minus !== undefined ? { minusScore: minus } : {}) };
+  });
+}
+export function entryScoring(door: Door, block: EntryBlock): Scoring {
+  const settings = door[block] as { maxScore?: number; minusScore?: number } | undefined;
+  return { max: clampScore(settings?.maxScore, DEFAULT_MAX_SCORE), minus: block === "memory" || block === "puzzle" ? clampScore(settings?.minusScore, 0) : 0 };
+}
+/** Kan man få minuspoeng i denne konkurransen? (Ikke i «Velg et tall» og «Dagens utfordring».) */
+export function hasMinus(block: string) { return block !== "number" && block !== "challenge"; }
+
+/** Fart 0–1: 1 ved 0 sekunder, 0 ved fristen. */
+export function speedShare(seconds: number, limit: number): number {
+  const x = Math.min(1, Math.max(0, limit > 0 ? seconds / limit : 1));
+  return (1 + Math.cos(Math.PI * Math.pow(x, 1.3))) / 2;
+}
+export function timedPerformance(seconds: number, limit: number) { return 0.2 + 0.8 * speedShare(seconds, limit); }
+/** Poeng ut fra ytelse, andel feil og (når flere er ferdige) plassering r (1 = best). */
+export function competitionPoints(scoring: Scoring, performance: number, failShare: number, rank: number | null = null): number {
+  if (performance <= 0) return Math.round(-scoring.minus * failShare);
+  const blend = rank === null ? performance : 0.65 * performance + 0.35 * (0.2 + 0.8 * rank);
+  return Math.round(scoring.max * blend - scoring.minus * failShare);
+}
+/** «Velg et tall»: 100 minus andelen som valgte samme tall; har alle valgt likt, deles 100 på antallet. Skaleres til maks. */
+export function numberShare(numbers: Record<string, number>, mine: number): number {
+  const total = Object.values(numbers).reduce((sum, value) => sum + value, 0);
+  const same = numbers[String(mine)] ?? 0;
+  if (!total || !same) return 0;
+  return same === total ? 100 / same : 100 - same / total * 100;
+}
+
+/** Quizblokkene i en luke med spørsmålene sine (samme rekkefølge og nummerering som tjeneren). */
+export function quizBlocks(door: Door, calendar?: AdventCalendar) {
+  return (["quiz", "quiz:2", "quiz:3"] as const).map((id) => {
+    const source = id === "quiz" ? { ...door, extra: undefined } : door.extra?.[id];
+    const questions = source ? questionsForDoor(source, calendar).filter(isQuestionComplete) : [];
+    const offset = blockQuestionOffset(door, id, calendar);
+    return { id: id as DoorBlockId, questions, items: questions.map((question, index) => ({ index: offset + index, question })) };
+  }).filter((block) => block.questions.length > 0);
+}
+
+type Item = { index: number; question: QuizQuestion };
+/** Poeng for én quizblokk der man er alene (forhåndsvisning/lokalt). startedAt: når tidsquizen ble startet (ms). */
+export function localQuizScore(day: number, items: readonly Item[], answers: QuizProgress, startedAt: number | null, now = Date.now()): BlockScore {
+  const scoring = quizScoring(items.map((item) => item.question));
+  const limit = items.find(({ question }) => question.timeLimit)?.question.timeLimit;
+  const attempts = items.map(({ index, question }) => ({ question, attempt: answers[questionKey(day, index, question)] }));
+  const answered = attempts.filter(({ question, attempt }) => attempt && validQuizResponse(question, attempt));
+  const correct = answered.filter(({ question, attempt }) => isQuizResponseCorrect(question, attempt!)).length;
+  const all = answered.length >= items.length;
+  const timedOut = !!limit && startedAt !== null && now > startedAt + (limit + 1) * 1000;
+  const done = all || timedOut;
+  if (!done) return { points: 0, done: false };
+  const times = answered.map(({ attempt }) => attempt!.result?.seconds ?? attempt!.seconds).filter((value): value is number => typeof value === "number");
+  const seconds = limit ? (all && times.length ? Math.min(limit, Math.max(...times)) : limit) : null;
+  const share = correct / items.length;
+  const performance = correct === 0 ? 0 : limit ? share * timedPerformance(seconds ?? limit, limit) : share;
+  return { points: competitionPoints(scoring, performance, 1 - share), done: true, failed: performance === 0, seconds: limit && all ? seconds : null };
+}
+
+/** Rammer for poengboksen før start: maks poeng og eventuelle minuspoeng. */
+export function scoreLabel(scoring: Scoring, withMinus: boolean): { max: string; minus: string | null } {
+  return { max: `Opptil ${scoring.max} poeng`, minus: withMinus && scoring.minus > 0 ? `−${scoring.minus} ved feil` : null };
+}

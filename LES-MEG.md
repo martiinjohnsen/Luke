@@ -1793,3 +1793,46 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   (eller tid/plassering) står i en overskrift inne i hver boks, også for vanlig
   quiz (sum poeng).
 - Cachenavn `luke-shell-2026-11-29-overview-days-v76`.
+
+### 29. november 2026: Nytt poengsystem (maks/minus per konkurranse, tid og plassering)
+
+Martin ba om et nytt poengsystem. Migrering `202611290005_relative_scoring.sql` er kjørt
+og kontrollert i produksjon før push. Kontrollen omfattet funksjonsdefinisjoner og
+rettigheter, og `luke_scores` er kjørt på alle kalendere uten feil.
+
+- **Innstillinger per konkurranse:**
+  - Hver konkurranse har `maxScore` (0–100, standard 100) og `minusScore` (0–100, standard 0).
+  - For quiz, tidsquiz og setningsgåte ligger innstillingene på alle spørsmålene i blokken.
+    `luke_question_key` utelater feltene, så nøklene er uendret.
+  - For de andre konkurransene ligger innstillingene på `door.number`, `door.challenge`,
+    `door.memory` og `door.puzzle`.
+  - Tall og utfordring har bare maks poeng.
+  - De gamle valgene per spørsmål er fjernet fra redigeringen: poeng 0–5, minuspoeng,
+    delpoeng og poeng per plassering.
+  - Hvert svar må nå være helt riktig.
+- **Utregning:** `luke_scores` på tjeneren og `src/lib/scoring.ts` i appen bruker samme regler.
+  - Ytelse:
+    - Vanlig quiz: andel riktige.
+    - På tid: andel riktige × (0,2 + 0,8 × fart).
+    - Fart = (1+cos(π·(t/T)^1,3))/2.
+    - Den som fullfører innen tiden får aldri under 20 %.
+  - Når flere er ferdige: 0,65·ytelse + 0,35·(0,2 + 0,8·plassering).
+  - Poeng = maks × dette − minus × andel feil.
+  - Alene ferdig, og i forhåndsvisningen: bare ytelsen teller.
+  - Tiden ute uten å bli ferdig teller som ferdig, med minuspoeng.
+  - Velg et tall: andelsregelen skalert til maks.
+  - Utfordring: 1. plass gir maks, sist rangerte får ned mot 20 %.
+  - Samarbeidspartnere telles ikke med.
+- **Visning:**
+  - En liten boks øverst til høyre før start viser «Maks X p» og eventuelt «−Y ved feil».
+    For quiz, tall og utfordring sitter den til høyre i overskriften.
+  - Etter gjennomføring vises poengene. Når flere deltar og ikke alle er ferdige, vises
+    «Poengene kan endre seg når flere har gjennomført».
+  - Per-spørsmål-poengene er fjernet.
+  - Oversikten bruker `scores` fra `get_luke_participants`. Dagsum og totalsum er summen
+    av konkurransene.
+  - `get_luke_entries` gir `scores` for alle konkurranser i luka.
+- **Forhåndsvisning:** «Start på nytt» vises alltid. Med «Lagre fremdrift» på tømmer den
+  også kontolagringen via `reset_luke_preview`.
+- **Tester:** `tests/scoring.test.ts` og `supabase/tests/relative_scoring.sql`.
+  Eksempler: 30 av 60 sekunder alene gir 72. Når en annen er raskere, faller det til 54.

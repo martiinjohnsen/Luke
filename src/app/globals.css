@@ -10315,3 +10315,20 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .puzzle-tile.is-ghost { display: block; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 2px #fff, 0 14px 30px #3a244d55; }
 .puzzle-board.is-dragging .puzzle-tile { cursor: grabbing; }
 .memory-palette > label.memory-upload { margin: 0; }
+
+/* Poeng: liten boks øverst til høyre før start, poeng etter gjennomføring */
+.has-score-badge { position: relative; }
+.score-badge { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 10px; background: #fffffff0; color: var(--primary-dark); line-height: 1.15; text-align: right; white-space: nowrap; }
+.score-badge strong { font: 700 13px var(--font); font-variant-numeric: tabular-nums; }
+.score-badge small { font-size: 10.5px; font-weight: 600; color: #a33d53; }
+.has-score-badge > .score-badge { position: absolute; top: 24px; right: 24px; z-index: 1; }
+.door-quiz-player > .competition-heading .score-badge, .competition-block > .competition-heading .score-badge { margin-left: auto; }
+.score-points { margin: 6px 0 0 !important; font: 700 15px var(--font); font-variant-numeric: tabular-nums; color: var(--primary-dark); }
+.score-note { margin: 4px 0 0 !important; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.own-results-note { margin: -4px 0 12px !important; }
+.quiz-block-score { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--theme-color, var(--primary)) 8%, #ffffffa0); }
+.quiz-block-score > strong { font-size: 13px; color: var(--primary-dark); }
+.score-fields { margin-top: 6px; }
+.score-fields input { max-width: 110px; }
+.score-help { margin-top: -4px; }
+@media (max-width: 600px) { .has-score-badge > .score-badge { top: 18px; right: 18px; } .score-badge { padding: 4px 8px; } }
