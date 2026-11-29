@@ -1851,3 +1851,21 @@ Migrering `202611290006_gentler_scoring.sql` er kjørt og kontrollert i produksj
   Poengene blir aldri over maks og aldri under 20 %.
   - 71 alene blir 64 for den dårligste.
   - Med maks 40 blir 28 til 26 for den dårligste.
+
+### 29. november 2026: Frist som justeres etter resultatene, og to forklaringstekster
+
+Migrering `202611290007_adaptive_limit.sql` er kjørt og kontrollert i produksjon før push.
+
+- **Fristjustering:** når minst to er ferdige med en konkurranse på tid, regnes farten som om
+  fristen var 1,5 × tiden til den tregeste.
+  - Gjelder tidsquiz, setningsgåte, memory og puslespill.
+  - Den justerte fristen blir aldri lengre enn avsenderens frist.
+  - Har noen gått ut på tid, gjelder avsenderens frist uendret.
+  - Formålet er å skille deltakerne når avsenderen har satt fristen for romslig.
+  - Eksempel med 120 sekunders frist: 20 og 30 sekunder ga før 100 og 87 poeng, nå 86 og 43.
+  - Lokalt og i forhåndsvisningen er man alene, så der skjer ingen justering.
+- **Forhåndsvisningen:** en kursiv linje under bryterne forklarer at de bare gjelder
+  forhåndsvisningen, og at lukene alltid er låst til datoen for mottakerne.
+- **Delingsvinduet:** under «Inviter samarbeidspartner» står det at kalenderen fortsatt
+  kan redigeres etter deling, og at endringene oppdateres hos mottakerne.
+  Dette gjelder både gratis og betalt deling.

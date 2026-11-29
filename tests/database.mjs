@@ -194,6 +194,7 @@ try {
   await db.exec(scoring);
   await db.exec(scoring);
   await db.exec(await readFile(new URL("../supabase/migrations/202611290006_gentler_scoring.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290007_adaptive_limit.sql", import.meta.url), "utf8"));
   const scoringResult = await db.exec(await readFile(new URL("../supabase/tests/relative_scoring.sql", import.meta.url), "utf8"));
   console.log(scoringResult.at(-1).rows[0].result);
   for (const name of ["number_percent.sql", "map_sentence.sql", "timed_quiz.sql", "shuffle_comment_audio.sql"]) {

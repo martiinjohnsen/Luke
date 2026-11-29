@@ -31,14 +31,14 @@ begin
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',a,1,'memory','{}',30);
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
   assert s.points=71 and s.done and s.provisional,'Alone: only own time counts (71), still provisional, got '||s.points;
-  -- B raskere (15 s): A faller til 64 (−10 %), B får 100 (maks).
+  -- B raskere (15 s): fristen regnes som 45 s (1,5 × tregeste), A får 43, B 99.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',b,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',b,1,'memory','{}',15);
   select points into p from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert p=64,'Slowest of two drops 10 % to 64, got '||p;
+  assert p=43,'Slowest of two, with the limit adjusted to 45 s, gets 43, got '||p;
   select points into p from public.luke_scores('rs-test') where user_id=b and block='memory';
-  assert p=100,'Fastest of two is capped at max 100, got '||p;
-  -- C startet, men tiden gikk ut: ferdig, mislyktes, −20. A er nå midt på treet.
+  assert p=99,'Fastest of two gets 99, got '||p;
+  -- C startet, men tiden gikk ut: ferdig, mislyktes, −20. Da gjelder avsenderens frist igjen, og A er midt på treet.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',c,1,'game:memory',now()-interval '5 minutes');
   select * into s from public.luke_scores('rs-test') where user_id=c and block='memory';
   assert s.done and s.failed and s.points=-20,'Timed out game gives the minus points';

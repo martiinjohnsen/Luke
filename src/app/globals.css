@@ -10332,3 +10332,9 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .score-fields input { max-width: 110px; }
 .score-help { margin-top: -4px; }
 @media (max-width: 600px) { .has-score-badge > .score-badge { top: 18px; right: 18px; } .score-badge { padding: 4px 8px; } }
+
+/* Forklaring under forhåndsvisningens brytere, og påminnelse i delingsvinduet */
+.preview-controls > .preview-note { flex-basis: 100%; margin: -22px 0 0; text-align: center; font-size: 11.5px; font-style: italic; line-height: 1.5; color: var(--muted); opacity: 1; }
+.share-edit-note { margin: 2px 0 6px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #ffffffa8; font-size: 13px; line-height: 1.5; color: var(--primary-dark); }
+.share-edit-note strong { color: #a33d53; margin-right: 3px; }
+@media (max-width: 600px) { .preview-controls > .preview-note { margin-top: -4px; font-size: 11px; } }

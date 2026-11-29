@@ -302,6 +302,7 @@ export function RecipientView({
               }}
             >Start på nytt</button>
           </div>
+          <p className="preview-note">Bryterne gjelder bare det du ser her i forhåndsvisningen. Mottakerne ser aldri dette – for dem er hver luke låst til datoen den åpner, uansett hva du velger her.</p>
         </div>
       )}
       {owner && preview.error && <p className="preview-sync-error" role="alert">Prøvefremdriften kunne ikke synkroniseres. {preview.error}</p>}
