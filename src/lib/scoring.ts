@@ -49,10 +49,16 @@ export function withScoring(questions: QuizQuestion[], scoring: Partial<Scoring>
 }
 export function entryScoring(door: Door, block: EntryBlock): Scoring {
   const settings = door[block] as { maxScore?: number; minusScore?: number } | undefined;
-  return { max: clampScore(settings?.maxScore, DEFAULT_MAX_SCORE), minus: block === "memory" || block === "puzzle" ? clampScore(settings?.minusScore, 0) : 0 };
+  return { max: clampScore(settings?.maxScore, DEFAULT_MAX_SCORE), minus: hasMinus(block) ? clampScore(settings?.minusScore, 0) : 0 };
 }
-/** Kan man få minuspoeng i denne konkurransen? (Ikke i «Velg et tall» og «Dagens utfordring».) */
-export function hasMinus(block: string) { return block !== "number" && block !== "challenge"; }
+/** Kan man få minuspoeng i denne konkurransen? (Ikke i «Velg et tall», «Dagens utfordring» og «Poengsamling».) */
+export function hasMinus(block: string) { return block !== "number" && block !== "challenge" && block !== "collect"; }
+/** Reaksjonshastighet: 250 ms eller raskere gir full fart, 1,2 s eller tregere gir bunnen (0,2). Samme som tjeneren. */
+export function reactionPerformance(ms: number) { return 0.2 + 0.8 * Math.min(1, Math.max(0, (1.2 - ms / 1000) / 0.95)); }
+/** Poengsamling: boksens verdi (skalert til maks) hvis man er alene om boksen, ellers 0. */
+export function collectPoints(scoring: Scoring, boxes: Record<string, number>, box: number) {
+  return (boxes[String(box)] ?? 0) === 1 ? Math.round(scoring.max * box / 100) : 0;
+}
 
 /** Fart 0–1: 1 ved 0 sekunder, 0 ved fristen. */
 export function speedShare(seconds: number, limit: number): number {

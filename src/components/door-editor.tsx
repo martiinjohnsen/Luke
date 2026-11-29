@@ -14,6 +14,7 @@ import {
   memoryPairs,
   MEMORY_SYMBOLS,
   type MemorySymbol,
+  type ReactionCount,
   sentenceWords,
   SENTENCE_MAX_WORDS,
   type QuizQuestion,
@@ -50,7 +51,8 @@ const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle"];
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -85,6 +87,8 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   challenge: "trophy",
   memory: "cards",
   puzzle: "puzzle",
+  collect: "coins",
+  reaction: "bolt",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -181,6 +185,8 @@ export function DoorEditor({
     if(block==="challenge") patch.challenge={title:"",body:""};
     if(block==="memory") patch.memory={size:4,cards:defaultMemoryCards(4),timeLimit:90};
     if(block==="puzzle") patch.puzzle={image:"",size:3,timeLimit:120};
+    if(block==="collect") patch.collect={};
+    if(block==="reaction") patch.reaction={target:"sym:star",count:4};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
     const added=addDoorBlock(draft,block,patch);if(!added) return;
@@ -478,6 +484,33 @@ export function DoorEditor({
           <MemoryEditor value={draft.memory!} uploading={uploading} onChange={memory=>change({memory})} onUpload={(file,pair)=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,cards:previous.memory!.cards.map((card,index)=>index===pair ? image : card)}}),true)}/>
           <CommentEditor question={draft.memory ?? {}} onChange={patch=>change({memory:{...draft.memory!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("memory")}/>
         </>;
+      case "collect":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakerne velger én av ti bokser: 100, 90, 80 og så videre ned til 10. Tallet er poengene de kan få, men velger to eller flere samme boks, får ingen av dem noe. Det lønner seg altså å velge høyt nok, men en boks ingen andre tar. Fordelingen vises etter at man har valgt.</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"collect")} onChange={({max})=>change({collect:{...draft.collect,maxScore:max}})}/>
+          <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("collect")}/>
+        </div>;
+      case "reaction":
+        return <div className="competition-editor reaction-editor">
+          <p className="field-help competition-intro">Mottakeren ser figuren under og trykker «Start». Feltet blir blankt, og et sted mellom 5 og 7 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall figurer
+              <select value={draft.reaction?.count ?? 4} onChange={event=>change({reaction:{...draft.reaction!,count:Number(event.target.value) as ReactionCount}})}>
+                <option value={1}>1 (bare trykk så fort du kan)</option><option value={2}>2 ved siden av hverandre</option><option value={4}>4 (2 × 2)</option><option value={9}>9 (3 × 3)</option><option value={16}>16 (4 × 4)</option>
+              </select>
+            </label>
+          </div>
+          <ScoreFields {...entryScoring(draft,"reaction")} onChange={({max,minus})=>change({reaction:{...draft.reaction!,maxScore:max,minusScore:minus}})}/>
+          <p className="field-label-text">Figuren de skal trykke på</p>
+          <div className="memory-palette reaction-palette" aria-label="Figuren de skal trykke på">
+            {MEMORY_SYMBOLS.map((symbol) => (
+              <button key={symbol} type="button" className={`memory-symbol${draft.reaction?.target === `sym:${symbol}` ? " is-selected" : ""}`} title={memorySymbolNames[symbol]} aria-label={memorySymbolNames[symbol]} aria-pressed={draft.reaction?.target === `sym:${symbol}`} onClick={() => change({reaction:{...draft.reaction!,target:`sym:${symbol}`}})}>
+                <MemorySymbolArt symbol={symbol} size={26} />
+              </button>
+            ))}
+          </div>
+          <CommentEditor question={draft.reaction ?? {}} onChange={patch=>change({reaction:{...draft.reaction!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({reaction:{...previous.reaction!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("reaction")}/>
+        </div>;
       case "puzzle":
         return <div className="competition-editor" {...validationAttributes(issues,"puzzle")}>
           <p className="field-help competition-intro">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
@@ -734,12 +767,12 @@ export function DoorEditor({
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("timed")} onClick={() => addQuiz("timed")}><Icon name="hourglass" size={16} />Tidsquiz</button>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>
-                {(["number","challenge","memory","puzzle"] as const).map(block=>(
+                {entryKinds.map(block=>(
                   <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(draft,block)===0} onClick={() => add(block)}><Icon name={blockIcons[block]} size={16} />{blockNames[block]}</button>
                 ))}
               </div>
             </div>
-            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("timed") && !canAddQuiz("sentence") && (["number","challenge","memory","puzzle"] as const).every(block=>remainingBlocks(draft,block)===0) && (
+            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("timed") && !canAddQuiz("sentence") && entryKinds.every(block=>remainingBlocks(draft,block)===0) && (
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>

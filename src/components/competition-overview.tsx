@@ -1,15 +1,15 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
-import { entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
+import { collectPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
-import { EXAMPLE_NAMES, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
+import { EXAMPLE_NAMES, exampleCollectCounts, exampleCollectPicks, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
 import { DoorQuizPlayer, competitionKinds, competitionNames, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
@@ -291,7 +291,7 @@ function DayDetail({ item, calendar, answers, state, scores }: { item: DayItem; 
 function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calendar: AdventCalendar; blocks: EntryBlock[]; state: EntryState }) {
   return <>{blocks.map((block) => {
     const props = { key: block, door, calendar, readOnly: true, given: state };
-    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : <PuzzleBlock {...props} />;
+    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : <PuzzleBlock {...props} />;
   })}</>;
 }
 
@@ -587,17 +587,21 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const rivalOf = (day: number) => Math.floor(exampleRandom(salt, "rival", day) * EXAMPLE_NAMES.length);
   const failures = new Map([...new Set(own.map((score) => score.day))].map((day) => {
     // «Velg et tall» og «Dagens utfordring» kan ikke mislykkes.
-    const blocks = own.filter((score) => score.day === day && score.block !== "number" && score.block !== "challenge").map((score) => score.block);
+    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect"].includes(score.block)).map((score) => score.block);
     const others = EXAMPLE_NAMES.map((_, index) => index).filter((index) => index !== rivalOf(day));
     return [day, { person: others[Math.floor(exampleRandom(salt, "fail", day) * others.length)], block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
   }));
   // «Velg et tall»: eksemplene velger et tilfeldig tall (1–5) hver dag; poengene regnes som for alle andre.
   const picks = (day: number) => [Number(entryStateFor(calendar, day).entries.number?.value?.number) || 0, ...exampleNumberPicks(calendar.id, day)];
   const numberCounts = (day: number) => exampleNumberCounts(calendar.id, day, picks(day)[0] || null);
+  // «Poengsamling»: eksemplene velger hver sin boks; samme boks som noen andre gir 0.
+  const ownBox = (day: number) => Number(entryStateFor(calendar, day).entries.collect?.value?.box) || null;
+  const boxCounts = (day: number) => exampleCollectCounts(calendar.id, day, ownBox(day));
   const fill = EXAMPLE_NAMES.map((name, index): Participant => {
     const scores = own.map((score) => {
       const failure = failures.get(score.day), scoring = scoringFor(score.day, score.block);
       if (score.block === "number") return { ...score, points: Math.round(scoring.max * numberShare(numberCounts(score.day), picks(score.day)[index + 1]) / 100), seconds: null, provisional: false };
+      if (score.block === "collect") return { ...score, points: collectPoints(scoring, boxCounts(score.day), exampleCollectPicks(calendar.id, score.day)[index]), seconds: null, provisional: false };
       if (failure && failure.person === index && failure.block === score.block) return { ...score, points: -scoring.minus, failed: true, seconds: null, provisional: false };
       const r = exampleRandom(salt, name, score.day, score.block);
       const rival = index === rivalOf(score.day);
@@ -624,6 +628,8 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const adjusted = self && self.scores ? (() => {
     const scores = self.scores!.map((score) => score.block === "number" && score.done && picks(score.day)[0]
       ? { ...score, points: Math.round(scoringFor(score.day, "number").max * numberShare(numberCounts(score.day), picks(score.day)[0]) / 100) }
+      : score.block === "collect" && score.done && ownBox(score.day)
+      ? { ...score, points: collectPoints(scoringFor(score.day, "collect"), boxCounts(score.day), ownBox(score.day)!) }
       : score);
     const delta = scores.reduce((sum, score, i) => sum + score.points - self.scores![i].points, 0);
     return { ...self, scores, summary: { ...self.summary, points: (self.summary.points ?? 0) + delta } };

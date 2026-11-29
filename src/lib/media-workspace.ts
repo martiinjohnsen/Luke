@@ -21,5 +21,5 @@ export function restoreStagedMedia(server:AppData,current:AppData,pending:Set<st
 
 /** Kommentarene på konkurranser med innsending (tall, utfordring, memory, puslespill). */
 export function entryNotes(payload: Door): AuthorNote[] {
-  return [payload.number, payload.challenge, payload.memory, payload.puzzle].filter((value): value is NonNullable<typeof value> => !!value);
+  return [payload.number, payload.challenge, payload.memory, payload.puzzle, payload.collect, payload.reaction].filter((value): value is NonNullable<typeof value> => !!value);
 }

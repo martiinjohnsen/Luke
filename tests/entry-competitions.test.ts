@@ -44,3 +44,17 @@ test("memory can be 4 × 2, 4 × 3 or 4 × 4", () => {
   calendar.doors[0] = { ...emptyDoor(1), memory: { size: 4, rows: 3, cards: defaultMemoryCards(4), timeLimit: 60 } };
   assert.equal(isCalendar(calendar), false);
 });
+
+test("collect and reaction competitions are valid door blocks", () => {
+  const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
+  let door = addDoorBlock(emptyDoor(1), "collect", { collect: { maxScore: 80 } })!.door;
+  door = addDoorBlock(door, "reaction", { reaction: { target: "sym:star", count: 9, minusScore: 10 } })!.door;
+  calendar.doors[0] = door;
+  assert.equal(isCalendar(calendar), true);
+  assert.equal(isDoorComplete(door), true);
+  assert.equal(hasCompetitions(calendar), true);
+  calendar.doors[0] = { ...door, reaction: { target: "sym:nope", count: 9 } };
+  assert.equal(isCalendar(calendar), false);
+  calendar.doors[0] = { ...door, reaction: { target: "sym:star", count: 3 as never } };
+  assert.equal(isCalendar(calendar), false);
+});

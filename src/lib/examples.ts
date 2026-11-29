@@ -15,3 +15,10 @@ export function exampleNumberPicks(calendarId: string, day: number): number[] {
 export function exampleNumberCounts(calendarId: string, day: number, mine: number | null): Record<string, number> {
   return [...(mine ? [mine] : []), ...exampleNumberPicks(calendarId, day)].reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
 }
+/** Boksene (10–100) eksemplene velger i «Poengsamling» en gitt dag. De fleste går høyt. */
+export function exampleCollectPicks(calendarId: string, day: number): number[] {
+  return EXAMPLE_NAMES.map((name) => { const r = exampleRandom(calendarId, name, "collect", day); return 10 * Math.min(10, 1 + Math.floor(Math.sqrt(r) * 10)); });
+}
+export function exampleCollectCounts(calendarId: string, day: number, mine: number | null): Record<string, number> {
+  return [...(mine ? [mine] : []), ...exampleCollectPicks(calendarId, day)].reduce<Record<string, number>>((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
+}

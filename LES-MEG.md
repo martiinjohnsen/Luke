@@ -1915,3 +1915,9 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 ### 2026-11-29: Memory 4 × 2 / 4 × 3, egen forhåndsvisning i luka
 - Memory kan være 4 × 2 (8 kort), 4 × 3 (12 kort) eller 4 × 4 (16 kort), valgt i «Antall kort» til venstre for tidsfristen (`door.memory.rows`; mangler = 4). Parene vises kompakt i redigeringen (6 par som 3 × 2).
 - «Forhåndsvis» inne i luka bruker et eget, midlertidig lager (`<kalender-id>~luke-preview`) som tømmes hver gang man åpner eller lukker forhåndsvisningen. Ingenting derfra blandes med kalenderens forhåndsvisning eller lagres.
+
+### 2026-11-29: Nye konkurranser «Poengsamling» og «Reaksjonshastighet»
+- Poengsamling (`door.collect`): ti bokser 100–10 (skalert til maks poeng). Man får boksens poeng bare hvis ingen andre valgte samme boks; ellers 0. Fordelingen vises etter at man har valgt og oppdateres jevnlig. Ingen minuspoeng.
+- Reaksjonshastighet (`door.reaction`: `target` = memoryfigur, `count` = 1/2/4/9/16): etter «Start» er feltet blankt i 5–7 s (tilfeldig), så dukker figurene opp. Tiden måles fra figurene tegnes til trykket (pointerdown). Tjuvstart, feil figur, ingen trykk innen 10 s eller å lukke luka underveis gir minuspoengene. Poeng: 250 ms eller raskere = full fart, 1,2 s eller tregere = bunnen 20 %, med vanlig plasseringsjustering. Reaksjonstiden teller ikke som «raskeste oppgave».
+- Tjeneren (migrering `202611290012_collect_reaction.sql`): utvidet `luke_entries.block`, innholdsvakten, kommentarvedlegg, `start_luke_game`, `submit_luke_entry` (reaksjon godkjennes bare 100 ms–10 s og minst 4,5 s etter start), `luke_entry_state` (`boxes`) og `luke_scores`.
+- Eksempeldeltakerne i forhåndsvisningen velger også bokser.

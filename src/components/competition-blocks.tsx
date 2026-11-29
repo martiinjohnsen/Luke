@@ -1,6 +1,6 @@
 "use client";
-import { exampleNumberCounts } from "@/lib/examples";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { exampleCollectCounts, exampleNumberCounts } from "@/lib/examples";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
 import { MEMORY_SYMBOLS } from "@/lib/model";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
@@ -13,11 +13,11 @@ import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
-import { competitionPoints, entryScoring, hasMinus, numberShare, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
+import { collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null }; seconds?: number | null; rank?: number | null; points?: number };
-export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[] };
 const sessionKey = (calendarId: string, day: number, block: string) => `luke:game:${calendarId}:${day}:${block}`;
@@ -35,8 +35,8 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill" };
-export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonshastighet" };
+export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
   const server = state?.scores?.[block];
@@ -111,12 +111,13 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
       // Forhåndsvisning: eksempeldeltakerne har også valgt et tall (samme tall som i konkurranseoversikten).
       if (block === "number" && value.number) next.numbers = exampleNumberCounts(calendar.id, day, value.number);
+      if (block === "collect" && value.box) next.boxes = exampleCollectCounts(calendar.id, day, value.box);
       // Lyd fra denne økten (blob:) lagres ikke på enheten.
       try { localStorage.setItem(key, JSON.stringify(next, (field, item) => field === "audio" && typeof item === "string" && item.startsWith("blob:") ? null : item)); } catch {}
       return next;
     });
   }
-  async function start(block: "memory" | "puzzle"): Promise<{ startedAt: number; skew: number }> {
+  async function start(block: "memory" | "puzzle" | "reaction"): Promise<{ startedAt: number; skew: number }> {
     if (!remote) return { startedAt: Date.now(), skew: 0 };
     const { data, error } = await rpcForUser(user?.id ?? null, "start_luke_game", { p_calendar_id: calendar.id, p_day: day, p_block: block });
     if (error) throw error;
@@ -157,19 +158,19 @@ function EntryNote({ note, sender, show }: { note?: AuthorNote; sender: string; 
 
 /* ---------------- Velg et tall ---------------- */
 /** Fordelingen i «Velg et tall» fra tjeneren, oppdatert jevnlig (brukes i konkurranseoversikten). */
-function useLiveNumbers(calendar: AdventCalendar, day: number, enabled: boolean) {
+function useLiveNumbers(calendar: AdventCalendar, day: number, enabled: boolean, field: "numbers" | "boxes" = "numbers") {
   const { user } = useAccount();
   const [numbers, setNumbers] = useState<Record<string, number> | null>(null);
   useEffect(() => {
     if (!enabled || !user) return;
     let alive = true;
     const load = () => void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
-      if (alive && !error) setNumbers((data as EntryState | null)?.numbers ?? null);
+      if (alive && !error) setNumbers((data as EntryState | null)?.[field] ?? null);
     });
     load();
     const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
     return () => { alive = false; clearInterval(timer); };
-  }, [enabled, user?.id, calendar.id, day]);
+  }, [enabled, user?.id, calendar.id, day, field]);
   return numbers;
 }
 export function NumberBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
@@ -576,3 +577,170 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
 }
 
 export { MEMORY_SYMBOLS };
+
+/* ---------------- Poengsamling ---------------- */
+const COLLECT_BOXES = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10];
+export function CollectBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
+  const [choice, setChoice] = useState<number | null>(null);
+  const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
+  const chosen = state?.entries.collect?.value.box ?? null;
+  const live = useLiveNumbers(calendar, door.day, readOnly && calendar.access === "received" && chosen !== null, "boxes");
+  const boxes = live ?? state?.boxes ?? null;
+  const scoring = entryScoring(door, "collect");
+  const score = entryScore(state, "collect");
+  const worth = (box: number) => Math.round(scoring.max * box / 100);
+  const shared = chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
+  return (
+    <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+      <div className="number-game collect-game">
+        {readOnly && <SummaryHeader block="collect" points={score?.points} />}
+        {!readOnly && <p className="competition-rules">Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang.</p>}
+        <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks">
+          {COLLECT_BOXES.map((box) => {
+            const picked = (chosen ?? choice) === box;
+            const count = boxes?.[String(box)] ?? 0;
+            return (
+              <button key={box} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
+                className={`collect-box${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${boxes && count > 1 ? " is-shared" : ""}`} onClick={() => setChoice(box)}>
+                <strong>{worth(box)}</strong>
+                {boxes && <small>{count === 0 ? "–" : count === 1 ? "1 valgte" : `${count} valgte`}</small>}
+              </button>
+            );
+          })}
+        </div>
+        {chosen === null && !readOnly && (
+          <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
+            if (choice === null) return;
+            setSending(true); setFailure("");
+            try { await submit("collect", { box: choice }, { points: collectPoints(scoring, exampleCollectCounts(calendar.id, door.day, choice), choice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+          }}>{sending ? "Sender …" : choice === null ? "Velg en boks" : `Velg ${worth(choice)}`}<Icon name="arrow" size={15} /></button>
+        )}
+        {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
+        {chosen !== null && (
+          <div className={`quiz-result-message ${shared ? "is-wrong" : "is-right"}`} role="status">
+            <p className="quiz-result-status">{shared ? `Noen andre valgte også ${worth(chosen)}` : readOnly ? `Valgte ${worth(chosen)}` : `Du valgte ${worth(chosen)}`}</p>
+            <ScoreLine score={score} />
+          </div>
+        )}
+        <EntryNote note={door.collect} sender={calendar.sender} show={!readOnly && chosen !== null} />
+        {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
+      </div>
+    </Section>
+  );
+}
+
+/* ---------------- Reaksjonshastighet ---------------- */
+/** Figurene stilles opp i et rutenett: 1, 2 ved siden av hverandre, 2 × 2, 3 × 3 eller 4 × 4. */
+const reactionColumns = (count: number) => count === 1 ? 1 : count === 2 ? 2 : Math.round(Math.sqrt(count));
+function ReactionFigure({ card, size }: { card: string; size: number }) {
+  return <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={size} />;
+}
+export function ReactionBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const reaction = door.reaction!;
+  const entries = useEntries(calendar, door.day, readOnly, given);
+  const { state, submit } = entries;
+  const mine = state?.entries.reaction;
+  const scoring = entryScoring(door, "reaction");
+  const score = entryScore(state, "reaction");
+  const [phase, setPhase] = useState<"idle" | "starting" | "waiting" | "showing" | "sending">("idle");
+  const [figures, setFigures] = useState<string[]>([]);
+  const [failure, setFailure] = useState("");
+  const shownAt = useRef(0), timers = useRef<number[]>([]), answered = useRef(false);
+  const count = reaction.count, columns = reactionColumns(count);
+  const clear = () => { timers.current.forEach((timer) => clearTimeout(timer)); timers.current = []; };
+  useEffect(() => clear, []);
+  // Startet på tjeneren men aldri trykket (luka ble lukket underveis): det teller som feil.
+  useEffect(() => {
+    if (readOnly || mine || phase !== "idle" || !entries.remote || !state?.started?.reaction) return;
+    void send({ correct: false });
+  }, [state, mine, readOnly]);
+  async function send(value: { correct: boolean; ms?: number; early?: boolean }) {
+    if (answered.current) return;
+    answered.current = true; clear(); setPhase("sending");
+    const ok = value.correct && typeof value.ms === "number";
+    const reason = ok ? null : value.early ? "early" : "wrong";
+    try {
+      await submit("reaction", value as never, {
+        value: { ok, ms: ok ? Math.round(value.ms!) : null, reason },
+        seconds: ok ? Math.round(value.ms!) / 1000 : null,
+        points: ok ? competitionPoints(scoring, reactionPerformance(value.ms!), 0) : -scoring.minus,
+      });
+    } catch (error) { setFailure(authMessage(error)); answered.current = false; setPhase("idle"); }
+  }
+  async function start() {
+    setFailure(""); setPhase("starting"); answered.current = false;
+    try { await entries.start("reaction"); } catch (error) { setFailure(authMessage(error)); setPhase("idle"); return; }
+    const others = MEMORY_SYMBOLS.map((symbol) => `sym:${symbol}`).filter((card) => card !== reaction.target).sort(() => Math.random() - 0.5).slice(0, count - 1);
+    const board = [...others];
+    board.splice(Math.floor(Math.random() * count), 0, reaction.target);
+    setFigures(board);
+    setPhase("waiting");
+    // Figurene dukker opp et tilfeldig sted mellom 5 og 7 sekunder etter start.
+    timers.current.push(window.setTimeout(() => setPhase("showing"), 5000 + Math.random() * 2000));
+  }
+  // Klokka starter i det figurene tegnes på skjermen (neste bilde), og stopper ved trykket.
+  useLayoutEffect(() => {
+    if (phase !== "showing") return;
+    const frame = requestAnimationFrame(() => { shownAt.current = performance.now(); });
+    timers.current.push(window.setTimeout(() => void send({ correct: false }), 10000));
+    return () => cancelAnimationFrame(frame);
+  }, [phase]);
+  function tap(event: React.PointerEvent, card: string | null) {
+    event.preventDefault();
+    if (phase === "waiting") { void send({ correct: false, early: true }); return; }
+    if (phase !== "showing" || !shownAt.current) return;
+    const ms = Math.max(0, event.timeStamp - shownAt.current);
+    // Med bare én figur holder det å trykke hvor som helst i feltet.
+    void send(card === reaction.target || count === 1 ? { correct: true, ms } : { correct: false });
+  }
+  const result = mine?.value;
+  const resultText = result?.ok ? `Reaksjonstid: ${stopwatch((result.ms ?? 0) / 1000)}` : result?.reason === "early" ? "Tjuvstart! Du trykket før figurene kom." : result?.reason === "late" ? "Du trykket for sent." : "Feil figur, eller ingen trykk.";
+  const figureSize = count <= 2 ? 72 : count <= 4 ? 56 : count <= 9 ? 44 : 34;
+  if (readOnly || mine) return (
+    <Section readOnly={readOnly} block="reaction" title="Reaksjonshastighet">
+      <div className="timed-quiz reaction-game">
+        {readOnly ? <SummaryHeader block="reaction" points={score?.points} /> : <header className="timed-quiz-header"><strong><Icon name="bolt" size={16} />Reaksjonshastighet</strong></header>}
+        {mine ? (
+          <div className={`quiz-result-message ${result?.ok ? "is-right" : "is-wrong"}`} role="status">
+            <p className="quiz-result-status">{resultText}</p>
+            <ScoreLine score={score} />
+          </div>
+        ) : <p className="quiz-not-answered">Ikke gjennomført</p>}
+        <EntryNote note={door.reaction} sender={calendar.sender} show={!readOnly && !!mine} />
+      </div>
+    </Section>
+  );
+  if (phase === "idle" || phase === "starting") return (
+    <Section block="reaction" title="Reaksjonshastighet">
+      <div className="timed-quiz timed-quiz-start has-score-badge reaction-start">
+        <ScoreBadge scoring={scoring} />
+        <div className="reaction-target" aria-label="Figuren du skal trykke på">
+          <ReactionFigure card={reaction.target} size={58} />
+          <span>{count === 1 ? "Denne figuren dukker opp" : "Trykk på denne figuren"}</span>
+        </div>
+        <ol className="reaction-steps">
+          <li>Trykk «Start». Feltet blir helt blankt.</li>
+          <li>Etter noen sekunder dukker {count === 1 ? "figuren" : `${count} figurer`} opp – {count === 1 ? "trykk på den så fort du kan." : "trykk på figuren over så fort du kan."}</li>
+          <li>Tiden måles fra {count === 1 ? "figuren" : "figurene"} vises til du trykker. Du har bare ett forsøk.</li>
+        </ol>
+        <p className="timed-quiz-warning">{count === 1 ? "Trykker du før figuren kommer" : "Trykker du før figurene kommer, eller på feil figur"}, teller det som feil{scoring.minus > 0 ? ` (−${scoring.minus} poeng)` : ""}. Ikke lukk luka underveis.</p>
+        <button type="button" className="button primary quiz-submit" disabled={phase === "starting"} onClick={() => void start()}><Icon name="bolt" size={16} />{phase === "starting" ? "Starter …" : "Start"}</button>
+        {failure && <p className="form-error" role="alert">{failure}</p>}
+      </div>
+    </Section>
+  );
+  return (
+    <Section block="reaction" title="Reaksjonshastighet">
+      <div className={`reaction-board is-${phase}`} onPointerDown={(event) => { if (event.target === event.currentTarget) tap(event, null); }}
+        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }} aria-live="off">
+        {phase === "showing" && figures.map((card, index) => (
+          <button key={index} type="button" className="reaction-figure" onPointerDown={(event) => tap(event, card)} aria-label={`Figur ${index + 1}`}>
+            <ReactionFigure card={card} size={figureSize} />
+          </button>
+        ))}
+        {phase === "sending" && <p className="reaction-sending">Sender …</p>}
+      </div>
+    </Section>
+  );
+}

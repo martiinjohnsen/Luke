@@ -129,6 +129,8 @@ export const DOOR_BLOCKS = [
   "challenge",
   "memory",
   "puzzle",
+  "collect",
+  "reaction",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -149,6 +151,8 @@ export const blockNames: Record<DoorBlockKind, string> = {
   challenge: "Dagens utfordring",
   memory: "Memory",
   puzzle: "Puslespill",
+  collect: "Poengsamling",
+  reaction: "Reaksjonshastighet",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -206,7 +210,13 @@ export interface Door {
   memory?: { size: 4 | 6; /** Rader når size er 4 (4 × 2, 4 × 3 eller 4 × 4). */ rows?: 2 | 3 | 4; cards: string[]; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
   puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
+  /** Poengsamling: velg en boks (10–100). Boksens poeng gis bare hvis ingen andre valgte den. */
+  collect?: { maxScore?: number } & AuthorNote;
+  /** Reaksjonshastighet: etter 5–7 s dukker figurene opp; trykk på riktig figur så fort som mulig. */
+  reaction?: { target: string; count: ReactionCount; maxScore?: number; minusScore?: number } & AuthorNote;
 }
+export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;
+export type ReactionCount = (typeof REACTION_COUNTS)[number];
 export interface AdventCalendar {
   remote?: boolean;
   serverAvailableDay?: number;
@@ -756,6 +766,8 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.challenge) inferred.push("challenge");
   if (door.memory) inferred.push("memory");
   if (door.puzzle) inferred.push("puzzle");
+  if (door.collect) inferred.push("collect");
+  if (door.reaction) inferred.push("reaction");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -798,6 +810,8 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "challenge") delete next.challenge;
   if (block === "memory") delete next.memory;
   if (block === "puzzle") delete next.puzzle;
+  if (block === "collect") delete next.collect;
+  if (block === "reaction") delete next.reaction;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -822,6 +836,10 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.memory && door.memory.cards.length === memoryPairs(door.memory.size, door.memory.rows) && door.memory.cards.every(Boolean));
     case "puzzle":
       return Boolean(door.puzzle?.image);
+    case "collect":
+      return Boolean(door.collect);
+    case "reaction":
+      return Boolean(door.reaction?.target);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -964,7 +982,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -992,8 +1010,11 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       return false;
     if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300) || !scoreSetting(door.number.maxScore))) return false;
     if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000) || !scoreSetting(door.challenge.maxScore))) return false;
-    for (const game of [door.memory, door.puzzle]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    if (door.collect !== undefined && (!record(door.collect) || !scoreSetting(door.collect.maxScore))) return false;
+    if (door.reaction !== undefined && (!record(door.reaction) || typeof door.reaction.target !== "string" || !door.reaction.target.startsWith("sym:") || !MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) ||
+      !(REACTION_COUNTS as readonly number[]).includes(Number(door.reaction.count)))) return false;
+    for (const game of [door.memory, door.puzzle, door.reaction]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || (door.memory.rows !== undefined && (door.memory.size !== 4 || ![2, 3, 4].includes(door.memory.rows as number))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6, door.memory.rows as 2 | 3 | 4 | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1119,7 +1140,7 @@ export type MemorySymbol = (typeof MEMORY_SYMBOLS)[number];
 export function memoryPairs(size: 4 | 6, rows?: 2 | 3 | 4): number { return size * (size === 4 ? rows ?? 4 : size) / 2; }
 export function defaultMemoryCards(size: 4 | 6, rows?: 2 | 3 | 4): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 

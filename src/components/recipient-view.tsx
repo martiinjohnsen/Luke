@@ -37,7 +37,7 @@ import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
-import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock, clearLocalCompetitions } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, clearLocalCompetitions } from "./competition-blocks";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -652,6 +652,10 @@ export function DoorReveal({
                 return payload.memory ? <MemoryBlock key={block} door={payload} calendar={calendar} /> : null;
               case "puzzle":
                 return payload.puzzle?.image ? <PuzzleBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "collect":
+                return payload.collect ? <CollectBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "reaction":
+                return payload.reaction ? <ReactionBlock key={block} door={payload} calendar={calendar} /> : null;
               case "map":
                 return payload.map?.query.trim() ? <MapBlock key={block} map={payload.map}/> : null;
               case "quiz":
