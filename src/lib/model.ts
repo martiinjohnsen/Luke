@@ -120,6 +120,10 @@ export const DOOR_BLOCKS = [
   "quiz",
   "activity",
   "scratch",
+  "number",
+  "challenge",
+  "memory",
+  "puzzle",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -136,6 +140,10 @@ export const blockNames: Record<DoorBlockKind, string> = {
   quiz: "Quiz",
   activity: "Opplevelse",
   scratch: "Skrapelodd",
+  number: "Skriv et tall",
+  challenge: "Dagens utfordring",
+  memory: "Memory",
+  puzzle: "Puslespill",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -185,6 +193,14 @@ export interface Door {
   extra?: Partial<Record<ExtraBlockId,Door>>;
   activity?: { title: string; body: string };
   scratch?: { text: string; image: string };
+  /** Skriv et tall: alle velger 1–5, og færrest like valg gir flest poeng. */
+  number?: { prompt: string };
+  /** Dagens utfordring: mottakerne sender inn tekst, bilde og/eller lyd, og eieren rangerer. */
+  challenge?: { title: string; body: string };
+  /** Memory: 4×4 (8 par) eller 6×6 (18 par). Kort er «sym:<navn>» eller en bildekilde. */
+  memory?: { size: 4 | 6; cards: string[]; timeLimit: number };
+  /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
+  puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number };
 }
 export interface AdventCalendar {
   remote?: boolean;
@@ -720,6 +736,10 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
     inferred.push("quiz");
   if (door.activity) inferred.push("activity");
   if (door.scratch) inferred.push("scratch");
+  if (door.number) inferred.push("number");
+  if (door.challenge) inferred.push("challenge");
+  if (door.memory) inferred.push("memory");
+  if (door.puzzle) inferred.push("puzzle");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -758,6 +778,10 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "giftcard") delete next.giftCard;
   if (block === "activity") delete next.activity;
   if (block === "scratch") delete next.scratch;
+  if (block === "number") delete next.number;
+  if (block === "challenge") delete next.challenge;
+  if (block === "memory") delete next.memory;
+  if (block === "puzzle") delete next.puzzle;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -774,6 +798,14 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.link && safeLink(door.link.url));
     case "map":
       return Boolean(door.map?.query.trim());
+    case "number":
+      return Boolean(door.number);
+    case "challenge":
+      return Boolean(door.challenge?.title.trim());
+    case "memory":
+      return Boolean(door.memory && door.memory.cards.length === memoryPairs(door.memory.size) && door.memory.cards.every(Boolean));
+    case "puzzle":
+      return Boolean(door.puzzle?.image);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -916,7 +948,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && (/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -942,6 +974,13 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         !string(door.activity.body, 3000))
     )
       return false;
+    if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300))) return false;
+    if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000))) return false;
+    if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || !Array.isArray(door.memory.cards) ||
+      door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
+      !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
+    if (door.puzzle !== undefined && (!record(door.puzzle) || ![3, 4, 5].includes(Number(door.puzzle.size)) || !string(door.puzzle.image, 3000) || (door.puzzle.image !== "" && !isImageSource(door.puzzle.image)) ||
+      !Number.isInteger(door.puzzle.timeLimit) || Number(door.puzzle.timeLimit) < 10 || Number(door.puzzle.timeLimit) > 3600)) return false;
     if (door.map !== undefined && (!record(door.map) || !string(door.map.query, 300) || !string(door.map.url, 2000) || (door.map.url !== "" && !safeLink(door.map.url)))) return false;
     if (door.scratch !== undefined && (!record(door.scratch) || !string(door.scratch.text, 3000) || !string(door.scratch.image, 3000) || (door.scratch.image && !isImageSource(door.scratch.image)))) return false;
     if (
@@ -1054,4 +1093,19 @@ export function quizBlockType(door:Door,id:DoorBlockId):"quiz"|"timed"|"sentence
   const questions=blockDoor(door,id).questions;
   if(questions?.some(question=>question.sentence)) return "sentence";
   return questions?.some(question=>question.timeLimit) ? "timed" : "quiz";
+}
+
+/** Tegnede symboler til memorykort (se memory-symbols.tsx). */
+export const MEMORY_SYMBOLS = ["star","tree","bell","heart","snowflake","gift","candy","mitten","moon","candle","bauble","stocking","cookie","cocoa","house","holly","sled","angel"] as const;
+export type MemorySymbol = (typeof MEMORY_SYMBOLS)[number];
+export function memoryPairs(size: 4 | 6): number { return size * size / 2; }
+export function defaultMemoryCards(size: 4 | 6): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size)).map(symbol => `sym:${symbol}`); }
+/** Konkurranser som lagres som innsendinger (ikke quizsvar). */
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle"] as const;
+export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
+export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
+
+/** Har kalenderen konkurranser (quiz eller innsendinger)? */
+export function hasCompetitions(calendar: AdventCalendar): boolean {
+  return calendar.doors.some(door => questionsForDoor(door, calendar).some(isQuestionComplete) || ENTRY_BLOCKS.some(block => block === "puzzle" ? !!door.puzzle?.image : !!door[block]));
 }

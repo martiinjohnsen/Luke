@@ -1,7 +1,10 @@
 import type { quizSummary } from './quiz-progress.ts';
 import type { QuizProgress } from './quiz-progress.ts';
 import type { Avatar } from './avatar.ts';
-export type Participant={id:string;name:string;email?:string;role?:'recipient'|'collaborator';self:boolean;joinedAt:string;openedCount:number;opened:number[];avatar?:Avatar|null;streak?:number;bestStreak?:number;openDelay?:number|null;todayDone?:boolean;answers?:QuizProgress;summary:ReturnType<typeof quizSummary>};
+import type { EntryBlock } from './model.ts';
+/** Innsending i tall/utfordring/memory/puslespill. value finnes bare for eieren og en selv. */
+export type ParticipantEntry={day:number;block:EntryBlock;points:number;seconds?:number|null;rank?:number|null;value?:{number?:number;text?:string;image?:string|null;audio?:string|null}};
+export type Participant={id:string;name:string;email?:string;role?:'recipient'|'collaborator';self:boolean;joinedAt:string;openedCount:number;opened:number[];avatar?:Avatar|null;streak?:number;bestStreak?:number;openDelay?:number|null;todayDone?:boolean;answers?:QuizProgress;entries?:ParticipantEntry[];summary:ReturnType<typeof quizSummary>};
 export type Participants={owner:boolean;available:number;todayCompetition?:boolean;participants:Participant[]};
 export const participantPoints=(person:Participant)=>person.summary.points ?? person.summary.correct;
 /** Equal scores share a position. Answer speed and participation never break a tie. */

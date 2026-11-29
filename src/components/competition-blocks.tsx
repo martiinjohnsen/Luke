@@ -1,0 +1,413 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { AdventCalendar, Door, EntryBlock, MemorySymbol } from "@/lib/model";
+import { MEMORY_SYMBOLS } from "@/lib/model";
+import { authMessage, rpcForUser } from "@/lib/cloud/client";
+import { uploadMedia } from "@/lib/cloud/media";
+import { compressImage } from "@/lib/storage";
+import { useAccount } from "./account-provider";
+import { Icon, type IconName } from "./icons";
+import { AudioPlayer, MediaImage, useMedia } from "./media";
+import { AudioInput } from "./audio-input";
+import { MemorySymbolArt } from "./memory-symbols";
+import { clock, stopwatch } from "./door-quiz-player";
+
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null };
+
+export const entryNames: Record<EntryBlock, string> = { number: "Skriv et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill" };
+export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle" };
+const BASE = 3;
+/** Poeng i forhåndsvisning (samme regler som tjeneren). */
+export function localGamePoints(seconds: number, limit: number) {
+  return Math.round(BASE * (1 + Math.max(0, limit - seconds) / limit) * 100) / 100;
+}
+export function numberPoints(sameOthers: number) {
+  return Math.max(0, BASE - sameOthers);
+}
+
+/** Innsendinger for én luke: fra tjeneren for mottakere, ellers lagret på denne enheten (forhåndsvisning). */
+function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, given?: EntryState) {
+  const { user } = useAccount();
+  const remote = !!calendar.remote && !readOnly;
+  const key = `luke:entries:${calendar.id}:${day}`;
+  const [state, setState] = useState<EntryState | null>(() => given ?? null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (given) { setState(given); return; }
+    if (remote) {
+      if (!user) return;
+      let alive = true;
+      void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
+        if (!alive) return;
+        if (error) setError(authMessage(error)); else setState(data as EntryState);
+      });
+      return () => { alive = false; };
+    }
+    try { setState(JSON.parse(localStorage.getItem(key) ?? "null") ?? { entries: {} }); } catch { setState({ entries: {} }); }
+  }, [remote, key, user?.id, given]);
+  async function submit(block: EntryBlock, value: EntryInfo["value"], local?: Partial<EntryInfo>) {
+    if (readOnly) return;
+    if (remote) {
+      const { data, error } = await rpcForUser(user?.id ?? null, "submit_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_value: value });
+      if (error) throw error;
+      setState(data as EntryState);
+      return;
+    }
+    setState((previous) => {
+      const base = previous ?? { entries: {} };
+      if (base.entries[block] && block !== "challenge") return base;
+      const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
+      if (block === "number" && value.number) { next.numbers = { [String(value.number)]: 1 }; next.entries.number!.points = numberPoints(0); }
+      try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  }
+  async function start(block: "memory" | "puzzle"): Promise<{ startedAt: number; skew: number }> {
+    if (!remote) return { startedAt: Date.now(), skew: 0 };
+    const { data, error } = await rpcForUser(user?.id ?? null, "start_luke_game", { p_calendar_id: calendar.id, p_day: day, p_block: block });
+    if (error) throw error;
+    const result = data as { startedAt: string; now: string };
+    return { startedAt: Date.parse(result.startedAt), skew: Date.parse(result.now) - Date.now() };
+  }
+  return { state, error, submit, start, remote, user };
+}
+
+function Section({ block, children, title }: { block: EntryBlock; title: string; children: React.ReactNode }) {
+  return (
+    <section className={`competition-block competition-${block}`}>
+      <h3 className="competition-heading">
+        {title}
+        <span className="competition-marks"><span className={`competition-mark is-${block}`} title={entryNames[block]}><Icon name={entryIcons[block]} size={16} /><span className="sr-only">{entryNames[block]}</span></span></span>
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/* ---------------- Skriv et tall ---------------- */
+export function NumberBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
+  const [choice, setChoice] = useState<number | null>(null);
+  const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
+  const mine = state?.entries.number;
+  const chosen = mine?.value.number ?? null;
+  const numbers = state?.numbers ?? null;
+  const total = numbers ? Object.values(numbers).reduce((sum, value) => sum + value, 0) : 0;
+  return (
+    <Section block="number" title="Dagens tall">
+      <div className="number-game">
+        {door.number?.prompt && <p className="competition-prompt">{door.number.prompt}</p>}
+        <p className="competition-rules">Velg et tall fra 1 til 5. Poengene avhenger av hvor mange andre som velger det samme som deg: <strong>alene 3 poeng</strong>, sammen med én 2, med to 1, og med flere 0. Velg lurt – du kan bare velge én gang.</p>
+        <div className="number-choices" role="radiogroup" aria-label="Velg et tall">
+          {[1, 2, 3, 4, 5].map((value) => {
+            const picked = (chosen ?? choice) === value;
+            const count = numbers?.[String(value)] ?? 0;
+            return (
+              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
+                className={`number-choice${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}`} onClick={() => setChoice(value)}>
+                <span>{value}</span>
+                {numbers && <small>{count} {count === 1 ? "valg" : "valg"}</small>}
+                {numbers && total > 0 && <i style={{ height: `${Math.round(count / total * 100)}%` }} aria-hidden="true" />}
+              </button>
+            );
+          })}
+        </div>
+        {chosen === null && !readOnly && (
+          <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
+            if (choice === null) return;
+            setSending(true); setFailure("");
+            try { await submit("number", { number: choice }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+          }}>{sending ? "Sender …" : choice === null ? "Velg et tall" : `Velg ${choice}`}<Icon name="arrow" size={15} /></button>
+        )}
+        {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
+        {chosen !== null && (
+          <div className="quiz-result-message is-right" role="status">
+            <p className="quiz-result-status">{readOnly ? `Valgte ${chosen}` : `Du valgte ${chosen}`}</p>
+            <p>{mine?.points ?? 0} poeng {readOnly ? "" : "så langt – det kan endre seg når flere velger."}</p>
+          </div>
+        )}
+        {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
+      </div>
+    </Section>
+  );
+}
+
+/* ---------------- Dagens utfordring ---------------- */
+export function ChallengeBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const { state, error, submit, remote, user } = useEntries(calendar, door.day, readOnly, given);
+  const mine = state?.entries.challenge;
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(""), [image, setImage] = useState(""), [audio, setAudio] = useState("");
+  const [busy, setBusy] = useState(false), [audioBusy, setAudioBusy] = useState(false), [failure, setFailure] = useState("");
+  useEffect(() => { if (mine) { setText(mine.value.text ?? ""); setImage(mine.value.image ?? ""); setAudio(mine.value.audio ?? ""); } }, [mine?.value.text, mine?.value.image, mine?.value.audio]);
+  const showForm = !readOnly && (!mine || editing);
+  async function pickImage(file?: File) {
+    if (!file) return;
+    setBusy(true); setFailure("");
+    try {
+      const compressed = await compressImage(file);
+      if (remote && user) setImage(await uploadMedia(await (await fetch(compressed)).blob(), { userId: user.id, calendarId: calendar.id, day: door.day, scope: "reply" }));
+      else setImage(compressed);
+    } catch (error) { setFailure(error instanceof Error ? error.message : "Bildet kunne ikke åpnes."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Section block="challenge" title="Dagens utfordring">
+      <div className="challenge-game">
+        {door.challenge?.title && <p className="competition-prompt">{door.challenge.title}</p>}
+        {door.challenge?.body && <p className="challenge-body">{door.challenge.body}</p>}
+        {mine && !editing && (
+          <div className="challenge-entry">
+            <strong>{readOnly ? "Innsendt" : "Din innsending"}</strong>
+            {mine.value.text && <p>{mine.value.text}</p>}
+            {mine.value.image && <MediaImage className="challenge-image" src={mine.value.image} alt="Innsendt bilde" />}
+            {mine.value.audio && <AudioPlayer src={mine.value.audio} label="Innsendt lyd" compact />}
+            {mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="field-help">{readOnly ? "Ikke rangert ennå." : `${calendar.sender || "Avsender"} rangerer innsendingene.`}</p>}
+            {!readOnly && <button type="button" className="text-link" onClick={() => setEditing(true)}>Endre innsendingen</button>}
+          </div>
+        )}
+        {readOnly && !mine && <p className="quiz-not-answered">Ikke sendt inn</p>}
+        {showForm && (
+          <form className="challenge-form" onSubmit={async (event) => {
+            event.preventDefault();
+            if (busy || audioBusy) return;
+            setBusy(true); setFailure("");
+            try { await submit("challenge", { text: text.trim(), image: image || null, audio: audio || null }); setEditing(false); }
+            catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
+          }}>
+            <label>Ditt svar<span className="optional">Tekst, bilde og/eller lyd</span>
+              <textarea rows={3} maxLength={3000} value={text} placeholder="Skriv om hvordan det gikk …" onChange={(event) => setText(event.target.value)} />
+            </label>
+            {image && <div className="quiz-comment-image"><MediaImage src={image} alt="Bildet du sender inn" /><button type="button" className="button secondary small-button" onClick={() => setImage("")}>Fjern bilde</button></div>}
+            <label className="button secondary small-button challenge-upload"><Icon name="image" size={15} />{image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ""; }} /></label>
+            {remote && user ? (
+              <AudioInput value={audio || undefined} context={{ userId: user.id, calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy} />
+            ) : <p className="field-help">Lyd kan sendes inn av mottakerne.</p>}
+            <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio)}>{busy ? "Sender …" : mine ? "Lagre endringen" : "Send inn"}<Icon name="arrow" size={15} /></button>
+          </form>
+        )}
+        {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
+      </div>
+    </Section>
+  );
+}
+
+/* ---------------- Felles for spill på tid ---------------- */
+function useGameClock(limit: number, running: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(Date.now()), 50);
+    return () => clearInterval(timer);
+  }, [running]);
+  return now;
+}
+function GameStart({ block, limit, onStart, busy, error }: { block: "memory" | "puzzle"; limit: number; onStart: () => void; busy: boolean; error: string }) {
+  return (
+    <div className="timed-quiz timed-quiz-start">
+      <button type="button" className="timed-quiz-tap" disabled={busy} onClick={onStart}>
+        <Icon name="tap" size={34} />
+        <strong>{busy ? "Starter …" : block === "memory" ? "Trykk for å starte memory" : "Trykk for å starte puslespillet"}</strong>
+        <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
+        <span className="timed-quiz-warning">{block === "memory" ? "Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng." : "Tiden starter når du trykker. Bytt plass på bitene til bildet er helt – jo raskere, jo flere poeng."}</span>
+      </button>
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+function GameHeader({ block, running, remaining, used, over }: { block: "memory" | "puzzle"; running: boolean; remaining: number; used: number | null; over: boolean }) {
+  return (
+    <header className="timed-quiz-header">
+      <strong><Icon name={entryIcons[block]} size={16} />{entryNames[block]}</strong>
+      {running ? <span className={`timed-quiz-clock${remaining <= 10 ? " is-urgent" : ""}`} role="timer" aria-live="off">{stopwatch(remaining)}</span>
+        : used !== null ? <span className="timed-quiz-used">Brukte {stopwatch(used)}</span>
+        : over ? <span className="timed-quiz-used is-over">Tiden er ute</span> : null}
+    </header>
+  );
+}
+/** Stabil stokking per økt (aldri ferdig løst). */
+function shuffled(count: number, seed: number) {
+  const values = Array.from({ length: count }, (_, index) => index);
+  let state = seed >>> 0 || 1;
+  for (let i = values.length - 1; i > 0; i--) {
+    state = Math.imul(state ^ (state >>> 13), 16777619) >>> 0;
+    const j = state % (i + 1);
+    [values[i], values[j]] = [values[j], values[i]];
+  }
+  if (values.every((value, index) => value === index) && count > 1) values.push(values.shift()!);
+  return values;
+}
+
+function useTimedGame(calendar: AdventCalendar, door: Door, block: "memory" | "puzzle", limit: number, readOnly: boolean, given?: EntryState) {
+  const entries = useEntries(calendar, door.day, readOnly, given);
+  const done = entries.state?.entries[block];
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [skew, setSkew] = useState(0);
+  const [busy, setBusy] = useState(false), [failure, setFailure] = useState("");
+  const running = startedAt !== null && !done && !readOnly;
+  const now = useGameClock(limit, running);
+  const elapsed = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
+  const remaining = Math.max(0, limit - elapsed);
+  async function start() {
+    if (busy) return;
+    setBusy(true); setFailure("");
+    try { const result = await entries.start(block); setSkew(result.skew); setStartedAt(result.startedAt); }
+    catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
+  }
+  async function finish() {
+    if (startedAt === null) return;
+    const seconds = Math.round(Math.min(limit, (Date.now() + skew - startedAt) / 1000) * 1000) / 1000;
+    try { await entries.submit(block, {}, { seconds, points: localGamePoints(seconds, limit) }); }
+    catch (error) { setFailure(authMessage(error)); }
+  }
+  return { ...entries, done, startedAt, running: running && remaining > 0, remaining, over: startedAt !== null && remaining <= 0 && !done, start, finish, busy, failure };
+}
+
+/* ---------------- Memory ---------------- */
+function MemoryFace({ card }: { card: string }) {
+  if (card.startsWith("sym:")) return <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={44} />;
+  return <MediaImage className="memory-photo" src={card} alt="" />;
+}
+export function MemoryBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const memory = door.memory!;
+  const limit = memory.timeLimit;
+  const game = useTimedGame(calendar, door, "memory", limit, readOnly, given);
+  const deck = useMemo(() => {
+    const cards = memory.cards.flatMap((card, pair) => [{ pair, card }, { pair, card }]);
+    return shuffled(cards.length, game.startedAt ?? 7).map((index) => cards[index]);
+  }, [memory.cards.join("|"), game.startedAt]);
+  const [open, setOpen] = useState<number[]>([]);
+  const [found, setFound] = useState<Set<number>>(new Set());
+  const [moves, setMoves] = useState(0);
+  const finished = useRef(false);
+  useEffect(() => { setOpen([]); setFound(new Set()); setMoves(0); finished.current = false; }, [game.startedAt]);
+  useEffect(() => {
+    if (open.length !== 2) return;
+    const [a, b] = open;
+    if (deck[a].pair === deck[b].pair || deck[a].card === deck[b].card) {
+      setFound((previous) => new Set([...previous, deck[a].pair]));
+      setOpen([]);
+      return;
+    }
+    const timer = setTimeout(() => setOpen([]), 750);
+    return () => clearTimeout(timer);
+  }, [open, deck]);
+  useEffect(() => {
+    if (found.size === memory.cards.length && game.running && !finished.current) { finished.current = true; void game.finish(); }
+  }, [found.size, game.running]);
+  const used = game.done?.seconds ?? null;
+  if (!game.done && game.startedAt === null) {
+    if (readOnly) return <Section block="memory" title="Dagens memory"><div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div></Section>;
+    return <Section block="memory" title="Dagens memory"><GameStart block="memory" limit={limit} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+  }
+  return (
+    <Section block="memory" title="Dagens memory">
+      <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
+        <GameHeader block="memory" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
+        {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
+        {game.done ? (
+          <div className="quiz-result-message is-right" role="status">
+            <p className="quiz-result-status">{readOnly ? "Fullført" : "Alle par funnet!"}</p>
+            <p>{game.done.points ?? 0} poeng</p>
+          </div>
+        ) : (
+          <>
+            <div className={`memory-board size-${memory.size}`} style={{ gridTemplateColumns: `repeat(${memory.size}, minmax(0, 1fr))` }}>
+              {deck.map((item, index) => {
+                const shown = open.includes(index) || found.has(item.pair);
+                return (
+                  <button key={index} type="button" className={`memory-card${shown ? " is-open" : ""}${found.has(item.pair) ? " is-found" : ""}`}
+                    disabled={!game.running || shown || open.length >= 2} aria-label={shown ? "Åpent kort" : `Kort ${index + 1}`}
+                    onClick={() => { setOpen((previous) => previous.length >= 2 ? previous : [...previous, index]); if (open.length === 1) setMoves((value) => value + 1); }}>
+                    <span className="memory-card-inner">
+                      <span className="memory-back" aria-hidden="true"><Icon name="star" size={18} /></span>
+                      <span className="memory-front">{shown && <MemoryFace card={item.card} />}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="field-help memory-status">{found.size} av {memory.cards.length} par · {moves} forsøk</p>
+          </>
+        )}
+        {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
+      </div>
+    </Section>
+  );
+}
+
+/* ---------------- Puslespill ---------------- */
+export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const puzzle = door.puzzle!;
+  const size = puzzle.size, count = size * size, limit = puzzle.timeLimit;
+  const game = useTimedGame(calendar, door, "puzzle", limit, readOnly, given);
+  const media = useMedia(puzzle.image);
+  const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
+  const [picked, setPicked] = useState<number | null>(null);
+  const [peek, setPeek] = useState(false);
+  const finished = useRef(false);
+  const board = useRef<HTMLDivElement>(null);
+  const dragFrom = useRef<number | null>(null);
+  useEffect(() => { setTiles(shuffled(count, game.startedAt ?? 11)); setPicked(null); finished.current = false; }, [game.startedAt, count]);
+  const solved = tiles.every((tile, index) => tile === index);
+  useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; void game.finish(); } }, [solved, game.running]);
+  function swap(a: number, b: number) {
+    if (a === b) return;
+    setTiles((previous) => { const next = [...previous]; [next[a], next[b]] = [next[b], next[a]]; return next; });
+  }
+  const used = game.done?.seconds ?? null;
+  if (!game.done && game.startedAt === null) {
+    if (readOnly) return <Section block="puzzle" title="Dagens puslespill"><div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div></Section>;
+    return <Section block="puzzle" title="Dagens puslespill"><GameStart block="puzzle" limit={limit} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+  }
+  const tileStyle = (tile: number): React.CSSProperties => ({
+    backgroundImage: media.url ? `url("${media.url}")` : undefined,
+    backgroundSize: `${size * 100}% ${size * 100}%`,
+    backgroundPosition: `${(tile % size) / (size - 1) * 100}% ${Math.floor(tile / size) / (size - 1) * 100}%`,
+  });
+  return (
+    <Section block="puzzle" title="Dagens puslespill">
+      <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
+        <GameHeader block="puzzle" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
+        {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
+        {game.done ? (
+          <>
+            {media.url && <div className="puzzle-done" style={{ backgroundImage: `url("${media.url}")` }} role="img" aria-label="Det ferdige bildet" />}
+            <div className="quiz-result-message is-right" role="status">
+              <p className="quiz-result-status">{readOnly ? "Fullført" : "Bildet er helt!"}</p>
+              <p>{game.done.points ?? 0} poeng</p>
+            </div>
+          </>
+        ) : (
+          <>
+            <div ref={board} className="puzzle-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
+              {tiles.map((tile, index) => (
+                <button key={tile} type="button" data-index={index}
+                  className={`puzzle-tile${picked === index ? " is-picked" : ""}${tile === index ? " is-placed" : ""}`}
+                  style={tileStyle(tile)} disabled={!game.running} aria-label={`Bit ${index + 1}`}
+                  onPointerDown={(event) => { if (!game.running) return; dragFrom.current = index; event.currentTarget.releasePointerCapture?.(event.pointerId); }}
+                  onPointerUp={(event) => {
+                    const from = dragFrom.current; dragFrom.current = null;
+                    const target = (document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null)?.closest<HTMLElement>("[data-index]");
+                    const to = target && board.current?.contains(target) ? Number(target.dataset.index) : index;
+                    if (from !== null && from !== to) { swap(from, to); setPicked(null); return; }
+                    if (picked === null) setPicked(index); else { swap(picked, index); setPicked(null); }
+                  }}
+                />
+              ))}
+            </div>
+            <div className="puzzle-tools">
+              <p className="field-help">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
+              <button type="button" className="text-link" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold for å se bildet</button>
+            </div>
+            {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
+          </>
+        )}
+        {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
+      </div>
+    </Section>
+  );
+}
+
+export { MEMORY_SYMBOLS };

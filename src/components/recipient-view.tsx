@@ -10,6 +10,7 @@ import {
   validQuizResponse,
   type QuizResponse,
   questionsForDoor,
+  hasCompetitions,
   youtubeId,
   safeLink,
   type AdventCalendar,
@@ -36,6 +37,7 @@ import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
+import { ChallengeBlock, MemoryBlock, NumberBlock, PuzzleBlock } from "./competition-blocks";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -326,7 +328,7 @@ export function RecipientView({
           </span>
           <Icon name="arrow" size={18} />
         </button>
-        {summary.total > 0 && (
+        {(summary.total > 0 || hasCompetitions(calendar)) && (
           <button
             className="recipient-quiz-card recipient-overview-card"
             onClick={() => setCompetitionOpen(true)}
@@ -622,6 +624,14 @@ export function DoorReveal({
                     <Icon name="external" size={16} />
                   </a>
                 ) : null;
+              case "number":
+                return payload.number ? <NumberBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "challenge":
+                return payload.challenge ? <ChallengeBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "memory":
+                return payload.memory ? <MemoryBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "puzzle":
+                return payload.puzzle?.image ? <PuzzleBlock key={block} door={payload} calendar={calendar} /> : null;
               case "map":
                 return payload.map?.query.trim() ? <MapBlock key={block} map={payload.map}/> : null;
               case "quiz":

@@ -10,6 +10,10 @@ import {
   questionsForDoor,
   blockTimeLimit,
   quizBlockType,
+  defaultMemoryCards,
+  memoryPairs,
+  MEMORY_SYMBOLS,
+  type MemorySymbol,
   sentenceWords,
   SENTENCE_MAX_WORDS,
   type QuizQuestion,
@@ -41,7 +45,8 @@ import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz"];
+import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle"];
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -72,6 +77,10 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   map: "map",
   activity: "heart",
   scratch: "scratch",
+  number: "dice",
+  challenge: "trophy",
+  memory: "cards",
+  puzzle: "puzzle",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -163,6 +172,10 @@ export function DoorEditor({
     if(block==="video") patch.videoUrl="";
     if(block==="link") patch.link={label:"Åpne lenken",url:""};
     if(block==="map") patch.map={query:"",url:""};
+    if(block==="number") patch.number={prompt:"Skriv et tall!"};
+    if(block==="challenge") patch.challenge={title:"",body:""};
+    if(block==="memory") patch.memory={size:4,cards:defaultMemoryCards(4),timeLimit:90};
+    if(block==="puzzle") patch.puzzle={image:"",size:3,timeLimit:120};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
     const added=addDoorBlock(draft,block,patch);if(!added) return;
@@ -196,6 +209,20 @@ export function DoorEditor({
     }
     setDraft((previous) => removeDoorBlock(previous, block));
     setError("");
+  }
+  /** Laster opp et bilde til en konkurranse (memorykort eller puslespill) og legger det inn med patch. */
+  async function uploadCompetitionImage(file:File|undefined,patch:(image:string,previous:Door)=>Partial<Door>,square=false) {
+    if(!file) return;
+    const token=++uploadToken.current;setUploading(true);setError("");
+    try {
+      if(!user) throw new Error("Logg inn før du legger til bilder.");
+      let compressed=await compressImage(file);
+      if(square) compressed=await squareImage(compressed);
+      await store.syncNow();
+      const image=await uploadMedia(await (await fetch(compressed)).blob(),{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"});
+      if(alive.current && token===uploadToken.current) setDraft(previous=>({...previous,...patch(image,previous)}));
+    } catch(error) {if(alive.current && token===uploadToken.current) setError(error instanceof Error ? error.message : "Bildet kunne ikke åpnes.");}
+    finally {if(alive.current && token===uploadToken.current) setUploading(false);}
   }
   async function uploadBlock(file:File|undefined,id:DoorBlockId) {
     if (!file) return;
@@ -425,6 +452,35 @@ export function DoorEditor({
             </label>
           </>
         );
+      case "number":
+        return <div className="competition-editor">
+          <label>Overskrift til mottakeren<input maxLength={300} value={draft.number?.prompt ?? ""} placeholder="Skriv et tall!" onChange={event=>change({number:{prompt:event.target.value}})}/></label>
+          <p className="field-help">Mottakerne velger et tall fra 1 til 5 og ser forklaringen: alene om tallet gir 3 poeng, sammen med én 2, med to 1, og med flere 0. Fordelingen vises etter at man har valgt.</p>
+        </div>;
+      case "challenge":
+        return <div className="competition-editor" {...validationAttributes(issues,"challenge")}>
+          <label>Utfordringen<input maxLength={120} value={draft.challenge?.title ?? ""} placeholder="For eksempel: Bygg den fineste snømannen" onChange={event=>change({challenge:{title:event.target.value,body:draft.challenge?.body ?? ""}})}/></label>
+          <FieldError issues={issues} field="challenge" />
+          <label>Beskrivelse<span className="optional">Valgfritt</span><AutoTextarea rows={3} maxLength={3000} value={draft.challenge?.body ?? ""} placeholder="Forklar reglene, og hva de skal sende inn." onChange={event=>change({challenge:{title:draft.challenge?.title ?? "",body:event.target.value}})}/></label>
+          <p className="field-help">Mottakerne sender inn tekst, bilde og/eller lyd. Du ser innsendingene og rangerer dem i konkurranseoversikten.</p>
+        </div>;
+      case "memory":
+        return <MemoryEditor value={draft.memory!} uploading={uploading} onChange={memory=>change({memory})} onUpload={(file,pair)=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,cards:previous.memory!.cards.map((card,index)=>index===pair ? image : card)}}),true)}/>;
+      case "puzzle":
+        return <div className="competition-editor" {...validationAttributes(issues,"puzzle")}>
+          {draft.puzzle?.image && <MediaImage className="puzzle-editor-image" src={draft.puzzle.image} alt="Bildet i puslespillet"/>}
+          <label className="button secondary small-button">{uploading ? "Laster opp …" : draft.puzzle?.image ? "Bytt bilde" : "Velg bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{void uploadCompetitionImage(event.target.files?.[0],(image,previous)=>({puzzle:{...previous.puzzle!,image}}),true);event.target.value="";}}/></label>
+          <FieldError issues={issues} field="puzzle" />
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall biter
+              <select value={draft.puzzle?.size ?? 3} onChange={event=>change({puzzle:{...draft.puzzle!,size:Number(event.target.value) as 3|4|5}})}>
+                <option value={3}>3 × 3 (9 biter)</option><option value={4}>4 × 4 (16 biter)</option><option value={5}>5 × 5 (25 biter)</option>
+              </select>
+            </label>
+            <label>Tidsfrist<TimeLimitInput value={draft.puzzle?.timeLimit ?? 120} onChange={timeLimit=>change({puzzle:{...draft.puzzle!,timeLimit:Math.max(10,timeLimit)}})}/></label>
+          </div>
+          <p className="field-help">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng.</p>
+        </div>;
       case "map":
         return <MapEditor value={draft.map ?? {query:"",url:""}} issues={issues} onChange={map=>change({map})}/>;
       case "quiz":
@@ -634,7 +690,7 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
-              labelFor={(block) => blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Tidsquiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
+              labelFor={(block) => blockKind(block)==="number" ? "Skriv et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Tidsquiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
             />
           </div>
           <div className="add-content-menu">
@@ -661,9 +717,12 @@ export function DoorEditor({
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("timed")} onClick={() => addQuiz("timed")}><Icon name="hourglass" size={16} />Tidsquiz</button>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>
+                {(["number","challenge","memory","puzzle"] as const).map(block=>(
+                  <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(draft,block)===0} onClick={() => add(block)}><Icon name={blockIcons[block]} size={16} />{blockNames[block]}</button>
+                ))}
               </div>
             </div>
-            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("timed") && !canAddQuiz("sentence") && (
+            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("timed") && !canAddQuiz("sentence") && (["number","challenge","memory","puzzle"] as const).every(block=>remainingBlocks(draft,block)===0) && (
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>
@@ -817,4 +876,63 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
       <CommentEditor question={base} onChange={(patch) => onChange({ ...base, ...patch })} onImage={onImage} uploading={uploading} audioInput={audioInput} />
     </div>
   );
+}
+
+/** Memory: størrelse, tidsfrist og et symbol eller minibilde bak hvert par. */
+function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNullable<Door["memory"]>; onChange: (memory: NonNullable<Door["memory"]>) => void; onUpload: (file: File | undefined, pair: number) => void; uploading: boolean }) {
+  const [selected, setSelected] = useState(0);
+  function resize(size: 4 | 6) {
+    const pairs = memoryPairs(size);
+    const used = new Set(value.cards);
+    const extra = MEMORY_SYMBOLS.map((symbol) => `sym:${symbol}`).filter((card) => !used.has(card));
+    const cards = value.cards.length >= pairs ? value.cards.slice(0, pairs) : [...value.cards, ...extra.slice(0, pairs - value.cards.length)];
+    setSelected((current) => Math.min(current, pairs - 1));
+    onChange({ ...value, size, cards });
+  }
+  // Samme symbol kan bare brukes på ett par: brukes det allerede, bytter parene symbol.
+  const pick = (card: string) => {
+    const other = value.cards.findIndex((current, index) => current === card && index !== selected);
+    onChange({ ...value, cards: value.cards.map((current, index) => index === selected ? card : index === other ? value.cards[selected] : current) });
+  };
+  return (
+    <div className="competition-editor memory-editor">
+      <div className="quiz-scoring-fields timed-limit-fields">
+        <label>Brett
+          <select value={value.size} onChange={(event) => resize(Number(event.target.value) as 4 | 6)}>
+            <option value={4}>4 × 4 (8 par)</option><option value={6}>6 × 6 (18 par)</option>
+          </select>
+        </label>
+        <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
+      </div>
+      <p className="field-help">Trykk på et par, og velg et symbol eller last opp et lite bilde til det.</p>
+      <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${value.size === 4 ? 4 : 6}, minmax(0, 1fr))` }}>
+        {value.cards.map((card, index) => (
+          <button key={index} type="button" className={`memory-pair${selected === index ? " is-selected" : ""}`} aria-label={`Par ${index + 1}`} aria-pressed={selected === index} onClick={() => setSelected(index)}>
+            {card.startsWith("sym:") ? <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={30} /> : <MediaImage src={card} alt={`Bilde til par ${index + 1}`} />}
+          </button>
+        ))}
+      </div>
+      <div className="memory-palette" aria-label={`Symbol til par ${selected + 1}`}>
+        {MEMORY_SYMBOLS.map((symbol) => (
+          <button key={symbol} type="button" className={`memory-symbol${value.cards[selected] === `sym:${symbol}` ? " is-selected" : ""}`} title={memorySymbolNames[symbol]} aria-label={memorySymbolNames[symbol]} onClick={() => pick(`sym:${symbol}`)}>
+            <MemorySymbolArt symbol={symbol} size={26} />
+          </button>
+        ))}
+        <label className="button secondary small-button memory-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : "Eget bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(event) => { onUpload(event.target.files?.[0], selected); event.target.value = ""; }} /></label>
+      </div>
+    </div>
+  );
+}
+
+/** Beskjærer et bilde til et kvadrat (midten) for puslespill og memorykort. */
+async function squareImage(source: string): Promise<string> {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const side = Math.min(image.naturalWidth, image.naturalHeight, 1200);
+  const crop = Math.min(image.naturalWidth, image.naturalHeight);
+  const canvas = document.createElement("canvas");
+  canvas.width = side; canvas.height = side;
+  canvas.getContext("2d")!.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop, 0, 0, side, side);
+  return canvas.toDataURL("image/jpeg", 0.86);
 }

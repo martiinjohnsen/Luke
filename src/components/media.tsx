@@ -4,7 +4,7 @@ import { MEDIA_BUCKET, mediaPath } from "@/lib/media-reference";
 import { clientForUser, authMessage } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioControls } from "./audio-controls";
-function useMedia(source: string) {
+export function useMedia(source: string) {
   const { user } = useAccount();
   const [state,setState] = useState({ source:"", userId:"", url:"", error:"" });
   const path=mediaPath(source);

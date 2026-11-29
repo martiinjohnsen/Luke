@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { addDoorBlock, createCalendar, defaultMemoryCards, doorBlockOrder, emptyDoor, hasCompetitions, isCalendar, isDoorComplete, memoryPairs } from "../src/lib/model.ts";
+import { validateDoor } from "../src/lib/door-validation.ts";
+
+test("number, challenge, memory and puzzle are valid one-per-door competitions", () => {
+  const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
+  let door = emptyDoor(1);
+  door = addDoorBlock(door, "number", { number: { prompt: "Skriv et tall!" } })!.door;
+  door = addDoorBlock(door, "challenge", { challenge: { title: "Bygg en snømann", body: "" } })!.door;
+  door = addDoorBlock(door, "memory", { memory: { size: 4, cards: defaultMemoryCards(4), timeLimit: 90 } })!.door;
+  door = addDoorBlock(door, "puzzle", { puzzle: { image: "data:image/png;base64,AAAA", size: 3, timeLimit: 120 } })!.door;
+  assert.equal(addDoorBlock(door, "memory", {}), null);
+  assert.deepEqual(doorBlockOrder(door), ["number", "challenge", "memory", "puzzle"]);
+  calendar.doors[0] = door;
+  assert.equal(isCalendar(calendar), true);
+  assert.equal(isDoorComplete(door), true);
+  assert.deepEqual(validateDoor(door), {});
+  assert.equal(hasCompetitions(calendar), true);
+  assert.equal(memoryPairs(6), 18);
+  assert.equal(defaultMemoryCards(6).length, 18);
+  assert.equal(isCalendar({ ...calendar, doors: [{ ...door, memory: { size: 4, cards: ["sym:nope"], timeLimit: 90 } }, ...calendar.doors.slice(1)] }), false);
+  assert.equal(isCalendar({ ...calendar, doors: [{ ...door, puzzle: { image: "", size: 7, timeLimit: 90 } }, ...calendar.doors.slice(1)] }), false);
+  assert.ok(validateDoor({ ...door, challenge: { title: " ", body: "" } }).challenge);
+  assert.ok(validateDoor({ ...door, puzzle: { image: "", size: 3, timeLimit: 120 } }).puzzle);
+});

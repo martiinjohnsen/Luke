@@ -1691,3 +1691,32 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
   `luke_question_key` (lyd endrer ikke nøkkelen). Test:
   `supabase/tests/shuffle_comment_audio.sql`.
 - Cachenavn `luke-shell-2026-11-29-drag-comments-v66`.
+
+### 29. november 2026: Skriv et tall, Dagens utfordring, memory og puslespill
+
+- Nye bokser under «Konkurranse» (maks én av hver per luke):
+  `door.number {prompt}`, `door.challenge {title,body}`,
+  `door.memory {size 4|6, cards, timeLimit}` og
+  `door.puzzle {image, size 3|4|5, timeLimit}`. Kort er `sym:<navn>` (18
+  egentegnede julesymboler i `memory-symbols.tsx`) eller et opplastet bilde;
+  samme symbol kan bare brukes på ett par. Puslespill- og memorybilder
+  beskjæres til kvadrat ved opplasting.
+- Mottakeren: `competition-blocks.tsx` (`NumberBlock`, `ChallengeBlock`,
+  `MemoryBlock`, `PuzzleBlock`). Memory og puslespill har samme startboks som
+  tidsquizen, og klokka går på tjeneren (`start_luke_game`, samme
+  `luke_timed_starts` med gruppe `game:<blokk>`). Utfordringen sender inn tekst,
+  bilde og/eller lyd (lagret som «reply»-vedlegg, som hilsener tilbake).
+  Forhåndsvisning lagrer innsendinger på enheten (`luke:entries:<kal>:<dag>`).
+- Poeng (foreløpig): tall 3 alene / 2 med én / 1 med to / 0 med flere (endrer
+  seg når flere velger); memory og puslespill 3 poeng + fartsbonus (opptil
+  dobbelt); utfordringen rangeres av eieren uten poeng ennå.
+- Oversikten: dagene viser typene, poeng fra innsendinger telles med, eieren
+  ser innsendingene per person og rangerer utfordringen («Rangér
+  innsendingene», `rank_luke_entry`).
+- Migrering `202611290002_entry_competitions.sql` (kjørt og verifisert i
+  produksjon før push): tabell `luke_entries` (RLS, ingen direkte tilgang),
+  `submit_luke_entry`, `get_luke_entries`, `start_luke_game`,
+  `rank_luke_entry`, poeng i `get_luke_participants`, vakt/medier/lesetilgang
+  og opprydding for nye vedlegg. Test: `supabase/tests/entry_competitions.sql`,
+  `tests/entry-competitions.test.ts`.
+- Cachenavn `luke-shell-2026-11-29-competitions-v67`.

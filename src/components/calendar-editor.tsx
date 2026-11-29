@@ -24,6 +24,7 @@ import {
   blockNames,
   blockKind,
   questionsForDoor,
+  hasCompetitions,
   isQuestionComplete,
   availableDay,
   type AdventCalendar,
@@ -204,7 +205,7 @@ export function CalendarEditor({ id }: { id: string }) {
           </button>
         </div>
       </div>
-      {calendar.access !== "collaborator" && calendar.doors.some((door) => questionsForDoor(door, calendar).some(isQuestionComplete)) && (
+      {calendar.access !== "collaborator" && hasCompetitions(calendar) && (
         <section className="competition-entry">
           <button type="button" className="button secondary participants-toggle competition-toggle" onClick={() => setCompetition(true)}>
             <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong><Icon name="arrow" size={16} />

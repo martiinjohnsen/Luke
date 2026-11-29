@@ -43,6 +43,15 @@ function validateSingleDoor(door:Door):DoorIssues {
         if (!door.activity?.title.trim()) issues["activity-title"] = "Gi opplevelsen et navn.";
         if (!door.activity?.body.trim()) issues["activity-body"] = "Beskriv hva opplevelsen går ut på.";
         break;
+      case "challenge":
+        if (!door.challenge?.title.trim()) issues.challenge = "Skriv hva utfordringen går ut på.";
+        break;
+      case "memory":
+        if (!door.memory || door.memory.cards.some((card) => !card)) issues.memory = "Velg et symbol eller bilde til alle parene.";
+        break;
+      case "puzzle":
+        if (!door.puzzle?.image) issues.puzzle = "Velg et bilde til puslespillet.";
+        break;
       case "map":
         if (!door.map?.query.trim()) issues.map = "Skriv en adresse, eller lim inn en kartlenke vi kan lese.";
         break;
