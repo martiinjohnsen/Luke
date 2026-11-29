@@ -10496,11 +10496,13 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .steal-partner small { font-size: 11px; color: var(--muted); }
 .steal-partner strong { font-size: 16px; color: var(--primary-dark); overflow-wrap: anywhere; }
 .steal-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.steal-choice { min-height: 50px; border-radius: 14px; border: 1px solid; font: 600 16px var(--font); cursor: pointer; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease, color .15s ease; }
-.steal-choice.is-share { color: #8a6a1f; background: #fbf4e1; border-color: #ecdcae; }
-.steal-choice.is-steal { color: #a13f4c; background: #fbecee; border-color: #efcbd0; }
-.steal-choice.is-share.is-picked { color: #6f5414; background: #f6e7bd; border-color: #d9b866; box-shadow: 0 0 0 2px #d9b86655; }
-.steal-choice.is-steal.is-picked { color: #8c2f3c; background: #f6d6db; border-color: #d98a95; box-shadow: 0 0 0 2px #d98a9555; }
+/* Del/Stjel: samme glasseffekt som de andre valgknappene, med gull- og rødtone. */
+.steal-choice { --tone: #d9b04f; min-height: 50px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); font: 600 16px var(--font); cursor: pointer;
+  color: color-mix(in srgb, var(--tone) 70%, #3c2a14); background-color: color-mix(in srgb, var(--tone) 12%, #fff); background-image: var(--control-sheen); box-shadow: var(--control-shadow);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.45); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.steal-choice.is-steal { --tone: #c9505f; }
+.steal-choice.is-picked { background-color: color-mix(in srgb, var(--tone) 30%, #fff); border-color: color-mix(in srgb, var(--tone) 62%, transparent); color: color-mix(in srgb, var(--tone) 55%, #2a1a10); }
 .steal-choice:disabled { cursor: default; opacity: .7; }
 
 /* Lagkamp: «Dagens lag» under ledertavla */

@@ -786,7 +786,6 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const chosen = (mine?.value.choice ?? server?.choice ?? null) as "share" | "steal" | null;
   // I oversikten (bare visning) vises valget og poengene; partnerens valg vises bare i luka.
   const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
-  const half = Math.round(scoring.max / 2);
   const verb = (value: "share" | "steal") => value === "share" ? "dele" : "stjele";
   return (
     <Section readOnly={readOnly} block="steal" title="Del eller stjel" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
@@ -796,8 +795,8 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
           <div className="competition-rules steal-rules">
             <p>Du er paret med en annen deltaker. Dere velger hver for dere – uten å vite hva den andre velger:</p>
             <ul>
-              <li><strong>Begge deler:</strong> dere får {half} poeng hver.</li>
-              <li><strong>Du stjeler, den andre deler:</strong> du får alle {scoring.max}, den andre 0.</li>
+              <li><strong>Begge deler:</strong> dere deler summen.</li>
+              <li><strong>Du stjeler, den andre deler:</strong> du får hele summen, den andre ingenting.</li>
               <li><strong>Begge stjeler:</strong> ingen får noe.</li>
             </ul>
             <p>Resultatet kommer så snart dere begge har valgt. Svarer ikke partneren din før dagen er over, blir du paret med en annen som har svart.</p>
