@@ -804,6 +804,7 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
+              iconFor={(block) => blockKind(block)==="quiz" && quizBlockType(rootDraft,block)==="sentence" ? "words" : blockIcons[blockKind(block)]}
               labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Quiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
             />
           </div>

@@ -10579,3 +10579,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .answer-comment-editor textarea, .answer-comment-editor .button.secondary { background: #fffdf6; border-color: #eadcb8; }
 .answer-comment-editor .optional { color: #a3916a; }
 .answer-comment-editor .field-help, .answer-comment-audio .field-help { color: #8a7a58; }
+/* Redigeringen: ikonet til innholdstypen ved siden av overskriften. */
+.content-block-header > h3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.block-head-icon { flex-shrink: 0; color: var(--primary); opacity: .85; }

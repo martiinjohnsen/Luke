@@ -1949,3 +1949,7 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 ### 29. november 2026: Kommentaren ser ut som en notatlapp
 - «Kommentar til besvarelsen» (`CommentEditor`, `.answer-comment-editor`) har lys gul papirfarge, brettet hjørne oppe til høyre og tynn kant, så den skiller seg fra resten av redigeringen. Samme komponent brukes i alle konkurransene (quizspørsmål, setningsgåte og alle innsendingskonkurransene), så alle får samme utseende.
 - Cachenavn `luke-shell-2026-11-29-comment-note-v120`.
+
+### 29. november 2026: Ikon ved overskriften i redigeringen
+- Hver blokk i luke-redigeringen (konkurranser og alt annet: bilde, video, lenke, skrapelodd osv.) har ikonet sitt foran overskriften, det samme som på «Legg til»-knappen (`iconFor` i `ContentStack`, `blockIcons` i `door-editor.tsx`; setningsgåte bruker «words»). Bare for avsender; mottakeren ser ikke disse ikonene.
+- Cachenavn `luke-shell-2026-11-29-block-icons-v121`.
