@@ -10571,15 +10571,20 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .any-correct-toggle { margin: 4px 0 2px; }
 .any-correct-toggle.is-off { opacity: .45; cursor: default; }
 .any-correct-toggle.is-off .switch-label, .any-correct-toggle.is-off input { cursor: default; }
-/* Kommentar til besvarelsen ser ut som en post-it-lapp (svak gul), så den skiller seg fra resten av redigeringen. */
+/* Kommentar til besvarelsen (redigering) og «Kommentar fra …» (mottaker): en post-it-lapp
+   med teip øverst og et brettet hjørne nede til høyre. */
 .answer-comment-editor, .question-edit-card .answer-comment-editor, .quiz-author-comment {
-  position: relative; isolation: isolate; border: 0; border-radius: 2px 2px 3px 14px / 2px 2px 3px 6px; padding: 14px 14px 16px; margin-top: 18px;
-  background: linear-gradient(180deg, #f6efd4 0 6px, #fdf8e6 6px);
-  box-shadow: 0 1px 1px #6b55240f, 0 6px 10px -6px #6b552433;
+  position: relative; isolation: isolate; border: 0; border-radius: 0; padding: 20px 16px 22px; margin-top: 22px;
+  background: linear-gradient(315deg, transparent 0 17px, #fcf3cf 17px);
+  filter: drop-shadow(0 3px 4px #6b55242e);
+}
+.answer-comment-editor::before, .quiz-author-comment::before {
+  content: ""; position: absolute; top: -9px; left: 50%; width: 84px; height: 20px; transform: translateX(-50%) rotate(-2deg);
+  background: #ffffffa6; box-shadow: 0 0 0 1px #e8dcc066; pointer-events: none;
 }
 .answer-comment-editor::after, .quiz-author-comment::after {
-  content: ""; position: absolute; right: 6px; bottom: 3px; width: 46%; height: 12px; z-index: -1;
-  box-shadow: 0 8px 10px #6b552426; transform: rotate(2deg); pointer-events: none;
+  content: ""; position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; pointer-events: none;
+  background: linear-gradient(315deg, transparent 0 50%, #eadb9f 50%); border-radius: 0 0 0 4px;
 }
 .answer-comment-editor > label, .quiz-author-comment > strong { color: #7a6a45; }
 /* Mottakerens kommentar: samme lapp, venstrestilt som i redigeringen. */
