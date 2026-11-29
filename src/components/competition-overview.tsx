@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
 import { entryScoring, localQuizScore, quizBlocks, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
@@ -34,7 +34,7 @@ export function BirdMark({ size = 18 }: { size?: number }) {
 }
 function AwardIcon({ award, size = 15 }: { award: string; size?: number }) {
   if (award === "Morgenfugl") return <BirdMark size={size + 2} />;
-  return <Icon name={award === "Lynrask" ? "hourglass" : award === "Skarpest" ? "star" : award === "Flittigst" ? "check" : "flame"} size={size} />;
+  return <Icon name={award === "Lynrask" ? "hourglass" : award === "Skarpest" ? "star" : "flame"} size={size} />;
 }
 
 /* ---------------- Reaksjon på pallen ---------------- */
@@ -80,42 +80,67 @@ function useReactions(calendar: AdventCalendar, remote: boolean) {
   }
   return { reactions, save };
 }
+const DEFAULT_WORDS = ["Yay", "Kult", "Best", "Woho", "Jippi", "Hurra", "Wow", "Yes", "Nice", "Heia", "Jess", "Topp", "Juhu", "Digg", "Tjohei", "Woop", "Rått", "Konge", "Gøy", "Jaaa"];
+/** Standardreaksjon: et fast, tilfeldig valgt ord i snakkeboble (samme for alle som ser pallen). */
+function defaultReaction(salt: string, personId: string): Reaction {
+  let hash = 2166136261;
+  for (const char of `${salt}:${personId}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  return { text: DEFAULT_WORDS[hash % DEFAULT_WORDS.length], style: "speech" };
+}
+/** Bare ett ord, høyst 16 tegn. */
+const oneWord = (value: string) => value.replace(/\s+/g, "").slice(0, 16);
+const BUBBLE_PATHS: Record<ReactionStyle, string> = {
+  speech: "M48,56.1 A54,26 0 1 0 27.3,50.9 L14,76 Z",
+  thought: "M109.0,30.0 A8.9,8.9 0 0 1 99.0,41.7 A17.2,17.2 0 0 1 70.2,48.7 A17.6,17.6 0 0 1 39.9,46.8 A14.6,14.6 0 0 1 17.3,35.9 A8.2,8.2 0 0 1 19.4,22.0 A16.4,16.4 0 0 1 45.9,12.1 A20.8,20.8 0 0 1 81.9,12.8 A14.2,14.2 0 0 1 104.6,22.0 A5.3,5.3 0 0 1 109.0,30.0 Z",
+  shout: "M117.6,34.4 L100.8,38.3 L108.1,46.9 L89.5,46.5 L88.1,55.8 L72.0,51.1 L62.0,59.0 L52.1,51.1 L16.0,78.0 L34.5,46.5 L15.9,46.9 L23.3,38.4 L6.4,34.4 L20.9,28.5 L9.6,21.1 L27.9,19.2 L24.8,10.1 L42.7,12.7 L48.6,3.8 L62.0,10.3 L75.4,3.8 L81.2,12.6 L99.1,10.0 L96.1,19.2 L114.3,21.0 L103.1,28.5 Z",
+};
+function BubbleShape({ style }: { style: ReactionStyle }) {
+  return (
+    <svg className="bubble-shape" viewBox="0 0 124 80" preserveAspectRatio="none" aria-hidden="true">
+      <path d={BUBBLE_PATHS[style]} vectorEffect="non-scaling-stroke" />
+      {style === "thought" && <><circle cx="22" cy="62" r="5" vectorEffect="non-scaling-stroke" /><circle cx="12" cy="73" r="3" vectorEffect="non-scaling-stroke" /></>}
+    </svg>
+  );
+}
 function ReactionBubble({ reaction }: { reaction: Reaction }) {
   return (
     <span className={`podium-bubble is-${reaction.style}`} aria-label={`Reaksjon: ${reaction.text}`}>
-      <span className="podium-bubble-body">{reaction.text}</span>
+      <BubbleShape style={reaction.style} />
+      <span className="podium-bubble-text">{reaction.text}</span>
     </span>
   );
 }
-function ReactionEditor({ current, onSave }: { current: Reaction | null; onSave: (reaction: Reaction | null) => Promise<string> }) {
-  const [text, setText] = useState(current?.text ?? "");
+/** Egen reaksjon på pallen: ett ord og type boble. Lagres automatisk; tomt felt gir standardordet tilbake. */
+function ReactionEditor({ current, fallback, onSave }: { current: Reaction | null; fallback: Reaction; onSave: (reaction: Reaction | null) => Promise<string> }) {
+  const [text, setText] = useState(current?.text ?? fallback.text);
   const [style, setStyle] = useState<ReactionStyle>(current?.style ?? "speech");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const changed = text.trim() !== (current?.text ?? "") || (!!text.trim() && style !== (current?.style ?? "speech"));
-  async function submit(reaction: Reaction | null) {
-    setBusy(true); setError("");
-    const message = await onSave(reaction);
-    setBusy(false); setError(message);
-    if (!reaction) setText("");
-  }
+  const [status, setStatus] = useState("");
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (!text) return;
+    const timer = setTimeout(async () => {
+      setStatus("Lagrer …");
+      const message = await onSave(text === fallback.text && style === "speech" ? null : { text, style });
+      setStatus(message || "Lagret");
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [text, style]);
   return (
-    <form className="podium-reaction" onSubmit={(event) => { event.preventDefault(); void submit(text.trim() ? { text: text.trim(), style } : null); }}>
-      <label htmlFor="podium-reaction-text">Reaksjon</label>
+    <div className="podium-reaction">
+      <div className="podium-reaction-head"><label htmlFor="podium-reaction-text">Din reaksjon</label>{status && <small role="status">{status}</small>}</div>
       <div className="podium-reaction-row">
-        <input id="podium-reaction-text" value={text} maxLength={24} placeholder="Et ord eller en emoji" onChange={(event) => setText(event.target.value)} />
-        <button type="submit" className="button primary small-button" disabled={busy || !changed}>Vis</button>
-        {current && <button type="button" className="button secondary small-button" disabled={busy} onClick={() => void submit(null)}>Fjern</button>}
+        <input id="podium-reaction-text" value={text} maxLength={16} autoComplete="off" spellCheck={false} aria-describedby="podium-reaction-help" onChange={(event) => setText(oneWord(event.target.value))} onBlur={() => { if (!text) setText(fallback.text); }} />
+        <div className="podium-reaction-styles" role="radiogroup" aria-label="Type boble">
+          {reactionStyles.map((option) => (
+            <button key={option.id} type="button" role="radio" aria-checked={style === option.id} aria-label={option.label} title={option.label} className={style === option.id ? "is-active" : ""} onClick={() => setStyle(option.id)}>
+              <BubbleShape style={option.id} />
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="podium-reaction-styles" role="radiogroup" aria-label="Type boble">
-        {reactionStyles.map((option) => (
-          <button key={option.id} type="button" role="radio" aria-checked={style === option.id} className={style === option.id ? "is-active" : ""} onClick={() => setStyle(option.id)}>
-            <span className={`bubble-sample is-${option.id}`} aria-hidden="true" />{option.label}
-          </button>
-        ))}
-      </div>
-      {error && <p className="form-error">{error}</p>}
-    </form>
+      <small id="podium-reaction-help" className="podium-reaction-help">Ett ord eller en emoji. Vises over figuren din for alle.</small>
+    </div>
   );
 }
 
@@ -228,13 +253,13 @@ function Leaderboard({ people, salt, reactions, onReact }: { people: readonly Pa
   const ranked = leaderboard(people);
   const podium = ranked.slice(0, 3);
   const selfOnPodium = podium.find((entry) => entry.person.self)?.person;
-  const anyBubble = podium.some((entry) => reactions[entry.person.id]);
+  const reactionFor = (person: Participant) => reactions[person.id] ?? defaultReaction(salt, person.id);
   return (
     <section className="quiz-leaderboard" aria-label="Ledertavle">
       <h3>Ledertavle</h3>
-      <div className={`quiz-podium${anyBubble ? " has-bubbles" : ""}`} aria-label="Lederpall">{[1, 2, 3].map((place) => {
+      <div className="quiz-podium has-bubbles" aria-label="Lederpall">{[1, 2, 3].map((place) => {
         const entry = ranked[place - 1];
-        const reaction = entry ? reactions[entry.person.id] : undefined;
+        const reaction = entry ? reactionFor(entry.person) : undefined;
         return (
           <div key={place} className={`quiz-podium-place podium-${place}`}>
             <div className="podium-character">{entry && <AvatarFigure value={entry.person.avatar} seed={entry.person.name} title={`Avatar for ${entry.person.name}`} />}{reaction && <ReactionBubble reaction={reaction} />}</div>
@@ -242,7 +267,7 @@ function Leaderboard({ people, salt, reactions, onReact }: { people: readonly Pa
           </div>
         );
       })}</div>
-      {selfOnPodium && <ReactionEditor key={selfOnPodium.id} current={reactions[selfOnPodium.id] ?? null} onSave={(reaction) => onReact(selfOnPodium.id, reaction)} />}
+      {selfOnPodium && <ReactionEditor key={selfOnPodium.id} current={reactions[selfOnPodium.id] ?? null} fallback={defaultReaction(salt, selfOnPodium.id)} onSave={(reaction) => onReact(selfOnPodium.id, reaction)} />}
       <ol>{ranked.map(({ person, rank }) => {
         const badges = awardsFor(person, people, salt);
         return (
@@ -265,7 +290,7 @@ function Leaderboard({ people, salt, reactions, onReact }: { people: readonly Pa
 }
 
 function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
-  const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect, diligent, bestDone } = awards(people, salt);
+  const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect } = awards(people, salt);
   const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
   const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
   return (
@@ -276,7 +301,6 @@ function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: st
       <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `I snitt ${delayText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
       <div><small>Lynrask</small><strong><Icon name="hourglass" size={19} />{fastest.length ? names(fastest) : "Ingen ennå"}</strong><span className="award-detail">{bestTime !== null ? `Raskeste oppgave: ${stopwatch(bestTime)}` : "Ingen oppgaver på tid ennå"}</span></div>
       <div><small>Skarpest</small><strong><Icon name="star" size={19} />{sharpest.length ? names(sharpest) : "Ingen ennå"}</strong><span className="award-detail">{bestCorrect ? `${bestCorrect} riktige quizsvar` : "Ingen riktige svar ennå"}</span></div>
-      <div><small>Flittigst</small><strong><Icon name="check" size={19} />{diligent.length ? names(diligent) : "Ingen ennå"}</strong><span className="award-detail">{bestDone ? `${bestDone} gjennomførte konkurranser` : "Ingen gjennomført ennå"}</span></div>
     </div>
     </section>
   );

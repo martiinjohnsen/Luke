@@ -13,8 +13,10 @@ do $$ declare r jsonb; begin
   assert r->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'style'='shout','Style is stored';
   perform public.set_luke_reaction('pr-test','Hmm','nonsense');
   assert public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'style'='speech','Unknown style falls back to speech';
-  begin perform public.set_luke_reaction('pr-test',repeat('x',40),'speech'); end;
-  assert char_length(public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text')=24,'Text is cut to 24 characters';
+  perform public.set_luke_reaction('pr-test',repeat('x',40),'speech');
+  assert char_length(public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text')=16,'Text is cut to 16 characters';
+  perform public.set_luke_reaction('pr-test','  heisan   det er ','thought');
+  assert public.get_luke_reactions('pr-test')->md5('pr-test:d1000000-0000-4000-8000-000000000002')->>'text'='heisan','Only the first word is kept';
 end $$;
 select set_config('request.jwt.claim.sub','d1000000-0000-4000-8000-000000000001',true);
 do $$ begin
@@ -34,4 +36,4 @@ do $$ begin
 end $$;
 reset role;
 rollback;
-select 'Podium reactions: members set and clear, everyone in the calendar reads, outsiders blocked' as result;
+select 'Podium reactions: one word, members set and clear, everyone in the calendar reads, outsiders blocked' as result;

@@ -10369,40 +10369,38 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 }
 
 /* Reaksjon på pallen: en svevende boble over figuren (snakke-, tenke- eller skrikeboble) */
+.podium-step { position: relative; z-index: 1; }
 .podium-character { position: relative; }
-.quiz-podium.has-bubbles { margin-top: 52px; }
-.podium-bubble { position: absolute; bottom: 94%; left: 56%; z-index: 3; max-width: 150px; pointer-events: none; animation: podium-bubble-float 3.4s ease-in-out infinite alternate; transform-origin: bottom left; }
+.quiz-podium.has-bubbles { margin-top: 50px; }
+.podium-bubble { position: absolute; bottom: 90%; left: 54%; z-index: 3; display: inline-grid; place-items: start center; min-width: 72px; pointer-events: none; animation: podium-bubble-float 3.4s ease-in-out infinite alternate; transform-origin: bottom left; filter: drop-shadow(0 3px 6px #2a1d3014); }
 .podium-2 .podium-bubble { animation-delay: -1.2s; }
-.podium-3 .podium-bubble { left: auto; right: -2px; animation-delay: -2.3s; transform-origin: bottom right; }
-.podium-bubble-body { display: block; max-width: 150px; padding: 6px 11px; border: 1.5px solid #3d3340; border-radius: 15px; background: #fff; color: #2f2733; font: 700 13px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 10px #2a1d3018; }
-.podium-bubble.is-speech::after { content: ""; position: absolute; left: 13px; bottom: -4px; width: 9px; height: 9px; background: #fff; border-right: 1.5px solid #3d3340; border-bottom: 1.5px solid #3d3340; transform: rotate(45deg); }
-.podium-3 .podium-bubble.is-speech::after { left: auto; right: 13px; }
-.podium-bubble.is-thought .podium-bubble-body { border-radius: 999px; padding: 7px 14px; }
-.podium-bubble.is-thought::before, .podium-bubble.is-thought::after { content: ""; position: absolute; border: 1.5px solid #3d3340; border-radius: 50%; background: #fff; }
-.podium-bubble.is-thought::before { left: 8px; bottom: -9px; width: 9px; height: 9px; }
-.podium-bubble.is-thought::after { left: 2px; bottom: -15px; width: 5px; height: 5px; }
-.podium-3 .podium-bubble.is-thought::before { left: auto; right: 8px; }
-.podium-3 .podium-bubble.is-thought::after { left: auto; right: 2px; }
-.podium-bubble.is-shout { filter: drop-shadow(1.3px 0 0 #3d3340) drop-shadow(-1.3px 0 0 #3d3340) drop-shadow(0 1.3px 0 #3d3340) drop-shadow(0 -1.3px 0 #3d3340) drop-shadow(0 4px 6px #2a1d3020); }
-.podium-bubble.is-shout .podium-bubble-body { border: 0; border-radius: 0; padding: 13px 19px; background: #fff3cf; box-shadow: none; text-transform: uppercase; letter-spacing: 0.02em; clip-path: polygon(0% 18%, 9% 4%, 17% 15%, 29% 0%, 40% 13%, 53% 1%, 64% 14%, 77% 0%, 86% 15%, 100% 5%, 95% 33%, 100% 52%, 94% 70%, 100% 97%, 85% 86%, 72% 100%, 60% 87%, 46% 100%, 34% 86%, 20% 100%, 12% 84%, 0% 95%, 5% 64%, 0% 44%, 6% 31%); }
+.podium-3 .podium-bubble { left: auto; right: 2%; animation-delay: -2.3s; }
+.bubble-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bubble-shape path, .bubble-shape circle { fill: #fffdfb; stroke: color-mix(in srgb, var(--primary-dark) 70%, #7a6c80); stroke-width: 1.2; stroke-linejoin: round; }
+.podium-bubble-text { position: relative; max-width: 120px; padding: 8px 18px 22px 20px; color: var(--primary-dark); font: 700 13px/1.25 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.podium-bubble.is-thought .podium-bubble-text { padding: 9px 22px 24px 24px; }
+.podium-bubble.is-shout .podium-bubble-text { padding: 12px 24px 25px 24px; text-transform: uppercase; letter-spacing: 0.03em; font-size: 12px; }
+.podium-bubble.is-shout .bubble-shape path { fill: #fff8e6; }
 @keyframes podium-bubble-float { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-6px) rotate(1.5deg); } }
 @media (prefers-reduced-motion: reduce) { .podium-bubble { animation: none; } }
 @media (max-width: 480px) {
-  .quiz-podium.has-bubbles { margin-top: 46px; }
-  .podium-bubble, .podium-bubble-body { max-width: 112px; }
-  .podium-bubble-body { font-size: 12px; padding: 5px 9px; }
-  .podium-bubble.is-shout .podium-bubble-body { padding: 11px 15px; }
+  .quiz-podium.has-bubbles { margin-top: 44px; }
+  .podium-bubble { min-width: 64px; }
+  .podium-bubble-text { max-width: 96px; font-size: 12px; padding: 7px 14px 20px 16px; }
+  .podium-bubble.is-thought .podium-bubble-text { padding: 8px 17px 21px 19px; }
+  .podium-bubble.is-shout .podium-bubble-text { padding: 11px 19px 22px 19px; font-size: 11px; }
 }
 
-.podium-reaction { display: grid; gap: 7px; margin: -4px 0 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff85; }
-.podium-reaction > label { margin: 0; font-size: 13px; font-weight: 700; color: var(--primary-dark); }
-.podium-reaction-row { display: flex; gap: 6px; align-items: center; }
+.podium-reaction { display: grid; gap: 6px; margin: -4px 0 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff85; }
+.podium-reaction-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.podium-reaction-head label { margin: 0; font-size: 13px; font-weight: 700; color: var(--primary-dark); }
+.podium-reaction-head small { font-size: 11px; color: var(--muted); }
+.podium-reaction-row { display: flex; gap: 8px; align-items: center; }
 .podium-reaction-row input { flex: 1 1 auto; min-width: 0; margin: 0; }
-.podium-reaction-row .button { flex: 0 0 auto; }
-.podium-reaction-styles { display: flex; flex-wrap: wrap; gap: 5px; }
-.podium-reaction-styles button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--primary-dark); font: 600 11.5px var(--font); cursor: pointer; }
-.podium-reaction-styles button.is-active { border-color: var(--primary-dark); background: color-mix(in srgb, var(--primary) 16%, #fff); }
-.bubble-sample { display: inline-block; width: 14px; height: 10px; border: 1.5px solid currentColor; border-radius: 4px; }
-.bubble-sample.is-thought { border-radius: 50%; }
-.bubble-sample.is-shout { border: 0; background: currentColor; clip-path: polygon(0% 20%, 20% 0%, 35% 18%, 55% 0%, 70% 20%, 100% 5%, 88% 45%, 100% 95%, 70% 82%, 50% 100%, 32% 82%, 5% 100%, 12% 55%); }
-.podium-reaction .form-error { margin: 0; }
+.podium-reaction-styles { display: flex; flex: 0 0 auto; gap: 4px; }
+.podium-reaction-styles button { display: grid; place-items: center; width: 42px; height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 11px; background: #fff; cursor: pointer; }
+.podium-reaction-styles button .bubble-shape { position: static; width: 26px; height: 19px; }
+.podium-reaction-styles button .bubble-shape path, .podium-reaction-styles button .bubble-shape circle { fill: transparent; stroke: var(--muted); stroke-width: 1.3; }
+.podium-reaction-styles button.is-active { border-color: color-mix(in srgb, var(--primary-dark) 55%, var(--line)); background: color-mix(in srgb, var(--primary) 16%, #fff); }
+.podium-reaction-styles button.is-active .bubble-shape path, .podium-reaction-styles button.is-active .bubble-shape circle { stroke: var(--primary-dark); fill: #fff; }
+.podium-reaction-help { font-size: 11px; color: var(--muted); }

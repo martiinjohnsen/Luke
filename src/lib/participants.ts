@@ -24,8 +24,8 @@ function pick(people:readonly Participant[],salt:string) {
   return [people[hash%people.length]];
 }
 /** Utmerkelser: Morgenfugl (lavest snitt fra luka ble tilgjengelig til den ble åpnet), Lengst quizstreak,
- *  Lynrask (raskeste oppgave), Skarpest (flest riktige quizsvar) og Flittigst (flest gjennomførte konkurranser).
- *  De tre siste deles bare ut når noen har kvalifisert seg.
+ *  Lynrask (raskeste oppgave) og Skarpest (flest riktige quizsvar, likt avgjøres av kortest snittid).
+ *  De to siste deles bare ut når noen har kvalifisert seg.
  *  Likt resultat gir utmerkelsen til alle som deler det. Har ingen kvalifisert seg, går den til en tilfeldig deltaker. */
 export function awards(people:readonly Participant[],salt="luke") {
   const timed=people.filter(person=>typeof person.openDelay==="number");
@@ -37,20 +37,19 @@ export function awards(people:readonly Participant[],salt="luke") {
   const fastestOf=(person:Participant)=>Math.min(Infinity,...(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds)));
   const bestTime=Math.min(Infinity,...people.map(fastestOf));
   const fastest=Number.isFinite(bestTime) ? people.filter(person=>fastestOf(person)===bestTime) : [];
-  // Skarpest: flest riktige quizsvar.
+  // Skarpest: flest riktige quizsvar. Ved likt antall vinner den som i snitt brukte kortest tid på oppgavene sine.
   const bestCorrect=Math.max(0,...people.map(person=>person.summary.correct ?? 0));
-  const sharpest=bestCorrect>0 ? people.filter(person=>(person.summary.correct ?? 0)===bestCorrect) : [];
-  // Flittigst: flest gjennomførte konkurranser.
-  const doneOf=(person:Participant)=>(person.scores ?? []).filter(score=>score.done && !score.failed).length;
-  const bestDone=Math.max(0,...people.map(doneOf));
-  const diligent=bestDone>0 ? people.filter(person=>doneOf(person)===bestDone) : [];
-  return {morningBird,streak,bestStreak,fastest,bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest,bestCorrect,diligent,bestDone};
+  const averageOf=(person:Participant)=>{const times=(person.scores ?? []).filter(score=>score.done && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds));return times.length ? times.reduce((sum,value)=>sum+value,0)/times.length : Infinity;};
+  const tied=bestCorrect>0 ? people.filter(person=>(person.summary.correct ?? 0)===bestCorrect) : [];
+  const bestAverage=Math.min(Infinity,...tied.map(averageOf));
+  const sharpest=tied.length>1 && Number.isFinite(bestAverage) ? tied.filter(person=>averageOf(person)===bestAverage) : tied;
+  return {morningBird,streak,bestStreak,fastest,bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest,bestCorrect};
 }
 export function awardsFor(person:Participant|undefined,people:readonly Participant[],salt="luke") {
   if(!person) return [] as string[];
-  const {morningBird,streak,fastest,sharpest,diligent}=awards(people,salt);
+  const {morningBird,streak,fastest,sharpest}=awards(people,salt);
   const has=(list:Participant[])=>list.some(p=>p.id===person.id);
-  return [has(morningBird) ? "Morgenfugl" : "",has(streak) ? "Lengst quizstreak" : "",has(fastest) ? "Lynrask" : "",has(sharpest) ? "Skarpest" : "",has(diligent) ? "Flittigst" : ""].filter(Boolean);
+  return [has(morningBird) ? "Morgenfugl" : "",has(streak) ? "Lengst quizstreak" : "",has(fastest) ? "Lynrask" : "",has(sharpest) ? "Skarpest" : ""].filter(Boolean);
 }
 /** Minutter etter at luka ble tilgjengelig, som lesbar tekst. */
 export function delayText(minutes:number) {
