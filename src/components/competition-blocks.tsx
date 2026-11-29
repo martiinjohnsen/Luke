@@ -15,7 +15,7 @@ import { clock, stopwatch } from "./door-quiz-player";
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null };
 
-export const entryNames: Record<EntryBlock, string> = { number: "Skriv et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle" };
 const BASE = 3;
 /** Poeng i forhåndsvisning (samme regler som tjeneren). */
@@ -85,7 +85,7 @@ function Section({ block, children, title }: { block: EntryBlock; title: string;
   );
 }
 
-/* ---------------- Skriv et tall ---------------- */
+/* ---------------- Velg et tall ---------------- */
 export function NumberBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
   const [choice, setChoice] = useState<number | null>(null);
@@ -97,8 +97,8 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   return (
     <Section block="number" title="Dagens tall">
       <div className="number-game">
-        {door.number?.prompt && <p className="competition-prompt">{door.number.prompt}</p>}
-        <p className="competition-rules">Velg et tall fra 1 til 5. Poengene avhenger av hvor mange andre som velger det samme som deg: <strong>alene 3 poeng</strong>, sammen med én 2, med to 1, og med flere 0. Velg lurt – du kan bare velge én gang.</p>
+        {door.number?.prompt && <p className="competition-prompt">{door.number.prompt === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
+        <p className="competition-rules">Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang.</p>
         <div className="number-choices" role="radiogroup" aria-label="Velg et tall">
           {[1, 2, 3, 4, 5].map((value) => {
             const picked = (chosen ?? choice) === value;

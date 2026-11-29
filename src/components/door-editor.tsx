@@ -172,7 +172,7 @@ export function DoorEditor({
     if(block==="video") patch.videoUrl="";
     if(block==="link") patch.link={label:"Åpne lenken",url:""};
     if(block==="map") patch.map={query:"",url:""};
-    if(block==="number") patch.number={prompt:"Skriv et tall!"};
+    if(block==="number") patch.number={prompt:"Velg et tall!"};
     if(block==="challenge") patch.challenge={title:"",body:""};
     if(block==="memory") patch.memory={size:4,cards:defaultMemoryCards(4),timeLimit:90};
     if(block==="puzzle") patch.puzzle={image:"",size:3,timeLimit:120};
@@ -454,8 +454,8 @@ export function DoorEditor({
         );
       case "number":
         return <div className="competition-editor">
-          <label>Overskrift til mottakeren<input maxLength={300} value={draft.number?.prompt ?? ""} placeholder="Skriv et tall!" onChange={event=>change({number:{prompt:event.target.value}})}/></label>
-          <p className="field-help">Mottakerne velger et tall fra 1 til 5 og ser forklaringen: alene om tallet gir 3 poeng, sammen med én 2, med to 1, og med flere 0. Fordelingen vises etter at man har valgt.</p>
+          <label>Overskrift<input maxLength={300} value={draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{prompt:event.target.value}})}/></label>
+          <p className="field-help">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
         </div>;
       case "challenge":
         return <div className="competition-editor" {...validationAttributes(issues,"challenge")}>
@@ -690,7 +690,7 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
-              labelFor={(block) => blockKind(block)==="number" ? "Skriv et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Tidsquiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
+              labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Tidsquiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
             />
           </div>
           <div className="add-content-menu">
@@ -831,7 +831,7 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
   return (
     <div className="sentence-editor">
       <label>
-        Beskrivelse
+        Overskrift
         <AutoTextarea
           rows={2}
           maxLength={200}

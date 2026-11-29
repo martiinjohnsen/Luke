@@ -140,7 +140,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   quiz: "Quiz",
   activity: "Opplevelse",
   scratch: "Skrapelodd",
-  number: "Skriv et tall",
+  number: "Velg et tall",
   challenge: "Dagens utfordring",
   memory: "Memory",
   puzzle: "Puslespill",
@@ -193,7 +193,7 @@ export interface Door {
   extra?: Partial<Record<ExtraBlockId,Door>>;
   activity?: { title: string; body: string };
   scratch?: { text: string; image: string };
-  /** Skriv et tall: alle velger 1–5, og færrest like valg gir flest poeng. */
+  /** Velg et tall: alle velger 1–5, og færrest like valg gir flest poeng. */
   number?: { prompt: string };
   /** Dagens utfordring: mottakerne sender inn tekst, bilde og/eller lyd, og eieren rangerer. */
   challenge?: { title: string; body: string };

@@ -1730,3 +1730,11 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 - Dra-kopien (`useDragReorder`) legges nå i nærmeste `<dialog>` (modal i
   topplaget) i stedet for `document.body`, ellers lå den usynlig bak dialogen.
 - Cachenavn `luke-shell-2026-11-29-tighter-v69`.
+
+### 29. november 2026: «Velg et tall» og like overskrifter
+
+- «Skriv et tall» heter nå «Velg et tall». Forklaringen nevner ikke poengsatser
+  (de skal endres), bare at flere like valg gir færre poeng og at det lønner seg
+  å være alene. Gamle «Skriv et tall!»-overskrifter vises som «Velg et tall!».
+- Feltet heter «Overskrift» både i «Velg et tall» og setningsgåten.
+- Cachenavn `luke-shell-2026-11-29-pick-number-v71`.
