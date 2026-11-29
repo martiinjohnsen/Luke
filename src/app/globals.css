@@ -10564,7 +10564,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .team-names li.is-helper { font-style: italic; color: var(--muted); }
 /* Quiz: bryter for «På tid» øverst, fristen ved siden av. */
 .quiz-timed-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
-.quiz-timed-row > .quiz-scoring-toggle { font-weight: 700; }
+.quiz-timed-row > .quiz-scoring-toggle { font-weight: 700; margin: 0; min-height: 0; }
+.competition-intro + .quiz-timed-row { margin-top: -2px; }
 .quiz-timed-limit { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; }
 .any-correct-toggle { margin: 4px 0 2px; }
 .any-correct-toggle.is-off { opacity: .45; cursor: default; }
