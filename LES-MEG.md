@@ -1869,3 +1869,7 @@ Migrering `202611290007_adaptive_limit.sql` er kjørt og kontrollert i produksjo
 - **Delingsvinduet:** under «Inviter samarbeidspartner» står det at kalenderen fortsatt
   kan redigeres etter deling, og at endringene oppdateres hos mottakerne.
   Dette gjelder både gratis og betalt deling.
+- **«Start på nytt» med «Lagre fremdrift» på:** først vises en «Er du sikker?»-boks, med samme
+  oppsett som når man sletter en kalender. Boksen forklarer at den lagrede testfremdriften slettes,
+  og at kalenderen og mottakerne ikke påvirkes.
+  Uten lagring nullstilles forhåndsvisningen direkte, som før.

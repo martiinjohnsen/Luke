@@ -150,6 +150,14 @@ export function RecipientView({
       ? state.answers
       : {};
   const summary = quizSummary(calendar, answers, limit);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+  /** «Start på nytt»: nullstiller åpnede luker, svar og konkurranser (også lagret fremdrift). */
+  function restartPreview() {
+    greetings.clearPreview(calendar.id);
+    clearLocalCompetitions(calendar.id);
+    setState({ key: progressKey, opened: [], answers: {} });
+    if (savePreviewProgress) void preview.reset();
+  }
   function open(door: Door, element?: HTMLElement) {
     if (
       transitionDay !== null ||
@@ -294,16 +302,22 @@ export function RecipientView({
             <button
               className="button secondary small-button preview-reset"
               title="Nullstiller åpnede luker, svar og konkurranser i forhåndsvisningen"
-              onClick={() => {
-                greetings.clearPreview(calendar.id);
-                clearLocalCompetitions(calendar.id);
-                setState({ key: progressKey, opened: [], answers: {} });
-                if (savePreviewProgress) void preview.reset();
-              }}
+              onClick={() => { if (savePreviewProgress) setConfirmRestart(true); else restartPreview(); }}
             >Start på nytt</button>
           </div>
           <p className="preview-note">Bryterne gjelder bare det du ser her i forhåndsvisningen. Mottakerne ser aldri dette – for dem er hver luke låst til datoen den åpner, uansett hva du velger her.</p>
         </div>
+      )}
+      {confirmRestart && (
+        <Dialog title="Starte forhåndsvisningen på nytt?" onClose={() => setConfirmRestart(false)}>
+          <div className="dialog-content">
+            <p>All fremdriften du har lagret mens du har testet kalenderen i forhåndsvisningen blir slettet: åpnede luker, svar, konkurranser og poeng. Kalenderen og det mottakerne har gjort påvirkes ikke.</p>
+            <div className="dialog-actions">
+              <button type="button" className="button secondary" onClick={() => setConfirmRestart(false)}>Behold fremdriften</button>
+              <button type="button" className="button danger" onClick={() => { setConfirmRestart(false); restartPreview(); }}>Start på nytt</button>
+            </div>
+          </div>
+        </Dialog>
       )}
       {owner && preview.error && <p className="preview-sync-error" role="alert">Prøvefremdriften kunne ikke synkroniseres. {preview.error}</p>}
       <section className="recipient-content" aria-label="Kalenderen">
