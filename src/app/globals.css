@@ -10604,3 +10604,5 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Redigeringen: ikonet til innholdstypen ved siden av overskriften. */
 .content-block-header > h3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .block-head-icon { flex-shrink: 0; width: 20px; height: 20px; color: var(--primary); opacity: .85; }
+/* Mottakeren: instruksene i konkurransene står i kursiv, så de er litt mindre framtredende. */
+:is(.competition-rules, .timed-quiz-warning, .reaction-steps, .quiz-instruction, .puzzle-hint) { font-style: italic; }

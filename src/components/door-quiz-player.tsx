@@ -66,7 +66,7 @@ export function DoorQuizPlayer({
     <section className="door-quiz-player">
       {!readOnly && <h3 className="competition-heading">
         <CompetitionMarks questions={questions} />
-        <span>{questions.every((question) => question.sentence) ? "Dagens setningsgåte" : questions.length === 1 ? "Dagens spørsmål" : "Dagens quiz"}</span>
+        <span>{questions.every((question) => question.sentence) ? "Setningsgåte" : "Quiz"}</span>
         {showBadge && <ScoreBadge scoring={scoring} />}
       </h3>}
       {segments.map((segment, part) => segment.group ? (

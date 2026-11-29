@@ -37,7 +37,7 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
@@ -190,7 +190,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   // Mottakere: resultatet vises når alle har valgt eller dagen er over (forhåndsvisningen viser det med en gang).
   const waiting = calendar.access === "received" && chosen !== null && !!score?.provisional;
   return (
-    <Section readOnly={readOnly} block="number" title="Dagens tall" badge={chosen === null ? scoring : null}>
+    <Section readOnly={readOnly} block="number" title="Velg et tall" badge={chosen === null ? scoring : null}>
       <div className="number-game">
         {readOnly && <SummaryHeader block="number" points={score?.points} />}
         {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
@@ -250,7 +250,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
     finally { setBusy(false); }
   }
   return (
-    <Section readOnly={readOnly} block="challenge" title="Dagens utfordring" badge={mine ? null : entryScoring(door, "challenge")}>
+    <Section readOnly={readOnly} block="challenge" title="Utfordring" badge={mine ? null : entryScoring(door, "challenge")}>
       <div className="challenge-game">
         {readOnly && <SummaryHeader block="challenge" detail={mine?.rank ? `Plass ${mine.rank} · ${entryScore(state, "challenge")?.points ?? 0} poeng` : "Ikke rangert ennå"} />}
         {door.challenge?.title && <p className="competition-prompt">{door.challenge.title}</p>}
@@ -458,11 +458,11 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   }, [found.size, game.running]);
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="memory" title="Dagens memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="memory" title="Dagens memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    if (readOnly) return <Section readOnly={readOnly} block="memory" title="Memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
+    return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
-    <Section readOnly={readOnly} block="memory" title="Dagens memory">
+    <Section readOnly={readOnly} block="memory" title="Memory">
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="memory" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
@@ -528,8 +528,8 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   });
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
+    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   const tileStyle = (tile: number): React.CSSProperties => ({
     backgroundImage: media.url ? `url("${media.url}")` : undefined,
@@ -537,7 +537,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     backgroundPosition: `${(tile % size) / (size - 1) * 100}% ${Math.floor(tile / size) / (size - 1) * 100}%`,
   });
   return (
-    <Section readOnly={readOnly} block="puzzle" title="Dagens puslespill">
+    <Section readOnly={readOnly} block="puzzle" title="Puslespill">
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="puzzle" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
@@ -567,7 +567,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
             </div>
             {drag.lifted !== null && drag.ghost(<span className="puzzle-tile is-ghost" style={tileStyle(tiles[drag.lifted])} />)}
             <div className="puzzle-tools">
-              <p className="field-help">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
+              <p className="field-help puzzle-hint">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
               <button type="button" className="text-link" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold for å se bildet</button>
             </div>
             {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}

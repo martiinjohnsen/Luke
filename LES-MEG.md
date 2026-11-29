@@ -1961,3 +1961,7 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - Post-it-lappen er tegnet på nytt: flat gul `#fcf3cf`, teipbit øverst på midten (`::before`), brettet hjørne nede til høyre (`::after` + avskåret bakgrunn), skygge med `drop-shadow`. Samme for redigeringen og mottakeren. Cachenavn `luke-shell-2026-11-29-postit-tape-v125`.
 - Del eller stjel: reglene viser ikke tall lenger («dere deler summen», «du får hele summen, den andre ingenting»), og knappene har samme glasseffekt som de andre valgknappene (`--control-sheen`/`--control-shadow`, gull- og rødtone via `--tone`). Cachenavn `luke-shell-2026-11-29-steal-glass-v126`.
 - Kommentarlappen følger kalenderens farge (`--theme-color`, lilla `#756383` når ingen kalenderfarge gjelder, f.eks. i redigeringen), som en mørkere pastelltone (`color-mix(in oklch, … 22%, #fff)`). Hos mottakeren er lappen bare så bred som innholdet (220–380 px), sentrert og med sentrert tekst; lang tekst brytes og bilder skaleres, så lappen vokser i høyden. Cachenavn `luke-shell-2026-11-29-note-theme-v127`.
+
+### 29. november 2026: Instrukser i kursiv, ingen «Dagens …»-overskrifter
+- Mottakerens instrukser i konkurransene (`.competition-rules`, `.timed-quiz-warning`, `.reaction-steps`, `.quiz-instruction`, `.puzzle-hint`) står i kursiv.
+- Overskriftene i luka heter bare «Quiz», «Setningsgåte», «Velg et tall», «Memory», «Puslespill», «Utfordring» (ikke «Dagens …»). Redigeringen beholder navnene sine. Cachenavn `luke-shell-2026-11-29-italic-rules-v128`.
