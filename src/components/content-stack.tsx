@@ -160,7 +160,7 @@ export function ContentStack({
           data-block={blockKind(block)} data-block-id={block}
         >
           <header className="content-block-header">
-            <h3>{iconFor && <Icon name={iconFor(block)} size={17} className="block-head-icon" />}{label(block)}</h3>
+            <h3>{iconFor && <Icon name={iconFor(block)} size={20} className="block-head-icon" />}{label(block)}</h3>
             <button type="button" className="icon-button block-collapse" aria-expanded={!collapsed.has(block)} aria-controls={`${prefix}-${block}`} aria-label={`${collapsed.has(block) ? "Vis" : "Minimer"} ${label(block).toLocaleLowerCase("nb")}`} onClick={()=>setCollapsed(previous=>{const next=new Set(previous);if(next.has(block)) next.delete(block);else next.add(block);return next;})}><Icon name="chevron" size={16} style={{rotate:collapsed.has(block) ? "0deg" : "90deg"}}/></button>
             <span className="block-position">{index + 1}</span>
             <button

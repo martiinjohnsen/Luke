@@ -10570,15 +10570,20 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .any-correct-toggle { margin: 4px 0 2px; }
 .any-correct-toggle.is-off { opacity: .45; cursor: default; }
 .any-correct-toggle.is-off .switch-label, .any-correct-toggle.is-off input { cursor: default; }
-/* Kommentar til besvarelsen ser ut som en liten notatlapp, så den skiller seg fra resten av redigeringen. */
+/* Kommentar til besvarelsen ser ut som en post-it-lapp (svak gul), så den skiller seg fra resten av redigeringen. */
 .answer-comment-editor, .question-edit-card .answer-comment-editor {
-  position: relative; border: 1px solid #eadcb8; border-radius: 4px 14px 4px 4px; padding: 12px 14px 14px; margin-top: 16px;
-  background: linear-gradient(225deg, #efe2c0 0 10px, #fbf4df 10px); box-shadow: 0 2px 6px #6b552414;
+  position: relative; isolation: isolate; border: 0; border-radius: 2px 2px 3px 14px / 2px 2px 3px 6px; padding: 14px 14px 16px; margin-top: 18px;
+  background: linear-gradient(180deg, #f6efd4 0 6px, #fdf8e6 6px);
+  box-shadow: 0 1px 1px #6b55240f, 0 6px 10px -6px #6b552433;
 }
-.answer-comment-editor > label { color: #7a6740; }
-.answer-comment-editor textarea, .answer-comment-editor .button.secondary { background: #fffdf6; border-color: #eadcb8; }
-.answer-comment-editor .optional { color: #a3916a; }
-.answer-comment-editor .field-help, .answer-comment-audio .field-help { color: #8a7a58; }
+.answer-comment-editor::after {
+  content: ""; position: absolute; right: 6px; bottom: 3px; width: 46%; height: 12px; z-index: -1;
+  box-shadow: 0 8px 10px #6b552426; transform: rotate(2deg); pointer-events: none;
+}
+.answer-comment-editor > label { color: #7a6a45; }
+.answer-comment-editor textarea, .answer-comment-editor .button.secondary { background: #fffdf7; border-color: #ece2c6; }
+.answer-comment-editor .optional { color: #a7966f; }
+.answer-comment-editor .field-help, .answer-comment-audio .field-help { color: #8c7d5c; }
 /* Redigeringen: ikonet til innholdstypen ved siden av overskriften. */
 .content-block-header > h3 { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.block-head-icon { flex-shrink: 0; color: var(--primary); opacity: .85; }
+.block-head-icon { flex-shrink: 0; width: 20px; height: 20px; color: var(--primary); opacity: .85; }

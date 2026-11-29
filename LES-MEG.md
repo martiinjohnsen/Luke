@@ -1953,3 +1953,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 ### 29. november 2026: Ikon ved overskriften i redigeringen
 - Hver blokk i luke-redigeringen (konkurranser og alt annet: bilde, video, lenke, skrapelodd osv.) har ikonet sitt foran overskriften, det samme som på «Legg til»-knappen (`iconFor` i `ContentStack`, `blockIcons` i `door-editor.tsx`; setningsgåte bruker «words»). Bare for avsender; mottakeren ser ikke disse ikonene.
 - Cachenavn `luke-shell-2026-11-29-block-icons-v121`.
+- Senere samme kveld: ikonene er 20 px, og kommentarfeltet ser mer ut som en post-it (svakere gul `#fdf8e6`, litt mørkere limstripe øverst, krøllet skygge nede til høyre). Cachenavn `luke-shell-2026-11-29-postit-v122`.
