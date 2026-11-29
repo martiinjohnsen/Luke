@@ -1954,3 +1954,6 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - Hver blokk i luke-redigeringen (konkurranser og alt annet: bilde, video, lenke, skrapelodd osv.) har ikonet sitt foran overskriften, det samme som på «Legg til»-knappen (`iconFor` i `ContentStack`, `blockIcons` i `door-editor.tsx`; setningsgåte bruker «words»). Bare for avsender; mottakeren ser ikke disse ikonene.
 - Cachenavn `luke-shell-2026-11-29-block-icons-v121`.
 - Senere samme kveld: ikonene er 20 px, og kommentarfeltet ser mer ut som en post-it (svakere gul `#fdf8e6`, litt mørkere limstripe øverst, krøllet skygge nede til høyre). Cachenavn `luke-shell-2026-11-29-postit-v122`.
+
+### 29. november 2026: Del/Stjel-knappene i nettsidens stil
+- «Del» og «Stjel» har myke pastellflater med tynn kant som resten av siden (gull `#fbf4e1`/`#ecdcae`, rød `#fbecee`/`#efcbd0`); valgt knapp får sterkere tone og en myk ring. Cachenavn `luke-shell-2026-11-29-steal-buttons-v123`.
