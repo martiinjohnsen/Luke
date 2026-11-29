@@ -660,7 +660,7 @@ function SentencePlayer({
 }
 
 /** Avsenderens kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. */
-function AuthorComment({ sender, text, image, audio }: { sender: string; text?: string; image?: string; audio?: string }) {
+export function AuthorComment({ sender, text, image, audio }: { sender: string; text?: string; image?: string; audio?: string }) {
   if (!text && !image && !audio) return null;
   return (
     <div className="quiz-author-comment">

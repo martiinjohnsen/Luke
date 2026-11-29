@@ -458,6 +458,7 @@ export function DoorEditor({
           <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{...draft.number,prompt:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"number")} onChange={({max})=>change({number:{prompt:draft.number?.prompt ?? "",maxScore:max}})}/>
           <p className="field-help">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
+          <CommentEditor question={draft.number ?? {}} onChange={patch=>change({number:{...draft.number!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({number:{...previous.number!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("number")}/>
         </div>;
       case "challenge":
         return <div className="competition-editor" {...validationAttributes(issues,"challenge")}>
@@ -466,9 +467,13 @@ export function DoorEditor({
           <label>Beskrivelse<span className="optional">Valgfritt</span><AutoTextarea rows={3} maxLength={3000} value={draft.challenge?.body ?? ""} placeholder="Forklar reglene, og hva de skal sende inn." onChange={event=>change({challenge:{...draft.challenge,title:draft.challenge?.title ?? "",body:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"challenge")} onChange={({max})=>change({challenge:{title:draft.challenge?.title ?? "",body:draft.challenge?.body ?? "",maxScore:max}})}/>
           <p className="field-help">Mottakerne sender inn tekst, bilde og/eller lyd. Du ser innsendingene og rangerer dem i konkurranseoversikten. 1. plass får maks poeng.</p>
+          <CommentEditor question={draft.challenge ?? {}} onChange={patch=>change({challenge:{...draft.challenge!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({challenge:{...previous.challenge!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("challenge")}/>
         </div>;
       case "memory":
-        return <MemoryEditor value={draft.memory!} uploading={uploading} onChange={memory=>change({memory})} onUpload={(file,pair)=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,cards:previous.memory!.cards.map((card,index)=>index===pair ? image : card)}}),true)}/>;
+        return <>
+          <MemoryEditor value={draft.memory!} uploading={uploading} onChange={memory=>change({memory})} onUpload={(file,pair)=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,cards:previous.memory!.cards.map((card,index)=>index===pair ? image : card)}}),true)}/>
+          <CommentEditor question={draft.memory ?? {}} onChange={patch=>change({memory:{...draft.memory!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("memory")}/>
+        </>;
       case "puzzle":
         return <div className="competition-editor" {...validationAttributes(issues,"puzzle")}>
           {draft.puzzle?.image && <MediaImage className="puzzle-editor-image" src={draft.puzzle.image} alt="Bildet i puslespillet"/>}
@@ -484,6 +489,7 @@ export function DoorEditor({
           </div>
           <ScoreFields {...entryScoring(draft,"puzzle")} onChange={({max,minus})=>change({puzzle:{...draft.puzzle!,maxScore:max,minusScore:minus}})}/>
           <p className="field-help">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng. Minuspoengene gis hvis tiden går ut.</p>
+          <CommentEditor question={draft.puzzle ?? {}} onChange={patch=>change({puzzle:{...draft.puzzle!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({puzzle:{...previous.puzzle!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("puzzle")}/>
         </div>;
       case "map":
         return <MapEditor value={draft.map ?? {query:"",url:""}} issues={issues} onChange={map=>change({map})}/>;

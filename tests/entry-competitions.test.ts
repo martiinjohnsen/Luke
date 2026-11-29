@@ -24,3 +24,11 @@ test("number, challenge, memory and puzzle are valid one-per-door competitions",
   assert.ok(validateDoor({ ...door, challenge: { title: " ", body: "" } }).challenge);
   assert.ok(validateDoor({ ...door, puzzle: { image: "", size: 3, timeLimit: 120 } }).puzzle);
 });
+
+test("number, challenge, memory and puzzle accept a comment with text, image and audio", () => {
+  const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
+  calendar.doors[0] = { ...emptyDoor(1), number: { prompt: "Velg", explanation: "Godt valgt!", explanationImage: "data:image/png;base64,AAAA" } };
+  assert.equal(isCalendar(calendar), true);
+  calendar.doors[0] = { ...emptyDoor(1), memory: { size: 4, cards: defaultMemoryCards(4), timeLimit: 90, explanation: "x".repeat(1001) } };
+  assert.equal(isCalendar(calendar), false);
+});

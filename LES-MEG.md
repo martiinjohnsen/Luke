@@ -1880,3 +1880,16 @@ Migrering `202611290007_adaptive_limit.sql` er kjørt og kontrollert i produksjo
   Hver konkurranse hadde sin egen kopi av `luke:entries:<kalender>:<dag>`. Nå leses det
   lagrede først, og den nye innsendingen legges til.
 - **Quizredigering:** mer luft under «Legg til alternativ», både før bryteren for valgt rekkefølge og før streken til «Kommentar til besvarelsen».
+
+### 29. november 2026: «Kommentar til besvarelsen» på alle konkurranser
+
+«Velg et tall», «Dagens utfordring», memory og puslespill har fått kommentarfeltet med
+tekst, bilde og lyd. Feltene er `explanation`, `explanationImage` og `explanationAudio`
+på `door.<konkurranse>`, og typen heter `AuthorNote`.
+
+- **Visning:** kommentaren vises i luka under poengene når oppgaven er gjennomført.
+  Det gjelder også når tiden har gått ut. Den vises ikke i konkurranseoversikten.
+- **Databasen:** migrering `202611290008_entry_notes.sql` legger bilder og lyd fra kommentaren
+  til i `luke_door_media`. Da kontrolleres vedleggene ved lagring, og mottakerne kan lese dem.
+  Migreringen er kjørt og kontrollert i produksjon før push.
+- **Mediekopiering:** bildene og lyden er også med i `media-workspace.ts` og `cloud/media.ts`.

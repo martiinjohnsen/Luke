@@ -108,6 +108,8 @@ export interface QuizQuestion {
   maxScore?: number;
   minusScore?: number;
 }
+/** «Kommentar til besvarelsen»: tekst, bilde og/eller lyd fra avsenderen, vist etter gjennomføring. */
+export type AuthorNote = { explanation?: string; explanationImage?: string; explanationAudio?: string };
 export interface CalendarQuiz {
   title: string;
   description: string;
@@ -197,13 +199,13 @@ export interface Door {
   activity?: { title: string; body: string };
   scratch?: { text: string; image: string };
   /** Velg et tall: alle velger 1–5, og færrest like valg gir flest poeng. */
-  number?: { prompt: string; maxScore?: number };
+  number?: { prompt: string; maxScore?: number } & AuthorNote;
   /** Dagens utfordring: mottakerne sender inn tekst, bilde og/eller lyd, og eieren rangerer. */
-  challenge?: { title: string; body: string; maxScore?: number };
+  challenge?: { title: string; body: string; maxScore?: number } & AuthorNote;
   /** Memory: 4×4 (8 par) eller 6×6 (18 par). Kort er «sym:<navn>» eller en bildekilde. */
-  memory?: { size: 4 | 6; cards: string[]; timeLimit: number; maxScore?: number; minusScore?: number };
+  memory?: { size: 4 | 6; cards: string[]; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
-  puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number };
+  puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
 }
 export interface AdventCalendar {
   remote?: boolean;
@@ -592,6 +594,12 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
   const hits = selected.filter(index => correct.includes(index)).length;
   const misses = selected.length - hits;
   return Math.round((hits * points / correct.length - penalty * misses) * 100) / 100;
+}
+/** Kommentar til besvarelsen på konkurranser med innsending. */
+function isAuthorNote(value: Record<string, unknown>): boolean {
+  return (value.explanation === undefined || string(value.explanation, 1000)) &&
+    (value.explanationImage === undefined || (string(value.explanationImage, 3000) && (!value.explanationImage || isImageSource(value.explanationImage)))) &&
+    (value.explanationAudio === undefined || (string(value.explanationAudio, 3000) && (!value.explanationAudio || isAudioSource(value.explanationAudio))));
 }
 /** Maks poeng/minuspoeng: helt tall 0–100 (eller ikke satt). */
 function scoreSetting(value: unknown): boolean {
@@ -985,6 +993,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300) || !scoreSetting(door.number.maxScore))) return false;
     if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000) || !scoreSetting(door.challenge.maxScore))) return false;
     for (const game of [door.memory, door.puzzle]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AdventCalendar, Door, EntryBlock, MemorySymbol } from "@/lib/model";
+import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
 import { MEMORY_SYMBOLS } from "@/lib/model";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { uploadMedia } from "@/lib/cloud/media";
@@ -10,7 +10,7 @@ import { Icon, type IconName } from "./icons";
 import { AudioPlayer, MediaImage, useMedia, usePreloadedImages } from "./media";
 import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
-import { clock, stopwatch } from "./door-quiz-player";
+import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
 import { competitionPoints, entryScoring, hasMinus, numberShare, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
@@ -128,6 +128,12 @@ function SummaryHeader({ block, points, detail }: { block: EntryBlock; points?: 
   );
 }
 
+/** Avsenderens «Kommentar til besvarelsen», vist i luka etter gjennomføring (ikke i oversikten). */
+function EntryNote({ note, sender, show }: { note?: AuthorNote; sender: string; show: boolean }) {
+  if (!show || !note) return null;
+  return <AuthorComment sender={sender} text={note.explanation?.trim() || undefined} image={note.explanationImage || undefined} audio={note.explanationAudio || undefined} />;
+}
+
 /* ---------------- Velg et tall ---------------- */
 export function NumberBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
@@ -173,6 +179,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
             <ScoreLine score={score} />
           </div>
         )}
+        <EntryNote note={door.number} sender={calendar.sender} show={!readOnly && chosen !== null} />
         {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
       </div>
     </Section>
@@ -213,6 +220,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             {mine.rank ? <><p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p>{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke rangert ennå." : `${calendar.sender || "Avsender"} rangerer innsendingene.`}</p>}
           </div>
         )}
+        <EntryNote note={door.challenge} sender={calendar.sender} show={!readOnly && !!mine} />
         {readOnly && !mine && <p className="quiz-not-answered">Ikke sendt inn</p>}
         {showForm && (
           <form className="challenge-form" onSubmit={async (event) => {
@@ -440,6 +448,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
             <p className="field-help memory-status">{found.size} av {memory.cards.length} par · {moves} forsøk</p>
           </>
         )}
+        <EntryNote note={door.memory} sender={calendar.sender} show={!readOnly && (!!game.done || game.over)} />
         {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
       </div>
     </Section>
@@ -521,6 +530,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
             {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
           </>
         )}
+        <EntryNote note={door.puzzle} sender={calendar.sender} show={!readOnly && (!!game.done || game.over)} />
         {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
       </div>
     </Section>

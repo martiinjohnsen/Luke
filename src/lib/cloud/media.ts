@@ -58,6 +58,13 @@ export async function prepareWorkspaceMedia(data: AppData, userId: string, versi
         const copy=async(source:string)=>source && !source.startsWith("sym:") && !mediaBelongsTo(source,calendar.id,door.day,"door") ? uploadMedia(await downloadMedia(source,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"}) : source;
         if (payload.memory) {const cards=[];for(const card of payload.memory.cards) cards.push(await copy(card));payload.memory={...payload.memory,cards};}
         if (payload.puzzle?.image) payload.puzzle={...payload.puzzle,image:await copy(payload.puzzle.image)};
+        for (const block of ["number","challenge","memory","puzzle"] as const) {
+          const note=payload[block];
+          if (!note) continue;
+          const next={...note};
+          for (const field of ["explanationImage","explanationAudio"] as const) if (next[field]) next[field]=await copy(next[field]!);
+          (payload as unknown as Record<string,unknown>)[block]=next;
+        }
         const scratchImage=payload.scratch?.image;
         if (scratchImage && !mediaBelongsTo(scratchImage,calendar.id,door.day,"door"))
           payload.scratch={...payload.scratch!,image:await uploadMedia(await downloadMedia(scratchImage,userId),{userId,calendarId:calendar.id,day:door.day,scope:"door"})};

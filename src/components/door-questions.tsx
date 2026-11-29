@@ -1,5 +1,5 @@
 "use client";
-import { correctChoices, type QuizQuestion } from "@/lib/model";
+import { correctChoices, type AuthorNote, type QuizQuestion } from "@/lib/model";
 import type { DoorIssues } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
@@ -438,8 +438,8 @@ function OrderOptionsEditor({ options, questionNumber, issues, issuePrefix, onCh
 
 /** Kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. Vises etter at mottakeren har svart. */
 export function CommentEditor({ question, onChange, onImage, uploading = false, audioInput }: {
-  question: QuizQuestion;
-  onChange: (patch: Partial<QuizQuestion>) => void;
+  question: AuthorNote;
+  onChange: (patch: Partial<AuthorNote>) => void;
   onImage?: (file?: File) => void;
   uploading?: boolean;
   audioInput?: AudioInputRender;
@@ -452,7 +452,7 @@ export function CommentEditor({ question, onChange, onImage, uploading = false, 
           maxLength={1000}
           rows={2}
           placeholder="Vises som en kommentar fra deg etter at mottakeren har svart."
-          value={question.explanation}
+          value={question.explanation ?? ""}
           onChange={(event) => onChange({ explanation: event.target.value })}
         />
       </label>
