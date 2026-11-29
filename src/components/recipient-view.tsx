@@ -454,7 +454,8 @@ export function RecipientView({
         <CompetitionOverview
           preview={owner}
           calendar={calendar}
-          people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
+          // Forhåndsvisningen viser alltid eksempeldeltakerne, også når kalenderen er delt med ekte mottakere.
+          people={owner ? [] : (participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
           available={limit}
           todayCompetition={participants.data?.todayCompetition}
           summary={summary}
