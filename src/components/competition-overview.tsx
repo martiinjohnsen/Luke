@@ -398,7 +398,7 @@ function localTeams(people: readonly Participant[], salt: string, day: number, c
   const order = people.slice().sort((a, b) => exampleRandom(salt, day, "team", a.id) - exampleRandom(salt, day, "team", b.id));
   return { count, prizes, ended: false, members: order.map((person, index) => ({ id: person.id, team: index % count, points: dayPoints(person, day) })) };
 }
-function TeamsBoard({ view, people, example }: { view: TeamView; people: readonly Participant[]; example?: number }) {
+function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: TeamView; people: readonly Participant[]; example?: number; title?: string }) {
   const teams = Array.from({ length: view.count }, (_, team) => {
     const members = view.members.filter((member) => member.team === team).map((member) => ({ ...member, person: people.find((person) => person.id === member.id) })).filter((member) => member.person);
     return { team, name: TEAM_NAMES[team], members, sum: members.reduce((sum, member) => sum + member.points, 0) };
@@ -415,7 +415,7 @@ function TeamsBoard({ view, people, example }: { view: TeamView; people: readonl
     : `Når alle er ferdige med dagens konkurranser eller dagen er over, får hvert lag ekstra poeng etter plassering: ${view.prizes.map((value, index) => `${index + 1}. plass ${value}`).join(", ")}.`;
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
-      <h3>Dagens lag</h3>
+      <h3>{title}</h3>
       {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
       <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText} Lagene trekkes på nytt hver dag, og alt dere får av poeng i dag teller for laget. Har et lag færre deltakere, får det en medhjelper med lagets snittpoeng.</p>
       <div className="team-grid">
@@ -622,11 +622,18 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
               </div>
             )}
             {door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
+            {door.teams && !locked && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
           </section>
         );
       })}</div>
     </section>
   );
+}
+
+/** Eieren: lagene og lagpoengene for én dag i «Svar dag for dag». */
+function OwnerDayTeams({ calendar, day, people }: { calendar: AdventCalendar; day: number; people: readonly Participant[] }) {
+  const view = useServerTeams(calendar, day, true);
+  return view ? <TeamsBoard view={view} people={people} title={`Lagkamp ${day}. desember`} /> : null;
 }
 
 /** Sum av egne poeng på denne enheten (forhåndsvisning). */
