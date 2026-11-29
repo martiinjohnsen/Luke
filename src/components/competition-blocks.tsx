@@ -82,7 +82,11 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       return;
     }
     setState((previous) => {
-      const base = previous ?? { entries: {} };
+      // Flere konkurranser i samme luke deler lagringen: les det som allerede er lagret,
+      // så en innsending ikke skriver over en annen (f.eks. utfordringen over tallet).
+      let stored: EntryState | null = null;
+      try { stored = JSON.parse(localStorage.getItem(key) ?? "null"); } catch {}
+      const base: EntryState = { ...(previous ?? { entries: {} }), ...(stored ?? {}), entries: { ...(previous?.entries ?? {}), ...(stored?.entries ?? {}) } };
       if (base.entries[block]) return base;
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
       if (block === "number" && value.number) next.numbers = { [String(value.number)]: 1 };

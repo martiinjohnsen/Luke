@@ -1875,3 +1875,7 @@ Migrering `202611290007_adaptive_limit.sql` er kjørt og kontrollert i produksjo
   Uten lagring nullstilles forhåndsvisningen direkte, som før.
 - **Oversikten:** «Raskeste tidsquiz» heter nå «Raskeste oppgave». Den tar med beste tid fra
   tidsquiz, setningsgåte, memory og puslespill.
+- **Feilretting:** i forhåndsvisningen skrev en innsending over de andre i samme luke.
+  For eksempel slettet utfordringen tallet man hadde valgt i «Velg et tall».
+  Hver konkurranse hadde sin egen kopi av `luke:entries:<kalender>:<dag>`. Nå leses det
+  lagrede først, og den nye innsendingen legges til.
