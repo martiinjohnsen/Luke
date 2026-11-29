@@ -454,7 +454,7 @@ export function DoorEditor({
         );
       case "number":
         return <div className="competition-editor">
-          <label>Overskrift<input maxLength={300} value={draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{prompt:event.target.value}})}/></label>
+          <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{prompt:event.target.value}})}/></label>
           <p className="field-help">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen vises etter at man har valgt.</p>
         </div>;
       case "challenge":

@@ -1739,3 +1739,17 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 - Feltet heter «Overskrift» både i «Velg et tall» og setningsgåten.
 - Cachenavn `luke-shell-2026-11-29-pick-number-v71`.
 - Forhåndsvisning av «Velg et tall», utfordring, memory og puslespill for eier/samarbeidspartner lagres på enheten; bare `access === "received"` sender til tjeneren (ellers «Kalenderen er ikke tilgjengelig»). Cachenavn `luke-shell-2026-11-29-preview-entries-v72`.
+
+### 29. november 2026: Prosent i «Velg et tall», låst utfordring, lydfil i forhåndsvisning
+
+- «Velg et tall» viser prosent per tall etter valget. Poeng (aldri forklart
+  ordrett for mottakeren): 100 minus andelen som valgte samme tall; har alle så
+  langt valgt samme tall, deles 100 på antallet (alene 100, to 50, tre 33).
+- Dagens utfordring kan ikke endres etter innsending (knappen er fjernet, og
+  `submit_luke_entry` beholder første innsending).
+- Utfordringsskjemaet er venstrestilt, plassholder «Skriv noe …», og
+  forhåndsvisningen kan legge ved en lydfil (lagres ikke på enheten).
+- Gamle «Skriv et tall!»-overskrifter vises som «Velg et tall!» også i editoren.
+- Migrering `202611290003_number_percent.sql` (kjørt og verifisert i
+  produksjon før push). Test `supabase/tests/number_percent.sql`.
+- Cachenavn `luke-shell-2026-11-29-number-percent-v73`.

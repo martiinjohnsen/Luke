@@ -39,7 +39,7 @@ try {
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name === "timed_quiz.sql" || name === "map_sentence.sql" || name === "shuffle_comment_audio.sql" || name === "entry_competitions.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name === "timed_quiz.sql" || name === "map_sentence.sql" || name === "shuffle_comment_audio.sql" || name === "entry_competitions.sql" || name === "number_percent.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -174,11 +174,19 @@ try {
   const entries = await readFile(new URL("../supabase/migrations/202611290002_entry_competitions.sql", import.meta.url), "utf8");
   await db.exec(entries);
   await db.exec(entries);
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290003_number_percent.sql", import.meta.url), "utf8"));
   const entriesResult = await db.exec(await readFile(new URL("../supabase/tests/entry_competitions.sql", import.meta.url), "utf8"));
   console.log(entriesResult.at(-1).rows[0].result);
   for (const name of ["competition_overview.sql", "map_sentence.sql", "media_greetings.sql"]) {
     const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
     console.log("after entries: " + again.at(-1).rows[0].result);
+  }
+  const percent = await readFile(new URL("../supabase/migrations/202611290003_number_percent.sql", import.meta.url), "utf8");
+  await db.exec(percent);
+  await db.exec(percent);
+  for (const name of ["number_percent.sql", "entry_competitions.sql"]) {
+    const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
+    console.log(again.at(-1).rows[0].result);
   }
 } catch (error) {
   console.error(error.message);

@@ -10298,3 +10298,9 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .shuffle-editor > label, .shuffle-editor > .quiz-scoring-check { margin: 0 !important; min-height: 0; }
 .shuffle-editor > .field-help { margin: 0 !important; }
 .sentence-editor > .sentence-preview + .shuffle-editor, .sentence-editor > .sentence-preview { margin: 0; }
+/* Utfordringsskjemaet venstrestilt (luka er ellers midtstilt) */
+.challenge-form, .challenge-entry { text-align: left; }
+.challenge-form > label:not(.button) { margin: 0; display: block; }
+.challenge-form > label:not(.button) > textarea { margin-top: 6px; }
+.challenge-audio-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.challenge-form .challenge-upload { justify-self: start; }

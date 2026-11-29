@@ -22,8 +22,12 @@ const BASE = 3;
 export function localGamePoints(seconds: number, limit: number) {
   return Math.round(BASE * (1 + Math.max(0, limit - seconds) / limit) * 100) / 100;
 }
-export function numberPoints(sameOthers: number) {
-  return Math.max(0, BASE - sameOthers);
+/** Velg et tall: andelen som valgte samme tall gir «motsatt» poeng (66 % → 34). Har alle valgt samme tall, deles 100 på antallet. */
+export function numberPoints(numbers: Record<string, number>, mine: number) {
+  const total = Object.values(numbers).reduce((sum, value) => sum + value, 0);
+  const same = numbers[String(mine)] ?? 0;
+  if (!total || !same) return 0;
+  return same === total ? Math.round(100 / same) : Math.round(100 - same / total * 100);
 }
 
 /** Innsendinger for én luke: fra tjeneren for mottakere, ellers lagret på denne enheten (forhåndsvisning). */
@@ -57,10 +61,11 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
     }
     setState((previous) => {
       const base = previous ?? { entries: {} };
-      if (base.entries[block] && block !== "challenge") return base;
+      if (base.entries[block]) return base;
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
-      if (block === "number" && value.number) { next.numbers = { [String(value.number)]: 1 }; next.entries.number!.points = numberPoints(0); }
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+      if (block === "number" && value.number) { next.numbers = { [String(value.number)]: 1 }; next.entries.number!.points = numberPoints(next.numbers, value.number); }
+      // Lyd fra denne økten (blob:) lagres ikke på enheten.
+      try { localStorage.setItem(key, JSON.stringify(next, (field, item) => field === "audio" && typeof item === "string" && item.startsWith("blob:") ? null : item)); } catch {}
       return next;
     });
   }
@@ -98,7 +103,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   return (
     <Section block="number" title="Dagens tall">
       <div className="number-game">
-        {door.number?.prompt && <p className="competition-prompt">{door.number.prompt === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
+        {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
         <p className="competition-rules">Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang.</p>
         <div className="number-choices" role="radiogroup" aria-label="Velg et tall">
           {[1, 2, 3, 4, 5].map((value) => {
@@ -108,7 +113,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
               <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
                 className={`number-choice${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}`} onClick={() => setChoice(value)}>
                 <span>{value}</span>
-                {numbers && <small>{count} {count === 1 ? "valg" : "valg"}</small>}
+                {numbers && <small>{total ? Math.round(count / total * 100) : 0} %</small>}
                 {numbers && total > 0 && <i style={{ height: `${Math.round(count / total * 100)}%` }} aria-hidden="true" />}
               </button>
             );
@@ -165,7 +170,6 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             {mine.value.image && <MediaImage className="challenge-image" src={mine.value.image} alt="Innsendt bilde" />}
             {mine.value.audio && <AudioPlayer src={mine.value.audio} label="Innsendt lyd" compact />}
             {mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="field-help">{readOnly ? "Ikke rangert ennå." : `${calendar.sender || "Avsender"} rangerer innsendingene.`}</p>}
-            {!readOnly && <button type="button" className="text-link" onClick={() => setEditing(true)}>Endre innsendingen</button>}
           </div>
         )}
         {readOnly && !mine && <p className="quiz-not-answered">Ikke sendt inn</p>}
@@ -178,14 +182,19 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
           }}>
             <label>Ditt svar<span className="optional">Tekst, bilde og/eller lyd</span>
-              <textarea rows={3} maxLength={3000} value={text} placeholder="Skriv om hvordan det gikk …" onChange={(event) => setText(event.target.value)} />
+              <textarea rows={3} maxLength={3000} value={text} placeholder="Skriv noe …" onChange={(event) => setText(event.target.value)} />
             </label>
             {image && <div className="quiz-comment-image"><MediaImage src={image} alt="Bildet du sender inn" /><button type="button" className="button secondary small-button" onClick={() => setImage("")}>Fjern bilde</button></div>}
             <label className="button secondary small-button challenge-upload"><Icon name="image" size={15} />{image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ""; }} /></label>
             {remote && user ? (
               <AudioInput value={audio || undefined} context={{ userId: user.id, calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy} />
-            ) : <p className="field-help">Lyd kan sendes inn av mottakerne.</p>}
-            <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio)}>{busy ? "Sender …" : mine ? "Lagre endringen" : "Send inn"}<Icon name="arrow" size={15} /></button>
+            ) : (
+              <>
+                {audio && <div className="challenge-audio-preview"><AudioPlayer src={audio} label="Lyden din" compact /><button type="button" className="button secondary small-button" onClick={() => setAudio("")}>Fjern lyd</button></div>}
+                <label className="button secondary small-button challenge-upload"><Icon name="mic" size={15} />{audio ? "Bytt lydfil" : "Legg til lydfil"}<input type="file" accept="audio/*" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) setAudio(URL.createObjectURL(file)); event.target.value = ""; }} /></label>
+              </>
+            )}
+            <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio)}>{busy ? "Sender …" : "Send inn"}<Icon name="arrow" size={15} /></button>
           </form>
         )}
         {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}

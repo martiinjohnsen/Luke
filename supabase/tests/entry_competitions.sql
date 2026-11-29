@@ -17,7 +17,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000002',true);
 do $$ declare r jsonb; begin
   r:=public.submit_luke_entry('entry-test',1,'number','{"number":3}');
-  assert (r->'entries'->'number'->'points')::numeric=3,'Unique number gets 3 points';
+  assert (r->'entries'->'number'->'points')::numeric=100,'Alone so far gets 100 points';
   assert (r->'numbers'->>'3')::integer=1,'Distribution is shown after choosing';
   r:=public.submit_luke_entry('entry-test',1,'number','{"number":5}');
   assert (r->'entries'->'number'->'value'->>'number')='3','The first choice is kept';
@@ -39,7 +39,7 @@ select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000003'
 do $$ declare r jsonb; begin
   assert coalesce(public.get_luke_entries('entry-test',1)->'numbers','null'::jsonb)='null'::jsonb,'Numbers stay hidden until you choose';
   r:=public.submit_luke_entry('entry-test',1,'number','{"number":3}');
-  assert (r->'entries'->'number'->'points')::numeric=2,'Shared number gives fewer points';
+  assert (r->'entries'->'number'->'points')::numeric=50,'Everyone on the same number splits 100';
   begin perform public.rank_luke_entry('entry-test',1,'b0000000-0000-4000-8000-000000000002',1); raise exception 'recipient ranked';
   exception when others then if sqlerrm='recipient ranked' then raise; end if; end;
 end $$;
