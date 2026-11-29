@@ -230,7 +230,10 @@ function Results({ title, calendar, summary, answers, readOnly, available, strea
   const answeredOn = (day: number) => summary.days.find((entry) => entry.day === day)?.answered ?? 0;
   const statusOf = (item: DayItem) => dayStatus(item, dayScores.get(item.day)!, answeredOn(item.day));
   const held = days.filter((item) => item.day <= available);
-  const fastest = fastestTimed(calendar, answers);
+  // Raskeste oppgave på tid: tidsquiz, setningsgåte, memory eller puslespill.
+  const gameTimes = held.flatMap((item) => (["memory", "puzzle"] as const).map((block) => states.get(item.day)?.entries[block]?.seconds).filter((value): value is number => typeof value === "number"));
+  const quizFastest = fastestTimed(calendar, answers);
+  const fastest = [...gameTimes, ...(quizFastest === null ? [] : [quizFastest])].reduce<number | null>((best, value) => best === null || value < best ? value : best, null);
   // Spørsmål man har kunnet svare på hittil (låste dager teller ikke med).
   const possible = summary.days.filter((entry) => !entry.locked).reduce((sum, entry) => sum + entry.total, 0);
   const completed = held.filter((item) => statusOf(item).done).length;
@@ -244,7 +247,7 @@ function Results({ title, calendar, summary, answers, readOnly, available, strea
         <div><dt>Poeng</dt><dd>{total}</dd></div>
         <div><dt>Riktige svar på quiz</dt><dd>{summary.correct}<span> / {possible}</span></dd></div>
         <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
-        <div><dt>Raskeste tidsquiz</dt><dd>{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
+        <div><dt>Raskeste oppgave</dt><dd>{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
         {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span> : <span className="own-results-none">Ingen ennå</span>}</dd></div>}
       </dl>
       {provisional && <p className="score-note own-results-note">Poengene kan endre seg når flere har gjennomført.</p>}

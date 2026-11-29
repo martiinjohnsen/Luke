@@ -1873,3 +1873,5 @@ Migrering `202611290007_adaptive_limit.sql` er kjørt og kontrollert i produksjo
   oppsett som når man sletter en kalender. Boksen forklarer at den lagrede testfremdriften slettes,
   og at kalenderen og mottakerne ikke påvirkes.
   Uten lagring nullstilles forhåndsvisningen direkte, som før.
+- **Oversikten:** «Raskeste tidsquiz» heter nå «Raskeste oppgave». Den tar med beste tid fra
+  tidsquiz, setningsgåte, memory og puslespill.
