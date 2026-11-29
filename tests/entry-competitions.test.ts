@@ -67,3 +67,19 @@ test("collect box values are spread evenly from 100", async () => {
   assert.deepEqual(collectValues(), [100, 90, 80, 70, 60, 50, 40, 30, 20, 10]);
   for (let n = 2; n <= 10; n++) assert.equal(new Set(collectValues(n)).size, n);
 });
+
+test("steal and team battle are valid door blocks", async () => {
+  const { stealPoints } = await import("../src/lib/scoring.ts");
+  assert.equal(stealPoints(100, "share", "share"), 50);
+  assert.equal(stealPoints(100, "steal", "share"), 100);
+  assert.equal(stealPoints(100, "share", "steal"), 0);
+  assert.equal(stealPoints(100, "steal", "steal"), 0);
+  const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
+  let door = addDoorBlock(emptyDoor(1), "steal", { steal: { maxScore: 60 } })!.door;
+  door = addDoorBlock(door, "teams", { teams: { count: 4, prizes: [30, 10, 0, 0] } })!.door;
+  calendar.doors[0] = door;
+  assert.equal(isCalendar(calendar), true);
+  assert.equal(isDoorComplete(door), true);
+  calendar.doors[0] = { ...door, teams: { count: 4, prizes: [30, 10] } };
+  assert.equal(isCalendar(calendar), false);
+});

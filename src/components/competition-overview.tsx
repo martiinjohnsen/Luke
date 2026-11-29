@@ -1,13 +1,13 @@
 "use client";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
 import { collectPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
-import { awards, awardsFor, dailyTrends, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
+import { awards, awardsFor, dailyTrends, dayPoints, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
 import { EXAMPLE_NAMES, exampleCollectCounts, exampleCollectPicks, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
 import { Icon } from "./icons";
@@ -291,7 +291,7 @@ function DayDetail({ item, calendar, answers, state, scores }: { item: DayItem; 
 function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calendar: AdventCalendar; blocks: EntryBlock[]; state: EntryState }) {
   return <>{blocks.map((block) => {
     const props = { key: block, door, calendar, readOnly: true, given: state };
-    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : <PuzzleBlock {...props} />;
+    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : <PuzzleBlock {...props} />;
   })}</>;
 }
 
@@ -376,6 +376,64 @@ function Leaderboard({ people, salt, reactions, onReact, trends }: { people: rea
   );
 }
 
+/* ---------------- Lagkamp ---------------- */
+const TEAM_NAMES = ["Nissene", "Alvene", "Reinsdyrene", "Snømennene"];
+type TeamView = { count: 2 | 4; prizes: number[]; ended: boolean; members: { id: string; team: number; points: number }[] };
+/** Dagens lag fra tjeneren (ekte deltakere), hentet på nytt jevnlig. */
+function useServerTeams(calendar: AdventCalendar, day: number, enabled: boolean) {
+  const { user } = useAccount();
+  const [teams, setTeams] = useState<TeamView | null>(null);
+  useEffect(() => {
+    if (!enabled || !user || day < 1) return;
+    let alive = true;
+    const load = () => void rpcForUser(user.id, "get_luke_teams", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setTeams((data as TeamView | null) ?? null); });
+    load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [enabled, user?.id, calendar.id, day]);
+  return teams;
+}
+/** Forhåndsvisning: tilfeldige lag av eksempeldeltakerne og deg, med poengene for dagen. */
+function localTeams(people: readonly Participant[], salt: string, day: number, count: 2 | 4, prizes: number[]): TeamView {
+  const order = people.slice().sort((a, b) => exampleRandom(salt, day, "team", a.id) - exampleRandom(salt, day, "team", b.id));
+  return { count, prizes, ended: false, members: order.map((person, index) => ({ id: person.id, team: index % count, points: dayPoints(person, day) })) };
+}
+function TeamsBoard({ view, people }: { view: TeamView; people: readonly Participant[] }) {
+  const teams = Array.from({ length: view.count }, (_, team) => {
+    const members = view.members.filter((member) => member.team === team).map((member) => ({ ...member, person: people.find((person) => person.id === member.id) })).filter((member) => member.person);
+    return { team, name: TEAM_NAMES[team], members, total: members.reduce((sum, member) => sum + member.points, 0) };
+  });
+  const best = Math.max(...teams.map((team) => team.total));
+  const prizeText = view.count === 2 || view.prizes.slice(1).every((value) => value === 0)
+    ? `Laget med flest poeng til sammen når dagen er over (kl. 23:59), får ${view.prizes[0]} ekstra poeng hver.`
+    : `Når dagen er over (kl. 23:59), får hvert lag ekstra poeng etter plassering: ${view.prizes.map((value, index) => `${index + 1}. plass ${value}`).join(", ")}.`;
+  return (
+    <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
+      <h3>Dagens lag</h3>
+      <p className="team-board-note">{view.ended ? "Dagen er over, og premien er delt ut." : prizeText} Lagene trekkes på nytt hver dag, og alt dere får av poeng i dag teller for laget.</p>
+      <div className="team-grid">
+        {teams.map((team, index) => {
+          const mine = team.members.some((member) => member.person!.self);
+          return (
+            <Fragment key={team.team}>
+              {view.count === 2 && index === 1 && <span className="team-versus" aria-hidden="true">mot</span>}
+              <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}`}>
+                <header><strong>{team.name}</strong>{mine && <small>Ditt lag</small>}</header>
+                <div className="team-avatars" aria-hidden="true">
+                  {team.members.slice(0, 5).map((member, position) => <span key={member.id} className="team-avatar" style={{ zIndex: 10 - position }}><AvatarFigure value={member.person!.avatar} seed={member.person!.name} /></span>)}
+                  {team.members.length > 5 && <span className="team-avatar team-more">+{team.members.length - 5}</span>}
+                </div>
+                <p className="team-total">{team.total}<span> poeng</span>{team.total === best && team.members.length > 0 && <em>{view.ended ? "Vant" : "Leder"}</em>}</p>
+                <ul className="team-names">{team.members.map((member) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span>{member.person!.name}</span><span>{member.points}</span></li>)}</ul>
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
   const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect } = awards(people, salt);
   const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
@@ -452,7 +510,9 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   // Konkurranser hittil: hver quiz, setningsgåte, memory osv. teller for seg.
   const competitions = held.reduce((sum, item) => sum + item.ids.length, 0);
   const completed = held.reduce((sum, item) => sum + item.ids.filter((id) => dayScores.get(item.day)![id]?.done).length, 0);
-  const total = held.reduce((sum, item) => sum + statusOf(item).points, 0);
+  // Lagkamp-premier (gis når dagen er over) kommer i tillegg til konkurransene.
+  const teamBonus = (scores ?? []).filter((score) => score.block === "teams" && score.done && score.day <= reached).reduce((sum, score) => sum + score.points, 0);
+  const total = held.reduce((sum, item) => sum + statusOf(item).points, 0) + teamBonus;
   const provisional = held.some((item) => statusOf(item).provisional);
   const todayItem = today ? days.find((item) => item.day === today && item.day <= available) : undefined;
   const todayPoints = todayItem ? statusOf(todayItem).points : 0;
@@ -587,7 +647,7 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const rivalOf = (day: number) => Math.floor(exampleRandom(salt, "rival", day) * EXAMPLE_NAMES.length);
   const failures = new Map([...new Set(own.map((score) => score.day))].map((day) => {
     // «Velg et tall» og «Dagens utfordring» kan ikke mislykkes.
-    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect"].includes(score.block)).map((score) => score.block);
+    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect", "steal"].includes(score.block)).map((score) => score.block);
     const others = EXAMPLE_NAMES.map((_, index) => index).filter((index) => index !== rivalOf(day));
     return [day, { person: others[Math.floor(exampleRandom(salt, "fail", day) * others.length)], block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
   }));
@@ -668,6 +728,12 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
     : undefined;
   const shown = mode === "group" && canSwitch && people.length < 2 ? examplePeople(calendar, people, salt, today, ownSelf) : ownSelf ? [ownSelf, ...people] : people;
   const trends = mode === "group" && shown.length > 1 && today > 0 ? dailyTrends(shown, today) : null;
+  // Lagkamp i dagens luke: lag fra tjeneren for ekte deltakere, ellers trukket her (forhåndsvisning).
+  const todayTeams = calendar.doors.find((door) => door.day === today)?.teams;
+  const serverTeams = useServerTeams(calendar, today, !preview && !!todayTeams && people.length > 1);
+  const teamView = mode === "group" && shown.length > 1 && todayTeams
+    ? (people.length < 2 ? localTeams(shown, salt, today, todayTeams.count, todayTeams.prizes) : serverTeams)
+    : null;
   const me = shown.find((person) => person.self);
   const single = owner && mode === "single" ? people[0] : undefined;
   const { reactions, save: react } = useReactions(calendar, people.length > 0);
@@ -686,6 +752,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
       <div className="calendar-overview competition-overview">
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
         {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} />}
+        {teamView && <TeamsBoard view={teamView} people={shown} />}
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />
         {owner ? (

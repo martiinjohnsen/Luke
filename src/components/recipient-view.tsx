@@ -37,7 +37,7 @@ import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, clearLocalCompetitions } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, clearLocalCompetitions } from "./competition-blocks";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -656,6 +656,11 @@ export function DoorReveal({
                 return payload.collect ? <CollectBlock key={block} door={payload} calendar={calendar} /> : null;
               case "reaction":
                 return payload.reaction ? <ReactionBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "steal":
+                return payload.steal ? <StealBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "teams":
+                // Lagkampen vises i konkurranseoversikten, ikke i luka.
+                return null;
               case "map":
                 return payload.map?.query.trim() ? <MapBlock key={block} map={payload.map}/> : null;
               case "quiz":

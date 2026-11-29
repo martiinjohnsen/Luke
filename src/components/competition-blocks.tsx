@@ -1,5 +1,7 @@
 "use client";
-import { exampleCollectCounts, exampleNumberCounts } from "@/lib/examples";
+import { EXAMPLE_NAMES, exampleCollectCounts, exampleNumberCounts, exampleRandom } from "@/lib/examples";
+import { AvatarFigure } from "./avatar";
+import type { Avatar } from "@/lib/avatar";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
 import { MEMORY_SYMBOLS, collectValues } from "@/lib/model";
@@ -13,10 +15,10 @@ import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
-import { collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
+import { stealPoints, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[] };
@@ -35,8 +37,8 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid" };
-export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Dagens utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel" };
+export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
   const server = state?.scores?.[block];
@@ -743,6 +745,98 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
           </button>
         ))}
         {phase === "sending" && <p className="reaction-sending">Sender …</p>}
+      </div>
+    </Section>
+  );
+}
+
+/* ---------------- Del eller stjel ---------------- */
+type StealCard = { name: string; avatar?: Avatar | null };
+type StealState = { partner: StealCard | null; choice: "share" | "steal" | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: "share" | "steal"; points: number } };
+/** Partner og resultat fra tjeneren (mottakere), hentet på nytt jevnlig. */
+function useStealState(calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown) {
+  const { user } = useAccount();
+  const [state, setState] = useState<StealState | null>(null);
+  useEffect(() => {
+    if (!enabled || !user) return;
+    let alive = true;
+    const load = () => void rpcForUser(user.id, "get_luke_steal", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setState(data as StealState); });
+    load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [enabled, user?.id, calendar.id, day, trigger]);
+  return state;
+}
+export function StealBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const entries = useEntries(calendar, door.day, readOnly, given);
+  const { state, error, submit } = entries;
+  const mine = state?.entries.steal;
+  const remote = calendar.access === "received";
+  const server = useStealState(calendar, door.day, remote, mine?.value.choice ?? null);
+  const scoring = entryScoring(door, "steal");
+  const score = entryScore(state, "steal");
+  const [choice, setChoice] = useState<"share" | "steal" | null>(null);
+  const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
+  // Forhåndsvisning: partneren er en av eksempeldeltakerne, og resultatet vises med en gang.
+  const exampleName = EXAMPLE_NAMES[Math.floor(exampleRandom(calendar.id, "steal-partner", door.day) * EXAMPLE_NAMES.length)];
+  const exampleChoice: "share" | "steal" = exampleRandom(calendar.id, "steal-choice", door.day) < 0.35 ? "steal" : "share";
+  const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
+  const chosen = (mine?.value.choice ?? server?.choice ?? null) as "share" | "steal" | null;
+  // I oversikten (bare visning) vises valget og poengene; partnerens valg vises bare i luka.
+  const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
+  const half = Math.round(scoring.max / 2);
+  const verb = (value: "share" | "steal") => value === "share" ? "dele" : "stjele";
+  return (
+    <Section readOnly={readOnly} block="steal" title="Del eller stjel" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+      <div className="number-game steal-game">
+        {readOnly && <SummaryHeader block="steal" points={score?.points} />}
+        {!readOnly && (
+          <div className="competition-rules steal-rules">
+            <p>Du er paret med en annen deltaker. Dere velger hver for dere – uten å vite hva den andre velger:</p>
+            <ul>
+              <li><strong>Begge deler:</strong> dere får {half} poeng hver.</li>
+              <li><strong>Du stjeler, den andre deler:</strong> du får alle {scoring.max}, den andre 0.</li>
+              <li><strong>Begge stjeler:</strong> ingen får noe.</li>
+            </ul>
+            <p>Resultatet kommer når dagen er over (kl. 23:59). Svarer ikke partneren din i tide, blir du paret med en annen som har svart.</p>
+          </div>
+        )}
+        {!readOnly && (
+          <div className="steal-partner">
+            {partner ? <AvatarFigure className="steal-avatar" value={partner.avatar ?? null} seed={partner.name} /> : <span className="steal-avatar is-empty" aria-hidden="true" />}
+            <span><small>Din partner i dag</small><strong>{partner?.name ?? (remote ? "Henter …" : "Ingen ennå")}</strong></span>
+          </div>
+        )}
+        {chosen === null && !readOnly && (
+          <>
+            <div className="steal-choices" role="radiogroup" aria-label="Del eller stjel">
+              <button type="button" role="radio" aria-checked={choice === "share"} className={`steal-choice is-share${choice === "share" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("share")}>Del</button>
+              <button type="button" role="radio" aria-checked={choice === "steal"} className={`steal-choice is-steal${choice === "steal" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("steal")}>Stjel</button>
+            </div>
+            <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
+              if (choice === null) return;
+              setSending(true); setFailure("");
+              try { await submit("steal", { choice }, { points: remote ? 0 : stealPoints(scoring.max, choice, exampleChoice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+            }}>{sending ? "Sender …" : choice === null ? "Velg del eller stjel" : `Velg å ${verb(choice)}`}<Icon name="arrow" size={15} /></button>
+          </>
+        )}
+        {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
+        {chosen !== null && (
+          result ? (
+            <div className={`quiz-result-message ${result.points > 0 ? "is-right" : "is-wrong"}`} role="status">
+              <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}. {result.partner?.name ?? "Partneren"} valgte å {verb(result.partnerChoice)}.</p>
+              <ScoreLine score={score ?? { points: result.points, done: true }} />
+              {!remote && !readOnly && <p className="score-note">I forhåndsvisningen ser du resultatet med en gang. Mottakerne får det når dagen er over.</p>}
+            </div>
+          ) : (
+            <div className="quiz-result-message" role="status">
+              <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}.</p>
+              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer når dagen er over (kl. 23:59).</p>}
+            </div>
+          )
+        )}
+        <EntryNote note={door.steal} sender={calendar.sender} show={!readOnly && chosen !== null} />
+        {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
       </div>
     </Section>
   );

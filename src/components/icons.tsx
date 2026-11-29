@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 export type IconName =
+  | "flag"
+  | "pair"
   | "bird"
   | "coins"
   | "bolt"
@@ -196,6 +198,8 @@ const paths: Record<IconName, React.ReactNode> = {
   edit: <path d="m15 4 5 5M3 21l5-1L21 7a2 2 0 0 0-5-5L3 15Z" />,
   external: <path d="M14 3h7v7m0-7L10 14M10 3H3v18h18v-7" />,
   cloud: <path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.5 5.5 0 0 1 0 11H6Z" />,
+  flag: <><path d="M5 21V4"/><path d="M5 4.5h12l-2.5 4 2.5 4H5"/></>,
+  pair: <><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M13.6 14.6c.7-.4 1.5-.6 2.4-.6 3.1 0 5.5 2.3 5.5 5.5"/></>,
   coins: <><ellipse cx="9" cy="6" rx="5.5" ry="2.4"/><path d="M3.5 6v3.6c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V6"/><path d="M3.5 9.6v3.6c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15.5" cy="14.2" rx="5" ry="2.2"/><path d="M10.5 14.2v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4"/></>,
   bolt: <path d="M13.5 2.5 5 13.5h6.2L10 21.5l9-11.5h-6.3Z"/>,
   bird: <><path d="M14.6 5.2c-2.2 0-3.9 1.6-4.2 3.7-3.3.2-5.9 2.6-5.9 5.6 0 2.9 2.6 5 6.3 5 4.6 0 8-3.6 8-8.4V8.9a3.7 3.7 0 0 0-4.2-3.7Z"/><path d="m18.8 8.6 2.7 1.1-2.7 1"/><path d="M4.7 15.8 2.2 17.6l3.6.4"/><path d="M8.3 13.2c1.4 2.3 4.2 2.9 6.3 1.6"/><circle cx="15.6" cy="8.4" r=".8" fill="currentColor" stroke="none"/></>,

@@ -14,6 +14,7 @@ import {
   memoryPairs,
   MEMORY_SYMBOLS,
   collectValues,
+  defaultTeamPrizes,
   type MemorySymbol,
   type ReactionCount,
   sentenceWords,
@@ -52,8 +53,8 @@ const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -90,6 +91,8 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   puzzle: "puzzle",
   collect: "coins",
   reaction: "bolt",
+  steal: "pair",
+  teams: "flag",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -188,6 +191,8 @@ export function DoorEditor({
     if(block==="puzzle") patch.puzzle={image:"",size:3,timeLimit:120};
     if(block==="collect") patch.collect={};
     if(block==="reaction") patch.reaction={target:"sym:star",count:4};
+    if(block==="steal") patch.steal={};
+    if(block==="teams") patch.teams={count:2,prizes:defaultTeamPrizes(2)};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
     const added=addDoorBlock(draft,block,patch);if(!added) return;
@@ -499,6 +504,32 @@ export function DoorEditor({
           <ScoreFields withMinus={false} {...entryScoring(draft,"collect")} onChange={({max})=>change({collect:{...draft.collect,maxScore:max}})}/>
           <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("collect")}/>
         </div>;
+      case "steal":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer når dagen er over (kl. 23:59). Er det et oddetall, eller svarer ikke partneren, pares man med en annen som har svart.</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
+          <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("steal")}/>
+        </div>;
+      case "teams": {
+        const teams=draft.teams ?? {count:2 as const,prizes:defaultTeamPrizes(2)};
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Lagkamp vises ikke i luka. Denne dagen deles mottakerne tilfeldig i lag, og alt de får av poeng den dagen teller for laget. Laget med flest poeng til sammen når dagen er over (kl. 23:59), får premien – hver på laget. Lagene vises under ledertavla i konkurranseoversikten.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall lag
+              <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
+                <option value={2}>2 lag</option><option value={4}>4 lag</option>
+              </select>
+            </label>
+          </div>
+          <div className="quiz-scoring-fields score-fields team-prizes">
+            {teams.prizes.map((value,index)=>(
+              <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass<small>0–100</small></span>
+                <input type="number" inputMode="numeric" min={0} max={100} value={value} onChange={event=>{const next=Math.max(0,Math.min(100,Math.round(Number(event.target.value) || 0)));change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}});}}/>
+              </label>
+            ))}
+          </div>
+        </div>;
+      }
       case "reaction":
         return <div className="competition-editor reaction-editor">
           <p className="field-help competition-intro">Mottakeren ser figuren (eller bildet ditt) og trykker «Start». Feltet blir blankt, og et sted mellom 3 og 5 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
