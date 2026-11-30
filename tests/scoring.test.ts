@@ -83,10 +83,10 @@ test("daily trends: today's points and places climbed since yesterday", async ()
 
 test("reaction speed and collect boxes", async () => {
   const { reactionPerformance, collectPoints } = await import("../src/lib/scoring.ts");
-  assert.equal(reactionPerformance(150), 1);
-  assert.equal(Math.round(reactionPerformance(250) * 100), 82);
-  assert.equal(Math.round(reactionPerformance(400) * 100), 56);
-  assert.equal(reactionPerformance(600), 0.2);
+  assert.equal(reactionPerformance(170), 1);
+  assert.equal(Math.round(reactionPerformance(250) * 100), 89);
+  assert.equal(Math.round(reactionPerformance(400) * 100), 68);
+  assert.equal(reactionPerformance(750), 0.2);
   assert.equal(collectPoints({ max: 100, minus: 0 }, { 80: 1, 90: 2 }, 80), 80);
   assert.equal(collectPoints({ max: 100, minus: 0 }, { 80: 1, 90: 2 }, 90), 0);
   assert.equal(collectPoints({ max: 50, minus: 0 }, { 80: 1 }, 80), 40);

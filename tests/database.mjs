@@ -240,6 +240,7 @@ try {
   await db.exec(await readFile(new URL("../supabase/migrations/202611300014_collect_twenty.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202611300015_quiz_reading_time.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202611300016_reaction_stricter.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611300017_reaction_middle.sql", import.meta.url), "utf8"));
   for (const name of ["any_correct.sql", "missed_comments.sql", "timed_quiz.sql", "new_games.sql", "gamble.sql", "collect_twenty.sql", "either.sql", "relative_scoring.sql", "entry_competitions.sql", "reaction_stricter.sql"]) {
     const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
     console.log("latest: " + again.at(-1).rows[0].result);

@@ -40,8 +40,8 @@ end $$;
 reset role;
 do $$ declare p integer; begin
   select points into p from public.luke_scores('rs-test') where user_id='e1600000-0000-4000-8000-000000000002' and block='reaction';
-  assert p=90,'250 ms: 0.822 x 1.1 rank = 90, got '||p;
+  assert p=98,'250 ms: 0.890 x 1.1 rank = 98, got '||p;
   select points into p from public.luke_scores('rs-test') where user_id='e1600000-0000-4000-8000-000000000003' and block='reaction';
-  assert p=20,'725 ms is past 600 ms: floor 20, got '||p;
+  assert p=23,'725 ms: 0.234 keeps own score = 23, got '||p;
 end $$;
-select 'Reaction stricter: 150 ms full, 600 ms floor' as result;
+select 'Reaction: 170 ms full, 750 ms floor' as result;
