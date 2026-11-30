@@ -10642,3 +10642,58 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Samme tynne strek mellom innholdet man har lagt til og «Legg til ting». */
 .add-content-menu { border-top: 1px solid var(--line); margin-top: 26px; padding-top: 24px; }
 .score-input { cursor: text; }
+
+/* Ordgåte: bokstavene som like store, kvadratiske brikker */
+.sentence-words.is-letters { gap: 6px; justify-content: center; }
+.sentence-words.is-letters .sentence-word, .sentence-word.is-letter { justify-content: center; min-width: 44px; min-height: 48px; padding: 0 6px; font: 600 22px var(--serif); text-transform: uppercase; }
+.sentence-preview.is-letters span { min-width: 30px; text-align: center; font-weight: 600; }
+@media (max-width: 600px) { .sentence-words.is-letters .sentence-word { min-width: 38px; min-height: 44px; font-size: 20px; } }
+
+/* Treff nissen: gaver i et rutenett; figuren titter opp bak gavens forside */
+.whack-board { display: grid; gap: 6px; width: 100%; max-width: 420px; margin: 0 auto; aspect-ratio: 1; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(#ffffffb5, color-mix(in srgb, var(--theme-color, var(--primary)) 8%, #fff)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.whack-cell { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; overflow: visible; }
+.whack-window { position: absolute; left: 6%; right: 6%; top: 0; bottom: 43%; overflow: hidden; }
+.whack-pop { position: absolute; inset: 0; display: block; transform: translateY(105%); transition: transform .13s ease-in; }
+.whack-pop svg { position: absolute; left: 14%; bottom: -14%; width: 72%; height: auto; }
+.whack-cell.is-up .whack-pop { transform: translateY(0); transition: transform .12s ease-out; }
+.whack-cell.is-hit .whack-pop { transform: translateY(26%) scale(.92); filter: saturate(.6) brightness(1.08); }
+.whack-gift { position: absolute; left: 8%; right: 8%; bottom: 4%; width: 84%; height: auto; z-index: 1; filter: drop-shadow(0 3px 4px #3a244d26); pointer-events: none; }
+.whack-burst { position: absolute; z-index: 2; left: 50%; top: 4%; transform: translateX(-50%); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #3d6448; color: #fff; font: 700 18px/1 var(--sans, system-ui); animation: whack-burst .35s ease-out; pointer-events: none; }
+.whack-cell.is-elf .whack-burst { background: #a8434f; }
+@keyframes whack-burst { from { transform: translateX(-50%) scale(.4); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+.whack-board.grid-5 { gap: 3px; padding: 6px; }
+.whack-board.grid-5 .whack-burst, .whack-board.grid-4 .whack-burst { width: 22px; height: 22px; font-size: 14px; }
+.whack-status { display: flex; justify-content: center; gap: 16px; margin: 0; font-style: normal; }
+.whack-status strong { color: var(--primary-dark); }
+
+/* Finn forskjellen: original og bedrager side om side */
+.spot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 440px; margin: 0 auto; }
+.spot-card { position: relative; display: grid; gap: 4px; margin: 0; padding: 26px 6px 6px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.spot-card figcaption { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: var(--neutral-fill); border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.spot-card.is-impostor { border-color: color-mix(in srgb, #a8434f 45%, var(--line)); background: color-mix(in srgb, #a8434f 4%, #fff); }
+.spot-card.is-impostor figcaption { background: #a8434f; border-color: #a8434f; color: #fff; }
+.spot-figure { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.spot-figure.is-interactive { cursor: pointer; }
+.spot-ring { fill: none; stroke: #3d9a62; stroke-width: 3.5; stroke-dasharray: 6 4; animation: spot-ring .4s ease-out; }
+@keyframes spot-ring { from { opacity: 0; } }
+.spot-miss circle { fill: #a8434f2e; stroke: #a8434f; stroke-width: 2.5; }
+.spot-miss path { stroke: #a8434f; stroke-width: 2.5; stroke-linecap: round; }
+.spot-miss { animation: spot-miss .7s ease-out forwards; }
+@keyframes spot-miss { 70% { opacity: 1; } to { opacity: 0; } }
+.spot-status { margin: 0; text-align: center; }
+.spot-editor-body { display: grid; gap: 10px; }
+.spot-editor-body > .field-label-text { margin: 0; }
+.spot-characters { display: flex; flex-wrap: wrap; gap: 6px; }
+.spot-character { display: grid; place-items: center; width: 44px; height: 44px; padding: 2px; border-radius: 12px; border: 1px solid var(--line); background: #fff; box-shadow: none; min-height: 0; cursor: pointer; }
+.spot-character svg { width: 100%; height: 100%; }
+.spot-character.is-selected { border-color: var(--theme-color, var(--primary)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color, var(--primary)) 30%, transparent); }
+.spot-pair.is-editor { max-width: 360px; margin: 0; }
+.spot-editor-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.spot-editor-tools .field-help { margin: 0; }
+.spot-editor-tools .button { flex-shrink: 0; }
+:is(.spot-status, .whack-editor .competition-intro) { font-style: italic; }
+@media (max-width: 600px) {
+  .spot-pair { gap: 6px; }
+  .spot-card { padding: 24px 4px 4px; border-radius: 13px; }
+  .spot-editor-tools { flex-wrap: wrap; }
+}

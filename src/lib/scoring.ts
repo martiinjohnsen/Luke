@@ -69,6 +69,10 @@ export function collectPoints(scoring: Scoring, boxes: Record<string, number>, b
   return (boxes[String(box)] ?? 0) === 1 ? Math.round(scoring.max * box / 100) : 0;
 }
 
+/** Treff nissen: andelen av de 50 nissene som ble truffet gir maks, hver alv trekker fra en tidel av minuspoengene. Samme som tjeneren. */
+export function whackPoints(scoring: Scoring, hits: number, elves: number) {
+  return Math.round(scoring.max * Math.min(50, Math.max(0, hits)) / 50 - scoring.minus * Math.min(10, Math.max(0, elves)) / 10);
+}
 /** Fart 0–1: 1 ved 0 sekunder, 0 ved fristen. */
 export function speedShare(seconds: number, limit: number): number {
   const x = Math.min(1, Math.max(0, limit > 0 ? seconds / limit : 1));

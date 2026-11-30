@@ -5,7 +5,7 @@ import { collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare,
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, dayPoints, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
@@ -242,7 +242,7 @@ function competitionDays(calendar: AdventCalendar) {
 
 /** Konkurranser med innsending i en luke (tall, utfordring, memory, puslespill). */
 function entryBlocksOf(door: Door): EntryBlock[] {
-  return ENTRY_BLOCKS.filter((block) => block === "puzzle" ? !!door.puzzle?.image : !!door[block]);
+  return ENTRY_BLOCKS.filter((block) => block === "puzzle" ? !!door.puzzle?.image : block === "spot" ? !!door.spot?.part : !!door[block]);
 }
 /** Egne innsendinger for en dag: fra deltakerdata, ellers fra forhåndsvisningen på denne enheten. */
 function entryStateFor(calendar: AdventCalendar, day: number, entries?: readonly ParticipantEntry[]): EntryState {
@@ -264,7 +264,7 @@ function dayScoresFor(calendar: AdventCalendar, item: DayItem, answers: QuizProg
   for (const block of item.blocks) {
     const score = entryScore(state, block);
     if (score) { result[block] = score; continue; }
-    if (block === "memory" || block === "puzzle") {
+    if (block === "memory" || block === "puzzle" || block === "spot") {
       let session: { startedAt?: number } | null = null;
       try { session = JSON.parse(localStorage.getItem(`luke:game:${calendar.id}:${item.day}:${block}`) ?? "null"); } catch {}
       const limit = item.door[block]?.timeLimit ?? 120;
@@ -291,7 +291,7 @@ function DayDetail({ item, calendar, answers, state, scores }: { item: DayItem; 
 function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calendar: AdventCalendar; blocks: EntryBlock[]; state: EntryState }) {
   return <>{blocks.map((block) => {
     const props = { key: block, door, calendar, readOnly: true, given: state };
-    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : block === "either" ? <EitherBlock {...props} /> : <PuzzleBlock {...props} />;
+    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : block === "either" ? <EitherBlock {...props} /> : block === "whack" ? <WhackBlock {...props} /> : block === "spot" ? <SpotBlock {...props} /> : <PuzzleBlock {...props} />;
   })}</>;
 }
 
@@ -510,7 +510,7 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   const reached = activityHorizon ? Math.max(0, ...days.filter((item) => item.day <= available && statusOf(item).started).map((item) => item.day)) : available;
   const held = days.filter((item) => item.day <= reached);
   // Raskeste oppgave på tid: tidsquiz, setningsgåte, memory eller puslespill.
-  const gameTimes = held.flatMap((item) => (["memory", "puzzle"] as const).map((block) => states.get(item.day)?.entries[block]?.seconds).filter((value): value is number => typeof value === "number"));
+  const gameTimes = held.flatMap((item) => (["memory", "puzzle", "spot"] as const).map((block) => states.get(item.day)?.entries[block]?.seconds).filter((value): value is number => typeof value === "number"));
   const allTimes = [...gameTimes, ...timedTimes(calendar, answers, reached)];
   const fastest = allTimes.length ? Math.min(...allTimes) : null;
   const slowest = allTimes.length > 1 ? Math.max(...allTimes) : null;

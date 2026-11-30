@@ -66,7 +66,7 @@ export function DoorQuizPlayer({
     <section className="door-quiz-player">
       {!readOnly && <h3 className="competition-heading">
         <CompetitionMarks questions={questions} />
-        <span>{questions.every((question) => question.sentence) ? "Setningsgåte" : "Quiz"}</span>
+        <span>{questions.every((question) => question.sentence) ? (questions.some((question) => question.letters) ? "Ordgåte" : "Setningsgåte") : "Quiz"}</span>
         {showBadge && <ScoreBadge scoring={scoring} />}
       </h3>}
       {segments.map((segment, part) => segment.group ? (
@@ -167,7 +167,9 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   const { user } = useAccount();
   const masked = items.some(({ question }) => question.masked);
   const sentence = items.every(({ question }) => question.sentence);
-  const label = sentence ? "Setningsgåte" : "Quiz";
+  const word = sentence && items.some(({ question }) => question.letters);
+  const label = word ? "Ordgåte" : sentence ? "Setningsgåte" : "Quiz";
+  const puzzleIcon = word ? "letters" : "words";
   const answeredAny = items.some(({ index, question }) => answers[questionKey(day, index, question)]);
   const [revealed, setRevealed] = useState<{ index: number; question: QuizQuestion }[] | null>(masked ? null : items);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -237,26 +239,26 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   const ownerView = readOnly && !masked;
   if (!ownerView && startedAt === null && !answeredAny) {
     if (readOnly) return score?.done
-      ? <div className="timed-quiz"><header className="timed-quiz-header"><strong><Icon name={sentence ? "words" : "hourglass"} size={16} />{label}</strong><span className="timed-quiz-used is-over">Tiden gikk ut</span></header><div className="quiz-result-message is-wrong"><ScoreLine score={score} /></div></div>
+      ? <div className="timed-quiz"><header className="timed-quiz-header"><strong><Icon name={sentence ? puzzleIcon : "hourglass"} size={16} />{label}</strong><span className="timed-quiz-used is-over">Tiden gikk ut</span></header><div className="quiz-result-message is-wrong"><ScoreLine score={score} /></div></div>
       : <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
     return (
       <div className="timed-quiz timed-quiz-start">
         <button type="button" className="timed-quiz-tap" disabled={busy} onClick={() => void start()}>
           <Icon name="tap" size={34} />
-          <strong>{busy ? "Starter …" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte quizen"}</strong>
+          <strong>{busy ? "Starter …" : word ? "Trykk for å starte ordgåten" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte quizen"}</strong>
           <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {seconds < 60 ? `${seconds} sekunder` : clock(seconds)}</span>
-          <span className="timed-quiz-warning">{sentence ? "Tiden starter når du trykker. Dra ordene til riktig rekkefølge – jo raskere du får setningen riktig, jo flere poeng får du." : "Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer."}</span>
+          <span className="timed-quiz-warning">{word ? "Tiden starter når du trykker. Dra bokstavene til riktig rekkefølge – jo raskere du finner ordet, jo flere poeng får du." : sentence ? "Tiden starter når du trykker. Dra ordene til riktig rekkefølge – jo raskere du får setningen riktig, jo flere poeng får du." : "Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer."}</span>
         </button>
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
     );
   }
-  if (!shown.length) return <div className="timed-quiz"><p role="status">{error || (sentence ? "Henter setningsgåten …" : "Henter quizen …")}</p></div>;
+  if (!shown.length) return <div className="timed-quiz"><p role="status">{error || (word ? "Henter ordgåten …" : sentence ? "Henter setningsgåten …" : "Henter quizen …")}</p></div>;
   const locked = readOnly || remaining <= 0 || allAnswered;
   return (
     <div className={`timed-quiz${running ? " is-running" : ""}`}>
       <header className="timed-quiz-header">
-        <strong><Icon name={sentence ? "words" : "hourglass"} size={16} />{label}</strong>
+        <strong><Icon name={sentence ? puzzleIcon : "hourglass"} size={16} />{label}</strong>
         {running ? <span className={`timed-quiz-clock${remaining <= 10 ? " is-urgent" : ""}`} role="timer" aria-live="off">{stopwatch(remaining)}</span>
           : used !== null ? <span className="timed-quiz-used">{ownerView ? "Brukte" : "Du brukte:"} {stopwatch(used)}</span>
           : allAnswered || (ownerView && shown.every(({ index, question }) => answers[questionKey(day, index, question)])) ? <span className="timed-quiz-used">Fullført</span>
@@ -286,7 +288,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
       ))}
       {(finished || (readOnly && score)) && (
         <div className="quiz-block-score" role="status">
-          <strong>{readOnly ? "Poeng" : allAnswered ? (sentence ? "Setningsgåten er ferdig" : "Quizen er ferdig") : "Tiden er ute"}</strong>
+          <strong>{readOnly ? "Poeng" : allAnswered ? (word ? "Ordgåten er ferdig" : sentence ? "Setningsgåten er ferdig" : "Quizen er ferdig") : "Tiden er ute"}</strong>
           {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
         </div>
       )}
@@ -609,6 +611,8 @@ function SentencePlayer({
   const right = !!attempt && isQuizResponseCorrect(question, attempt);
   const solution = attempt ? correctOrder(question, attempt) : [];
   const word = (index: number) => question.options[index];
+  const letters = !!question.letters;
+  const unit = letters ? { whole: "ord", join: "" } : { whole: "setning", join: " " };
   const explanation = question.remote ? attempt?.result?.explanation : question.explanation;
   const explanationImage = question.remote ? attempt?.result?.explanationImage : question.explanationImage;
   const locked = !!attempt || sending || readOnly;
@@ -645,8 +649,8 @@ function SentencePlayer({
       }}
     >
       <h4>{question.title}</h4>
-      <p className="quiz-instruction">{attempt ? "Din setning" : "Dra ordene til riktig plass – eller trykk på et ord og så der det skal stå."}</p>
-      <ol ref={(element) => { drag.container.current = element; }} className={`sentence-words${drag.dragging ? " is-dragging" : ""}`} aria-label="Ordene i setningen">
+      <p className="quiz-instruction">{attempt ? (letters ? "Ditt ord" : "Din setning") : letters ? "Dra bokstavene til riktig plass – eller trykk på en bokstav og så der den skal stå." : "Dra ordene til riktig plass – eller trykk på et ord og så der det skal stå."}</p>
+      <ol ref={(element) => { drag.container.current = element; }} className={`sentence-words${letters ? " is-letters" : ""}${drag.dragging ? " is-dragging" : ""}`} aria-label={letters ? "Bokstavene i ordet" : "Ordene i setningen"}>
         {shown.map((option, position) => {
           const state = attempt ? (solution[position] === option || sameWord(word(option), word(solution[position])) ? "is-correct" : "is-incorrect") : "";
           return (
@@ -661,7 +665,7 @@ function SentencePlayer({
           );
         })}
       </ol>
-      {drag.lifted !== null && drag.ghost(<span className="sentence-word is-ghost">{word(shown[drag.lifted])}</span>)}
+      {drag.lifted !== null && drag.ghost(<span className={`sentence-word is-ghost${letters ? " is-letter" : ""}`}>{word(shown[drag.lifted])}</span>)}
       {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
       {!attempt && !readOnly && (
         <button className="button primary quiz-submit" type="submit" disabled={sending}>
@@ -672,9 +676,9 @@ function SentencePlayer({
       {error && <p className="form-error" role="alert">{error}</p>}
       {attempt && (
         <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
-          <p className="quiz-result-status">{right ? "Helt riktig setning!" : "Ikke helt riktig"}</p>
+          <p className="quiz-result-status">{right ? (letters ? "Helt riktig ord!" : "Helt riktig setning!") : "Ikke helt riktig"}</p>
           {!right && solution.length === shown.length && (
-            <p className="quiz-correct-text">Riktig setning: <strong>{solution.map(word).join(" ")}</strong></p>
+            <p className="quiz-correct-text">Riktig {unit.whole}: <strong>{solution.map(word).join(unit.join)}</strong></p>
           )}
           <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
         </div>
@@ -699,12 +703,12 @@ export function AuthorComment({ sender, text, image, audio }: { sender: string; 
 }
 
 /** Konkurransetypen(e) som små tegn i hjørnet, så man ser typen uten å lese. */
-export function competitionKinds(questions: readonly QuizQuestion[]): ("quiz" | "timed" | "sentence")[] {
-  const kinds = questions.map((question) => question.sentence ? "sentence" as const : question.timeLimit ? "timed" as const : "quiz" as const);
-  return (["quiz", "timed", "sentence"] as const).filter((kind) => kinds.includes(kind));
+export function competitionKinds(questions: readonly QuizQuestion[]): ("quiz" | "timed" | "sentence" | "word")[] {
+  const kinds = questions.map((question) => question.letters ? "word" as const : question.sentence ? "sentence" as const : question.timeLimit ? "timed" as const : "quiz" as const);
+  return (["quiz", "timed", "sentence", "word"] as const).filter((kind) => kinds.includes(kind));
 }
-export const competitionNames = { quiz: "Quiz", timed: "Quiz på tid", sentence: "Setningsgåte" } as const;
-export const competitionIcons = { quiz: "quiz", timed: "hourglass", sentence: "words" } as const;
+export const competitionNames = { quiz: "Quiz", timed: "Quiz på tid", sentence: "Setningsgåte", word: "Ordgåte" } as const;
+export const competitionIcons = { quiz: "quiz", timed: "hourglass", sentence: "words", word: "letters" } as const;
 function CompetitionMarks({ questions }: { questions: readonly QuizQuestion[] }) {
   return (
     <span className="competition-marks">

@@ -90,3 +90,37 @@ test("either/or: fewest wins, tie halves", async () => {
   assert.equal(eitherPoints(100, { a: 1, b: 3 }, "b"), 0);
   assert.equal(eitherPoints(100, { a: 2, b: 2 }, "a"), 50);
 });
+
+test("whack, spot and word puzzles are valid door blocks", async () => {
+  const { whackPoints } = await import("../src/lib/scoring.ts");
+  const { whackSchedule } = await import("../src/lib/whack.ts");
+  assert.equal(whackPoints({ max: 100, minus: 20 }, 25, 2), 46);
+  assert.equal(whackPoints({ max: 100, minus: 20 }, 50, 0), 100);
+  assert.equal(whackPoints({ max: 100, minus: 20 }, 0, 10), -20);
+  for (const [slots, limit] of [[4, 30], [9, 45], [25, 60]]) {
+    const pops = whackSchedule(123, slots, limit);
+    assert.equal(pops.length, 60);
+    assert.equal(pops.filter((pop) => pop.elf).length, 10);
+    assert.ok(pops.slice(0, 3).every((pop) => !pop.elf));
+    assert.ok(pops.every((pop) => pop.at >= 0 && pop.at + pop.dur <= limit && pop.slot >= 0 && pop.slot < slots));
+    // Aldri to figurer i samme gave samtidig.
+    for (const a of pops) for (const b of pops) if (a !== b && a.slot === b.slot) assert.ok(a.at + a.dur <= b.at || b.at + b.dur <= a.at);
+    assert.deepEqual(whackSchedule(123, slots, limit), pops);
+  }
+  const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
+  let door = addDoorBlock(emptyDoor(1), "whack", { whack: { grid: 9, timeLimit: 45, minusScore: 20 } })!.door;
+  door = addDoorBlock(door, "spot", { spot: { character: "gingerbread", timeLimit: 30 } })!.door;
+  assert.deepEqual(doorBlockOrder(door), ["whack", "spot"]);
+  assert.ok(validateDoor(door).spot);
+  assert.equal(isDoorComplete(door), false);
+  door = { ...door, spot: { ...door.spot!, part: "buttons", variant: 2 } };
+  assert.deepEqual(validateDoor(door), {});
+  calendar.doors[0] = door;
+  assert.equal(isCalendar(calendar), true);
+  assert.equal(isCalendar({ ...calendar, doors: [{ ...door, whack: { grid: 7, timeLimit: 45 } }, ...calendar.doors.slice(1)] }), false);
+  assert.equal(isCalendar({ ...calendar, doors: [{ ...door, spot: { ...door.spot!, variant: 4 } }, ...calendar.doors.slice(1)] }), false);
+  calendar.doors[1] = { ...emptyDoor(2), contentOrder: ["quiz"], questions: [{ type: "order", sentence: true, letters: true, title: "Finn ordet!", options: ["N", "I", "S", "S", "E"], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" }] };
+  assert.equal(isCalendar(calendar), true);
+  calendar.doors[1] = { ...calendar.doors[1], questions: [{ ...calendar.doors[1].questions![0], sentence: undefined }] };
+  assert.equal(isCalendar(calendar), false);
+});

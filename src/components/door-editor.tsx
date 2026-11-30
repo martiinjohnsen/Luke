@@ -16,6 +16,13 @@ import {
   collectValues,
   defaultTeamPrizes,
   type MemorySymbol,
+  WHACK_GRIDS,
+  WHACK_LIMITS,
+  WHACK_SANTAS,
+  WHACK_ELVES,
+  SPOT_CHARACTERS,
+  SPOT_VARIANTS,
+  type WhackGrid,
   type ReactionCount,
   sentenceWords,
   SENTENCE_MAX_WORDS,
@@ -53,8 +60,12 @@ const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams", "either"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "either"] as const;
+import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
+import { AvatarFigure } from "./avatar";
+import { avatarLabels } from "@/lib/avatar";
+const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams", "either", "whack", "spot"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "steal", "either"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -94,6 +105,8 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   steal: "pair",
   teams: "flag",
   either: "fork",
+  whack: "mallet",
+  spot: "spot",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -195,6 +208,8 @@ export function DoorEditor({
     if(block==="reaction") patch.reaction={target:"sym:star",count:4};
     if(block==="steal") patch.steal={};
     if(block==="either") patch.either={question:"",a:"",b:""};
+    if(block==="whack") patch.whack={grid:9,timeLimit:45,minusScore:20};
+    if(block==="spot") patch.spot={character:"gingerbread",timeLimit:30,minusScore:10};
     if(block==="teams") patch.teams={count:2,prizes:defaultTeamPrizes(2)};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
@@ -552,6 +567,35 @@ export function DoorEditor({
           </div>
           <CommentEditor question={draft.reaction ?? {}} onChange={patch=>change({reaction:{...draft.reaction!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({reaction:{...previous.reaction!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("reaction")}/>
         </div>;
+      case "whack":
+        return <div className="competition-editor whack-editor">
+          <p className="field-help competition-intro">Nisser og alver titter opp av gavene og forsvinner ned igjen. Til sammen dukker det opp {WHACK_SANTAS} nisser: andelen mottakeren treffer, gir andelen av makspoengene. Det kommer også {WHACK_ELVES} alver med grønn lue – hver alv som treffes, trekker fra en tidel av minuspoengene.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall gaver
+              <select value={draft.whack?.grid ?? 9} onChange={event=>change({whack:{...draft.whack!,grid:Number(event.target.value) as WhackGrid}})}>
+                {WHACK_GRIDS.map(grid=><option key={grid} value={grid}>{grid} ({Math.sqrt(grid)} × {Math.sqrt(grid)})</option>)}
+              </select>
+            </label>
+            <label>Spilletid
+              <select value={draft.whack?.timeLimit ?? 45} onChange={event=>change({whack:{...draft.whack!,timeLimit:Number(event.target.value)}})}>
+                {WHACK_LIMITS.map(limit=><option key={limit} value={limit}>{limit} sekunder</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields {...entryScoring(draft,"whack")} onChange={({max,minus})=>change({whack:{...draft.whack!,maxScore:max,minusScore:minus}})}/>
+          <CommentEditor question={draft.whack ?? {}} onChange={patch=>change({whack:{...draft.whack!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({whack:{...previous.whack!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("whack")}/>
+        </div>;
+      case "spot":
+        return <div className="competition-editor spot-editor" {...validationAttributes(issues,"spot")}>
+          <p className="field-help competition-intro">Mottakeren ser originalen til venstre og bedrageren til høyre, og skal trykke på det som er forskjellig. Jo raskere, jo flere poeng – feil trykk gir 3 sekunder ekstra. Går tiden ut, gis minuspoengene.</p>
+          <SpotEditor value={draft.spot!} onChange={spot=>change({spot})}/>
+          <FieldError issues={issues} field="spot" />
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Tidsfrist<TimeLimitInput value={draft.spot?.timeLimit ?? 30} onChange={timeLimit=>change({spot:{...draft.spot!,timeLimit:Math.min(600,timeLimit)}})}/></label>
+          </div>
+          <ScoreFields {...entryScoring(draft,"spot")} onChange={({max,minus})=>change({spot:{...draft.spot!,maxScore:max,minusScore:minus}})}/>
+          <CommentEditor question={draft.spot ?? {}} onChange={patch=>change({spot:{...draft.spot!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({spot:{...previous.spot!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("spot")}/>
+        </div>;
       case "puzzle":
         return <div className="competition-editor" {...validationAttributes(issues,"puzzle")}>
           <p className="field-help competition-intro">Mottakeren bytter plass på bitene til bildet er helt. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
@@ -785,8 +829,8 @@ export function DoorEditor({
               onOrderChange={(contentOrder) => change({ contentOrder })}
               onRemove={remove}
               renderBlock={renderBlock}
-              iconFor={(block) => blockKind(block)==="quiz" && quizBlockType(rootDraft,block)==="sentence" ? "words" : blockIcons[blockKind(block)]}
-              labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? {quiz:"Quiz",timed:"Quiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)] : blockNames[blockKind(block)]}
+              iconFor={(block) => blockKind(block)==="quiz" && quizBlockType(rootDraft,block)==="sentence" ? (isWordPuzzle(rootDraft,block) ? "letters" : "words") : blockIcons[blockKind(block)]}
+              labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? (isWordPuzzle(rootDraft,block) ? "Ordgåte" : {quiz:"Quiz",timed:"Quiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)]) : blockNames[blockKind(block)]}
             />
           </div>
           <div className="add-content-menu">
@@ -935,46 +979,64 @@ function MapEditor({ value, issues, onChange }: { value: { query: string; url: s
   );
 }
 
-/** Setningsgåte: eieren skriver en beskrivelse og en setning. Mottakeren får ordene stokket. */
+/** Setningsgåte: eieren skriver en beskrivelse og en setning. Mottakeren får ordene stokket.
+ *  Med «Ett ord» (ordgåte) er det bokstavene i ett ord som stokkes. */
 const SENTENCE_PROMPT = "Sett ordene i riktig rekkefølge!";
+const WORD_PROMPT = "Finn ordet!";
+const WORD_MAX_LETTERS = 14;
+const wordLetters = (text: string) => [...text.replace(/\s+/g, "").toLocaleUpperCase("nb-NO")].slice(0, WORD_MAX_LETTERS);
 function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: { question?: QuizQuestion; onChange: (question: QuizQuestion) => void; onImage: (file?: File) => void; uploading: boolean; audioInput?: AudioInputRender }) {
   const base: QuizQuestion = question ?? { type: "order", sentence: true, title: SENTENCE_PROMPT, options: [], answerIndex: 0, explanation: "", timeLimit: 60, timedGroup: "quiz" };
-  const [sentence, setSentence] = useState(base.options.join(" "));
-  const words = sentenceWords(sentence);
+  const letters = !!base.letters;
+  const [sentence, setSentence] = useState(base.options.join(letters ? "" : " "));
+  const words = letters ? wordLetters(sentence) : sentenceWords(sentence);
+  function setMode(word: boolean) {
+    const title = !base.title.trim() || base.title === (word ? SENTENCE_PROMPT : WORD_PROMPT) ? (word ? WORD_PROMPT : SENTENCE_PROMPT) : base.title;
+    setSentence("");
+    const next: QuizQuestion = { ...base, title, options: [], shuffle: undefined };
+    if (word) next.letters = true; else delete next.letters;
+    onChange(next);
+  }
   return (
     <div className="sentence-editor">
-      <p className="field-help competition-intro">Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng. Minuspoengene gis ved feil setning eller hvis tiden går ut.</p>
+      <p className="field-help competition-intro">{letters ? "Mottakeren ser bokstavene først når de trykker «Start», og skal sette dem sammen til ordet. Jo raskere riktig ord, jo flere poeng. Minuspoengene gis ved feil ord eller hvis tiden går ut." : "Mottakeren ser ordene først når de trykker «Start». Jo raskere riktig setning, jo flere poeng. Minuspoengene gis ved feil setning eller hvis tiden går ut."}</p>
+      <div className="quiz-timed-row">
+        <label className="quiz-scoring-check quiz-scoring-toggle">
+          <span className="switch-label"><input type="checkbox" checked={letters} onChange={(event) => setMode(event.target.checked)} /><span className="switch" /></span>
+          <span>Ett ord (ordgåte)</span>
+        </label>
+      </div>
       <label>
         Overskrift
         <AutoTextarea
           rows={2}
           maxLength={200}
-          placeholder="For eksempel: Et kjent juleordtak. Sett ordene i riktig rekkefølge!"
+          placeholder={letters ? "For eksempel: Noe vi spiser på julaften. Finn ordet!" : "For eksempel: Et kjent juleordtak. Sett ordene i riktig rekkefølge!"}
           value={base.title}
           onChange={(event) => onChange({ ...base, title: event.target.value })}
         />
       </label>
       <label>
-        Setningen<span className="optional">Opptil {SENTENCE_MAX_WORDS} ord</span>
+        {letters ? "Ordet" : "Setningen"}<span className="optional">{letters ? `Opptil ${WORD_MAX_LETTERS} bokstaver` : `Opptil ${SENTENCE_MAX_WORDS} ord`}</span>
         <input
-          maxLength={180}
-          placeholder="Skriv setningen slik den skal bli"
+          maxLength={letters ? WORD_MAX_LETTERS : 180}
+          placeholder={letters ? "Skriv ordet" : "Skriv setningen slik den skal bli"}
           value={sentence}
           onChange={(event) => {
-            const next = sentenceWords(event.target.value).length > SENTENCE_MAX_WORDS ? sentence : event.target.value;
+            const next = letters ? event.target.value.replace(/\s+/g, "") : sentenceWords(event.target.value).length > SENTENCE_MAX_WORDS ? sentence : event.target.value;
             setSentence(next);
-            const options = sentenceWords(next).map((word) => word.slice(0, 180));
+            const options = letters ? wordLetters(next) : sentenceWords(next).map((word) => word.slice(0, 180));
             // En valgt rekkefølge gjelder bare så lenge antallet ord er det samme.
             onChange({ ...base, options, shuffle: base.shuffle?.length === options.length ? base.shuffle : undefined });
           }}
         />
       </label>
       {words.length > 0 && (
-        <div className="sentence-preview" aria-label="Ordene mottakeren skal sortere">
+        <div className={`sentence-preview${letters ? " is-letters" : ""}`} aria-label={letters ? "Bokstavene mottakeren skal sortere" : "Ordene mottakeren skal sortere"}>
           {words.map((word, index) => <span key={index}>{word}</span>)}
         </div>
       )}
-      {words.length === 1 && <p className="field-help">Skriv minst to ord.</p>}
+      {words.length === 1 && <p className="field-help">{letters ? "Skriv minst to bokstaver." : "Skriv minst to ord."}</p>}
       <ShuffleEditor words question={base} onChange={(shuffle) => onChange({ ...base, shuffle })} />
       <div className="quiz-scoring-fields timed-limit-fields">
         <label>Tidsfrist
@@ -983,6 +1045,42 @@ function SentenceEditor({ question, onChange, onImage, uploading, audioInput }: 
       </div>
       <ScoreFields {...quizScoring([base])} onChange={(scoring) => onChange(withScoring([base], scoring)[0])} />
       <CommentEditor question={base} onChange={(patch) => onChange({ ...base, ...patch })} onImage={onImage} uploading={uploading} audioInput={audioInput} />
+    </div>
+  );
+}
+
+/** Finn forskjellen: velg figur, og trykk på noe på bedrageren for å endre det (bare én ting). */
+function SpotEditor({ value, onChange }: { value: NonNullable<Door["spot"]>; onChange: (spot: NonNullable<Door["spot"]>) => void }) {
+  const variant = value.variant ?? 0;
+  return (
+    <div className="spot-editor-body">
+      <p className="field-label-text">Figur</p>
+      <div className="spot-characters" role="radiogroup" aria-label="Figur">
+        {SPOT_CHARACTERS.map((character) => (
+          <button key={character} type="button" role="radio" aria-checked={value.character === character} title={avatarLabels.character[character]}
+            className={`spot-character${value.character === character ? " is-selected" : ""}`} onClick={() => onChange({ ...value, character })}>
+            <AvatarFigure value={{ character, sweater: "knit", color: "berry", scarf: "none", glasses: "none", hat: "none" }} />
+            <span className="sr-only">{avatarLabels.character[character]}</span>
+          </button>
+        ))}
+      </div>
+      <div className="spot-pair is-editor">
+        <figure className="spot-card"><figcaption>Original</figcaption><SpotFigure character={value.character} label="Originalen" /></figure>
+        <figure className="spot-card is-impostor"><figcaption>Bedrager</figcaption>
+          <SpotFigure character={value.character} part={value.part} variant={variant} label="Bedrageren – trykk på noe for å endre det"
+            onPick={(x, y) => {
+              const part = spotPartAt(x, y);
+              if (!part) return;
+              // Samme ting: neste variant. Ny ting: den forrige endringen tilbakestilles.
+              const next = part === value.part ? variant % SPOT_VARIANTS + 1 : 1;
+              onChange({ ...value, part, variant: next });
+            }} />
+        </figure>
+      </div>
+      <div className="spot-editor-tools">
+        <p className="field-help">{value.part ? `${spotPartNames[value.part]} er endret. Trykk igjen for en annen variant.` : "Trykk på lua, halsplagget, knappene, nålen, julekula eller snøfnugget på bedrageren."}</p>
+        <button type="button" className="button secondary small-button" disabled={!value.part} onClick={() => { const next = { ...value }; delete next.part; delete next.variant; onChange(next); }}>Tilbakestill</button>
+      </div>
     </div>
   );
 }

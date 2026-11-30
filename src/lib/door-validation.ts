@@ -52,6 +52,9 @@ function validateSingleDoor(door:Door):DoorIssues {
       case "puzzle":
         if (!door.puzzle?.image) issues.puzzle = "Velg et bilde til puslespillet.";
         break;
+      case "spot":
+        if (!door.spot?.part) issues.spot = "Trykk på noe på bedrageren for å lage en forskjell.";
+        break;
       case "either":
         if (!door.either?.a.trim() || !door.either?.b.trim()) issues.either = "Skriv begge alternativene.";
         break;
@@ -80,8 +83,8 @@ function validateSingleDoor(door:Door):DoorIssues {
         if (!door.questions?.length) issues.quiz = "Legg til minst ett spørsmål, eller fjern quizboksen.";
         if (door.questions?.[0]?.sentence) {
           const question = door.questions[0];
-          if (!question.title.trim()) issues.quiz = "Skriv en beskrivelse av setningsgåten.";
-          else if (question.options.length < 2) issues.quiz = "Skriv en setning på minst to ord.";
+          if (!question.title.trim()) issues.quiz = question.letters ? "Skriv en beskrivelse av ordgåten." : "Skriv en beskrivelse av setningsgåten.";
+          else if (question.options.length < 2) issues.quiz = question.letters ? "Skriv et ord på minst to bokstaver." : "Skriv en setning på minst to ord.";
           break;
         }
         door.questions?.forEach((question, index) => {

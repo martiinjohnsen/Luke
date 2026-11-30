@@ -102,6 +102,8 @@ export interface QuizQuestion {
   masked?: boolean;
   /** Setningsgåte: alternativene er ordene i setningen, i riktig rekkefølge. */
   sentence?: boolean;
+  /** Ordgåte (setningsgåte med ett ord): alternativene er bokstavene i ordet. */
+  letters?: boolean;
   /** Rekkefølgen mottakeren ser alternativene i (eierens valg). Mangler = tilfeldig. */
   shuffle?: number[];
   explanationImage?: string;
@@ -136,6 +138,8 @@ export const DOOR_BLOCKS = [
   "steal",
   "teams",
   "either",
+  "whack",
+  "spot",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -161,6 +165,8 @@ export const blockNames: Record<DoorBlockKind, string> = {
   steal: "Del eller stjel",
   teams: "Lagkamp",
   either: "Enten eller",
+  whack: "Treff nissen",
+  spot: "Finn forskjellen",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -228,7 +234,22 @@ export interface Door {
   teams?: { count: 2 | 4; prizes: number[] };
   /** Enten eller: alle velger A eller B; de som valgte det færrest valgte, får poengene når dagen er over. */
   either?: { question: string; a: string; b: string; maxScore?: number } & AuthorNote;
+  /** Treff nissen: 50 nisser og 10 alver dukker opp fra gaver i et rutenett. Poeng = andel nisser truffet, minus alvene. */
+  whack?: { grid: WhackGrid; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
+  /** Finn forskjellen: en avatar (original) og en kopi med én endret ting (part/variant). Jo raskere funnet, jo flere poeng. */
+  spot?: { character: SpotCharacter; part?: SpotPart; variant?: number; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
 }
+export const WHACK_GRIDS = [4, 9, 16, 25] as const;
+export type WhackGrid = (typeof WHACK_GRIDS)[number];
+export const WHACK_LIMITS = [30, 45, 60] as const;
+/** Antall nisser og alver som dukker opp i «Treff nissen». */
+export const WHACK_SANTAS = 50, WHACK_ELVES = 10;
+export const SPOT_CHARACTERS = ["santa", "mrs_claus", "santa_kid", "santa_girl", "elf", "elf_woman", "angel", "angel_girl", "reindeer", "fox", "polar_bear", "penguin", "snowman", "gingerbread"] as const;
+export type SpotCharacter = (typeof SPOT_CHARACTERS)[number];
+/** Tingene som kan endres i «Finn forskjellen» (hver har 3 varianter). */
+export const SPOT_PARTS = ["hat", "neck", "buttons", "pin", "bauble", "flake"] as const;
+export type SpotPart = (typeof SPOT_PARTS)[number];
+export const SPOT_VARIANTS = 3;
 export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;
 /** Lagkamp: standardpremie (1. plass 20, resten 0). */
 export function defaultTeamPrizes(count: 2 | 4): number[] { return count === 4 ? [20, 0, 0, 0] : [20, 0]; }
@@ -662,6 +683,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
   if (value.masked !== undefined && typeof value.masked !== "boolean") return false;
   if (value.sentence !== undefined && (typeof value.sentence !== "boolean" || (value.sentence && value.type !== "order"))) return false;
+  if (value.letters !== undefined && (typeof value.letters !== "boolean" || (value.letters && value.sentence !== true))) return false;
   if (value.explanationAudio !== undefined && (!string(value.explanationAudio, 3000) || (value.explanationAudio && !isAudioSource(value.explanationAudio)))) return false;
   if (value.shuffle !== undefined && (value.type !== "order" || !validOrder(value.shuffle, value.options.length))) return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
@@ -799,6 +821,8 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.steal) inferred.push("steal");
   if (door.teams) inferred.push("teams");
   if (door.either) inferred.push("either");
+  if (door.whack) inferred.push("whack");
+  if (door.spot) inferred.push("spot");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -846,6 +870,8 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "steal") delete next.steal;
   if (block === "teams") delete next.teams;
   if (block === "either") delete next.either;
+  if (block === "whack") delete next.whack;
+  if (block === "spot") delete next.spot;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -880,6 +906,10 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.teams);
     case "either":
       return Boolean(door.either?.a.trim() && door.either?.b.trim());
+    case "whack":
+      return Boolean(door.whack);
+    case "spot":
+      return Boolean(door.spot?.part);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -1022,7 +1052,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -1057,8 +1087,13 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || (door.teams.count !== 2 && door.teams.count !== 4) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
-    for (const game of [door.memory, door.puzzle, door.reaction]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    if (door.whack !== undefined && (!record(door.whack) || !(WHACK_GRIDS as readonly number[]).includes(Number(door.whack.grid)) || !(WHACK_LIMITS as readonly number[]).includes(Number(door.whack.timeLimit)))) return false;
+    if (door.spot !== undefined && (!record(door.spot) || !(SPOT_CHARACTERS as readonly string[]).includes(String(door.spot.character)) ||
+      (door.spot.part !== undefined && !(SPOT_PARTS as readonly string[]).includes(String(door.spot.part))) ||
+      (door.spot.variant !== undefined && (!Number.isInteger(door.spot.variant) || Number(door.spot.variant) < 1 || Number(door.spot.variant) > SPOT_VARIANTS)) ||
+      !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 5 || Number(door.spot.timeLimit) > 600)) return false;
+    for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || (door.memory.rows !== undefined && (door.memory.size !== 4 || ![2, 3, 4].includes(door.memory.rows as number))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6, door.memory.rows as 2 | 3 | 4 | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1184,7 +1219,7 @@ export type MemorySymbol = (typeof MEMORY_SYMBOLS)[number];
 export function memoryPairs(size: 4 | 6, rows?: 2 | 3 | 4): number { return size * (size === 4 ? rows ?? 4 : size) / 2; }
 export function defaultMemoryCards(size: 4 | 6, rows?: 2 | 3 | 4): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 
