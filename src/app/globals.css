@@ -10843,3 +10843,5 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .competition-overview .competition-awards small, .competition-overview .competition-awards .award-detail { color: #8a6d35; }
 .competition-overview .competition-awards strong { color: #5e4519; }
 .competition-overview .competition-awards svg { color: #7a5b22; }
+/* Puslespill: brettet tilpasses skjermhøyden, så hele brettet og «Hold for å se bildet» synes samtidig (også på PC) */
+.puzzle-board { max-width: min(480px, max(260px, 100vh - 340px)); max-width: min(480px, max(260px, 100dvh - 340px)); }

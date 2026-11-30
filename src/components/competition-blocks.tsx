@@ -476,10 +476,25 @@ function MemoryFace({ card }: { card: string }) {
   if (card.startsWith("sym:")) return <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={44} />;
   return media.url ? <img className="memory-photo" src={media.url} alt="" draggable={false} /> : null;
 }
+/** Når et spill starter, ruller visningen så spillet (tid, brett og verktøy) står midt på skjermen, i stedet for at brettet gjøres mindre. */
+function useCenterOnStart(running: boolean) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const was = useRef(running);
+  useEffect(() => {
+    // Bare når spillet startes nå (ikke når luka åpnes med et spill som allerede er i gang).
+    const started = running && !was.current;
+    was.current = running;
+    if (!started) return;
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "center", behavior: "smooth" })));
+    return () => cancelAnimationFrame(frame);
+  }, [running]);
+  return ref;
+}
 export function MemoryBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const memory = door.memory!;
   const limit = memory.timeLimit;
   const game = useTimedGame(calendar, door, "memory", limit, readOnly, given);
+  const centerRef = useCenterOnStart(game.running);
   // Bildene hentes og lastes før spillet starter, så kortene vises med en gang de snus.
   usePreloadedImages(memory.cards.filter((card) => !card.startsWith("sym:")));
   const deck = useMemo(() => {
@@ -513,7 +528,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   }
   return (
     <Section readOnly={readOnly} block="memory" title="Memory">
-      <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
+      <div ref={centerRef} className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="memory" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
         {game.over ? <TimedOutMessage score={game.score} /> : game.done ? (
@@ -553,6 +568,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const puzzle = door.puzzle!;
   const size = puzzle.size, count = size * size, limit = puzzle.timeLimit;
   const game = useTimedGame(calendar, door, "puzzle", limit, readOnly, given);
+  const centerRef = useCenterOnStart(game.running);
   usePreloadedImages([puzzle.image]);
   const media = useMedia(puzzle.image);
   const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
@@ -587,7 +603,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   });
   return (
     <Section readOnly={readOnly} block="puzzle" title="Puslespill">
-      <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
+      <div ref={centerRef} className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="puzzle" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
         {game.over ? <TimedOutMessage score={game.score} /> : game.done ? (
