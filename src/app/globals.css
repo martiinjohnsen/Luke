@@ -10234,7 +10234,8 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .challenge-none { margin: 10px 0 0; }
 
 /* Memory */
-.memory-board { display: grid; gap: 8px; max-width: 520px; margin: 0 auto; }
+/* Hele brettet skal få plass i vinduet sammen med klokka og statuslinja (uten å måtte bla), også på PC. */
+.memory-board { display: grid; gap: 8px; max-width: min(460px, max(260px, 100vh - 470px)); max-width: min(460px, max(260px, 100dvh - 470px)); margin: 0 auto; }
 .memory-board.size-6 { gap: 6px; }
 .memory-card { aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 600px; cursor: pointer; box-shadow: none; min-height: 0; }
 .memory-card:disabled { cursor: default; opacity: 1; }
