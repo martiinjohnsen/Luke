@@ -1989,3 +1989,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v135: Når en konkurranse startes (memory, puslespill, Treff nissen, Finn forskjellen, reaksjonstid, quiz og setnings-/ordgåte på tid), midtstilles boksen i luka (`centerCompetition` i `src/lib/center-competition.ts`; høyere enn skjermen gir toppen). Treff nissen: figuren klippes med `clip-path` bak gaven (Safari), og rutenettet har faste rader.
 - v136: Treff nissen-figurene er litt mindre (60 % av gavebredden), så lua ikke kuttes av raden over. Test i mobilstørrelse viste at midtstillingen ved start virker for memory, Treff nissen og Finn forskjellen.
 - v137: Gavefargene i Treff nissen trekkes tilfeldig per spill (`giftColors`), uten like farger ved siden av eller rett over hverandre.
+- v138: Skjulte figurer i Treff nissen ligger dypere (translateY 140 %), så alvens dusk ikke titter fram over gaven før figuren kommer opp.
