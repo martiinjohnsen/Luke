@@ -28,6 +28,16 @@ ny påminnelse eller be om godkjenning for hver vanlig dokumentasjonsendring.
 
 Denne vedlikeholdsregelen ble lagt til 9. november 2026 etter Martins ønske.
 
+## Plan: App Store til jul 2027 (besluttet 30. november 2026)
+
+Luke kjøres som nettapp (PWA) julen 2026. Før neste år skal den inn i App Store
+(og gjerne Google Play), pakket med Capacitor rundt dagens Next.js-app. Gjenstår:
+Martin registrerer Apple-utviklerkonto (ca. 1 100 kr/år); push-varsler når en luke
+åpnes; sletting av konto i appen; personvernerklæring; rapportere/blokkere
+brukere (brukerlaget innhold); «Logg inn med Apple» hvis det finnes annen
+tredjepartsinnlogging; skjermbilder/ikon. Anslag: ca. én ukes arbeid pluss
+Apples gjennomgang. Start helst i god tid (høst 2027).
+
 ## Hvor prosjektet ligger
 
 ### Oppstart av nye arbeidsøkter (lagt til 9. november 2026)
