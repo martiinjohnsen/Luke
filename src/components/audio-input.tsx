@@ -165,6 +165,7 @@ export function AudioInput({ value, context, onChange, onBusyChange, beforeUploa
               event.target.value = "";
             }} />
           </label>
+          {value && <button type="button" className="button secondary small-button" disabled={disabled || busy} onClick={() => onChange("")}>Fjern lyd</button>}
         </>}
       </div>
       <p className="field-help">Opptak opptil 3 minutter. Lydfiler opptil 8 MB.</p>
