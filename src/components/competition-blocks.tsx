@@ -524,12 +524,11 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   usePreloadedImages([puzzle.image]);
   const media = useMedia(puzzle.image);
   const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
-  const [picked, setPicked] = useState<number | null>(null);
   const [peek, setPeek] = useState(false);
   const finished = useRef(false);
   useEffect(() => {
     const saved = game.session?.tiles;
-    setTiles(saved && saved.length === count ? saved : shuffled(count, game.startedAt ?? 11)); setPicked(null); finished.current = false;
+    setTiles(saved && saved.length === count ? saved : shuffled(count, game.startedAt ?? 11)); finished.current = false;
   }, [game.startedAt, count]);
   useEffect(() => { if (game.running) game.saveProgress({ tiles }); }, [tiles.join(",")]);
   const solved = tiles.every((tile, index) => tile === index);
@@ -541,8 +540,8 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   // Dra: biten løftes og følger fingeren, plassen under fingeren står åpen, og biten som lå der vises der den løftede kom fra.
   const drag = useDragReorder({
     disabled: !game.running,
-    onDrop: (from, to) => { swap(from, to); setPicked(null); },
-    onTap: (index) => { if (picked === null) setPicked(index); else { swap(picked, index); setPicked(null); } },
+    // Bare dra og slipp: et kort trykk (eller nesten ingen bevegelse) gjør ingenting, så en brikke aldri blir hengende «valgt».
+    onDrop: (from, to) => swap(from, to),
   });
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
@@ -576,7 +575,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
                 const open = lifting && index === drag.over;
                 return (
                   <button key={index} type="button" data-drag-item
-                    className={`puzzle-tile${picked === index ? " is-picked" : ""}${shown === index ? " is-placed" : ""}${open ? " is-placeholder" : ""}`}
+                    className={`puzzle-tile${shown === index ? " is-placed" : ""}${open ? " is-placeholder" : ""}`}
                     style={open ? undefined : tileStyle(shown)} disabled={!game.running} aria-label={`Bit ${index + 1}`}
                     {...drag.handlers(index)}
                   />
@@ -585,7 +584,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
             </div>
             {drag.lifted !== null && drag.ghost(<span className="puzzle-tile is-ghost" style={tileStyle(tiles[drag.lifted])} />)}
             <div className="puzzle-tools">
-              <p className="field-help puzzle-hint">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
+              <p className="field-help puzzle-hint">Dra en bit oppå en annen for å bytte plass.</p>
               <button type="button" className="text-link" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold for å se bildet</button>
             </div>
             {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
