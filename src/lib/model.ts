@@ -229,7 +229,7 @@ export interface Door {
   /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
   puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Poengsamling: velg en boks (10–100). Boksens poeng gis bare hvis ingen andre valgte den. */
-  collect?: { /** Antall bokser (2–10, standard 10). */ boxes?: number; maxScore?: number } & AuthorNote;
+  collect?: { /** Antall bokser (2–20, standard 10). */ boxes?: number; maxScore?: number } & AuthorNote;
   /** Reaksjonstid: etter 3–5 s dukker figurene opp; trykk på riktig figur så fort som mulig. Figuren er «sym:<navn>» eller et eget bilde. */
   reaction?: { target: string; count: ReactionCount; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Del eller stjel: man pares med en tilfeldig annen. maxScore er beløpet det handler om. */
@@ -273,10 +273,12 @@ export const SPOT_VARIANTS = 3;
 export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;
 /** Lagkamp: standardpremie (1. plass 20, resten 0). */
 export function defaultTeamPrizes(count: 2 | 4): number[] { return count === 4 ? [20, 0, 0, 0] : [20, 0]; }
-/** Boksene i «Poengsamling»: fordelt jevnt fra 100 og ned, rundet til nærmeste 10 (samme som tjeneren). */
+/** Boksene i «Poengsamling»: fordelt jevnt fra 100 og ned, rundet til nærmeste 10 (over 10 bokser: nærmeste 5, så alle blir forskjellige). Samme som tjeneren. */
+export const COLLECT_MAX_BOXES = 20;
 export function collectValues(boxes = 10): number[] {
-  const n = Number.isInteger(boxes) && boxes >= 2 && boxes <= 10 ? boxes : 10;
-  return Array.from({ length: n }, (_, i) => Math.round(100 * (n - i) / n / 10) * 10);
+  const n = Number.isInteger(boxes) && boxes >= 2 && boxes <= COLLECT_MAX_BOXES ? boxes : 10;
+  const step = n > 10 ? 5 : 10;
+  return Array.from({ length: n }, (_, i) => Math.round(100 * (n - i) / n / step) * step);
 }
 export type ReactionCount = (typeof REACTION_COUNTS)[number];
 export interface AdventCalendar {
@@ -1108,7 +1110,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       return false;
     if (door.number !== undefined && (!record(door.number) || !string(door.number.prompt, 300) || !scoreSetting(door.number.maxScore))) return false;
     if (door.challenge !== undefined && (!record(door.challenge) || !string(door.challenge.title, 120) || !string(door.challenge.body, 3000) || !scoreSetting(door.challenge.maxScore))) return false;
-    if (door.collect !== undefined && (!record(door.collect) || !scoreSetting(door.collect.maxScore) || (door.collect.boxes !== undefined && (!Number.isInteger(door.collect.boxes) || Number(door.collect.boxes) < 2 || Number(door.collect.boxes) > 10)))) return false;
+    if (door.collect !== undefined && (!record(door.collect) || !scoreSetting(door.collect.maxScore) || (door.collect.boxes !== undefined && (!Number.isInteger(door.collect.boxes) || Number(door.collect.boxes) < 2 || Number(door.collect.boxes) > COLLECT_MAX_BOXES)))) return false;
     if (door.reaction !== undefined && (!record(door.reaction) || !string(door.reaction.target, 3000) || !(door.reaction.target.startsWith("sym:") ? MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) : isImageSource(door.reaction.target)) ||
       !(REACTION_COUNTS as readonly number[]).includes(Number(door.reaction.count)))) return false;
     if (door.steal !== undefined && (!record(door.steal) || !scoreSetting(door.steal.maxScore))) return false;

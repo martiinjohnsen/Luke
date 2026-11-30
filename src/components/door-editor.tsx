@@ -517,7 +517,7 @@ export function DoorEditor({
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall bokser
               <select value={draft.collect?.boxes ?? 10} onChange={event=>change({collect:{...draft.collect,boxes:Number(event.target.value)}})}>
-                {[2,3,4,5,6,7,8,9,10].map(n=><option key={n} value={n}>{n} bokser</option>)}
+                {Array.from({length:19},(_,index)=>index+2).map(n=><option key={n} value={n}>{n} bokser</option>)}
               </select>
             </label>
             <p className="field-help collect-values">Boksene: {collectValues(draft.collect?.boxes).map(value=>Math.round(entryScoring(draft,"collect").max*value/100)).join(" · ")} p</p>

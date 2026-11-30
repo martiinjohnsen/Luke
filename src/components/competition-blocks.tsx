@@ -645,7 +645,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   const waiting = calendar.access === "received" && chosen !== null && !!score?.provisional;
   const shared = !waiting && chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
   const values = collectValues(door.collect?.boxes);
-  const columns = values.length <= 5 ? values.length : Math.ceil(values.length / 2);
+  const columns = values.length <= 5 ? values.length : values.length <= 10 ? Math.ceil(values.length / 2) : 5;
   const [opened, open] = useOpened(calendar, door.day, "collect");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="collect" title="Poengsamling" badge={{ ...scoring, minus: 0 }}>

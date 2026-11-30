@@ -190,3 +190,11 @@ test("luck and shell: ladder from a third to max, valid blocks, server-like loca
   const edge = (round: number, value: number) => localGamble("luck", { round, status: "playing", ball: null, swaps: null }, "pick", undefined, () => value).outcome!.win;
   assert.deepEqual([edge(0, 0.87), edge(0, 0.88), edge(1, 0.74), edge(1, 0.76), edge(3, 0.49), edge(3, 0.51), edge(4, 0.24), edge(4, 0.26)], [true, false, true, false, true, false, true, false]);
 });
+
+test("collect: 2–20 boxes, distinct values, rounded to 5 above 10 boxes", async () => {
+  const { collectValues } = await import("../src/lib/model.ts");
+  assert.deepEqual(collectValues(10), [100, 90, 80, 70, 60, 50, 40, 30, 20, 10]);
+  assert.equal(collectValues(20).join(","), "100,95,90,85,80,75,70,65,60,55,50,45,40,35,30,25,20,15,10,5");
+  for (let n = 2; n <= 20; n++) { const values = collectValues(n); assert.equal(new Set(values).size, n); assert.ok(values.every((value) => value > 0)); }
+  assert.equal(collectValues(21).length, 10);
+});
