@@ -24,7 +24,7 @@ export function OpeningEffectPicker({
   return (
     <section className="opening-effect-settings" aria-label="Åpningseffekt">
       <div className="effect-settings-heading">
-        <h3>Åpningseffekt</h3>
+        <h3>Legg til åpningseffekt</h3>
         {value !== "none" && (
           <button
             className="button secondary small-button"

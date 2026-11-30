@@ -10639,3 +10639,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .teams-settings select { height: 42px !important; min-height: 0 !important; padding-block: 0 !important; line-height: 40px; }
 .teams-settings .score-input, .teams-settings select { width: 96px; max-width: 96px; }
 @media (max-width: 600px) { .teams-settings { grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 8px 5px; } .teams-settings .score-input, .teams-settings select { width: 100%; max-width: none; } }
+/* Samme tynne strek mellom innholdet man har lagt til og «Legg til ting». */
+.add-content-menu { border-top: 1px solid var(--line); margin-top: 26px; padding-top: 24px; }
+.score-input { cursor: text; }

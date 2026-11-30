@@ -791,7 +791,7 @@ export function DoorEditor({
           </div>
           <div className="add-content-menu">
             <div className="add-content-group">
-              <h3>Legg til</h3>
+              <h3>Legg til ting</h3>
               <div>
                 {contentBlocks.map((block) => (
                   <button
@@ -808,7 +808,7 @@ export function DoorEditor({
               </div>
             </div>
             <div className="add-content-group add-competitions">
-              <h3>Konkurranser</h3>
+              <h3>Legg til konkurranser</h3>
               <div className={`teams-toggle${draft.teams ? " is-on" : ""}`}>
                 <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
                 {draft.teams && (()=>{const teams=draft.teams;return <>
