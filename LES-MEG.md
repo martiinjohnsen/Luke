@@ -2028,3 +2028,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   `202611300009_luck_round_two.sql` er kjørt i produksjon og verifisert. Cachenavn `luke-shell-2026-11-30-gamble-size-v149`.
 - v150: Memory-kortenes bakside har samme utseende som kortene i Prøv lykken (stripemønster, hvit kant og gullstjerne), men i kalenderfargen (`--theme-color`). Cachenavn `luke-shell-2026-11-30-memory-backs-v150`.
 - v151: Innhold i vinduene (luka og redigeringen) tegnet seg sent når man blar (blanke knapper i «Legg til …»). Årsak: `backdrop-filter` på hver knapp/boks inne i `.dialog-scroll`. Det er slått av der (vinduet, toppen, bunnen og den flytende minivisningen beholder det). Cachenavn `luke-shell-2026-11-30-dialog-paint-v151`.
+- v152: Baksiden på kortene i Prøv lykken følger også kalenderfargen (som memory). Cachenavn `luke-shell-2026-11-30-luck-backs-v152`.

@@ -10735,7 +10735,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .luck-card-inner { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform .5s ease; transform: rotateY(180deg); }
 .luck-card.is-open .luck-card-inner { transform: rotateY(0); }
 .luck-card-back, .luck-card-face { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; border-radius: 9px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 8px #3a244d2e; }
-.luck-card-back { transform: rotateY(180deg); background: repeating-linear-gradient(45deg, #a8434f 0 6px, #b84d59 6px 12px); border: 3px solid #fbf7f0; }
+.luck-card-back { --card: var(--theme-color, var(--primary)); transform: rotateY(180deg); background: repeating-linear-gradient(45deg, var(--card) 0 6px, color-mix(in srgb, var(--card) 86%, #fff) 6px 12px); border: 3px solid #fbf7f0; }
 .luck-card-back svg { width: 44%; fill: #f3d27a; }
 .luck-card-face { gap: 0; border: 3px solid #fbf7f0; }
 .luck-card.is-gold .luck-card-face { background: linear-gradient(150deg, #f6dc8a, #d9a93c); color: #5b3f0e; }
