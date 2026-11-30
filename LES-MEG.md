@@ -2007,3 +2007,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v143: Synlig tid i Treff nissen krymper i takt med tempoet (følger tidskurven `p^0.6`): ca. 1,2 s i starten, 0,77 s midtveis, 0,55 s på slutten (10 s: 1,0 → 0,5 s). Minst 0,4 s.
 - v144: Slutten av Treff nissen var nesten umulig. Synlig tid krymper nå mildere: ca. 1,3 s i starten, 0,94 s midtveis, 0,75 s på slutten (10 s: 1,1 → 0,7 s; 2x2 minst 0,6 s). Minst 0,5 s.
 - v145: Synlig tid i Treff nissen tilbake til v142 (lineært 1,25 → 0,68 s; 10 s: 1,1 → 0,62 s), men opptil 8 % kortere mot slutten (faktor 1 − 0,08·p²): slutt ca. 0,63 s (10 s: 0,59 s). Minst 0,42 s.
+- v146: Martin ville ha litt kortere enn v145 på slutten: faktor 1 − 0,12·p² (opptil 12 % kortere enn v142), slutt ca. 0,60 s (10 s: 0,55 s).
