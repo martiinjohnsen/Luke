@@ -150,7 +150,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       {store.cloud ? <>
         <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del med mottaker</button>
         <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner · gratis</button>
-        <p className="share-edit-note"><strong>OBS!</strong> Du kan fortsatt redigere kalenderen etter at den er delt. Endringene oppdateres automatisk hos mottakerne.</p>
+        <p className="share-edit-note"><strong>OBS!</strong> Du kan fortsatt redigere kalenderen etter at den er delt. Endringene oppdateres automatisk hos mottakerne. Husk å be mottakerne sjekke søppelposten hvis invitasjonen ikke dukker opp.</p>
         <CollaboratorList calendarId={calendar.id}/>
         {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine kjøp"><h4>Dine kjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=>{
           const price=order.discountAmount === order.amount ? 'Gratis med rabattkode' : SHARE_PLANS[order.kind].price;
