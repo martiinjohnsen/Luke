@@ -188,6 +188,17 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   const score = useQuizBlockScore(calendar, day, blockId, shown.length ? shown : items, answers, finished, readOnly, scores);
   const scoring = quizScoring(items.map(({ question }) => question));
   const startKey = `luke:timed-start:${calendar.id}:${day}:${group}`;
+  // Tiden gikk ut før alt var besvart: avsenderens kommentar vises likevel (hentes fra tjeneren for ekte mottakere).
+  const timedOut = !readOnly && startedAt !== null && remaining <= 0 && !allAnswered;
+  const [missed, setMissed] = useState<Record<string, Note>>({});
+  useEffect(() => {
+    if (!timedOut || !masked || !user) return;
+    let live = true;
+    void rpcForUser(user.id, "get_luke_missed_comments", { p_calendar_id: calendar.id, p_day: day, p_group: group }).then(({ data }) => {
+      if (live && data && typeof data === "object") setMissed(data as Record<string, Note>);
+    });
+    return () => { live = false; };
+  }, [timedOut, masked, user?.id]);
   async function start() {
     if (busy) return;
     setBusy(true); setError("");
@@ -260,6 +271,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           attempt={answers[questionKey(day, index, question)]}
           sender={calendar.sender}
           readOnly={locked && !answers[questionKey(day, index, question)]}
+          missed={timedOut ? (question.remote ? missed[String(index)] : question) : undefined}
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
             // Lokalt rettede svar (forhåndsvisning) tar med brukt tid; tjeneren måler selv for ekte mottakere.
@@ -286,8 +298,9 @@ function QuestionPlayer({
   attempt,
   sender,
   onAnswer,
-  footer,
+  footer: baseFooter,
   readOnly = false,
+  missed,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
@@ -295,7 +308,10 @@ function QuestionPlayer({
   onAnswer: (response: QuizResponse) => void | Promise<void>;
   footer?: ReactNode;
   readOnly?: boolean;
+  /** Kommentaren når tiden gikk ut før spørsmålet ble besvart. */
+  missed?: Note;
 }) {
+  const footer = readOnly && !attempt && missed ? <><AuthorComment sender={sender} text={missed.explanation?.trim() || undefined} image={missed.explanationImage || undefined} audio={missed.explanationAudio || undefined} />{baseFooter}</> : baseFooter;
   const [selected, setSelected] = useState<number[]>([]),
     [text, setText] = useState("");
   const name = useId();
@@ -668,12 +684,13 @@ function SentencePlayer({
   );
 }
 
+type Note = { explanation?: string; explanationImage?: string; explanationAudio?: string };
 /** Avsenderens kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. */
 export function AuthorComment({ sender, text, image, audio }: { sender: string; text?: string; image?: string; audio?: string }) {
   if (!text && !image && !audio) return null;
   return (
     <div className="quiz-author-comment">
-      <strong>Kommentar fra {sender || "avsender"}</strong>
+      <strong>Kommentar fra {sender || "avsender"}:</strong>
       {text && <p>{text}</p>}
       {image && <MediaImage className="quiz-author-image" src={image} alt="Bilde til kommentaren"/>}
       {audio && <AudioPlayer src={audio} label="Lydkommentar" compact />}

@@ -40,7 +40,12 @@ export function ContentStack({
   const label=(block:DoorBlockId)=>labelFor?.(block) ?? blockNames[blockKind(block)];
   const [collapsed,setCollapsed]=useState<Set<DoorBlockId>>(new Set());
   useLayoutEffect(()=>setCollapsed(new Set()),[revealKey]);
-  useEffect(()=>{setCollapsed(previous=>{const next=new Set([...previous].filter(id=>order.includes(id)));return next.size===previous.size ? previous : next;});},[order.join("|")]);
+  // Nye blokker (lagt til nå) starter minimert; fjernede glemmes.
+  const known=useRef(new Set(order));
+  useLayoutEffect(()=>{
+    const added=order.filter(id=>!known.current.has(id));known.current=new Set(order);
+    setCollapsed(previous=>{const next=new Set([...previous].filter(id=>order.includes(id)));added.forEach(id=>next.add(id));return next.size===previous.size && !added.length ? previous : next;});
+  },[order.join("|")]);
   const root = useRef<HTMLDivElement>(null),
     rows = useRef(new Map<DoorBlockId, HTMLElement>()),
     active = useRef<Drag | null>(null),
@@ -146,7 +151,7 @@ export function ContentStack({
       <span className="sr-only" role="status">
         {announcement}
       </span>
-      {order.length>1 && <div className="content-stack-tools"><button type="button" className="button secondary small-button" onClick={()=>setCollapsed(collapsed.size===order.length ? new Set() : new Set(order))}>{collapsed.size===order.length ? "Vis alle" : "Minimer alle"}</button></div>}
+      {order.length>1 && <div className="content-stack-tools"><button type="button" className="button secondary small-button" aria-expanded={collapsed.size!==order.length} onClick={()=>setCollapsed(collapsed.size===order.length ? new Set() : new Set(order))}>{collapsed.size===order.length ? "Vis alle" : "Minimer alle"}<Icon name="chevron" size={14} style={{rotate:collapsed.size===order.length ? "0deg" : "90deg"}}/></button></div>}
       {order.map((block, index) => (
         <Fragment key={block}>
         {drag && target === block && <div className="block-drop-slot" aria-hidden="true" />}

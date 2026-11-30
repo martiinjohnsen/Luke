@@ -32,14 +32,14 @@ try {
       const migration=await readFile(new URL("../supabase/migrations/"+name,import.meta.url),"utf8");
       // Exercise the existing app before the paid-sharing upgrade changes its
       // invitation permissions, then test that upgrade and its paid entry point.
-      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126") || name.startsWith("20261127") || name.startsWith("20261128") || name.startsWith("20261129")) continue;
+      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126") || name.startsWith("20261127") || name.startsWith("20261128") || name.startsWith("20261129") || name.startsWith("20261130")) continue;
       await db.exec(migration);
       if((name.startsWith("20261107") || name.startsWith("20261108"))) await db.exec(migration);
     }
   }
   for (const name of (await readdir(new URL("../supabase/tests/", import.meta.url))).sort()) {
     if (!name.endsWith(".sql")) continue;
-    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name === "timed_quiz.sql" || name === "map_sentence.sql" || name === "shuffle_comment_audio.sql" || name === "entry_competitions.sql" || name === "number_percent.sql" || name === "relative_scoring.sql" || name === "entry_notes.sql" || name === "podium_reactions.sql" || name === "collect_reaction.sql" || name === "teams_steal.sql" || name === "either.sql" || name === "early_results.sql" || name.startsWith("free_sharing_")) continue;
+    if (name === "billing.sql" || name === "share_codes.sql" || name === "collaborators.sql" || name === "quiz_and_codes.sql" || name === "quiz_points_scratch.sql" || name === "fixed_quiz_penalty.sql" || name === "configurable_quiz_points.sql" || name === "avatar_streaks.sql" || name === "gingerbread_avatar.sql" || name === "avatar_accessories.sql" || name === "avatar_separate_colors.sql" || name === "avatar_women.sql" || name === "avatar_new_figures.sql" || name === "avatar_kids.sql" || name === "avatar_colors.sql" || name === "quiz_order.sql" || name === "quiz_order_scoring.sql" || name === "competition_overview.sql" || name === "flexible_invitations.sql" || name === "remove_share_order.sql" || name === "timed_quiz.sql" || name === "map_sentence.sql" || name === "shuffle_comment_audio.sql" || name === "entry_competitions.sql" || name === "number_percent.sql" || name === "relative_scoring.sql" || name === "entry_notes.sql" || name === "podium_reactions.sql" || name === "collect_reaction.sql" || name === "teams_steal.sql" || name === "either.sql" || name === "early_results.sql" || name === "any_correct.sql" || name === "missed_comments.sql" || name.startsWith("free_sharing_")) continue;
     const result = await db.exec(await readFile(new URL("../supabase/tests/" + name, import.meta.url), "utf8"));
     console.log(result.at(-1).rows[0].result);
   }
@@ -222,6 +222,12 @@ try {
   for (const name of ["early_results.sql", "either.sql", "teams_steal.sql", "collect_reaction.sql", "relative_scoring.sql", "entry_competitions.sql", "number_percent.sql", "entry_notes.sql"]) {
     const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
     console.log("after collect/reaction: " + again.at(-1).rows[0].result);
+  }
+  await db.exec(await readFile(new URL("../supabase/migrations/202611290020_any_correct.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611300001_missed_comments.sql", import.meta.url), "utf8"));
+  for (const name of ["any_correct.sql", "missed_comments.sql", "timed_quiz.sql"]) {
+    const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
+    console.log("latest: " + again.at(-1).rows[0].result);
   }
 } catch (error) {
   console.error(error.message);

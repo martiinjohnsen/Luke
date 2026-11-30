@@ -10606,3 +10606,22 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .block-head-icon { flex-shrink: 0; width: 20px; height: 20px; color: var(--primary); opacity: .85; }
 /* Mottakeren: instruksene i konkurransene står i kursiv, så de er litt mindre framtredende. */
 :is(.competition-rules, .timed-quiz-warning, .reaction-steps, .quiz-instruction, .puzzle-hint) { font-style: italic; }
+/* «Kommentar fra X:» med en tynn strek under, før selve kommentaren. */
+.quiz-author-comment > strong { display: table; margin: 0 auto 8px; padding-bottom: 5px; border-bottom: 1px solid color-mix(in srgb, var(--note-tone) 38%, transparent); }
+/* «Legg til» og «Konkurranser» skilles med en tynn strek, som over åpningseffekten. */
+.add-content-group.add-competitions { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 24px; }
+/* Lagkamp: en bryter rett under «Konkurranser», med en lett ramme (ikke en egen innholdsboks). */
+.add-content-group > div.teams-toggle { display: block; margin-bottom: 12px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--primary) 3%, transparent); }
+.teams-toggle > .quiz-scoring-toggle { margin: 0; min-height: 0; }
+.teams-toggle > .quiz-scoring-toggle > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.teams-toggle > .quiz-scoring-toggle svg { color: var(--primary); }
+.teams-toggle > .field-help { margin: 8px 0 0; font-size: 11px; line-height: 1.5; }
+.teams-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.teams-settings > .score-field { margin: 0; flex: 1 1 88px; max-width: 130px; }
+.teams-settings select, .teams-settings input { margin-top: 4px !important; min-height: 36px; padding: 6px 10px; font-size: 13px; }
+.content-stack-tools .button { gap: 5px; }
+.teams-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.teams-settings > .score-field { max-width: none; display: grid; gap: 3px; font-size: 11px; }
+.teams-settings > .score-field .score-field-label small { display: none; }
+.teams-settings select, .teams-settings input { margin: 0 !important; height: 34px; min-height: 0; padding: 4px 8px; font-size: 13px; border-radius: 9px; width: 100%; box-sizing: border-box; }
+.teams-settings { grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); } .teams-settings select, .teams-settings input { height: 36px !important; padding: 4px 7px !important; }

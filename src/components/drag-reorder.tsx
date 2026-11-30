@@ -34,8 +34,26 @@ export function useDragReorder({ onMove, onDrop, onTap, disabled = false }: {
     event.currentTarget.setPointerCapture(event.pointerId);
     current.current = { index, over: index, x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top, width: box.width, height: box.height, moved: false };
     setDrag(current.current);
+    // Følg pekeren i hele vinduet: når ordene bytter plass, flyttes elementet i DOM-en og kan
+    // miste pekerfangsten, og da kom slippet aldri fram (man måtte klikke igjen på PC).
+    const pointer = event.pointerId;
+    const onMove = (next: PointerEvent) => { if (next.pointerId !== pointer) return; if (next.pointerType === "mouse" && next.buttons === 0) { finish(); return; } moveRef.current(next); };
+    const onUp = (next: PointerEvent) => { if (next.pointerId === pointer) finish(); };
+    const onCancel = (next: PointerEvent) => { if (next.pointerId === pointer) finish(true); };
+    const onBlur = () => finish(true);
+    function finish(cancel = false) {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp, true);
+      window.removeEventListener("pointercancel", onCancel, true);
+      window.removeEventListener("blur", onBlur);
+      if (cancel) { current.current = null; setDrag(null); } else endRef.current();
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp, true);
+    window.addEventListener("pointercancel", onCancel, true);
+    window.addEventListener("blur", onBlur);
   }
-  function move(event: React.PointerEvent<HTMLElement>) {
+  function move(event: { clientX: number; clientY: number }) {
     const state = current.current;
     if (!state || !container.current) return;
     const moved = state.moved || Math.hypot(event.clientX - (state.x), event.clientY - (state.y)) > 4;
@@ -62,11 +80,10 @@ export function useDragReorder({ onMove, onDrop, onTap, disabled = false }: {
     if (state && !state.moved) onTap?.(state.index);
     else if (state && onDrop && state.over !== state.index) onDrop(state.index, state.over);
   }
+  const moveRef = useRef(move), endRef = useRef(end);
+  moveRef.current = move; endRef.current = end;
   const handlers = (index: number) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => start(event, index),
-    onPointerMove: move,
-    onPointerUp: end,
-    onPointerCancel: () => { current.current = null; setDrag(null); },
   });
   const lifted = drag?.moved ? drag.index : null;
   const over = drag?.moved ? drag.over : null;

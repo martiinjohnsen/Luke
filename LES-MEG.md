@@ -1965,3 +1965,9 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 ### 29. november 2026: Instrukser i kursiv, ingen «Dagens …»-overskrifter
 - Mottakerens instrukser i konkurransene (`.competition-rules`, `.timed-quiz-warning`, `.reaction-steps`, `.quiz-instruction`, `.puzzle-hint`) står i kursiv.
 - Overskriftene i luka heter bare «Quiz», «Setningsgåte», «Velg et tall», «Memory», «Puslespill», «Utfordring» (ikke «Dagens …»). Redigeringen beholder navnene sine. Cachenavn `luke-shell-2026-11-29-italic-rules-v128`.
+
+### 30. november 2026: Lagkamp som bryter, minimerte nye blokker, kommentar ved tidsavbrudd
+- Redigeringen: «Minimer alle / Vis alle» har en pil som blokkene. Nye blokker (innhold og konkurranser) legges til minimert. En tynn strek skiller «Legg til» og «Konkurranser» (flertall).
+- Lagkamp er ikke lenger en egen boks: en bryter øverst under «Konkurranser» (`.teams-toggle`) med antall lag og poeng per plass i en lett ramme. `teams` filtreres bort fra innholdsrekkefølgen i redigeringen; dataformatet (`door.teams`) er uendret.
+- Dra-og-slipp (`useDragReorder`) følger pekeren på `window` fra pekeren trykkes til den slippes. Før kunne slippet gå tapt på PC når ordet flyttet seg i DOM-en (setningsgåten «hang fast»).
+- Avsenderens kommentar vises også når tiden gikk ut før et spørsmål ble besvart. Ny RPC `get_luke_missed_comments(calendar, day, group)` (migrasjon `202611300001_missed_comments.sql`, kjørt i produksjon) gir kommentarene først når egen tid er ute. Overskriften er «Kommentar fra X:» med en tynn strek under. Cachenavn `luke-shell-2026-11-30-teams-switch-v129`.

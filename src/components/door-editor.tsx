@@ -54,7 +54,7 @@ import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { isShortMapLink, mapEmbedUrl, mapQueryFrom } from "@/lib/maps";
 import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
 const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams", "either"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "either", "teams"] as const;
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "either"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -145,7 +145,8 @@ export function DoorEditor({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [draft, uploading, audioBusy]);
-  const order = doorBlockOrder(draft).filter((block) => block !== "effect");
+  // Lagkamp er en bryter under «Konkurranser», ikke en egen boks.
+  const order = doorBlockOrder(draft).filter((block) => block !== "effect" && block !== "teams");
   function change(patch: Partial<Door>) {
     setError("");
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -525,26 +526,6 @@ export function DoorEditor({
           <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
           <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("steal")}/>
         </div>;
-      case "teams": {
-        const teams=draft.teams ?? {count:2 as const,prizes:defaultTeamPrizes(2)};
-        return <div className="competition-editor">
-          <p className="field-help competition-intro">Lagkamp vises ikke i luka. Denne dagen deles mottakerne tilfeldig i lag, og alt de får av poeng den dagen teller for laget. Ved ujevne lag får laget med færrest en medhjelper med lagets snittpoeng. Laget med flest poeng til sammen får premien – hver på laget – når alle er ferdige med dagens konkurranser eller dagen er over. Lagene vises under ledertavla i konkurranseoversikten.</p>
-          <div className="quiz-scoring-fields timed-limit-fields">
-            <label>Antall lag
-              <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
-                <option value={2}>2 lag</option><option value={4}>4 lag</option>
-              </select>
-            </label>
-          </div>
-          <div className="quiz-scoring-fields score-fields team-prizes">
-            {teams.prizes.map((value,index)=>(
-              <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass<small>0–100</small></span>
-                <input type="number" inputMode="numeric" min={0} max={100} value={value} onChange={event=>{const next=Math.max(0,Math.min(100,Math.round(Number(event.target.value) || 0)));change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}});}}/>
-              </label>
-            ))}
-          </div>
-        </div>;
-      }
       case "reaction":
         return <div className="competition-editor reaction-editor">
           <p className="field-help competition-intro">Mottakeren ser figuren (eller bildet ditt) og trykker «Start». Feltet blir blankt, og et sted mellom 3 og 5 sekunder senere dukker figurene opp. Den som trykker raskest på riktig figur, får flest poeng. Tiden måles fra figurene vises til man trykker. Tjuvstart eller feil figur gir minuspoengene.</p>
@@ -826,8 +807,26 @@ export function DoorEditor({
                 ))}
               </div>
             </div>
-            <div className="add-content-group">
-              <h3>Konkurranse</h3>
+            <div className="add-content-group add-competitions">
+              <h3>Konkurranser</h3>
+              <div className={`teams-toggle${draft.teams ? " is-on" : ""}`}>
+                <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
+                {draft.teams && (()=>{const teams=draft.teams;return <>
+                  <p className="field-help">Mottakerne deles tilfeldig i lag denne dagen, og alt de får av poeng teller for laget. Laget med flest poeng får premien – hver på laget. Lagene vises under ledertavla.</p>
+                  <div className="teams-settings">
+                    <label className="score-field"><span className="score-field-label">Antall lag</span>
+                      <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
+                        <option value={2}>2</option><option value={4}>4</option>
+                      </select>
+                    </label>
+                    {teams.prizes.map((value,index)=>(
+                      <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass<small>poeng</small></span>
+                        <input type="number" inputMode="numeric" min={0} max={100} value={value} onChange={event=>{const next=Math.max(0,Math.min(100,Math.round(Number(event.target.value) || 0)));change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}});}}/>
+                      </label>
+                    ))}
+                  </div>
+                </>;})()}
+              </div>
               <div>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>
                 <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>
