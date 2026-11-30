@@ -25,13 +25,13 @@ export function AvatarPicker({value,onChange,onSave,onClose,busy,error}:{value:A
           <AvatarFigure value={{...value,character:option}}/><span>{avatarLabels.character[option]}</span>{value.character===option && <Icon name="check" size={15}/>}
         </button>)}
       </div></fieldset>
+      <fieldset className="appearance-fieldset"><legend>Farge på hodeplagg og halsplagg</legend>{colors}</fieldset>
       <fieldset className="appearance-fieldset"><legend>Hodeplagg</legend><div className="avatar-options avatar-options-hat">
         {headwear.map(option=><button type="button" key={option} className={`avatar-option${selectedHat===option?" selected":""}`} aria-pressed={selectedHat===option} onClick={()=>onChange({...value,hat:option})}><span>{avatarLabels.hat[option]}</span>{selectedHat===option && <Icon name="check" size={15}/>}</button>)}
       </div></fieldset>
       <fieldset className="appearance-fieldset"><legend>Halsplagg</legend><div className="avatar-options avatar-options-scarf">
         {neckwear.map(option=><button type="button" key={option} className={`avatar-option${selectedNeck===option?" selected":""}`} aria-pressed={selectedNeck===option} onClick={()=>onChange({...value,scarf:option})}><span>{avatarLabels.scarf[option]}</span>{selectedNeck===option && <Icon name="check" size={15}/>}</button>)}
       </div></fieldset>
-      <fieldset className="appearance-fieldset"><legend>Farge på hodeplagg og halsplagg</legend>{colors}</fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   </Dialog>;
