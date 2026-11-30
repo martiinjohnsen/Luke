@@ -137,3 +137,13 @@ test("timed quizzes give reading time before speed counts", async () => {
   assert.ok(quizTimedPerformance(6, 10) > timedPerformance(6, 10));
   assert.ok(Math.abs(quizTimedPerformance(10, 10) - 0.2) < 1e-9);
 });
+
+test("whack gifts get random colours without equal neighbours", async () => {
+  const { giftColors } = await import("../src/lib/whack.ts");
+  const colors = giftColors(42, 25, 5);
+  for (let slot = 0; slot < 25; slot++) {
+    if (slot % 5) assert.notEqual(colors[slot], colors[slot - 1]);
+    if (slot >= 5) assert.notEqual(colors[slot], colors[slot - 5]);
+  }
+  assert.notDeepEqual(giftColors(1, 25, 5), giftColors(2, 25, 5));
+});

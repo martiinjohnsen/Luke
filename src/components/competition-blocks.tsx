@@ -20,7 +20,7 @@ import { ScoreBadge, ScoreLine } from "./score-parts";
 import { centerCompetition } from "@/lib/center-competition";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
 import { whackCounts } from "@/lib/model";
-import { whackSchedule } from "@/lib/whack";
+import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "a" | "b"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number }; seconds?: number | null; rank?: number | null; points?: number };
@@ -917,9 +917,9 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
 }
 
 /* ---------------- Treff nissen ---------------- */
-const giftColors = [["#c0505a", "#f3d27a"], ["#3f7f60", "#f4ece0"], ["#5b7fb0", "#f3d27a"], ["#8a63a3", "#f4ece0"], ["#d98a3d", "#fbf7f0"]];
+const giftPalette = [["#c0505a", "#f3d27a"], ["#3f7f60", "#f4ece0"], ["#5b7fb0", "#f3d27a"], ["#8a63a3", "#f4ece0"], ["#d98a3d", "#fbf7f0"]];
 export function WhackGift({ index }: { index: number }) {
-  const [box, ribbon] = giftColors[index % giftColors.length];
+  const [box, ribbon] = giftPalette[index % giftPalette.length];
   return (
     <svg className="whack-gift" viewBox="0 0 100 56" aria-hidden="true">
       <rect x="9" y="16" width="82" height="40" rx="4" fill={box} />
@@ -962,6 +962,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   const limit = whack.timeLimit, slots = whack.grid, columns = Math.round(Math.sqrt(slots));
   const game = useTimedGame(calendar, door, "whack", limit, readOnly, given);
   const pops = useMemo(() => whackSchedule(game.startedAt ?? 1, slots, limit), [game.startedAt, slots, limit]);
+  const colors = useMemo(() => giftColors(game.startedAt ?? 1, slots, columns, giftPalette.length), [game.startedAt, slots, columns]);
   const [hit, setHit] = useState<Map<number, number>>(new Map());
   const shown = useRef<boolean[]>([]);
   const sent = useRef(false);
@@ -1018,7 +1019,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
                   <button key={slot} type="button" className={`whack-cell${current ? " is-up" : ""}${current?.hit ? " is-hit" : ""}${elf ? " is-elf" : ""}`}
                     onPointerDown={(event) => { event.preventDefault(); tap(slot); }} aria-label={`Gave ${slot + 1}`}>
                     <span className="whack-window"><span className="whack-pop"><WhackFigure elf={elf} /></span></span>
-                    <WhackGift index={slot} />
+                    <WhackGift index={colors[slot]} />
                     {current?.hit && <span className="whack-burst" aria-hidden="true">{elf ? "−" : "+"}</span>}
                   </button>
                 );
