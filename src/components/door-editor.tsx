@@ -62,8 +62,8 @@ import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
 import { AvatarFigure } from "./avatar";
 import { avatarLabels } from "@/lib/avatar";
 const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams", "either", "whack", "spot"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "steal", "either"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "teams", "either", "whack", "spot", "luck", "shell"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "steal", "either"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -104,6 +104,8 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   teams: "flag",
   either: "fork",
   whack: "mallet",
+  luck: "clover",
+  shell: "cup",
   spot: "spot",
   effect: "sparkles",
 };
@@ -205,6 +207,8 @@ export function DoorEditor({
     if(block==="collect") patch.collect={};
     if(block==="reaction") patch.reaction={target:"sym:star",count:4};
     if(block==="steal") patch.steal={};
+    if(block==="luck") patch.luck={};
+    if(block==="shell") patch.shell={};
     if(block==="either") patch.either={question:"",a:"",b:""};
     if(block==="whack") patch.whack={grid:9,timeLimit:30,minusScore:2};
     if(block==="spot") patch.spot={character:"gingerbread",timeLimit:10,minusScore:10};
@@ -538,6 +542,18 @@ export function DoorEditor({
           <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over, pares man med en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
           <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("steal")}/>
+        </div>;
+      case "luck":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren starter med en tredjedel av poengene og kan stikke av med gevinsten når som helst, eller snu ett av fire kort. Gull gir flere poeng, rødt betyr at alt er tapt. Sjansen blir mindre for hver runde, og klarer man alle fem rundene, får man alle poengene.</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"luck")} onChange={({max})=>change({luck:{...draft.luck,maxScore:max}})}/>
+          <CommentEditor question={draft.luck ?? {}} onChange={patch=>change({luck:{...draft.luck!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({luck:{...previous.luck!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("luck")}/>
+        </div>;
+      case "shell":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">En gullklump gjemmes under en av tre kopper, og koppene bytter plass. Mottakeren starter med en tredjedel av poengene og kan stikke av med gevinsten når som helst, eller prøve en runde til. Koppene går fortere for hver runde, og klarer man alle fem rundene, får man alle poengene. Bommer man, er alt tapt.</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"shell")} onChange={({max})=>change({shell:{...draft.shell,maxScore:max}})}/>
+          <CommentEditor question={draft.shell ?? {}} onChange={patch=>change({shell:{...draft.shell!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({shell:{...previous.shell!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("shell")}/>
         </div>;
       case "reaction":
         return <div className="competition-editor reaction-editor">

@@ -37,7 +37,7 @@ import { CompetitionOverview } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, clearLocalCompetitions } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, clearLocalCompetitions } from "./competition-blocks";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -664,6 +664,10 @@ export function DoorReveal({
                 return payload.whack ? <WhackBlock key={block} door={payload} calendar={calendar} /> : null;
               case "spot":
                 return payload.spot?.part ? <SpotBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "luck":
+                return payload.luck ? <LuckBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "shell":
+                return payload.shell ? <ShellBlock key={block} door={payload} calendar={calendar} /> : null;
               case "teams":
                 // Lagkampen vises i konkurranseoversikten, ikke i luka.
                 return null;

@@ -2008,3 +2008,12 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v144: Slutten av Treff nissen var nesten umulig. Synlig tid krymper nå mildere: ca. 1,3 s i starten, 0,94 s midtveis, 0,75 s på slutten (10 s: 1,1 → 0,7 s; 2x2 minst 0,6 s). Minst 0,5 s.
 - v145: Synlig tid i Treff nissen tilbake til v142 (lineært 1,25 → 0,68 s; 10 s: 1,1 → 0,62 s), men opptil 8 % kortere mot slutten (faktor 1 − 0,08·p²): slutt ca. 0,63 s (10 s: 0,59 s). Minst 0,42 s.
 - v146: Martin ville ha litt kortere enn v145 på slutten: faktor 1 − 0,12·p² (opptil 12 % kortere enn v142), slutt ca. 0,60 s (10 s: 0,55 s).
+- v147 (30. november 2026): Treff nissen enda en anelse kortere på slutten (faktor 1 − 0,15·p², slutt ca. 0,58 s). To nye konkurranser:
+  «Prøv lykken» (`door.luck`) og «Koppelek» (`door.shell`), begge med bare maks poeng. Man starter med 1/3 av maks og kan stikke av
+  eller spille videre i opptil 5 runder (33, 50, 62, 75, 88, 100 % av maks); taper man, får man 0. Prøv lykken: fire kort vises,
+  snus, samles og deles ut; gull-sjanse 3, 3, 2, 1, 1 av fire. Koppelek: gullklump under én av tre kopper, 5/7/9/11/14 bytter med
+  0,6/0,45/0,34/0,25/0,17 s per bytte. Tjeneren avgjør alt: tabell `luke_gambles` og RPC `play_luke_gamble(calendar, day, block,
+  action, pick)` (state/start/stop/pick/shuffle), og resultatet lagres i `luke_entries` (value: rounds, outcome, points). Koden er i
+  `src/lib/gamble.ts` (lokale regler for forhåndsvisning) og `GambleBlock` i `competition-blocks.tsx`. Migrering
+  `202611300007_gamble.sql` er kjørt i produksjon og verifisert (tabell, funksjon, rettigheter, constraint, poeng, vakt). Cachenavn
+  `luke-shell-2026-11-30-gamble-v147`.

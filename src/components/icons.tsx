@@ -55,7 +55,9 @@ export type IconName =
   | "puzzle"
   | "mallet"
   | "spot"
-  | "letters";
+  | "letters"
+  | "clover"
+  | "cup";
 const paths: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></>,
   monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
@@ -208,6 +210,8 @@ const paths: Record<IconName, React.ReactNode> = {
   coins: <><ellipse cx="9" cy="6" rx="5.5" ry="2.4"/><path d="M3.5 6v3.6c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V6"/><path d="M3.5 9.6v3.6c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15.5" cy="14.2" rx="5" ry="2.2"/><path d="M10.5 14.2v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4"/></>,
   mallet: <g transform="rotate(-28 12 12)"><rect x="4.5" y="3.5" width="15" height="6.5" rx="2"/><path d="M9.5 3.5v6.5M14.5 3.5v6.5"/><path d="M12 10v11"/></g>,
   spot: <><rect x="2.5" y="4.5" width="8.5" height="15" rx="2"/><rect x="13" y="4.5" width="8.5" height="15" rx="2"/><circle cx="17.25" cy="9.5" r="1.7"/><circle cx="6.75" cy="9.5" r="1.7"/><path d="M15.2 15h4.1M4.7 15h4.1"/></>,
+  clover: <><rect x="9.5" y="4" width="11" height="16" rx="2"/><path d="M9.5 6.6 5.3 7.4a1.8 1.8 0 0 0-1.4 2.1l1.6 8.6a1.8 1.8 0 0 0 2.1 1.4l1.9-.35"/><path d="M15 8.6l1.1 2.2 2.4.35-1.75 1.7.42 2.4L15 14.1l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35Z" fill="currentColor" stroke="none"/></>,
+  cup: <><path d="M4 19h16"/><path d="M6.5 19 8 7h8l1.5 12"/><path d="M7.5 11h9"/><circle cx="12" cy="4.5" r="1.4"/></>,
   letters: <><rect x="2.5" y="6.5" width="8.5" height="11" rx="1.8"/><rect x="13" y="6.5" width="8.5" height="11" rx="1.8"/><path d="M4.9 14.8 6.75 9.2l1.85 5.6M5.5 13h2.5"/><path d="M15.6 9.2v5.6h1.6a1.6 1.6 0 0 0 0-3.2h-1.6"/></>,
   bolt: <path d="M13.5 2.5 5 13.5h6.2L10 21.5l9-11.5h-6.3Z"/>,
   bird: <><path d="M14.6 5.2c-2.2 0-3.9 1.6-4.2 3.7-3.3.2-5.9 2.6-5.9 5.6 0 2.9 2.6 5 6.3 5 4.6 0 8-3.6 8-8.4V8.9a3.7 3.7 0 0 0-4.2-3.7Z"/><path d="m18.8 8.6 2.7 1.1-2.7 1"/><path d="M4.7 15.8 2.2 17.6l3.6.4"/><path d="M8.3 13.2c1.4 2.3 4.2 2.9 6.3 1.6"/><circle cx="15.6" cy="8.4" r=".8" fill="currentColor" stroke="none"/></>,
