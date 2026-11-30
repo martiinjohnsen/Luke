@@ -10767,3 +10767,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .shell-nugget { display: grid; justify-items: center; bottom: 5%; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
 .shell-nugget svg { width: 42%; height: auto; }
 .shell-nugget.is-shown { opacity: 1; }
+
+/* Inne i vinduene (luka, redigering): ingen uskarphet bak hver knapp/boks. Bakgrunnen bak er nesten tett, så det synes
+   knapt, men mange slike lag gjør at innholdet tegnes sent (blanke knapper) når man blar. Selve vinduet, toppen og bunnen beholder effekten. */
+.dialog-scroll *, .dialog-scroll *::before, .dialog-scroll *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Den flytende minivisningen ligger oppå innholdet og trenger uskarpheten. */
+.dialog-scroll .sticky-preview-mini { backdrop-filter: blur(calc(var(--glass-blur) * 1.4)) saturate(1.3) !important; -webkit-backdrop-filter: blur(calc(var(--glass-blur) * 1.4)) saturate(1.3) !important; }
