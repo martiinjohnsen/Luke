@@ -25,7 +25,8 @@ function pick(people:readonly Participant[],salt:string) {
 }
 /** Utmerkelser: Morgenfugl (lavest snitt fra luka ble tilgjengelig til den ble åpnet), Lengst quizstreak,
  *  Lynrask (raskeste oppgave) og Skarpest (flest riktige quizsvar, likt avgjøres av kortest snittid).
- *  De to siste deles bare ut når noen har kvalifisert seg.
+ *  Skilpadden (tregeste oppgave), Dummest (færrest riktige quizsvar) og Taper (færrest poeng).
+ *  Lynrask, Skarpest og de tre siste deles bare ut når noen har kvalifisert seg.
  *  Likt resultat gir utmerkelsen til alle som deler det. Har ingen kvalifisert seg, går den til en tilfeldig deltaker. */
 export function awards(people:readonly Participant[],salt="luke") {
   const timed=people.filter(person=>typeof person.openDelay==="number");
@@ -43,13 +44,32 @@ export function awards(people:readonly Participant[],salt="luke") {
   const tied=bestCorrect>0 ? people.filter(person=>(person.summary.correct ?? 0)===bestCorrect) : [];
   const bestAverage=Math.min(Infinity,...tied.map(averageOf));
   const sharpest=tied.length>1 && Number.isFinite(bestAverage) ? tied.filter(person=>averageOf(person)===bestAverage) : tied;
-  return {morningBird,streak,bestStreak,fastest,bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest,bestCorrect};
+  // Skilpadden: tregeste fullførte oppgave på tid (bare når noen har vært raskere).
+  const slowestOf=(person:Participant)=>Math.max(-Infinity,...(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds)));
+  const worstTime=Math.max(-Infinity,...people.map(slowestOf));
+  const slowest=Number.isFinite(worstTime) && worstTime!==bestTime ? people.filter(person=>slowestOf(person)===worstTime) : [];
+  // Dummest: færrest riktige quizsvar. Taper: færrest poeng. Bare når ikke alle står likt.
+  const corrects=people.map(person=>person.summary.correct ?? 0);
+  const leastCorrect=Math.min(...corrects);
+  const dumbest=people.length>1 && Math.max(...corrects)>leastCorrect ? people.filter(person=>(person.summary.correct ?? 0)===leastCorrect) : [];
+  const points=people.map(participantPoints);
+  const leastPoints=Math.min(...points);
+  const loser=people.length>1 && Math.max(...points)>leastPoints ? people.filter(person=>participantPoints(person)===leastPoints) : [];
+  return {morningBird,streak,bestStreak,fastest,bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest,bestCorrect,
+    slowest,worstTime:Number.isFinite(worstTime) ? worstTime : null,dumbest,leastCorrect,loser,leastPoints};
 }
 export function awardsFor(person:Participant|undefined,people:readonly Participant[],salt="luke") {
   if(!person) return [] as string[];
-  const {morningBird,streak,fastest,sharpest}=awards(people,salt);
+  const {morningBird,streak,fastest,sharpest,slowest,dumbest,loser}=awards(people,salt);
   const has=(list:Participant[])=>list.some(p=>p.id===person.id);
-  return [has(morningBird) ? "Morgenfugl" : "",has(streak) ? "Lengst quizstreak" : "",has(fastest) ? "Lynrask" : "",has(sharpest) ? "Skarpest" : ""].filter(Boolean);
+  return [has(morningBird) ? "Morgenfugl" : "",has(streak) ? "Lengst quizstreak" : "",has(fastest) ? "Lynrask" : "",has(sharpest) ? "Skarpest" : "",
+    has(slowest) ? "Skilpadden" : "",has(dumbest) ? "Dummest" : "",has(loser) ? "Taper" : ""].filter(Boolean);
+}
+/** Morgenfugl: snittet (minutter etter 00:00 åpningsdagen) som klokkeslett, f.eks. «kl. 07.32». */
+export function openClockText(minutes:number) {
+  if(minutes>=24*60) return delayText(minutes);
+  const total=Math.max(0,Math.round(minutes));
+  return `kl. ${String(Math.floor(total/60)).padStart(2,"0")}.${String(total%60).padStart(2,"0")}`;
 }
 /** Minutter etter at luka ble tilgjengelig, som lesbar tekst. */
 export function delayText(minutes:number) {

@@ -7,7 +7,7 @@ import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
 import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
-import { awards, awardsFor, dailyTrends, dayPoints, delayText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
+import { awards, awardsFor, dailyTrends, dayPoints, openClockText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
 import { EXAMPLE_NAMES, exampleCollectCounts, exampleCollectPicks, exampleEitherCounts, exampleEitherPicks, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
 import { Icon } from "./icons";
@@ -25,7 +25,8 @@ export function BirdMark({ size = 18 }: { size?: number }) {
 }
 function AwardIcon({ award, size = 15 }: { award: string; size?: number }) {
   if (award === "Morgenfugl") return <BirdMark size={size + 2} />;
-  return <Icon name={award === "Lynrask" ? "hourglass" : award === "Skarpest" ? "star" : "flame"} size={size} />;
+  const icons: Record<string, Parameters<typeof Icon>[0]["name"]> = { Lynrask: "hourglass", Skarpest: "star", Skilpadden: "turtle", Dummest: "poop", Taper: "thumbdown" };
+  return <Icon name={icons[award] ?? "flame"} size={size} />;
 }
 
 /* ---------------- Dagens endring ---------------- */
@@ -452,17 +453,20 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
 }
 
 function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
-  const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect } = awards(people, salt);
+  const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect, slowest, worstTime, dumbest, leastCorrect, loser, leastPoints } = awards(people, salt);
   const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
   const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
   return (
-    <section className="competition-awards-section" aria-label="Utmerkelser">
-    <h3>Utmerkelser</h3>
+    <section className="competition-awards-section" aria-label="Alle utmerkelser">
+    <h3>Alle utmerkelser</h3>
     <div className="quiz-key-numbers competition-awards">
       <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak.length ? names(streak) : "Ingen ennå"}</strong><span className="award-detail">{bestStreak ? `${bestStreak} riktige på rad` : "Ingen streak ennå"}</span></div>
-      <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `I snitt ${delayText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
+      <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `Åpner i snitt ${openClockText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
       <div><small>Lynrask</small><strong><Icon name="hourglass" size={19} />{fastest.length ? names(fastest) : "Ingen ennå"}</strong><span className="award-detail">{bestTime !== null ? `Raskeste oppgave: ${stopwatch(bestTime)}` : "Ingen oppgaver på tid ennå"}</span></div>
       <div><small>Skarpest</small><strong><Icon name="star" size={19} />{sharpest.length ? names(sharpest) : "Ingen ennå"}</strong><span className="award-detail">{bestCorrect ? `${bestCorrect} riktige quizsvar` : "Ingen riktige svar ennå"}</span></div>
+      <div><small>Skilpadden</small><strong><Icon name="turtle" size={19} />{slowest.length ? names(slowest) : "Ingen ennå"}</strong><span className="award-detail">{slowest.length && worstTime !== null ? `Tregeste oppgave: ${stopwatch(worstTime)}` : "Ingen oppgaver på tid ennå"}</span></div>
+      <div><small>Dummest</small><strong><Icon name="poop" size={19} />{dumbest.length ? names(dumbest) : "Ingen ennå"}</strong><span className="award-detail">{dumbest.length ? `${leastCorrect} riktige quizsvar` : "Alle står likt ennå"}</span></div>
+      <div><small>Taper</small><strong><Icon name="thumbdown" size={19} />{loser.length ? names(loser) : "Ingen ennå"}</strong><span className="award-detail">{loser.length ? `${leastPoints} poeng` : "Alle står likt ennå"}</span></div>
     </div>
     </section>
   );
@@ -725,6 +729,11 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   return people.length >= 2 ? people : [...people, ...fill.slice(0, 6 - people.length)];
 }
 
+/** Overskriften øverst i oversikten: dagens dato, f.eks. «Mandag 1. desember». */
+function dateHeading(year: number | undefined, day: number) {
+  const weekday = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"][new Date(year ?? new Date().getFullYear(), 11, day).getDay()];
+  return `${weekday} ${day}. desember`;
+}
 export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
   calendar: AdventCalendar;
   people: readonly Participant[];
@@ -780,11 +789,12 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
       ) : undefined}
     >
       <div className="calendar-overview competition-overview">
+        {today > 0 && <h3 className="overview-date">{dateHeading(calendar.year, today)}</h3>}
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
         {mode === "group" && shown.length > 1
           ? <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} between={teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />} />
           : teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />}
-        <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />
+        {mode !== "group" && <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />}
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         {owner ? (
           mode === "group"

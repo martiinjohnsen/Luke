@@ -1593,7 +1593,7 @@ Test: `supabase/tests/flexible_invitations.sql` (sjekker tabeller uten RLS).
 
 ### 28. november 2026: Tidsquiz, slagord, kalenderkort og brytere
 
-- Slagord overalt: «Små luker, litt nærmere» (tittel/delingsforhåndsvisning,
+- Slagord overalt: «Små luker, litt nærmere» (endret til «Små luker, store gleder» i v176) (tittel/delingsforhåndsvisning,
   manifest og forsiden).
 - Kalenderkort: status («Underveis», «Alle luker fylt» osv.) står til høyre for
   navnet, ikke over bildet.
@@ -2052,3 +2052,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v173: Navnene på lagkortene står tettere (gap 1 px, linjehøyde 1,3). Cachenavn `luke-shell-2026-11-30-team-rows-v173`.
 - v174: Avatarredigeringen åpnes automatisk på profilen rett etter hver innlogging (Google-innlogging fra profilen setter `sessionStorage luke:login-avatar`; åpnes når avataren er hentet). Ikke når innloggingen sender videre (invitasjon eller ny kalender). Cachenavn `luke-shell-2026-11-30-login-avatar-v174`.
 - v175: Avatarredigeringen: fargevalget står rett under figurvalget (før hodeplagg og halsplagg). Cachenavn `luke-shell-2026-11-30-avatar-colors-v175`.
+- v176: Slagordet er nå «Små luker, store gleder» (tittel/deling, manifest og forsiden). Oversikten har dagens dato som overskrift øverst. «Felles fremdrift» er fjernet. «Utmerkelser» heter nå «Alle utmerkelser» og vises tre i bredden med mindre bokser. Morgenfugl viser hvilket klokkeslett personen i snitt åpner. Nye utmerkelser: Skilpadden (tregeste oppgave), Dummest (færrest riktige quizsvar, bæsjikon) og Taper (færrest poeng, tommel ned). De deles bare ut når ikke alle står likt. Cachenavn `luke-shell-2026-11-30-awards-v176`.

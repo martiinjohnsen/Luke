@@ -44,7 +44,7 @@ export function CalendarLibrary() {
           <h2>
             Små luker,
             <br />
-            litt nærmere.
+            store gleder.
           </h2>
           <p className="hero-tagline">Din digitale julekalender</p>
           <p>
