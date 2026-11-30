@@ -255,7 +255,7 @@ export const LUCK_CARDS = [8, 8, 4, 4, 4] as const;
 export const LUCK_GOLD = [7, 6, 2, 2, 1] as const;
 /** Koppelek: antall bytter og sekunder per bytte i hver runde (første er lett, siste nesten umulig). */
 export const SHELL_SWAPS = [3, 6, 9, 12, 15] as const;
-export const SHELL_SPEED = [0.7, 0.5, 0.36, 0.26, 0.17] as const;
+export const SHELL_SPEED = [0.62, 0.44, 0.32, 0.23, 0.155] as const;
 export function gamblePoints(max: number, rounds: number) { return Math.round(max * GAMBLE_LADDER[Math.max(0, Math.min(GAMBLE_ROUNDS, rounds))] / 100); }
 export const WHACK_GRIDS = [4, 9, 16, 25] as const;
 export type WhackGrid = (typeof WHACK_GRIDS)[number];

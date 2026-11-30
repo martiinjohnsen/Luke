@@ -1261,7 +1261,9 @@ function ShellRound({ round, ball, swaps, active, resumed, onPick, onDone }: { r
       await wait(resumed ? 1300 : 250); if (!alive) return;
       setLifted([]);
       await wait(600); if (!alive) return;
+      // Gullklumpen skjules før koppene begynner å flytte seg (ellers kan den skimtes et øyeblikk).
       setStage("swap");
+      await wait(80); if (!alive) return;
       const step = SHELL_SPEED[round] * 1000, total = step * swaps.length;
       const frames: Keyframe[][] = [0, 1, 2].map((cup) => [{ transform: cupAt(cup), offset: 0, easing: "ease-in-out" }]);
       const at = [0, 1, 2];

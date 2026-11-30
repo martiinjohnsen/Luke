@@ -2031,3 +2031,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v152: Baksiden på kortene i Prøv lykken følger også kalenderfargen (som memory). Cachenavn `luke-shell-2026-11-30-luck-backs-v152`.
 - v153: Memory-brettet er mindre (høyst 460 px og høyst skjermhøyden − 470 px, minst 260 px), så hele brettet får plass i vinduet etter sentrering. Cachenavn `luke-shell-2026-11-30-memory-fit-v153`.
 - v154: Koppene i koppeleken følger kalenderfargen (kanten litt mørkere). Cachenavn `luke-shell-2026-11-30-cups-theme-v154`.
+- v155: Memory-brettet større igjen (høyst 500 px, høyst skjermhøyden − 330 px, minst 300 px). Koppelek: gullklumpen skjules helt (uten overgang) før byttene starter, og koppene er litt raskere (0,62/0,44/0,32/0,23/0,155 s per bytte). Cachenavn `luke-shell-2026-11-30-cups-faster-v155`.

@@ -10235,7 +10235,7 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 
 /* Memory */
 /* Hele brettet skal få plass i vinduet sammen med klokka og statuslinja (uten å måtte bla), også på PC. */
-.memory-board { display: grid; gap: 8px; max-width: min(460px, max(260px, 100vh - 470px)); max-width: min(460px, max(260px, 100dvh - 470px)); margin: 0 auto; }
+.memory-board { display: grid; gap: 8px; max-width: min(500px, max(300px, 100vh - 330px)); max-width: min(500px, max(300px, 100dvh - 330px)); margin: 0 auto; }
 .memory-board.size-6 { gap: 6px; }
 .memory-card { aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 600px; cursor: pointer; box-shadow: none; min-height: 0; }
 .memory-card:disabled { cursor: default; opacity: 1; }
@@ -10767,9 +10767,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .shell-cup-rim { fill: color-mix(in srgb, var(--theme-color, var(--primary)) 80%, #000); }
 .shell-cup.is-lifted .shell-cup-body { transform: translateY(-48%); }
 .shell-table.is-pick .shell-cup:hover .shell-cup-body { transform: translateY(-5%); }
-.shell-nugget { display: grid; justify-items: center; bottom: 5%; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.shell-nugget { display: grid; justify-items: center; bottom: 5%; opacity: 0; visibility: hidden; transition: none; pointer-events: none; }
 .shell-nugget svg { width: 42%; height: auto; }
-.shell-nugget.is-shown { opacity: 1; }
+.shell-nugget.is-shown { opacity: 1; visibility: visible; transition: opacity .2s ease; }
 
 /* Inne i vinduene (luka, redigering): ingen uskarphet bak hver knapp/boks. Bakgrunnen bak er nesten tett, så det synes
    knapt, men mange slike lag gjør at innholdet tegnes sent (blanke knapper) når man blar. Selve vinduet, toppen og bunnen beholder effekten. */
