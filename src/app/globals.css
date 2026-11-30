@@ -10845,3 +10845,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .competition-overview .competition-awards svg { color: #7a5b22; }
 /* Puslespill: brettet tilpasses skjermhøyden, så hele brettet og «Hold for å se bildet» synes samtidig (også på PC) */
 .puzzle-board { max-width: min(480px, max(260px, 100vh - 340px)); max-width: min(480px, max(260px, 100dvh - 340px)); }
+/* Skrikeboblen står litt lenger til venstre, på linje med de to andre boblene */
+.podium-bubble.is-shout { left: calc(50% - 18px); }
+@media (max-width: 480px) { .podium-bubble.is-shout { left: calc(50% - 19px); } }

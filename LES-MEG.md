@@ -2059,3 +2059,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v180: Reaksjonstid er litt snillere igjen: 170 ms eller raskere gir full fart, 750 ms eller tregere gir bunnen 20 %. 250 ms gir 89 %, 300 ms 82 % og 400 ms 68 % før plasseringsjustering. Migrering `202611300017_reaction_middle.sql` er kjørt i produksjon og verifisert. Cachenavn `luke-shell-2026-11-30-reaction-v180`.
 - v181: «Din reaksjon» på pallen tar høyst 7 bokstaver (før 10). Grensen settes i appen. Tjeneren godtar fortsatt opptil 10, så lagrede reaksjoner beholdes. Cachenavn `luke-shell-2026-11-30-reaction-word-v181`.
 - v182: «Din reaksjon» tar høyst 6 bokstaver. Cachenavn `luke-shell-2026-11-30-reaction-word-v182`.
+- v183: Skrikeboblen på pallen er flyttet 5–6 px mot venstre. Cachenavn `luke-shell-2026-11-30-shout-v183`.
