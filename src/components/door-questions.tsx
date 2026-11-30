@@ -22,8 +22,9 @@ export function ScoreInput({ value, onChange, label, max = 100 }: { value: numbe
   const [text, setText] = useState(String(value));
   const [focused, setFocused] = useState(false);
   const shown = focused ? text : String(value);
+  // Når feltet får fokus, tømmes det (tallet står som hint), så det man skriver erstatter tallet – uten markering.
   return (
-    <span className="score-input" style={{ ["--digits" as string]: Math.max(1, shown.length) }}>
+    <span className="score-input" style={{ ["--digits" as string]: Math.max(1, (shown || String(value)).length) }}>
       <input
         type="text"
         inputMode="numeric"
@@ -31,7 +32,8 @@ export function ScoreInput({ value, onChange, label, max = 100 }: { value: numbe
         maxLength={3}
         aria-label={`${label} (poeng)`}
         value={shown}
-        onFocus={(event) => { setText(String(value)); setFocused(true); const input = event.currentTarget; requestAnimationFrame(() => input.select()); }}
+        placeholder={focused ? String(value) : undefined}
+        onFocus={() => { setText(""); setFocused(true); }}
         onBlur={() => setFocused(false)}
         onChange={(event) => {
           // Ingen ledende nuller («020» blir «20»).

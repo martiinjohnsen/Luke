@@ -42,16 +42,17 @@ function avatarFor(character: SpotCharacter, part: SpotPart | undefined, variant
   const avatar: { -readonly [K in keyof Avatar]: Avatar[K] } = { character, sweater: "knit", color: "berry", scarf: "classic", glasses: "none", hat };
   let hatTransform: string | undefined, neckTransform: string | undefined;
   if (part === "hat") {
-    // Litt på skrå, litt større, eller sitter litt lavere.
-    if (variant === 1) hatTransform = "rotate(-7 90 56)";
-    if (variant === 2) hatTransform = "translate(90 58) scale(1.1) translate(-90 -58)";
-    if (variant === 3) hatTransform = "translate(0 6)";
+    // På skrå, eller byttet til et hodeplagg som likner.
+    const similar: Record<string, [Avatar["hat"], Avatar["hat"]]> = { santa: ["party", "beanie"], beanie: ["wintercap", "beret"], wintercap: ["beanie", "beret"], tophat: ["beret", "crown"], halo: ["starband", "crown"] };
+    if (variant === 1) hatTransform = "rotate(-13 90 56)";
+    if (variant === 2) avatar.hat = similar[hat][0];
+    if (variant === 3) avatar.hat = similar[hat][1];
   }
   if (part === "neck") {
-    // Tykt skjerf, smalere skjerf, eller skjerfet sitter lavere.
+    // Tykkere skjerf, smalere skjerf, eller sløyfe i stedet.
     if (variant === 1) avatar.scarf = "thick";
-    if (variant === 2) neckTransform = "translate(90 0) scale(.84 1) translate(-90 0)";
-    if (variant === 3) neckTransform = "translate(0 6)";
+    if (variant === 2) neckTransform = "translate(90 0) scale(.8 1) translate(-90 0)";
+    if (variant === 3) avatar.scarf = "bow";
   }
   return { avatar: avatar as Avatar, tint, hatTint, hatTransform, neckTransform };
 }
@@ -71,32 +72,36 @@ function Flake({ x, y, r, color }: { x: number; y: number; r: number; color: str
   </g>;
 }
 
-/** Tilbehøret som tegnes oppå avataren (knapper, nål, julekule, snøfnugg). */
+function diamond(cx: number, cy: number, r: number) { return `${cx},${cy - r} ${cx + r * 0.8},${cy} ${cx},${cy + r} ${cx - r * 0.8},${cy}`; }
+/** Tilbehøret som tegnes oppå avataren (knapper, nål, julekule, snøfnugg). Endringene er nye former eller noe som mangler. */
 function Extras({ part, variant }: { part?: SpotPart; variant: number }) {
   const v = (name: SpotPart) => part === name ? variant : 0;
   const buttons = v("buttons"), pin = v("pin"), bauble = v("bauble"), flake = v("flake");
-  const drop = bauble === 3 ? 6 : 0;
   return <>
-    {/* Knapper: en mangler, en er mindre, eller en er en stjerne */}
+    {/* Knapper: den nederste mangler, den midterste er en stjerne, eller den øverste mangler */}
     {[150, 162, 174].map((y, index) => {
-      if (buttons === 1 && index === 2) return null;
-      const middle = index === 1;
-      if (buttons === 3 && middle) return <polygon key={y} points={starPoints(90, y, 6)} fill={gold} stroke="#a77f2e" strokeWidth="1" />;
-      return <circle key={y} cx="90" cy={y} r={buttons === 2 && middle ? 2.9 : 4.4} fill={gold} stroke="#a77f2e" strokeWidth="1.2" />;
+      if ((buttons === 1 && index === 2) || (buttons === 3 && index === 0)) return null;
+      if (buttons === 2 && index === 1) return <polygon key={y} points={starPoints(90, y, 6)} fill={gold} stroke="#a77f2e" strokeWidth="1" />;
+      return <circle key={y} cx="90" cy={y} r="4.4" fill={gold} stroke="#a77f2e" strokeWidth="1.2" />;
     })}
-    {/* Nål på brystet: rund i stedet for stjerne, mindre, eller et hjerte */}
-    {pin === 1 ? <circle cx="59" cy="159" r="6.6" fill={gold} stroke="#a77f2e" strokeWidth="1" />
-      : pin === 3 ? <Heart x={59} y={159} size={7} fill={gold} />
-      : <polygon points={starPoints(59, 159, pin === 2 ? 6.2 : 8.5)} fill={gold} stroke="#a77f2e" strokeWidth="1" />}
-    {/* Julekule: hvit stripe, mindre, eller henger lavere */}
-    <path d={`M20 0v${13 + drop}`} stroke="#9a8f86" strokeWidth="1.5" />
-    <rect x="16" y={12 + drop} width="8" height="5" rx="1.5" fill="#c9b27a" />
-    <circle cx="20" cy={27 + drop} r={bauble === 2 ? 7.5 : 10} fill={red} />
+    {/* Nål på brystet: stjerne som blir sirkel, hjerte eller rute (samme farge) */}
+    {pin === 1 ? <circle cx="59" cy="159" r="6.8" fill={gold} stroke="#a77f2e" strokeWidth="1" />
+      : pin === 2 ? <Heart x={59} y={159} size={7.2} fill={gold} />
+      : pin === 3 ? <polygon points={diamond(59, 159, 8.5)} fill={gold} stroke="#a77f2e" strokeWidth="1" />
+      : <polygon points={starPoints(59, 159, 8.5)} fill={gold} stroke="#a77f2e" strokeWidth="1" />}
+    {/* Julekule: hvit stripe, stjerneformet, eller dråpeformet */}
+    <path d="M20 0v13" stroke="#9a8f86" strokeWidth="1.5" />
+    <rect x="16" y="12" width="8" height="5" rx="1.5" fill="#c9b27a" />
+    {bauble === 2 ? <polygon points={starPoints(20, 28, 11)} fill={red} />
+      : bauble === 3 ? <path d="M20 16c7 7 10 12 10 17a10 10 0 0 1-20 0c0-5 3-10 10-17Z" fill={red} />
+      : <circle cx="20" cy="27" r="10" fill={red} />}
     {bauble === 1 && <path d="M10.5 26q9.5 4 19 0" stroke="#fff" strokeWidth="2.6" fill="none" />}
-    <circle cx={bauble === 2 ? 17.5 : 16.5} cy={(bauble === 2 ? 24.5 : 23.5) + drop} r="2.2" fill="#fff" opacity=".55" />
-    {/* Snøfnugg: mindre, en stjerne, eller vridd */}
-    {flake === 2 ? <polygon points={starPoints(160, 22, 10)} fill={ice} />
-      : <g transform={flake === 3 ? "rotate(30 160 22)" : undefined}><Flake x={160} y={22} r={flake === 1 ? 8 : 11} color={ice} /></g>}
+    {bauble !== 2 && <circle cx="16.5" cy={bauble === 3 ? 30 : 23.5} r="2.2" fill="#fff" opacity=".55" />}
+    {/* Snøfnugg: stjerne, kors med fire armer, eller snøball */}
+    {flake === 1 ? <polygon points={starPoints(160, 22, 10)} fill={ice} />
+      : flake === 2 ? <g stroke={ice} strokeWidth="2.6" strokeLinecap="round"><path d="M160 11v22M149 22h22" /></g>
+      : flake === 3 ? <circle cx="160" cy="22" r="9" fill="#fff" stroke={ice} strokeWidth="2.2" />
+      : <Flake x={160} y={22} r={11} color={ice} />}
   </>;
 }
 

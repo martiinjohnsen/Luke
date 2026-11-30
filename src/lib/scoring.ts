@@ -4,7 +4,7 @@
  * Hver konkurranse har maks poeng (0–100, standard 100) og minuspoeng ved feil
  * eller ikke fullført (0–100, standard 0). Ytelsen P (0–1):
  *   quiz: andel riktige
- *   på tid: andel riktige × (0,2 + 0,8 × fart); de første 10 % av fristen er gratis,
+ *   på tid: andel riktige × (0,2 + 0,8 × fart); de første 10 % av fristen er gratis (quiz: i tillegg opptil 4 s lesetid),
  *   deretter fart = (1+cos(π·x'^1,1))/2 med x' = (t/T − 0,1)/0,9
  * Er flere ferdige, justeres scoren med plasseringen: ×(1 + 0,1·(2r − 1)), dvs. ±10 %.
  * Poeng = maks × blanding − minus × andel feil (avrundet).
@@ -83,6 +83,9 @@ export function speedShare(seconds: number, limit: number): number {
   return (1 + Math.cos(Math.PI * Math.pow(rest, 1.1))) / 2;
 }
 export function timedPerformance(seconds: number, limit: number) { return 0.2 + 0.8 * speedShare(seconds, limit); }
+/** Quiz og setnings-/ordgåte på tid: man trenger tid til å lese og svare, så de første sekundene (opptil 4, høyst 40 % av fristen) er gratis. Samme som tjeneren. */
+export function quizGrace(limit: number) { return Math.min(4, 0.4 * limit); }
+export function quizTimedPerformance(seconds: number, limit: number) { const grace = quizGrace(limit); return timedPerformance(Math.max(0, seconds - grace), limit - grace); }
 /** Poeng ut fra ytelse, andel feil og (når flere er ferdige) plassering r (1 = best). */
 export function competitionPoints(scoring: Scoring, performance: number, failShare: number, rank: number | null = null): number {
   if (performance <= 0) return Math.round(-scoring.minus * failShare);
@@ -123,7 +126,7 @@ export function localQuizScore(day: number, items: readonly Item[], answers: Qui
   const times = answered.map(({ attempt }) => attempt!.result?.seconds ?? attempt!.seconds).filter((value): value is number => typeof value === "number");
   const seconds = limit ? (all && times.length ? Math.min(limit, Math.max(...times)) : limit) : null;
   const share = correct / items.length;
-  const performance = correct === 0 ? 0 : limit ? share * timedPerformance(seconds ?? limit, limit) : share;
+  const performance = correct === 0 ? 0 : limit ? share * quizTimedPerformance(seconds ?? limit, limit) : share;
   // Tiden teller bare når alt er riktig (ellers ingen «raskeste oppgave»).
   return { points: competitionPoints(scoring, performance, 1 - share), done: true, failed: performance === 0, seconds: limit && all && correct === items.length ? seconds : null };
 }

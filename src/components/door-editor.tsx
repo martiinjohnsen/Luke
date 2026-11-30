@@ -585,13 +585,13 @@ export function DoorEditor({
         </div>;
       case "spot":
         return <div className="competition-editor spot-editor" {...validationAttributes(issues,"spot")}>
-          <p className="field-help competition-intro">Mottakeren ser originalen til venstre og bedrageren til høyre, og skal trykke på feilen ved bedrageren. Jo raskere, jo flere poeng – feil trykk gir 1 sekund ekstra. Går tiden ut, gis minuspoengene.</p>
+          <p className="field-help competition-intro">Mottakeren ser originalen til venstre og bedrageren til høyre, og skal trykke på feilen ved bedrageren. Jo raskere, jo flere poeng – hvert feil trykk tar 1 sekund av tiden. Går tiden ut, gis minuspoengene.</p>
           <SpotEditor value={draft.spot!} onChange={spot=>change({spot})}/>
           <FieldError issues={issues} field="spot" />
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Tidsfrist<TimeLimitInput value={draft.spot?.timeLimit ?? 10} onChange={timeLimit=>change({spot:{...draft.spot!,timeLimit:Math.min(600,timeLimit)}})}/></label>
           </div>
-          <ScoreFields {...entryScoring(draft,"spot")} onChange={({max,minus})=>change({spot:{...draft.spot!,maxScore:max,minusScore:minus}})}/>
+          <ScoreFields minusLabel="Minuspoeng ved tiden ute" {...entryScoring(draft,"spot")} onChange={({max,minus})=>change({spot:{...draft.spot!,maxScore:max,minusScore:minus}})}/>
           <CommentEditor question={draft.spot ?? {}} onChange={patch=>change({spot:{...draft.spot!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({spot:{...previous.spot!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("spot")}/>
         </div>;
       case "puzzle":
@@ -608,7 +608,7 @@ export function DoorEditor({
             </label>
             <label>Tidsfrist<TimeLimitInput value={draft.puzzle?.timeLimit ?? 120} onChange={timeLimit=>change({puzzle:{...draft.puzzle!,timeLimit:Math.max(10,timeLimit)}})}/></label>
           </div>
-          <ScoreFields {...entryScoring(draft,"puzzle")} onChange={({max,minus})=>change({puzzle:{...draft.puzzle!,maxScore:max,minusScore:minus}})}/>
+          <ScoreFields minusLabel="Minuspoeng ved tiden ute" {...entryScoring(draft,"puzzle")} onChange={({max,minus})=>change({puzzle:{...draft.puzzle!,maxScore:max,minusScore:minus}})}/>
           <CommentEditor question={draft.puzzle ?? {}} onChange={patch=>change({puzzle:{...draft.puzzle!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({puzzle:{...previous.puzzle!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("puzzle")}/>
         </div>;
       case "map":
@@ -1114,7 +1114,7 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
         </label>
         <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
       </div>
-      <ScoreFields max={value.maxScore ?? 100} minus={value.minusScore ?? 0} onChange={({ max, minus }) => onChange({ ...value, maxScore: max, minusScore: minus })} />
+      <ScoreFields minusLabel="Minuspoeng ved tiden ute" max={value.maxScore ?? 100} minus={value.minusScore ?? 0} onChange={({ max, minus }) => onChange({ ...value, maxScore: max, minusScore: minus })} />
       {/* Parene vises kompakt: 4 par på én rad, 6 par som 3 × 2, 8 par som 4 × 2. */}
       <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${pairs === 6 ? 3 : pairs === 18 ? 6 : 4}, minmax(0, 1fr))` }}>
         {value.cards.map((card, index) => (

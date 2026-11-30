@@ -95,12 +95,12 @@ test("whack, spot and word puzzles are valid door blocks", async () => {
   const { whackPoints } = await import("../src/lib/scoring.ts");
   const { whackSchedule } = await import("../src/lib/whack.ts");
   const { whackCounts } = await import("../src/lib/model.ts");
-  assert.deepEqual(whackCounts(30), { santas: 40, elves: 20 });
-  assert.deepEqual(whackCounts(10), { santas: 13, elves: 7 });
-  assert.equal(whackPoints({ max: 100, minus: 2 }, 20, 3, 30), 44);
-  assert.equal(whackPoints({ max: 100, minus: 2 }, 40, 0, 30), 100);
-  assert.equal(whackPoints({ max: 100, minus: 2 }, 0, 20, 30), -40);
-  assert.equal(whackPoints({ max: 100, minus: 20 }, 20, 1, 30), 40, "Minus per elf is at most 10");
+  assert.deepEqual(whackCounts(30), { santas: 46, elves: 23 });
+  assert.deepEqual(whackCounts(10), { santas: 15, elves: 8 });
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 23, 3, 30), 44);
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 46, 0, 30), 100);
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 0, 23, 30), -46);
+  assert.equal(whackPoints({ max: 100, minus: 20 }, 23, 1, 30), 40, "Minus per elf is at most 10");
   for (const [slots, limit] of [[4, 10], [9, 20], [25, 30], [4, 30]]) {
     const pops = whackSchedule(123, slots, limit);
     const counts = whackCounts(limit);
@@ -128,4 +128,12 @@ test("whack, spot and word puzzles are valid door blocks", async () => {
   assert.equal(isCalendar(calendar), true);
   calendar.doors[1] = { ...calendar.doors[1], questions: [{ ...calendar.doors[1].questions![0], sentence: undefined }] };
   assert.equal(isCalendar(calendar), false);
+});
+
+test("timed quizzes give reading time before speed counts", async () => {
+  const { quizTimedPerformance, timedPerformance } = await import("../src/lib/scoring.ts");
+  assert.equal(quizTimedPerformance(4, 10), 1);
+  assert.ok(quizTimedPerformance(4.5, 10) > 0.99);
+  assert.ok(quizTimedPerformance(6, 10) > timedPerformance(6, 10));
+  assert.ok(Math.abs(quizTimedPerformance(10, 10) - 0.2) < 1e-9);
 });
