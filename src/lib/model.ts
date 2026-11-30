@@ -241,9 +241,11 @@ export interface Door {
 }
 export const WHACK_GRIDS = [4, 9, 16, 25] as const;
 export type WhackGrid = (typeof WHACK_GRIDS)[number];
-export const WHACK_LIMITS = [30, 45, 60] as const;
-/** Antall nisser og alver som dukker opp i «Treff nissen». */
-export const WHACK_SANTAS = 50, WHACK_ELVES = 10;
+/** Spilletid i «Treff nissen» (45 og 60 godtas fortsatt for eldre luker, men tilbys ikke). */
+export const WHACK_LIMITS = [10, 15, 20, 30] as const;
+const WHACK_VALID_LIMITS = [10, 15, 20, 30, 45, 60];
+/** Antall nisser og alver ut fra spilletiden: 40 nisser og 20 alver på 30 sekunder (samme som tjeneren). */
+export function whackCounts(limit: number) { return { santas: Math.round(40 * limit / 30), elves: Math.round(20 * limit / 30) }; }
 export const SPOT_CHARACTERS = ["santa", "mrs_claus", "santa_kid", "santa_girl", "elf", "elf_woman", "angel", "angel_girl", "reindeer", "fox", "polar_bear", "penguin", "snowman", "gingerbread"] as const;
 export type SpotCharacter = (typeof SPOT_CHARACTERS)[number];
 /** Tingene som kan endres i «Finn forskjellen» (hver har 3 varianter). */
@@ -1087,11 +1089,11 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || (door.teams.count !== 2 && door.teams.count !== 4) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
-    if (door.whack !== undefined && (!record(door.whack) || !(WHACK_GRIDS as readonly number[]).includes(Number(door.whack.grid)) || !(WHACK_LIMITS as readonly number[]).includes(Number(door.whack.timeLimit)))) return false;
+    if (door.whack !== undefined && (!record(door.whack) || !(WHACK_GRIDS as readonly number[]).includes(Number(door.whack.grid)) || !WHACK_VALID_LIMITS.includes(Number(door.whack.timeLimit)))) return false;
     if (door.spot !== undefined && (!record(door.spot) || !(SPOT_CHARACTERS as readonly string[]).includes(String(door.spot.character)) ||
       (door.spot.part !== undefined && !(SPOT_PARTS as readonly string[]).includes(String(door.spot.part))) ||
       (door.spot.variant !== undefined && (!Number.isInteger(door.spot.variant) || Number(door.spot.variant) < 1 || Number(door.spot.variant) > SPOT_VARIANTS)) ||
-      !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 5 || Number(door.spot.timeLimit) > 600)) return false;
+      !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 3 || Number(door.spot.timeLimit) > 600)) return false;
     for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
     for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || (door.memory.rows !== undefined && (door.memory.size !== 4 || ![2, 3, 4].includes(door.memory.rows as number))) || !Array.isArray(door.memory.cards) ||

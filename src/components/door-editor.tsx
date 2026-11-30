@@ -18,8 +18,6 @@ import {
   type MemorySymbol,
   WHACK_GRIDS,
   WHACK_LIMITS,
-  WHACK_SANTAS,
-  WHACK_ELVES,
   SPOT_CHARACTERS,
   SPOT_VARIANTS,
   type WhackGrid,
@@ -208,8 +206,8 @@ export function DoorEditor({
     if(block==="reaction") patch.reaction={target:"sym:star",count:4};
     if(block==="steal") patch.steal={};
     if(block==="either") patch.either={question:"",a:"",b:""};
-    if(block==="whack") patch.whack={grid:9,timeLimit:45,minusScore:20};
-    if(block==="spot") patch.spot={character:"gingerbread",timeLimit:30,minusScore:10};
+    if(block==="whack") patch.whack={grid:9,timeLimit:30,minusScore:2};
+    if(block==="spot") patch.spot={character:"gingerbread",timeLimit:10,minusScore:10};
     if(block==="teams") patch.teams={count:2,prizes:defaultTeamPrizes(2)};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
@@ -569,7 +567,7 @@ export function DoorEditor({
         </div>;
       case "whack":
         return <div className="competition-editor whack-editor">
-          <p className="field-help competition-intro">Nisser og alver titter opp av gavene og forsvinner ned igjen. Til sammen dukker det opp {WHACK_SANTAS} nisser: andelen mottakeren treffer, gir andelen av makspoengene. Det kommer også {WHACK_ELVES} alver med grønn lue – hver alv som treffes, trekker fra en tidel av minuspoengene.</p>
+          <p className="field-help competition-intro">Nisser og alver titter opp av gavene og forsvinner ned igjen. Jo flere nisser mottakeren treffer, jo flere poeng. Hver gang de treffer en alv (grønn lue), får de minuspoengene du setter under.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall gaver
               <select value={draft.whack?.grid ?? 9} onChange={event=>change({whack:{...draft.whack!,grid:Number(event.target.value) as WhackGrid}})}>
@@ -577,21 +575,21 @@ export function DoorEditor({
               </select>
             </label>
             <label>Spilletid
-              <select value={draft.whack?.timeLimit ?? 45} onChange={event=>change({whack:{...draft.whack!,timeLimit:Number(event.target.value)}})}>
+              <select value={draft.whack?.timeLimit ?? 30} onChange={event=>change({whack:{...draft.whack!,timeLimit:Number(event.target.value)}})}>
                 {WHACK_LIMITS.map(limit=><option key={limit} value={limit}>{limit} sekunder</option>)}
               </select>
             </label>
           </div>
-          <ScoreFields {...entryScoring(draft,"whack")} onChange={({max,minus})=>change({whack:{...draft.whack!,maxScore:max,minusScore:minus}})}/>
+          <ScoreFields {...entryScoring(draft,"whack")} minusLabel="Minuspoeng per alv" minusMax={10} onChange={({max,minus})=>change({whack:{...draft.whack!,maxScore:max,minusScore:minus}})}/>
           <CommentEditor question={draft.whack ?? {}} onChange={patch=>change({whack:{...draft.whack!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({whack:{...previous.whack!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("whack")}/>
         </div>;
       case "spot":
         return <div className="competition-editor spot-editor" {...validationAttributes(issues,"spot")}>
-          <p className="field-help competition-intro">Mottakeren ser originalen til venstre og bedrageren til høyre, og skal trykke på det som er forskjellig. Jo raskere, jo flere poeng – feil trykk gir 3 sekunder ekstra. Går tiden ut, gis minuspoengene.</p>
+          <p className="field-help competition-intro">Mottakeren ser originalen til venstre og bedrageren til høyre, og skal trykke på feilen ved bedrageren. Jo raskere, jo flere poeng – feil trykk gir 1 sekund ekstra. Går tiden ut, gis minuspoengene.</p>
           <SpotEditor value={draft.spot!} onChange={spot=>change({spot})}/>
           <FieldError issues={issues} field="spot" />
           <div className="quiz-scoring-fields timed-limit-fields">
-            <label>Tidsfrist<TimeLimitInput value={draft.spot?.timeLimit ?? 30} onChange={timeLimit=>change({spot:{...draft.spot!,timeLimit:Math.min(600,timeLimit)}})}/></label>
+            <label>Tidsfrist<TimeLimitInput value={draft.spot?.timeLimit ?? 10} onChange={timeLimit=>change({spot:{...draft.spot!,timeLimit:Math.min(600,timeLimit)}})}/></label>
           </div>
           <ScoreFields {...entryScoring(draft,"spot")} onChange={({max,minus})=>change({spot:{...draft.spot!,maxScore:max,minusScore:minus}})}/>
           <CommentEditor question={draft.spot ?? {}} onChange={patch=>change({spot:{...draft.spot!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({spot:{...previous.spot!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("spot")}/>

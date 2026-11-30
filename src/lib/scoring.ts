@@ -22,6 +22,7 @@ import {
   type DoorBlockId,
   type EntryBlock,
   type QuizQuestion,
+  whackCounts,
 } from "./model.ts";
 import { questionKey, type QuizProgress } from "./quiz-progress.ts";
 
@@ -69,9 +70,10 @@ export function collectPoints(scoring: Scoring, boxes: Record<string, number>, b
   return (boxes[String(box)] ?? 0) === 1 ? Math.round(scoring.max * box / 100) : 0;
 }
 
-/** Treff nissen: andelen av de 50 nissene som ble truffet gir maks, hver alv trekker fra en tidel av minuspoengene. Samme som tjeneren. */
-export function whackPoints(scoring: Scoring, hits: number, elves: number) {
-  return Math.round(scoring.max * Math.min(50, Math.max(0, hits)) / 50 - scoring.minus * Math.min(10, Math.max(0, elves)) / 10);
+/** Treff nissen: andelen av nissene som ble truffet gir andelen av maks; hver alv gir minuspoengene (0–10 per alv). Samme som tjeneren. */
+export function whackPoints(scoring: Scoring, hits: number, elves: number, limit: number) {
+  const { santas, elves: total } = whackCounts(limit);
+  return Math.round(scoring.max * Math.min(santas, Math.max(0, hits)) / santas - Math.min(10, scoring.minus) * Math.min(total, Math.max(0, elves)));
 }
 /** Fart 0–1: 1 ved 0 sekunder, 0 ved fristen. */
 export function speedShare(seconds: number, limit: number): number {

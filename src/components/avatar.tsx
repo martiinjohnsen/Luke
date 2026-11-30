@@ -171,13 +171,13 @@ export function AvatarFigure({value,seed="luke",className="",title,inset=false}:
 }
 
 /** Selve avatartegningen (0 0 180 180) uten svg-ramme, brukt også i kalenderforsiden. */
-export function AvatarArt({value:a,tint,hatTint,headOnly=false}:{value:Avatar;tint?:string;hatTint?:string;headOnly?:boolean}) {
+export function AvatarArt({value:a,tint,hatTint,headOnly=false,neckTransform,hatTransform}:{value:Avatar;tint?:string;hatTint?:string;headOnly?:boolean;neckTransform?:string;hatTransform?:string}) {
   const color=tint??colors[a.color], hatColor=hatTint??color;
   const biteMaskId=useId();
   const c=a.character;
   const neckStyle=({berry:"classic",forest:"thick",plum:"classic",thin:"classic",gold:"bow",ice:"tie",collar:"thick"} as Record<string,string>)[a.scarf]??a.scarf;
   const hatStyle=a.hat;
-  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell"].includes(neckStyle)?-6:neckStyle==="medal"?0:neckStyle==="lights"?-3:-11})`}><Neckwear style={neckStyle} color={color}/></g>;
+  const neck=neckStyle!=="none" && <g transform={`translate(0 ${neckStyle==="kerchief"?-9:["tie","bow","bell"].includes(neckStyle)?-6:neckStyle==="medal"?0:neckStyle==="lights"?-3:-11})`}><g transform={neckTransform}><Neckwear style={neckStyle} color={color}/></g></g>;
   return <>
     {hatStyle!=="none" && <Headwear style={hatStyle} color={hatColor} front={false}/>}
 
@@ -330,6 +330,6 @@ export function AvatarArt({value:a,tint,hatTint,headOnly=false}:{value:Avatar;ti
     </>}
 
     {c!=="santa" && neck}
-    {hatStyle!=="none" && <Headwear style={hatStyle} color={hatColor} front/>}
+    {hatStyle!=="none" && <g transform={hatTransform}><Headwear style={hatStyle} color={hatColor} front/></g>}
   </>;
 }

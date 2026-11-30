@@ -9,11 +9,11 @@ import { useDragReorder } from "./drag-reorder";
 import { validOrder } from "@/lib/model";
 
 /** Maks poeng og minuspoeng for en konkurranse (0–100 hver). */
-export function ScoreFields({ max, minus, onChange, withMinus = true }: { max: number; minus: number; onChange: (value: { max: number; minus: number }) => void; withMinus?: boolean }) {
+export function ScoreFields({ max, minus, onChange, withMinus = true, minusLabel = "Minuspoeng ved feil", minusMax = 100 }: { max: number; minus: number; onChange: (value: { max: number; minus: number }) => void; withMinus?: boolean; minusLabel?: string; minusMax?: number }) {
   return (
     <div className="quiz-scoring-fields score-fields">
       <label className="score-field"><span className="score-field-label">Maks poeng<small>0–100</small></span><ScoreInput label="Maks poeng" value={max} onChange={(value) => onChange({ max: value, minus })} /></label>
-      {withMinus && <label className="score-field"><span className="score-field-label">Minuspoeng ved feil<small>0–100</small></span><ScoreInput label="Minuspoeng ved feil" value={minus} onChange={(value) => onChange({ max, minus: value })} /></label>}
+      {withMinus && <label className="score-field"><span className="score-field-label">{minusLabel}<small>0–{minusMax}</small></span><ScoreInput label={minusLabel} max={minusMax} value={Math.min(minus, minusMax)} onChange={(value) => onChange({ max, minus: value })} /></label>}
     </div>
   );
 }

@@ -94,13 +94,18 @@ test("either/or: fewest wins, tie halves", async () => {
 test("whack, spot and word puzzles are valid door blocks", async () => {
   const { whackPoints } = await import("../src/lib/scoring.ts");
   const { whackSchedule } = await import("../src/lib/whack.ts");
-  assert.equal(whackPoints({ max: 100, minus: 20 }, 25, 2), 46);
-  assert.equal(whackPoints({ max: 100, minus: 20 }, 50, 0), 100);
-  assert.equal(whackPoints({ max: 100, minus: 20 }, 0, 10), -20);
-  for (const [slots, limit] of [[4, 30], [9, 45], [25, 60]]) {
+  const { whackCounts } = await import("../src/lib/model.ts");
+  assert.deepEqual(whackCounts(30), { santas: 40, elves: 20 });
+  assert.deepEqual(whackCounts(10), { santas: 13, elves: 7 });
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 20, 3, 30), 44);
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 40, 0, 30), 100);
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 0, 20, 30), -40);
+  assert.equal(whackPoints({ max: 100, minus: 20 }, 20, 1, 30), 40, "Minus per elf is at most 10");
+  for (const [slots, limit] of [[4, 10], [9, 20], [25, 30], [4, 30]]) {
     const pops = whackSchedule(123, slots, limit);
-    assert.equal(pops.length, 60);
-    assert.equal(pops.filter((pop) => pop.elf).length, 10);
+    const counts = whackCounts(limit);
+    assert.equal(pops.length, counts.santas + counts.elves);
+    assert.equal(pops.filter((pop) => pop.elf).length, counts.elves);
     assert.ok(pops.slice(0, 3).every((pop) => !pop.elf));
     assert.ok(pops.every((pop) => pop.at >= 0 && pop.at + pop.dur <= limit && pop.slot >= 0 && pop.slot < slots));
     // Aldri to figurer i samme gave samtidig.
@@ -108,7 +113,7 @@ test("whack, spot and word puzzles are valid door blocks", async () => {
     assert.deepEqual(whackSchedule(123, slots, limit), pops);
   }
   const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
-  let door = addDoorBlock(emptyDoor(1), "whack", { whack: { grid: 9, timeLimit: 45, minusScore: 20 } })!.door;
+  let door = addDoorBlock(emptyDoor(1), "whack", { whack: { grid: 9, timeLimit: 15, minusScore: 2 } })!.door;
   door = addDoorBlock(door, "spot", { spot: { character: "gingerbread", timeLimit: 30 } })!.door;
   assert.deepEqual(doorBlockOrder(door), ["whack", "spot"]);
   assert.ok(validateDoor(door).spot);

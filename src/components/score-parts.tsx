@@ -6,11 +6,11 @@ import type { BlockScore, DayScores, Scoring } from "@/lib/scoring";
 import { useAccount } from "./account-provider";
 
 /** Liten boks øverst til høyre før man starter: hvor mye man kan få (og miste). */
-export function ScoreBadge({ scoring, withMinus = true }: { scoring: Scoring; withMinus?: boolean }) {
+export function ScoreBadge({ scoring, withMinus = true, minusUnit = "ved feil" }: { scoring: Scoring; withMinus?: boolean; minusUnit?: string }) {
   return (
-    <span className="score-badge" aria-label={`Opptil ${scoring.max} poeng${withMinus && scoring.minus > 0 ? `, minus ${scoring.minus} ved feil` : ""}`}>
+    <span className="score-badge" aria-label={`Opptil ${scoring.max} poeng${withMinus && scoring.minus > 0 ? `, minus ${scoring.minus} ${minusUnit}` : ""}`}>
       <strong>Maks {scoring.max} p</strong>
-      {withMinus && scoring.minus > 0 && <small>−{scoring.minus} ved feil</small>}
+      {withMinus && scoring.minus > 0 && <small>−{scoring.minus} {minusUnit}</small>}
     </span>
   );
 }

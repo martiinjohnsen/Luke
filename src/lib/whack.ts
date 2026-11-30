@@ -1,4 +1,4 @@
-import { WHACK_ELVES, WHACK_SANTAS } from "./model.ts";
+import { whackCounts } from "./model.ts";
 
 export type Pop = { at: number; dur: number; slot: number; elf: boolean };
 function seeded(seed: number) {
@@ -8,17 +8,18 @@ function seeded(seed: number) {
 /** Når og hvor nissene og alvene dukker opp: samme rekkefølge for samme start (så spillet kan fortsette etter at luka lukkes). */
 export function whackSchedule(seed: number, slots: number, limit: number): Pop[] {
   const random = seeded(seed);
-  const total = WHACK_SANTAS + WHACK_ELVES;
-  const kinds = Array.from({ length: total }, (_, index) => index >= WHACK_SANTAS);
+  const { santas, elves } = whackCounts(limit);
+  const total = santas + elves;
+  const kinds = Array.from({ length: total }, (_, index) => index >= santas);
   // De tre første er alltid nisser.
   for (let i = total - 1; i > 3; i--) { const j = 3 + Math.floor(random() * (i - 2)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-  const start = 0.8, end = limit - 0.3, gap = (end - start - 1.2) / total;
+  const start = limit <= 10 ? 0.5 : 0.8, end = limit - 0.3, gap = (end - start - 1) / total;
   const busy = new Array<number>(slots).fill(-1);
   const pops: Pop[] = [];
   let last = -1;
   for (let i = 0; i < total; i++) {
     // Litt raskere mot slutten.
-    let dur = 1.3 - 0.5 * (i / total);
+    let dur = (limit <= 15 ? 1.1 : 1.3) - 0.45 * (i / total);
     let at = start + i * gap + (random() - 0.5) * gap * 0.8;
     const free = Array.from({ length: slots }, (_, slot) => slot).filter((slot) => busy[slot] < at - 0.15);
     const choices = free.length > 1 ? free.filter((slot) => slot !== last) : free;

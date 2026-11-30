@@ -4,7 +4,7 @@ insert into auth.users(id,email,email_confirmed_at) values
  ('a8000000-0000-4000-8000-000000000003','ng-b@example.invalid',now());
 insert into public.luke_calendars(id,owner_id,document) values('ng-test','a8000000-0000-4000-8000-000000000001',jsonb_build_object('year',2020,'doors',jsonb_build_array(
   jsonb_build_object('day',1,'kind','message','title','','body','','contentOrder',jsonb_build_array('whack','spot'),
-    'whack',jsonb_build_object('grid',9,'timeLimit',30,'maxScore',100,'minusScore',20),
+    'whack',jsonb_build_object('grid',9,'timeLimit',30,'maxScore',100,'minusScore',2),
     'spot',jsonb_build_object('character','gingerbread','part','pin','variant',1,'timeLimit',30,'maxScore',100,'minusScore',10)))));
 insert into public.luke_members(calendar_id,user_id) values('ng-test','a8000000-0000-4000-8000-000000000002'),('ng-test','a8000000-0000-4000-8000-000000000003');
 insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values
@@ -17,12 +17,12 @@ end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a8000000-0000-4000-8000-000000000002',true);
 do $$ declare ok boolean:=false; r jsonb; begin
-  begin perform public.submit_luke_entry('ng-test',1,'whack','{"hits":51,"elves":0}'); exception when others then ok:=true; end;
-  assert ok,'More than 50 santas is rejected';
-  r:=public.submit_luke_entry('ng-test',1,'whack','{"hits":25,"elves":2}');
-  assert (r->'scores'->'whack'->>'points')::integer=46,'Half the santas minus two elves gives 50 − 4, got '||(r->'scores'->'whack'->>'points');
+  begin perform public.submit_luke_entry('ng-test',1,'whack','{"hits":41,"elves":0}'); exception when others then ok:=true; end;
+  assert ok,'More than 40 santas in 30 seconds is rejected';
+  r:=public.submit_luke_entry('ng-test',1,'whack','{"hits":20,"elves":3}');
+  assert (r->'scores'->'whack'->>'points')::integer=44,'Half the santas minus three elves at 2 gives 50 − 6, got '||(r->'scores'->'whack'->>'points');
   r:=public.submit_luke_entry('ng-test',1,'spot','{"misses":1}');
-  assert (r->'entries'->'spot'->>'seconds')::numeric between 12.9 and 15,'Each miss adds 3 seconds, got '||(r->'entries'->'spot'->>'seconds');
+  assert (r->'entries'->'spot'->>'seconds')::numeric between 10.9 and 13,'Each miss adds 1 second, got '||(r->'entries'->'spot'->>'seconds');
   assert (r->'scores'->'spot'->>'points')::integer between 20 and 100 and (r->'scores'->'spot'->>'done')::boolean,'Found difference scores by time';
 end $$;
 select set_config('request.jwt.claim.sub','a8000000-0000-4000-8000-000000000003',true);

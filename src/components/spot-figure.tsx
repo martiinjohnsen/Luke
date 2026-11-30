@@ -9,14 +9,15 @@ import type { SpotCharacter, SpotPart } from "@/lib/model";
  */
 export const spotPartNames: Record<SpotPart, string> = { hat: "Hodeplagget", neck: "Halsplagget", buttons: "Knappene", pin: "Nålen", bauble: "Julekula", flake: "Snøfnugget" };
 
-/** Områdene man kan trykke på for hver ting (litt romslige, så det er lett å treffe på mobil). */
+/** Områdene man kan trykke på for hver ting (litt romslige, så det er lett å treffe på mobil).
+ *  Små ting sjekkes først, så julekula og snøfnugget i hjørnene vinner over lua. */
 export const spotAreas: Record<SpotPart, { x: number; y: number; w: number; h: number }[]> = {
-  hat: [{ x: 36, y: 4, w: 118, h: 68 }],
-  neck: [{ x: 42, y: 106, w: 96, h: 40 }, { x: 100, y: 138, w: 36, h: 42 }],
-  buttons: [{ x: 78, y: 142, w: 22, h: 38 }],
-  pin: [{ x: 44, y: 145, w: 30, h: 28 }],
-  bauble: [{ x: 4, y: 0, w: 32, h: 40 }],
-  flake: [{ x: 142, y: 4, w: 36, h: 38 }],
+  bauble: [{ x: 0, y: 0, w: 40, h: 50 }],
+  flake: [{ x: 138, y: 0, w: 42, h: 46 }],
+  pin: [{ x: 44, y: 144, w: 32, h: 30 }],
+  buttons: [{ x: 77, y: 140, w: 26, h: 40 }],
+  neck: [{ x: 42, y: 106, w: 96, h: 38 }, { x: 103, y: 136, w: 34, h: 44 }],
+  hat: [{ x: 38, y: 4, w: 118, h: 68 }],
 };
 export function spotPartAt(x: number, y: number): SpotPart | null {
   for (const part of Object.keys(spotAreas) as SpotPart[])
@@ -32,27 +33,31 @@ function baseHat(character: SpotCharacter): Avatar["hat"] {
   if (character === "elf" || character === "elf_woman") return "beanie";
   return "wintercap";
 }
-/** Figuren med eventuell endring: avatar pluss farge på halsplagg (tint) og hodeplagg (hatTint). */
+/** Figuren med eventuell endring. Endringene er små: fasong, størrelse, plassering eller noe som mangler – ikke farge. */
 function avatarFor(character: SpotCharacter, part: SpotPart | undefined, variant: number) {
   const hat = baseHat(character);
   const santa = santaLike.includes(character), elf = character.startsWith("elf");
-  let hatTint = santa ? "#c0505a" : elf ? "#3f7f60" : "#465b7d";
-  let tint = santa ? "#426a5a" : "#ad5966";
+  const hatTint = santa ? "#c0505a" : elf ? "#3f7f60" : "#465b7d";
+  const tint = santa ? "#426a5a" : "#ad5966";
   const avatar: { -readonly [K in keyof Avatar]: Avatar[K] } = { character, sweater: "knit", color: "berry", scarf: "classic", glasses: "none", hat };
+  let hatTransform: string | undefined, neckTransform: string | undefined;
   if (part === "hat") {
-    if (variant === 1) { if (hat === "halo") avatar.hat = "starband"; else hatTint = elf ? "#ba8d4d" : "#426a5a"; }
-    if (variant === 2) avatar.hat = hat === "crown" ? "beret" : "crown";
-    if (variant === 3) avatar.hat = hat === "party" ? "beret" : "party";
+    // Litt på skrå, litt større, eller sitter litt lavere.
+    if (variant === 1) hatTransform = "rotate(-7 90 56)";
+    if (variant === 2) hatTransform = "translate(90 58) scale(1.1) translate(-90 -58)";
+    if (variant === 3) hatTransform = "translate(0 6)";
   }
   if (part === "neck") {
-    if (variant === 1) tint = santa ? "#ba8d4d" : "#465b7d";
-    if (variant === 2) avatar.scarf = "bow";
-    if (variant === 3) avatar.scarf = "thick";
+    // Tykt skjerf, smalere skjerf, eller skjerfet sitter lavere.
+    if (variant === 1) avatar.scarf = "thick";
+    if (variant === 2) neckTransform = "translate(90 0) scale(.84 1) translate(-90 0)";
+    if (variant === 3) neckTransform = "translate(0 6)";
   }
-  return { avatar: avatar as Avatar, tint, hatTint };
+  return { avatar: avatar as Avatar, tint, hatTint, hatTransform, neckTransform };
 }
 
-const gold = "#e3b84f", red = "#c0505a", green = "#3f7f60", ice = "#7fa3c4";
+const gold = "#e3b84f", red = "#c0505a", ice = "#7fa3c4";
+const bust = "M34 180C36 142 58 121 90 121s54 21 56 59Z";
 function starPoints(cx: number, cy: number, outer: number, inner = outer * 0.45) {
   return Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? inner : outer; return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`; }).join(" ");
 }
@@ -70,29 +75,28 @@ function Flake({ x, y, r, color }: { x: number; y: number; r: number; color: str
 function Extras({ part, variant }: { part?: SpotPart; variant: number }) {
   const v = (name: SpotPart) => part === name ? variant : 0;
   const buttons = v("buttons"), pin = v("pin"), bauble = v("bauble"), flake = v("flake");
+  const drop = bauble === 3 ? 6 : 0;
   return <>
-    {/* Knapper */}
+    {/* Knapper: en mangler, en er mindre, eller en er en stjerne */}
     {[150, 162, 174].map((y, index) => {
-      if (buttons === 3 && index === 2) return null;
+      if (buttons === 1 && index === 2) return null;
       const middle = index === 1;
-      if (buttons === 2 && middle) return <polygon key={y} points={starPoints(90, y, 6.2)} fill={gold} stroke="#a77f2e" strokeWidth="1" />;
-      return <circle key={y} cx="90" cy={y} r="4.4" fill={buttons === 1 && middle ? red : gold} stroke={buttons === 1 && middle ? "#8e3540" : "#a77f2e"} strokeWidth="1.2" />;
+      if (buttons === 3 && middle) return <polygon key={y} points={starPoints(90, y, 6)} fill={gold} stroke="#a77f2e" strokeWidth="1" />;
+      return <circle key={y} cx="90" cy={y} r={buttons === 2 && middle ? 2.9 : 4.4} fill={gold} stroke="#a77f2e" strokeWidth="1.2" />;
     })}
-    {/* Nål på brystet */}
-    {pin === 1 ? <Heart x={59} y={159} size={7} fill={red} />
-      : pin === 3 ? <circle cx="59" cy="159" r="6.5" fill={green} stroke="#2c5a44" strokeWidth="1.2" />
-      : <polygon points={starPoints(59, 159, 8.5)} fill={pin === 2 ? "#dfe4ea" : gold} stroke={pin === 2 ? "#9aa4ae" : "#a77f2e"} strokeWidth="1" />}
-    {/* Julekule som henger i hjørnet */}
-    <path d="M20 0v13" stroke="#9a8f86" strokeWidth="1.5" />
-    <rect x="16" y="12" width="8" height="5" rx="1.5" fill="#c9b27a" />
-    {bauble === 2 ? <polygon points={starPoints(20, 27, 11)} fill={gold} />
-      : <>
-        <circle cx="20" cy="27" r="10" fill={bauble === 1 ? green : red} />
-        {bauble === 3 && <path d="M10.5 26q9.5 4 19 0" stroke="#fff" strokeWidth="2.6" fill="none" />}
-        <circle cx="16.5" cy="23.5" r="2.4" fill="#fff" opacity=".55" />
-      </>}
-    {/* Snøfnugg i hjørnet */}
-    {flake === 2 ? <polygon points={starPoints(160, 22, 11)} fill={ice} /> : <Flake x={160} y={22} r={flake === 3 ? 6.5 : 11} color={flake === 1 ? gold : ice} />}
+    {/* Nål på brystet: rund i stedet for stjerne, mindre, eller et hjerte */}
+    {pin === 1 ? <circle cx="59" cy="159" r="6.6" fill={gold} stroke="#a77f2e" strokeWidth="1" />
+      : pin === 3 ? <Heart x={59} y={159} size={7} fill={gold} />
+      : <polygon points={starPoints(59, 159, pin === 2 ? 6.2 : 8.5)} fill={gold} stroke="#a77f2e" strokeWidth="1" />}
+    {/* Julekule: hvit stripe, mindre, eller henger lavere */}
+    <path d={`M20 0v${13 + drop}`} stroke="#9a8f86" strokeWidth="1.5" />
+    <rect x="16" y={12 + drop} width="8" height="5" rx="1.5" fill="#c9b27a" />
+    <circle cx="20" cy={27 + drop} r={bauble === 2 ? 7.5 : 10} fill={red} />
+    {bauble === 1 && <path d="M10.5 26q9.5 4 19 0" stroke="#fff" strokeWidth="2.6" fill="none" />}
+    <circle cx={bauble === 2 ? 17.5 : 16.5} cy={(bauble === 2 ? 24.5 : 23.5) + drop} r="2.2" fill="#fff" opacity=".55" />
+    {/* Snøfnugg: mindre, en stjerne, eller vridd */}
+    {flake === 2 ? <polygon points={starPoints(160, 22, 10)} fill={ice} />
+      : <g transform={flake === 3 ? "rotate(30 160 22)" : undefined}><Flake x={160} y={22} r={flake === 1 ? 8 : 11} color={ice} /></g>}
   </>;
 }
 
@@ -109,7 +113,10 @@ export function SpotFigure({ character, part, variant = 0, highlight, marks = []
         const box = event.currentTarget.getBoundingClientRect();
         onPick((event.clientX - box.left) / box.width * 180, (event.clientY - box.top) / box.height * 180);
       } : undefined}>
-      {(() => { const look = avatarFor(character, changed, variant); return <AvatarArt value={look.avatar} tint={look.tint} hatTint={look.hatTint} />; })()}
+      {/* Snømannen og pepperkakemannen har egne knapper på magen: tegn en glatt overkropp i stedet. */}
+      {character === "snowman" && <path d={bust} fill="#f4f6f8" stroke="#e2e6ec" strokeWidth="1.5" />}
+      {character === "gingerbread" && <path d={bust} fill="#c98a4e" />}
+      {(() => { const look = avatarFor(character, changed, variant); return <AvatarArt value={look.avatar} tint={look.tint} hatTint={look.hatTint} hatTransform={look.hatTransform} neckTransform={look.neckTransform} headOnly={character === "snowman" || character === "gingerbread"} />; })()}
       <Extras part={changed} variant={variant} />
       {highlight && spotAreas[highlight].slice(0, 1).map((area, index) => (
         <ellipse key={index} className="spot-ring" cx={area.x + area.w / 2} cy={area.y + area.h / 2} rx={area.w / 2 + 4} ry={area.h / 2 + 4} />

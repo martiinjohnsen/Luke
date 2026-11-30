@@ -18,7 +18,7 @@ import { useDragReorder } from "./drag-reorder";
 import { eitherPoints, stealPoints, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
-import { WHACK_SANTAS } from "@/lib/model";
+import { whackCounts } from "@/lib/model";
 import { whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
@@ -135,12 +135,13 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
 }
 
 function Section({ block, children, title, readOnly = false, badge }: { block: EntryBlock; title: string; children: React.ReactNode; readOnly?: boolean; badge?: Scoring | null }) {
+  const minusUnit = block === "whack" ? "per alv" : "ved feil";
   return (
     <section className={`competition-block competition-${block}${readOnly ? " is-summary" : ""}`}>
       {!readOnly && <h3 className="competition-heading">
         <span className="competition-marks"><span className={`competition-mark is-${block}`} title={entryNames[block]}><Icon name={entryIcons[block]} size={20} /><span className="sr-only">{entryNames[block]}</span></span></span>
         <span>{title}</span>
-        {badge && <ScoreBadge scoring={badge} withMinus={hasMinus(block)} />}
+        {badge && <ScoreBadge scoring={block === "whack" ? { ...badge, minus: Math.min(10, badge.minus) } : badge} withMinus={hasMinus(block)} minusUnit={minusUnit} />}
       </h3>}
       {children}
     </section>
@@ -317,7 +318,7 @@ function GameStart({ block, limit, onStart, busy, error, scoring }: { block: Gam
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene til bildet er helt – jo raskere, jo flere poeng.${minus}`
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute – jo flere, jo flere poeng.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
-    : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på den på bedrageren så fort du kan. Feil trykk gir 3 sekunder ekstra.${minus}`;
+    : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Feil trykk gir 1 sekund ekstra.${minus}`;
   return (
     <div className="timed-quiz timed-quiz-start">
       <button type="button" className="timed-quiz-tap" disabled={busy} onClick={onStart}>
@@ -968,7 +969,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   useEffect(() => {
     if (readOnly || game.done || game.startedAt === null || game.remaining > 0 || sent.current) return;
     sent.current = true;
-    void game.finish({ hits: santas, elves }, 0, whackPoints(game.scoring, santas, elves));
+    void game.finish({ hits: santas, elves }, 0, whackPoints(game.scoring, santas, elves, limit));
   }, [game.remaining <= 0, game.startedAt, game.done, readOnly]);
   function active(slot: number): { index: number; hit: boolean } | null {
     for (let index = 0; index < pops.length; index++) {
@@ -999,7 +1000,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
         {game.done ? (
           <div className="quiz-result-message is-right" role="status">
-            <p className="quiz-result-status">{readOnly ? "Traff" : "Du traff"} {result?.hits ?? 0} av {WHACK_SANTAS} nisser{result?.elves ? ` og ${result.elves} ${result.elves === 1 ? "alv" : "alver"}` : ""}</p>
+            <p className="quiz-result-status">{readOnly ? "Traff" : "Du traff"} {result?.hits ?? 0} av {whackCounts(limit).santas} nisser{result?.elves ? ` og ${result.elves} ${result.elves === 1 ? "alv" : "alver"}` : ""}</p>
             <ScoreLine score={score} />
           </div>
         ) : game.running ? (
@@ -1041,7 +1042,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
   const missCount = game.done?.value.misses ?? misses;
   function pick(x: number, y: number) {
     if (!game.running || found) return;
-    if (spotPartAt(x, y) === spot.part) { setFound(true); void game.finish({ misses }, misses * 3); return; }
+    if (spotPartAt(x, y) === spot.part) { setFound(true); void game.finish({ misses }, misses); return; }
     const next = misses + 1;
     setMisses(next); game.saveProgress({ misses: next });
     const id = Date.now() + Math.random();
@@ -1072,7 +1073,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
             {game.done ? (
               <div className="quiz-result-message is-right" role="status">
                 <p className="quiz-result-status">{readOnly ? "Fant forskjellen" : "Du fant forskjellen!"}</p>
-                {spot.part && <p className="score-note">{spotPartNames[spot.part]} var forskjellig{missCount ? ` · ${missCount} feil trykk (+${missCount * 3} s)` : ""}</p>}
+                {spot.part && <p className="score-note">{spotPartNames[spot.part]} var forskjellig{missCount ? ` · ${missCount} feil trykk (+${missCount} s)` : ""}</p>}
                 <ScoreLine score={game.score} />
               </div>
             ) : <p className="field-help" role="status">Sender …</p>}
@@ -1080,7 +1081,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
         ) : (
           <>
             {pair(false)}
-            <p className="field-help spot-status">Trykk på det som er forskjellig på bedrageren.{misses ? ` Feil trykk: ${misses} (+${misses * 3} s)` : ""}</p>
+            <p className="field-help spot-status">Trykk på feilen ved bedrageren.{misses ? ` Feil trykk: ${misses} (+${misses} s)` : ""}</p>
           </>
         )}
         <EntryNote note={door.spot} sender={calendar.sender} show={!readOnly && (!!game.done || game.over)} />
