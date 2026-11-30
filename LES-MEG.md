@@ -1995,3 +1995,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v141 (migrasjon `202611300005_more_santas.sql`, kjørt og verifisert): 52 nisser og 26 alver per 30 s. Tempokurven er brattere (`p^0.6`): rolig start, raskere slutt. Med få gaver kortes synlig tid ned (`localGap × gaver × 0,8`), så figurene aldri kolliderer i samme gave.
 - v142 (migrasjon `202611300006_even_more_santas.sql`, kjørt og verifisert): 64 nisser og 32 alver per 30 s. Kortere synlig tid: 1,25 → 0,68 s (1,1 → 0,62 s på korte spill), minst 0,42 s.
 - v143: Synlig tid i Treff nissen krymper i takt med tempoet (følger tidskurven `p^0.6`): ca. 1,2 s i starten, 0,77 s midtveis, 0,55 s på slutten (10 s: 1,0 → 0,5 s). Minst 0,4 s.
+- v144: Slutten av Treff nissen var nesten umulig. Synlig tid krymper nå mildere: ca. 1,3 s i starten, 0,94 s midtveis, 0,75 s på slutten (10 s: 1,1 → 0,7 s; 2x2 minst 0,6 s). Minst 0,5 s.
