@@ -419,7 +419,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
-  const prizeText = "Laget med flest poeng til sammen får ekstra poeng. De kommer når alle er ferdige med dagens konkurranser eller dagen er over. Den som ikke rekker dagens konkurranser, teller som snittet av resten av laget.";
+  const prizeText = "Laget med flest poeng til sammen får ekstra poeng. De kommer når alle er ferdige med dagens konkurranser eller dagen er over. Den som ikke rekker dagens konkurranser, teller som snittet av resten av laget, men får ikke premien.";
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
       <h3>{title}</h3>
