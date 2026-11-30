@@ -16,8 +16,8 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
   // Litt pause etter start, så starter det rolig og går gradvis fortere (tempoet følger spilletiden,
   // så et 10-sekunders spill øker raskere enn et på 30). Mot slutten kommer de litt tettere enn snittet.
   const start = limit <= 10 ? 1.5 : 2, end = limit - 0.3, span = end - start - 1;
-  const curve = (p: number) => Math.pow(p, 0.72);
-  const [slowDur, fastDur] = limit <= 15 ? [1.25, 0.8] : [1.45, 0.9];
+  const curve = (p: number) => Math.pow(p, 0.6);
+  const [slowDur, fastDur] = limit <= 15 ? [1.3, 0.78] : [1.5, 0.85];
   const busy = new Array<number>(slots).fill(-1);
   const pops: Pop[] = [];
   let last = -1;
@@ -25,7 +25,8 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
     const p = total > 1 ? i / (total - 1) : 0;
     const localGap = span * (curve(Math.min(1, p + 1 / total)) - curve(p));
     // Synlig lenge i starten, kortere mot slutten.
-    let dur = slowDur - (slowDur - fastDur) * p;
+    // Med få gaver blir de kortere synlige, så de alltid får plass (aldri to i samme gave samtidig).
+    let dur = Math.min(slowDur - (slowDur - fastDur) * p, Math.max(0.5, localGap * slots * 0.8));
     let at = start + span * curve(p) + (random() - 0.5) * localGap * 0.7;
     if (at < start) at = start + random() * 0.2;
     const free = Array.from({ length: slots }, (_, slot) => slot).filter((slot) => busy[slot] < at - 0.15);

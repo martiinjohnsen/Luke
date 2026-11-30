@@ -244,8 +244,8 @@ export type WhackGrid = (typeof WHACK_GRIDS)[number];
 /** Spilletid i «Treff nissen» (45 og 60 godtas fortsatt for eldre luker, men tilbys ikke). */
 export const WHACK_LIMITS = [10, 15, 20, 30] as const;
 const WHACK_VALID_LIMITS = [10, 15, 20, 30, 45, 60];
-/** Antall nisser og alver ut fra spilletiden: 46 nisser og 23 alver på 30 sekunder (samme som tjeneren). */
-export function whackCounts(limit: number) { return { santas: Math.round(46 * limit / 30), elves: Math.round(23 * limit / 30) }; }
+/** Antall nisser og alver ut fra spilletiden: 52 nisser og 26 alver på 30 sekunder (samme som tjeneren). */
+export function whackCounts(limit: number) { return { santas: Math.round(52 * limit / 30), elves: Math.round(26 * limit / 30) }; }
 export const SPOT_CHARACTERS = ["santa", "mrs_claus", "santa_kid", "santa_girl", "elf", "elf_woman", "angel", "angel_girl", "reindeer", "fox", "polar_bear", "penguin", "snowman", "gingerbread"] as const;
 export type SpotCharacter = (typeof SPOT_CHARACTERS)[number];
 /** Tingene som kan endres i «Finn forskjellen» (hver har 3 varianter). */

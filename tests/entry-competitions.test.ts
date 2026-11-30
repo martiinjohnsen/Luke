@@ -95,12 +95,12 @@ test("whack, spot and word puzzles are valid door blocks", async () => {
   const { whackPoints } = await import("../src/lib/scoring.ts");
   const { whackSchedule } = await import("../src/lib/whack.ts");
   const { whackCounts } = await import("../src/lib/model.ts");
-  assert.deepEqual(whackCounts(30), { santas: 46, elves: 23 });
-  assert.deepEqual(whackCounts(10), { santas: 15, elves: 8 });
-  assert.equal(whackPoints({ max: 100, minus: 2 }, 23, 3, 30), 44);
-  assert.equal(whackPoints({ max: 100, minus: 2 }, 46, 0, 30), 100);
-  assert.equal(whackPoints({ max: 100, minus: 2 }, 0, 23, 30), -46);
-  assert.equal(whackPoints({ max: 100, minus: 20 }, 23, 1, 30), 40, "Minus per elf is at most 10");
+  assert.deepEqual(whackCounts(30), { santas: 52, elves: 26 });
+  assert.deepEqual(whackCounts(10), { santas: 17, elves: 9 });
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 26, 3, 30), 44);
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 52, 0, 30), 100);
+  assert.equal(whackPoints({ max: 100, minus: 2 }, 0, 26, 30), -52);
+  assert.equal(whackPoints({ max: 100, minus: 20 }, 26, 1, 30), 40, "Minus per elf is at most 10");
   for (const [slots, limit] of [[4, 10], [9, 20], [25, 30], [4, 30]]) {
     const pops = whackSchedule(123, slots, limit);
     const counts = whackCounts(limit);

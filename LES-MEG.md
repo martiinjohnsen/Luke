@@ -1992,3 +1992,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v138: Skjulte figurer i Treff nissen ligger dypere (translateY 140 %), så alvens dusk ikke titter fram over gaven før figuren kommer opp.
 - v139: Treff nissen-figurene stiger opp fra lokkets overkant og overlapper aldri gaven (Safari tegnet av og til skjegget oppå gaven). Første figur kommer etter 1,6 s (1,1 s på 10 s-spill).
 - v140: Treff nissen starter etter 2 s (1,5 s på 10 s-spill), og så øker tempoet gradvis (`curve = p^0.72` over hele spilletiden): rolig i starten, litt tettere enn det gamle snittet på slutten. Figurene er synlige 1,45 → 0,9 s (1,25 → 0,8 s på korte spill).
+- v141 (migrasjon `202611300005_more_santas.sql`, kjørt og verifisert): 52 nisser og 26 alver per 30 s. Tempokurven er brattere (`p^0.6`): rolig start, raskere slutt. Med få gaver kortes synlig tid ned (`localGap × gaver × 0,8`), så figurene aldri kolliderer i samme gave.
