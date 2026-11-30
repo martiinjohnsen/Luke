@@ -132,8 +132,13 @@ test("whack, spot and word puzzles are valid door blocks", async () => {
 
 test("timed quizzes give reading time before speed counts", async () => {
   const { quizTimedPerformance, timedPerformance } = await import("../src/lib/scoring.ts");
-  assert.equal(quizTimedPerformance(4, 10), 1);
-  assert.ok(quizTimedPerformance(4.5, 10) > 0.99);
+  // Lesetid: høyst 3 s og høyst 15 % av fristen er gratis.
+  assert.equal(quizTimedPerformance(1.5, 10), 1);
+  assert.equal(quizTimedPerformance(4, 30), 1);
+  assert.ok(quizTimedPerformance(4, 10) > 0.9);
+  // Halve tiden på en kort frist gir ikke nesten fullt (før: 5,5 av 10 s ga 96).
+  const half = quizTimedPerformance(5.5, 10);
+  assert.ok(half > 0.65 && half < 0.85, String(half));
   assert.ok(quizTimedPerformance(6, 10) > timedPerformance(6, 10));
   assert.ok(Math.abs(quizTimedPerformance(10, 10) - 0.2) < 1e-9);
 });
