@@ -9840,8 +9840,9 @@ label.button:has(input:focus-visible) { outline: 3px solid #b09ac6; outline-offs
 .podium-character { display: grid; place-items: end center; width: 100%; height: 105px; }
 .podium-character .avatar-figure { width: min(100%,112px); height: 112px; }
 .podium-step { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; width: 100%; min-height: 126px; padding: 16px 6px; border: 1px solid color-mix(in srgb,var(--primary) 25%,var(--line)); border-radius: 14px 14px 5px 5px; background: color-mix(in srgb,var(--primary) 20%,#fff); box-shadow: inset 0 2px 0 #ffffffaa, 0 8px 22px #39254010; }
-.podium-1 .podium-step { min-height: 170px; background: color-mix(in srgb,#e8c57f 31%,#fff); border-color: #d8bd86; }
-.podium-3 .podium-step { min-height: 105px; background: color-mix(in srgb,#b77c5d 18%,#fff); }
+.podium-1 .podium-step { min-height: 170px; background: var(--gold-fill); border-color: var(--gold-line); }
+.podium-2 .podium-step { background: var(--silver-fill); border-color: var(--silver-line); }
+.podium-3 .podium-step { min-height: 105px; background: var(--bronze-fill); border-color: var(--bronze-line); }
 .podium-step .podium-medal { font: 34px/1 var(--serif); color: var(--primary-dark); }
 .podium-step strong { font-size: 12px; overflow-wrap: anywhere; }
 .podium-step > span:not(.podium-medal) { color: var(--muted); font-size: 11px; }
@@ -10527,8 +10528,12 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .team-avatar .avatar-figure { width: 100%; height: 100%; }
 .team-total { margin: 0; display: flex; align-items: baseline; gap: 4px; font: 700 22px var(--font); color: var(--primary-dark); font-variant-numeric: tabular-nums; }
 .team-total > span { font-size: 12px; font-weight: 400; color: var(--muted); }
-.team-total em { margin-left: auto; padding: 2px 8px; border-radius: 999px; background: var(--neutral-fill); color: var(--muted); font: 700 10.5px var(--font); }
-.team-total em.is-first { background: #f4e3b0; color: #7a5a12; }
+.team-total .team-badges { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: inherit; color: inherit; }
+.team-place, .team-prize { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--medal-line, var(--line)); background: var(--medal-fill, var(--neutral-fill)); color: var(--medal-ink, var(--muted)); font: 700 12.5px/1.2 var(--font); font-style: normal; white-space: nowrap; }
+.team-place.place-1 { --medal-fill: var(--gold-fill); --medal-line: var(--gold-line); --medal-ink: var(--gold-ink); }
+.team-place.place-2 { --medal-fill: var(--silver-fill); --medal-line: var(--silver-line); --medal-ink: var(--silver-ink); }
+.team-place.place-3 { --medal-fill: var(--bronze-fill); --medal-line: var(--bronze-line); --medal-ink: var(--bronze-ink); }
+.team-prize { --medal-fill: #fff; --medal-ink: var(--primary-dark); font-size: 11.5px; padding: 3px 8px; }
 .team-names { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12.5px; }
 .team-names li { display: flex; justify-content: space-between; gap: 8px; color: var(--primary-dark); }
 .team-names li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -10787,3 +10792,16 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Dagens lag ligger mellom pallen og tabellen; overskriften «Ledertavle» står over selve tabellen. */
 .quiz-leaderboard .team-board { margin: 18px 0 20px; }
 .quiz-leaderboard h3.leaderboard-table-title { margin-top: 18px; }
+
+/* Medaljefarger (pallen og plassene i lagkampen): dempede, så de passer resten av siden. */
+:root {
+  --gold-fill: color-mix(in srgb, #e3bf6a 34%, #fff); --gold-line: #d8bd86; --gold-ink: #7a5a12;
+  --silver-fill: color-mix(in srgb, #aeb5c2 32%, #fff); --silver-line: #c3c8d1; --silver-ink: #4f5664;
+  --bronze-fill: color-mix(in srgb, #c48a64 28%, #fff); --bronze-line: #d3ad93; --bronze-ink: #7a4a2c;
+}
+.team-board-note { font-style: italic; }
+.team-total { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 600px) {
+  .team-place { padding: 3px 8px; font-size: 11px; }
+  .team-prize { padding: 2px 6px; font-size: 10.5px; }
+}

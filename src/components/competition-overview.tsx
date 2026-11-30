@@ -412,14 +412,12 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
-  const prizeText = view.count === 2 || view.prizes.slice(1).every((value) => value === 0)
-    ? `Laget med flest poeng til sammen får ${view.prizes[0]} ekstra poeng hver når alle er ferdige med dagens konkurranser eller dagen er over.`
-    : `Når alle er ferdige med dagens konkurranser eller dagen er over, får hvert lag ekstra poeng etter plassering: ${view.prizes.map((value, index) => `${index + 1}. plass ${value}`).join(", ")}.`;
+  const prizeText = "Laget med flest poeng til sammen får ekstra poeng hver når alle er ferdige med dagens konkurranser eller dagen er over.";
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
       <h3>{title}</h3>
       {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
-      <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText} Lagene trekkes på nytt hver dag, og alt dere får av poeng i dag teller for laget. Har et lag færre deltakere, får det en medhjelper med lagets snittpoeng.</p>
+      <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText}</p>
       <div className="team-grid">
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
@@ -434,9 +432,10 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
                   {team.helpers > 0 && team.members.length <= 5 && <span className="team-avatar team-helper" title="Medhjelper"><Icon name="user" size={18} /></span>}
                 </div>
                 <p className="team-total">{team.total}<span> poeng</span>{team.members.length > 0 && (() => {
-                  // Plassering: likt antall poeng gir samme plass.
+                  // Plassering: likt antall poeng gir samme plass. Premien for plassen vises ved siden av (+20 p).
                   const place = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
-                  return <em className={place === 1 ? "is-first" : ""}>{place}. plass</em>;
+                  const prize = view.prizes[place - 1] ?? 0;
+                  return <span className="team-badges"><em className={`team-place place-${place}`}>{place}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
                 })()}</p>
                 <ul className="team-names">
                   {team.members.map((member) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span>{member.person!.name}</span><span>{member.points}</span></li>)}
@@ -784,8 +783,8 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
         {mode === "group" && shown.length > 1
           ? <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} between={teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />} />
           : teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />}
-        {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />
+        {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         {owner ? (
           mode === "group"
             ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} />
