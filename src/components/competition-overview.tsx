@@ -105,13 +105,13 @@ function defaultReaction(salt: string, personId: string): Reaction {
 }
 const EMOJI = /\p{Extended_Pictographic}/u;
 const isEmoji = (text: string) => EMOJI.test(text) && !/[\p{L}\p{N}]/u.test(text);
-/** Ett ord (høyst 7 tegn) eller én emoji. Alt etter første mellomrom forsvinner. */
+/** Ett ord (høyst 6 tegn) eller én emoji. Alt etter første mellomrom forsvinner. */
 function reactionText(value: string) {
   const trimmed = value.replace(/^\s+/, "");
   if (!trimmed) return "";
   const first = new Intl.Segmenter("nb", { granularity: "grapheme" }).segment(trimmed)[Symbol.iterator]().next().value?.segment ?? "";
   if (EMOJI.test(first)) return first;
-  return [...trimmed.split(/\s/)[0]].filter((char) => /[\p{L}\p{N}!?.,'-]/u.test(char)).join("").slice(0, 7);
+  return [...trimmed.split(/\s/)[0]].filter((char) => /[\p{L}\p{N}!?.,'-]/u.test(char)).join("").slice(0, 6);
 }
 type Point = [number, number];
 const pt = ([x, y]: Point) => `${x.toFixed(1)},${y.toFixed(1)}`;
@@ -220,7 +220,7 @@ function ReactionEditor({ current, fallback, onSave }: { current: Reaction | nul
           ))}
         </div>
       </div>
-      <small id="podium-reaction-help" className="podium-reaction-help">Ett ord (høyst 7 bokstaver) eller én emoji. Vises over figuren din for alle.</small>
+      <small id="podium-reaction-help" className="podium-reaction-help">Ett ord (høyst 6 bokstaver) eller én emoji. Vises over figuren din for alle.</small>
     </div>
   );
 }
