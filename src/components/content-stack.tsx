@@ -15,6 +15,10 @@ type Drag = {
   block: DoorBlockId;
   pointer: number;
   y: number;
+  /** Hvor langt ned i blokkens topp man grep (så blokken blir liggende under fingeren). */
+  grab: number;
+  startY: number;
+  moved: boolean;
   target: number;
 };
 export function ContentStack({
@@ -53,7 +57,9 @@ export function ContentStack({
     active = useRef<Drag | null>(null),
     orderRef = useRef(order),
     changeRef = useRef(onOrderChange),
-    pointerY = useRef(0);
+    pointerY = useRef(0),
+    // Blokken som skal bli liggende der fingeren er når innholdet lukkes (start) eller åpnes igjen (slipp).
+    settle = useRef<{ block: DoorBlockId; top: number } | null>(null);
   orderRef.current = order;
   changeRef.current = onOrderChange;
   const [drag, setDrag] = useState<Drag | null>(null),
@@ -65,6 +71,7 @@ export function ContentStack({
   function complete(cancel = false) {
     const current = active.current;
     if (!current) return;
+    settle.current = { block: current.block, top: current.y - current.grab };
     updateDrag(null);
     if (!cancel) {
       changeRef.current(
@@ -85,10 +92,16 @@ export function ContentStack({
     event.currentTarget.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     pointerY.current = event.clientY;
+    const row = rows.current.get(block)?.getBoundingClientRect();
+    const grab = Math.max(0, Math.min(40, event.clientY - (row?.top ?? event.clientY)));
+    settle.current = { block, top: event.clientY - grab };
     updateDrag({
       block,
       pointer: event.pointerId,
       y: event.clientY,
+      grab,
+      startY: event.clientY,
+      moved: false,
       target: orderRef.current.indexOf(block),
     });
   }
@@ -102,7 +115,7 @@ export function ContentStack({
       return box && event.clientY < box.top + box.height / 2;
     });
     if (target < 0) target = others.length;
-    updateDrag({ ...current, y: event.clientY, target });
+    updateDrag({ ...current, y: event.clientY, moved: current.moved || Math.abs(event.clientY - current.startY) > 8, target });
   }
   useEffect(() => {
     const release = (event: globalThis.PointerEvent) => {
@@ -129,21 +142,34 @@ export function ContentStack({
       window.removeEventListener("keydown", escape, true);
     };
   }, []);
+  // Når innholdet lukkes (dra starter) eller åpnes igjen (slipp), endres høyden mye. Rull så blokken man holder
+  // blir liggende akkurat der den var, i stedet for at siden hopper.
+  useLayoutEffect(() => {
+    const pending = settle.current;
+    if (!pending) return;
+    if (!drag) settle.current = null;
+    const scroller = root.current?.closest<HTMLElement>(".dialog-scroll");
+    // Under dra er blokken selv skjult; den stiplede plassen står der den var.
+    const row = drag ? root.current?.querySelector<HTMLElement>(".block-drop-slot") : rows.current.get(pending.block);
+    if (!scroller || !row) return;
+    scroller.scrollTop += row.getBoundingClientRect().top - pending.top;
+  }, [Boolean(drag)]);
   useEffect(() => {
     if (!drag) return;
     const scroller = root.current?.closest<HTMLElement>(".dialog-scroll");
+    scroller?.classList.add("is-sorting-blocks");
     let frame: number;
     const scroll = () => {
-      if (scroller) {
-        const box = scroller.getBoundingClientRect(),
-          y = pointerY.current,
-          direction = y < box.top + 110 ? -1 : y > box.bottom - 90 ? 1 : 0;
-        if (direction) scroller.scrollTop += direction * 7;
+      // Ruller bare når man faktisk drar, nær kanten, og raskere jo nærmere kanten.
+      if (scroller && active.current?.moved) {
+        const box = scroller.getBoundingClientRect(), y = pointerY.current, zone = 64;
+        const depth = y < box.top + zone ? -(box.top + zone - y) : y > box.bottom - zone ? y - (box.bottom - zone) : 0;
+        if (depth) scroller.scrollTop += Math.sign(depth) * Math.min(14, Math.ceil(Math.abs(depth) / zone * 14));
       }
       frame = requestAnimationFrame(scroll);
     };
     frame = requestAnimationFrame(scroll);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); scroller?.classList.remove("is-sorting-blocks"); };
   }, [Boolean(drag)]);
   const target = drag
     ? order.filter((block) => block !== drag.block)[drag.target]
