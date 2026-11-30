@@ -250,9 +250,9 @@ export interface Door {
 /** Prøv lykken og koppelek: prosent av maks etter 0–5 klarte runder (samme som tjeneren). */
 export const GAMBLE_LADDER = [0, 20, 40, 60, 80, 100] as const;
 export const GAMBLE_ROUNDS = 5;
-/** Prøv lykken: antall kort og gullkort i hver runde (7 av 8, 5 av 8, 2 av 4, 2 av 4, 1 av 4). */
+/** Prøv lykken: antall kort og gullkort i hver runde (7 av 8, 6 av 8, 2 av 4, 2 av 4, 1 av 4). */
 export const LUCK_CARDS = [8, 8, 4, 4, 4] as const;
-export const LUCK_GOLD = [7, 5, 2, 2, 1] as const;
+export const LUCK_GOLD = [7, 6, 2, 2, 1] as const;
 /** Koppelek: antall bytter og sekunder per bytte i hver runde (første er lett, siste nesten umulig). */
 export const SHELL_SWAPS = [3, 6, 9, 12, 15] as const;
 export const SHELL_SPEED = [0.7, 0.5, 0.36, 0.26, 0.17] as const;

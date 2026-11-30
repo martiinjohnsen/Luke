@@ -10720,11 +10720,13 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
   color: color-mix(in srgb, var(--tone) 70%, #3c2a14); background-color: color-mix(in srgb, var(--tone) 12%, #fff); background-image: var(--control-sheen); box-shadow: var(--control-shadow); transition: background-color .15s ease, border-color .15s ease; }
 .gamble-choice.is-go { --tone: var(--theme-color, var(--primary)); color: color-mix(in srgb, var(--tone) 60%, #1d1424); background-color: color-mix(in srgb, var(--tone) 20%, #fff); border-color: color-mix(in srgb, var(--tone) 45%, transparent); }
 .gamble-choice:disabled { cursor: default; opacity: .7; }
-.gamble-stage { display: grid; gap: 6px; justify-items: center; padding: 2px 0 4px; }
+.timed-quiz.gamble { display: flex; flex-direction: column; }
+.gamble-stage { display: grid; gap: 6px; justify-items: center; align-content: center; padding: 2px 0 4px; }
+.gamble.is-running .gamble-stage { flex: 1; }
 .gamble-hint { margin: 0; min-height: 1.5em; text-align: center; }
 
 /* Kortene: forsiden (gull eller rødt) og baksiden; snus med 3D, samles i en bunke, stokkes og deles ut igjen */
-.luck-cards { display: grid; gap: 8px; width: 100%; max-width: 300px; touch-action: manipulation; }
+.luck-cards { display: grid; gap: 8px; width: 100%; max-width: 300px; transition: max-width .35s ease; touch-action: manipulation; }
 .luck-card { --gx: calc(var(--cx) * (100% + 8px)); --gy: calc(var(--cy) * (100% + 8px)); position: relative; aspect-ratio: .78; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; cursor: pointer; perspective: 600px; -webkit-tap-highlight-color: transparent;
   transition: transform .5s cubic-bezier(.3,.7,.3,1); transition-delay: calc(var(--i) * 45ms); will-change: transform; }
 .luck-card:disabled { cursor: default; opacity: 1; }
@@ -10750,11 +10752,13 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 }
 
 /* Koppene: tre plasser; byttene er én sammenhengende animasjon per kopp (bare transform, i 3D så den fremste tegnes øverst) */
-.shell-table { position: relative; width: 100%; max-width: 340px; aspect-ratio: 3 / 1.35; touch-action: manipulation; user-select: none; -webkit-user-select: none; transform-style: preserve-3d; perspective: 900px; }
+.gamble.is-running .luck-cards { max-width: 340px; }
+.gamble.is-running .shell-table { max-width: 520px; }
+.shell-table { position: relative; width: 100%; max-width: 400px; aspect-ratio: 3 / 1.3; transition: max-width .35s ease; touch-action: manipulation; user-select: none; -webkit-user-select: none; transform-style: preserve-3d; perspective: 900px; }
 .shell-cup, .shell-nugget { position: absolute; left: 0; bottom: 0; width: calc(100% / 3); padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
 .shell-cup { height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .shell-cup:disabled { cursor: default; opacity: 1; }
-.shell-cup-body { position: absolute; left: 10%; right: 10%; bottom: 2%; display: block; transition: transform .35s ease; }
+.shell-cup-body { position: absolute; left: 6%; right: 6%; bottom: 2%; display: block; transition: transform .35s ease; }
 .shell-cup-body svg { display: block; width: 100%; height: auto; }
 .shell-cup.is-lifted .shell-cup-body { transform: translateY(-48%); }
 .shell-table.is-pick .shell-cup:hover .shell-cup-body { transform: translateY(-5%); }

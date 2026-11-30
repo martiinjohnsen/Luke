@@ -2023,3 +2023,6 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   så de ikke hakker. Gullklumpens startplass bestemmes når runden er klar og vises før man spiller. Oppsett: stige øverst, så
   kortene/koppene, så «Du har X poeng» og knappene (runde 1: bare «Start første runde»); «Spill videre» følger kalenderfargen.
   Migrering `202611300008_gamble_ladder.sql` er kjørt i produksjon og verifisert. Cachenavn `luke-shell-2026-11-30-gamble-ladder-v148`.
+- v149: Prøv lykken og koppelek beholder boksens høyde når en runde starter (min-height låses), og spillet vokser i stedet
+  (kortene til 340 px, koppene til 520 px bredde). Koppene er større generelt. Prøv lykken runde 2: 6 av 8 gullkort. Migrering
+  `202611300009_luck_round_two.sql` er kjørt i produksjon og verifisert. Cachenavn `luke-shell-2026-11-30-gamble-size-v149`.

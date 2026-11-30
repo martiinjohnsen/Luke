@@ -1323,6 +1323,9 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
   const { game, scoring, entry } = gamble;
   const [inRound, setInRound] = useState(false);
   const [resumed, setResumed] = useState(false);
+  // Boksen beholder høyden når runden starter; spillet blir større og fyller den i stedet.
+  const box = useRef<HTMLDivElement>(null);
+  const [lock, setLock] = useState<number | null>(null);
   // Koppeleken avbrutt midt i en runde: fortsett runden (samme bytter).
   useEffect(() => { if (block === "shell" && game?.status === "playing" && game.swaps && !entry) { setResumed(true); setInRound(true); } }, [gamble.loaded]);
   const title = entryNames[block];
@@ -1373,12 +1376,12 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
   const current = gamblePoints(scoring.max, round), next = gamblePoints(scoring.max, round + 1);
   async function play() {
     if (block === "shell") { try { const { apply } = await gamble.act("shuffle"); apply(); } catch { return; } }
-    setResumed(false); setInRound(true);
+    setLock(box.current?.offsetHeight ?? null); setResumed(false); setInRound(true);
   }
-  const done = (apply: () => void) => { apply(); setInRound(false); setResumed(false); };
+  const done = (apply: () => void) => { apply(); setInRound(false); setResumed(false); setLock(null); };
   return (
     <Section block={block} title={title}>
-      <div className={`timed-quiz gamble${inRound ? " is-running" : ""}`}>
+      <div ref={box} className={`timed-quiz gamble${inRound ? " is-running" : ""}`} style={inRound && lock ? { minHeight: lock } : undefined}>
         <GambleHeader block={block} round={round + 1} />
         {!inRound && (
           <ol className="gamble-ladder" aria-label="Poeng etter hver runde">
