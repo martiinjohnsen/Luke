@@ -17,6 +17,7 @@ import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
 import { eitherPoints, stealPoints, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
+import { centerCompetition } from "@/lib/center-competition";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
 import { whackCounts } from "@/lib/model";
 import { whackSchedule } from "@/lib/whack";
@@ -302,6 +303,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
 }
 
 /* ---------------- Felles for spill på tid ---------------- */
+
 /** Når gis minuspoengene? Memory, puslespill og Finn forskjellen: bare når tiden går ut. */
 export function minusUnitFor(block: string) { return block === "whack" ? "per alv" : ["memory", "puzzle", "spot"].includes(block) ? "ved tiden ute" : "ved feil"; }
 type GameBlock = "memory" | "puzzle" | "whack" | "spot";
@@ -315,7 +317,7 @@ function useGameClock(limit: number, running: boolean) {
   }, [running]);
   return now;
 }
-function GameStart({ block, limit, onStart, busy, error, scoring }: { block: GameBlock; limit: number; onStart: () => void; busy: boolean; error: string; scoring: Scoring }) {
+function GameStart({ block, limit, onStart, busy, error, scoring }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring }) {
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene til bildet er helt – jo raskere, jo flere poeng.${minus}`
@@ -323,7 +325,7 @@ function GameStart({ block, limit, onStart, busy, error, scoring }: { block: Gam
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
     <div className="timed-quiz timed-quiz-start">
-      <button type="button" className="timed-quiz-tap" disabled={busy} onClick={onStart}>
+      <button type="button" className="timed-quiz-tap" disabled={busy} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); await onStart(); centerCompetition(block); }}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : gameStartText[block]}</strong>
         <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "whack" ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
@@ -474,7 +476,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="memory" title="Memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="memory" title="Memory">
@@ -544,7 +546,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   const tileStyle = (tile: number): React.CSSProperties => ({
     backgroundImage: media.url ? `url("${media.url}")` : undefined,
@@ -747,7 +749,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
           <li>Etter noen sekunder dukker det opp figurer – trykk på figuren over så fort du kan.</li>
           <li>Tiden måles fra figurene vises til du trykker. Du har bare ett forsøk.</li>
         </ol>
-        <button type="button" className="button primary quiz-submit" disabled={phase === "starting"} onClick={() => void start()}><Icon name="bolt" size={16} />{phase === "starting" ? "Starter …" : "Start"}</button>
+        <button type="button" className="button primary quiz-submit" disabled={phase === "starting"} onClick={(event) => { const block = event.currentTarget.closest(".competition-block"); void start().then(() => centerCompetition(block)); }}><Icon name="bolt" size={16} />{phase === "starting" ? "Starter …" : "Start"}</button>
         {failure && <p className="form-error" role="alert">{failure}</p>}
       </div>
     </Section>
@@ -962,7 +964,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   const pops = useMemo(() => whackSchedule(game.startedAt ?? 1, slots, limit), [game.startedAt, slots, limit]);
   const [hit, setHit] = useState<Map<number, number>>(new Map());
   const shown = useRef<boolean[]>([]);
-  const sent = useRef(false), board = useRef<HTMLDivElement>(null);
+  const sent = useRef(false);
   useEffect(() => { setHit(new Map((game.session?.hits ?? []).map((index) => [index, -1]))); sent.current = false; }, [game.startedAt]);
   const elapsed = game.startedAt === null ? 0 : limit - game.remaining;
   const santas = [...hit.keys()].filter((index) => !pops[index]?.elf).length, elves = hit.size - santas;
@@ -993,11 +995,11 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   const result = game.done?.value;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly block="whack" title="Treff nissen"><div className="timed-quiz timed-quiz-idle"><strong>Treff nissen</strong><p>Ikke spilt.</p></div></Section>;
-    return <Section block="whack" title="Treff nissen" badge={game.scoring}><GameStart block="whack" limit={limit} scoring={game.scoring} onStart={() => void game.start().then(() => setTimeout(() => board.current?.scrollIntoView({ block: "center", behavior: "smooth" }), 60))} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section block="whack" title="Treff nissen" badge={game.scoring}><GameStart block="whack" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="whack" title="Treff nissen">
-      <div ref={board} className={`timed-quiz${game.running ? " is-running" : ""}`}>
+      <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="whack" running={game.running} remaining={game.remaining} used={null} over={false} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
         {game.done ? (
@@ -1007,7 +1009,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
           </div>
         ) : game.running ? (
           <>
-            <div className={`whack-board grid-${columns}`} onTouchEnd={(event) => event.preventDefault()} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            <div className={`whack-board grid-${columns}`} onTouchEnd={(event) => event.preventDefault()} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${columns}, auto)` }}>
               {Array.from({ length: slots }, (_, slot) => {
                 const current = active(slot);
                 if (current) shown.current[slot] = pops[current.index].elf;
@@ -1067,7 +1069,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly block="spot" title="Finn forskjellen">{game.score?.failed ? <TimedOut block="spot" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Finn forskjellen</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section block="spot" title="Finn forskjellen" badge={game.scoring}><GameStart block="spot" limit={limit} scoring={game.scoring} onStart={() => void game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section block="spot" title="Finn forskjellen" badge={game.scoring}><GameStart block="spot" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="spot" title="Finn forskjellen">

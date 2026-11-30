@@ -10701,3 +10701,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Poengfelt: ingen egen ring eller markering inni boksen (rammen rundt viser fokus) */
 .score-input > input:focus, .score-input > input:focus-visible { outline: none !important; box-shadow: none !important; }
 .score-input > input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); opacity: 1; }
+/* Treff nissen: figuren klippes alltid bak gavens lokk (Safari klipper ikke alltid transformerte barn med bare overflow) */
+.whack-window { z-index: 0; clip-path: inset(0); -webkit-clip-path: inset(0); isolation: isolate; }
+.whack-gift { z-index: 2; }
+.whack-burst { z-index: 3; }
+.whack-pop { will-change: transform; }
