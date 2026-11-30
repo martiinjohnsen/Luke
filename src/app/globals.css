@@ -10780,3 +10780,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 
 /* Mens innholdsblokkene sorteres: ingen automatisk «scroll anchoring» fra nettleseren (vi holder blokken på plass selv). */
 .dialog-scroll.is-sorting-blocks { overflow-anchor: none; }
+/* Uthevet tekst i forklaringen i startboksen: samme størrelse og kursiv som resten, bare fetere. */
+.timed-quiz-tap .timed-quiz-warning strong { font: inherit; font-weight: 700; color: inherit; }
+.reaction-start .timed-quiz-warning { text-align: center; }

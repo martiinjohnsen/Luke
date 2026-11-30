@@ -196,12 +196,17 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   const score = entryScore(state, "number");
   // Mottakere: resultatet vises når alle har valgt eller dagen er over (forhåndsvisningen viser det med en gang).
   const waiting = calendar.access === "received" && chosen !== null && !!score?.provisional;
+  const [opened, open] = useOpened(calendar, door.day, "number");
+  if (!readOnly && chosen === null && !opened) return (
+    <Section block="number" title="Velg et tall" badge={scoring}>
+      <EntryStart title="Trykk for å starte Velg et tall" onStart={open}>Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</EntryStart>
+    </Section>
+  );
   return (
     <Section readOnly={readOnly} block="number" title="Velg et tall" badge={chosen === null ? scoring : null}>
       <div className="number-game">
         {readOnly && <SummaryHeader block="number" points={score?.points} />}
         {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
-        {!readOnly && <p className="competition-rules">Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</p>}
         <div className="number-choices" role="radiogroup" aria-label="Velg et tall">
           {[1, 2, 3, 4, 5].map((value) => {
             const picked = (chosen ?? choice) === value;
@@ -256,6 +261,12 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
     } catch (error) { setFailure(error instanceof Error ? error.message : "Bildet kunne ikke åpnes."); }
     finally { setBusy(false); }
   }
+  const [opened, open] = useOpened(calendar, door.day, "challenge");
+  if (!readOnly && !mine && !opened) return (
+    <Section block="challenge" title="Utfordring" badge={entryScoring(door, "challenge")}>
+      <EntryStart title="Trykk for å se dagens utfordring" onStart={open}>Svar med tekst, bilde og/eller lyd. {calendar.sender || "Avsenderen"} rangerer innsendingene – jo bedre plass, jo flere poeng.</EntryStart>
+    </Section>
+  );
   return (
     <Section readOnly={readOnly} block="challenge" title="Utfordring" badge={mine ? null : entryScoring(door, "challenge")}>
       <div className="challenge-game">
@@ -300,6 +311,27 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
         {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
       </div>
     </Section>
+  );
+}
+
+/* ---------------- Felles startboks for konkurranser uten tid ---------------- */
+/** Er konkurransen åpnet på denne enheten? (Huskes, så den står åpen når luka åpnes igjen.) */
+function useOpened(calendar: AdventCalendar, day: number, block: EntryBlock) {
+  const key = `${sessionKey(calendar.id, day, block)}:open`;
+  const [opened, setOpened] = useState(false);
+  useEffect(() => { try { setOpened(localStorage.getItem(key) === "1"); } catch {} }, [key]);
+  return [opened, () => { setOpened(true); try { localStorage.setItem(key, "1"); } catch {} }] as const;
+}
+/** Samme startboks som spillene på tid: pekefinger, «Trykk for å starte …» og forklaringen i kursiv. */
+function EntryStart({ title, children, onStart }: { title: string; children: React.ReactNode; onStart: () => void }) {
+  return (
+    <div className="timed-quiz timed-quiz-start">
+      <button type="button" className="timed-quiz-tap" onClick={(event) => { const block = event.currentTarget.closest(".competition-block"); onStart(); centerCompetition(block); }}>
+        <Icon name="tap" size={34} />
+        <strong>{title}</strong>
+        <span className="timed-quiz-warning">{children}</span>
+      </button>
+    </div>
   );
 }
 
@@ -614,11 +646,16 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   const shared = !waiting && chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
   const values = collectValues(door.collect?.boxes);
   const columns = values.length <= 5 ? values.length : Math.ceil(values.length / 2);
+  const [opened, open] = useOpened(calendar, door.day, "collect");
+  if (!readOnly && chosen === null && !opened) return (
+    <Section block="collect" title="Poengsamling" badge={{ ...scoring, minus: 0 }}>
+      <EntryStart title="Trykk for å starte Poengsamling" onStart={open}>Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</EntryStart>
+    </Section>
+  );
   return (
     <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
       <div className="number-game collect-game">
         {readOnly && <SummaryHeader block="collect" points={score?.points} />}
-        {!readOnly && <p className="competition-rules">Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</p>}
         <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
           {values.map((box) => {
             const picked = (chosen ?? choice) === box;
@@ -740,16 +777,12 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   if (phase === "idle" || phase === "starting") return (
     <Section block="reaction" title="Reaksjonstid" badge={scoring}>
       <div className="timed-quiz timed-quiz-start reaction-start">
-        <div className="reaction-target" aria-label="Figuren du skal trykke på">
-          <ReactionFigure card={reaction.target} size={58} />
-          <span>Trykk på denne figuren</span>
-        </div>
-        <ol className="reaction-steps">
-          <li>Trykk «Start». Feltet blir helt blankt.</li>
-          <li>Etter noen sekunder dukker det opp figurer – trykk på figuren over så fort du kan.</li>
-          <li>Tiden måles fra figurene vises til du trykker. Du har bare ett forsøk.</li>
-        </ol>
-        <button type="button" className="button primary quiz-submit" disabled={phase === "starting"} onClick={(event) => { const block = event.currentTarget.closest(".competition-block"); void start().then(() => centerCompetition(block)); }}><Icon name="bolt" size={16} />{phase === "starting" ? "Starter …" : "Start"}</button>
+        <button type="button" className="timed-quiz-tap" disabled={phase === "starting"} onClick={(event) => { const block = event.currentTarget.closest(".competition-block"); void start().then(() => centerCompetition(block)); }}>
+          <Icon name="tap" size={34} />
+          <strong>{phase === "starting" ? "Starter …" : "Trykk for å starte Reaksjonstid"}</strong>
+          <span className="reaction-target" aria-label="Figuren du skal trykke på"><ReactionFigure card={reaction.target} size={52} /><span>Trykk på denne figuren</span></span>
+          <span className="timed-quiz-warning">Feltet blir helt blankt. Etter noen sekunder dukker det opp figurer – trykk på figuren over så fort du kan. Tiden måles fra figurene vises til du trykker, og du har bare ett forsøk.</span>
+        </button>
         {failure && <p className="form-error" role="alert">{failure}</p>}
       </div>
     </Section>
@@ -804,21 +837,16 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   // I oversikten (bare visning) vises valget og poengene; partnerens valg vises bare i luka.
   const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
   const verb = (value: "share" | "steal") => value === "share" ? "dele" : "stjele";
+  const [opened, open] = useOpened(calendar, door.day, "steal");
+  if (!readOnly && chosen === null && !opened) return (
+    <Section block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
+      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe. Resultatet kommer så snart dere begge har valgt.</EntryStart>
+    </Section>
+  );
   return (
     <Section readOnly={readOnly} block="steal" title="Del eller stjel" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
       <div className="number-game steal-game">
         {readOnly && <SummaryHeader block="steal" points={score?.points} />}
-        {!readOnly && (
-          <div className="competition-rules steal-rules">
-            <p>Du er paret med en annen deltaker. Dere velger hver for dere – uten å vite hva den andre velger:</p>
-            <ul>
-              <li><strong>Begge deler:</strong> dere deler summen.</li>
-              <li><strong>Du stjeler, den andre deler:</strong> du får hele summen, den andre ingenting.</li>
-              <li><strong>Begge stjeler:</strong> ingen får noe.</li>
-            </ul>
-            <p>Resultatet kommer så snart dere begge har valgt. Svarer ikke partneren din før dagen er over, blir du paret med en annen som har svart.</p>
-          </div>
-        )}
         {!readOnly && (
           <div className="steal-partner">
             {partner ? <AvatarFigure className="steal-avatar" value={partner.avatar ?? null} seed={partner.name} /> : <span className="steal-avatar is-empty" aria-hidden="true" />}
@@ -874,12 +902,17 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
   const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
   const label = (value: "a" | "b") => value === "a" ? either.a : either.b;
   const total = counts ? (counts.a ?? 0) + (counts.b ?? 0) : 0;
+  const [opened, open] = useOpened(calendar, door.day, "either");
+  if (!readOnly && chosen === null && !opened) return (
+    <Section block="either" title="Enten eller" badge={{ ...scoring, minus: 0 }}>
+      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. Når alle har valgt eller dagen er over, får de som valgte <strong>det færrest valgte</strong> {scoring.max} poeng – de andre får ingenting. Blir det helt likt, får alle halvparten. Du ser ikke hva de andre har valgt før det er avgjort.</EntryStart>
+    </Section>
+  );
   return (
     <Section readOnly={readOnly} block="either" title="Enten eller" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
       <div className="number-game either-game">
         {readOnly && <SummaryHeader block="either" points={score?.points} />}
         {either.question.trim() && <p className="competition-prompt">{either.question}</p>}
-        {!readOnly && <p className="competition-rules">Velg ett av alternativene. Når alle har valgt eller dagen er over, får de som valgte <strong>det færrest valgte</strong> {scoring.max} poeng – de andre får ingenting. Blir det helt likt, får alle halvparten. Du ser ikke hva de andre har valgt før det er avgjort.</p>}
         <div className="either-choices" role="radiogroup" aria-label="Enten eller">
           {(["a", "b"] as const).map((value) => {
             const picked = (chosen ?? choice) === value;
