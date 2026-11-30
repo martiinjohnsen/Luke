@@ -332,14 +332,13 @@ function ownerAnswers(calendar: AdventCalendar, person: Participant): QuizProgre
   return result;
 }
 
-function Leaderboard({ people, salt, reactions, onReact, trends }: { people: readonly Participant[]; salt: string; reactions: Record<string, Reaction>; onReact: (personId: string, reaction: Reaction | null) => Promise<string>; trends: Map<string, Trend> | null }) {
+function Leaderboard({ people, salt, reactions, onReact, trends, between }: { people: readonly Participant[]; salt: string; reactions: Record<string, Reaction>; onReact: (personId: string, reaction: Reaction | null) => Promise<string>; trends: Map<string, Trend> | null; /** Vises mellom pallen og tabellen (dagens lag). */ between?: React.ReactNode }) {
   const ranked = leaderboard(people);
   const podium = ranked.slice(0, 3);
   const selfOnPodium = podium.find((entry) => entry.person.self)?.person;
   const reactionFor = (person: Participant) => reactions[person.id] ?? defaultReaction(salt, person.id);
   return (
     <section className="quiz-leaderboard" aria-label="Ledertavle">
-      <h3>Ledertavle</h3>
       <div className="quiz-podium has-bubbles" aria-label="Lederpall">{[1, 2, 3].map((place) => {
         const entry = ranked[place - 1];
         const reaction = entry ? reactionFor(entry.person) : undefined;
@@ -351,6 +350,8 @@ function Leaderboard({ people, salt, reactions, onReact, trends }: { people: rea
         );
       })}</div>
       {selfOnPodium && <ReactionEditor key={selfOnPodium.id} current={reactions[selfOnPodium.id] ?? null} fallback={defaultReaction(salt, selfOnPodium.id)} onSave={(reaction) => onReact(selfOnPodium.id, reaction)} />}
+      {between}
+      <h3 className="leaderboard-table-title">Ledertavle</h3>
       <ol>{ranked.map(({ person, rank }) => {
         const badges = awardsFor(person, people, salt);
         return (
@@ -408,7 +409,8 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
     const missing = team.members.length ? size - team.members.length : 0;
     const average = team.members.length ? team.sum / team.members.length : 0;
     return { ...team, helpers: missing, average, total: Math.round(team.sum + missing * average) };
-  });
+  // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
+  }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
   const prizeText = view.count === 2 || view.prizes.slice(1).every((value) => value === 0)
     ? `Laget med flest poeng til sammen får ${view.prizes[0]} ekstra poeng hver når alle er ferdige med dagens konkurranser eller dagen er over.`
@@ -779,8 +781,9 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
     >
       <div className="calendar-overview competition-overview">
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
-        {mode === "group" && shown.length > 1 && <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} />}
-        {teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />}
+        {mode === "group" && shown.length > 1
+          ? <Leaderboard people={shown} salt={salt} reactions={reactions} onReact={react} trends={trends} between={teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />} />
+          : teamView && <TeamsBoard view={teamView} people={shown} example={exampleTeamDoor ? exampleTeamDoor.day : undefined} />}
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         <Progress mode={mode} people={shown} available={today} todayCompetition={preview ? competitionDays(calendar).some((item) => item.day === today) : todayCompetition} />
         {owner ? (
