@@ -13,7 +13,8 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
   const kinds = Array.from({ length: total }, (_, index) => index >= santas);
   // De tre første er alltid nisser.
   for (let i = total - 1; i > 3; i--) { const j = 3 + Math.floor(random() * (i - 2)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-  const start = limit <= 10 ? 0.5 : 0.8, end = limit - 0.3, gap = (end - start - 1) / total;
+  // Litt pause etter start før de første dukker opp.
+  const start = limit <= 10 ? 1.1 : 1.6, end = limit - 0.3, gap = (end - start - 1) / total;
   const busy = new Array<number>(slots).fill(-1);
   const pops: Pop[] = [];
   let last = -1;

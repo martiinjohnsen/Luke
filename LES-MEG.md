@@ -1990,3 +1990,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v136: Treff nissen-figurene er litt mindre (60 % av gavebredden), så lua ikke kuttes av raden over. Test i mobilstørrelse viste at midtstillingen ved start virker for memory, Treff nissen og Finn forskjellen.
 - v137: Gavefargene i Treff nissen trekkes tilfeldig per spill (`giftColors`), uten like farger ved siden av eller rett over hverandre.
 - v138: Skjulte figurer i Treff nissen ligger dypere (translateY 140 %), så alvens dusk ikke titter fram over gaven før figuren kommer opp.
+- v139: Treff nissen-figurene stiger opp fra lokkets overkant og overlapper aldri gaven (Safari tegnet av og til skjegget oppå gaven). Første figur kommer etter 1,6 s (1,1 s på 10 s-spill).

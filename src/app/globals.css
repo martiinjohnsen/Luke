@@ -10652,9 +10652,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Treff nissen: gaver i et rutenett; figuren titter opp bak gavens forside */
 .whack-board { display: grid; grid-auto-rows: auto; align-content: start; gap: 4px; width: min(100%, 380px, 46vh); margin: 0 auto; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(#ffffffb5, color-mix(in srgb, var(--theme-color, var(--primary)) 8%, #fff)); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; contain: layout paint; }
 .whack-cell { position: relative; display: block; width: 100%; aspect-ratio: 1.12; min-width: 0; min-height: 0; height: auto; padding: 0; margin: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transform: none !important; transition: none; }
-.whack-window { position: absolute; left: 6%; right: 6%; top: 0; bottom: 43%; overflow: hidden; }
+.whack-window { position: absolute; left: 6%; right: 6%; top: -8%; bottom: 51%; overflow: hidden; }
 .whack-pop { position: absolute; inset: 0; display: block; transform: translateY(140%); transition: transform .13s ease-in; }
-.whack-pop svg { position: absolute; left: 20%; bottom: -12%; width: 60%; height: auto; }
+.whack-pop svg { position: absolute; left: 22%; bottom: -14%; width: 56%; height: auto; }
 .whack-cell.is-up .whack-pop { transform: translateY(0); transition: transform .12s ease-out; }
 .whack-cell.is-hit .whack-pop { transform: translateY(26%) scale(.92); filter: saturate(.6) brightness(1.08); }
 .whack-gift { position: absolute; left: 8%; right: 8%; bottom: 4%; width: 84%; height: auto; z-index: 1; filter: drop-shadow(0 3px 4px #3a244d26); pointer-events: none; }
@@ -10702,7 +10702,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .score-input > input:focus, .score-input > input:focus-visible { outline: none !important; box-shadow: none !important; }
 .score-input > input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); opacity: 1; }
 /* Treff nissen: figuren klippes alltid bak gavens lokk (Safari klipper ikke alltid transformerte barn med bare overflow) */
-.whack-window { z-index: 0; clip-path: inset(0); -webkit-clip-path: inset(0); isolation: isolate; }
+.whack-window { z-index: 0; clip-path: inset(0); -webkit-clip-path: inset(0); }
 .whack-gift { z-index: 2; }
 .whack-burst { z-index: 3; }
-.whack-pop { will-change: transform; }
