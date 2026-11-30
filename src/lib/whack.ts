@@ -13,15 +13,21 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
   const kinds = Array.from({ length: total }, (_, index) => index >= santas);
   // De tre første er alltid nisser.
   for (let i = total - 1; i > 3; i--) { const j = 3 + Math.floor(random() * (i - 2)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-  // Litt pause etter start før de første dukker opp.
-  const start = limit <= 10 ? 1.1 : 1.6, end = limit - 0.3, gap = (end - start - 1) / total;
+  // Litt pause etter start, så starter det rolig og går gradvis fortere (tempoet følger spilletiden,
+  // så et 10-sekunders spill øker raskere enn et på 30). Mot slutten kommer de litt tettere enn snittet.
+  const start = limit <= 10 ? 1.5 : 2, end = limit - 0.3, span = end - start - 1;
+  const curve = (p: number) => Math.pow(p, 0.72);
+  const [slowDur, fastDur] = limit <= 15 ? [1.25, 0.8] : [1.45, 0.9];
   const busy = new Array<number>(slots).fill(-1);
   const pops: Pop[] = [];
   let last = -1;
   for (let i = 0; i < total; i++) {
-    // Litt raskere mot slutten.
-    let dur = (limit <= 15 ? 1.1 : 1.3) - 0.45 * (i / total);
-    let at = start + i * gap + (random() - 0.5) * gap * 0.8;
+    const p = total > 1 ? i / (total - 1) : 0;
+    const localGap = span * (curve(Math.min(1, p + 1 / total)) - curve(p));
+    // Synlig lenge i starten, kortere mot slutten.
+    let dur = slowDur - (slowDur - fastDur) * p;
+    let at = start + span * curve(p) + (random() - 0.5) * localGap * 0.7;
+    if (at < start) at = start + random() * 0.2;
     const free = Array.from({ length: slots }, (_, slot) => slot).filter((slot) => busy[slot] < at - 0.15);
     const choices = free.length > 1 ? free.filter((slot) => slot !== last) : free;
     let slot: number;
