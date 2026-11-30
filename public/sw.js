@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-11-30-gamble-size-v149";
+const CACHE = "luke-shell-2026-11-30-memory-backs-v150";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

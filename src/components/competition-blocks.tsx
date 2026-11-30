@@ -499,7 +499,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
                     disabled={!game.running || shown || open.length >= 2} aria-label={shown ? "Åpent kort" : `Kort ${index + 1}`}
                     onClick={() => { setOpen((previous) => previous.length >= 2 ? previous : [...previous, index]); if (open.length === 1) setMoves((value) => value + 1); }}>
                     <span className="memory-card-inner">
-                      <span className="memory-back" aria-hidden="true"><Icon name="star" size={18} /></span>
+                      <span className="memory-back" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8Z" /></svg></span>
                       <span className="memory-front"><MemoryFace card={item.card} /></span>
                     </span>
                   </button>
