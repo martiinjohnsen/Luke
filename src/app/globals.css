@@ -10809,3 +10809,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .team-avatar { margin-left: -22px; }
 .team-avatars { padding-left: 22px; }
 @media (max-width: 600px) { .team-avatar { margin-left: -20px; } .team-avatars { padding-left: 20px; } }
+/* Lagene ligger inne i ledertavla: navnelisten skal ikke få ledertavlas bokser, bare rader. */
+.quiz-leaderboard .team-names li { display: flex; justify-content: space-between; gap: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
+.team-names li > span:first-child { display: inline-flex; gap: 6px; min-width: 0; }
+.team-rank { min-width: 1.4em; color: var(--muted); font-size: inherit; font-variant-numeric: tabular-nums; }
+/* Du er utenfor topp 10: egen rad rett under, litt avstand så det ser ut som en fortsettelse. */
+.quiz-leaderboard li.is-outside { margin-top: 14px; }

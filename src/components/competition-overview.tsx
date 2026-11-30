@@ -351,11 +351,12 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
       })}</div>
       {selfOnPodium && <ReactionEditor key={selfOnPodium.id} current={reactions[selfOnPodium.id] ?? null} fallback={defaultReaction(salt, selfOnPodium.id)} onSave={(reaction) => onReact(selfOnPodium.id, reaction)} />}
       {between}
-      <h3 className="leaderboard-table-title">Ledertavle</h3>
-      <ol>{ranked.map(({ person, rank }) => {
+      <h3 className="leaderboard-table-title">Ledertavle – topp 10</h3>
+      {/* Bare de ti beste; er du lenger ned, står du rett under tabellen med din egen plass. */}
+      <ol>{[...ranked.slice(0, 10), ...ranked.slice(10).filter((entry) => entry.person.self)].map(({ person, rank }, position) => {
         const badges = awardsFor(person, people, salt);
         return (
-          <li key={person.id} className={person.self ? "is-self" : ""}>
+          <li key={person.id} className={`${person.self ? "is-self" : ""}${position >= 10 ? " is-outside" : ""}`}>
             <span className="leaderboard-rank">{rank}</span>
             <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
             <span className="leaderboard-name">
@@ -412,7 +413,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
-  const prizeText = "Laget med flest poeng til sammen får ekstra poeng hver når alle er ferdige med dagens konkurranser eller dagen er over.";
+  const prizeText = "Laget med flest poeng til sammen får ekstra poeng. De kommer når alle er ferdige med dagens konkurranser eller dagen er over.";
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
       <h3>{title}</h3>
@@ -438,7 +439,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
                   return <span className="team-badges"><em className={`team-place place-${place}`}>{place}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
                 })()}</p>
                 <ul className="team-names">
-                  {team.members.map((member) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span>{member.person!.name}</span><span>{member.points}</span></li>)}
+                  {team.members.slice().sort((a, b) => b.points - a.points).map((member, position) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span><small className="team-rank">{position + 1}.</small>{member.person!.name}</span><span>{member.points}</span></li>)}
                   {Array.from({ length: team.helpers }, (_, index) => <li key={`helper-${index}`} className="is-helper"><span>Medhjelper (lagets snitt)</span><span>{Math.round(team.average)}</span></li>)}
                 </ul>
               </div>
