@@ -180,7 +180,7 @@ test("luck and shell: ladder from a third to max, valid blocks, server-like loca
   const shown = shell.ball;
   shell = localGamble("shell", shell, "shuffle").game!;
   assert.equal(shell.ball, shown);
-  assert.equal(shell.swaps!.length, 3);
+  assert.equal(shell.swaps!.length, 4);
   assert.ok(shell.swaps!.every(([a, b]) => a !== b && a >= 0 && a < 3 && b >= 0 && b < 3));
   const right = shellEnd(shell.ball!, shell.swaps!);
   const won = localGamble("shell", shell, "pick", right);

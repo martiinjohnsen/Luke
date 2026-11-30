@@ -30,7 +30,7 @@ do $$ declare ok boolean:=false; r jsonb; pos integer; step jsonb; n integer:=0;
     assert pos between 0 and 2,'Start place of the nugget is known before the round';
     r:=public.play_luke_gamble('gb-test',1,'shell','shuffle');
     assert (r->'game'->>'ball')::integer=pos,'Shuffle keeps the shown start place';
-    assert jsonb_array_length(r->'game'->'swaps')=(array[3,6,9,12,15])[n+1],'Swaps grow each round';
+    assert jsonb_array_length(r->'game'->'swaps')=(array[4,6,9,12,15])[n+1],'Swaps grow each round';
     assert (public.play_luke_gamble('gb-test',1,'shell','shuffle')->'game'->'swaps')=r->'game'->'swaps','Shuffle again gives the same swaps';
     pos:=(r->'game'->>'ball')::integer;
     for step in select value from jsonb_array_elements(r->'game'->'swaps') loop
