@@ -10848,3 +10848,5 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Skrikeboblen står litt lenger til venstre, på linje med de to andre boblene */
 .podium-bubble.is-shout { left: calc(50% - 18px); }
 @media (max-width: 480px) { .podium-bubble.is-shout { left: calc(50% - 19px); } }
+.podium-bubble.is-thought { left: calc(50% - 15px); }
+@media (max-width: 480px) { .podium-bubble.is-thought { left: calc(50% - 17px); } }

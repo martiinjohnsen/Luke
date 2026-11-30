@@ -2060,3 +2060,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v181: «Din reaksjon» på pallen tar høyst 7 bokstaver (før 10). Grensen settes i appen. Tjeneren godtar fortsatt opptil 10, så lagrede reaksjoner beholdes. Cachenavn `luke-shell-2026-11-30-reaction-word-v181`.
 - v182: «Din reaksjon» tar høyst 6 bokstaver. Cachenavn `luke-shell-2026-11-30-reaction-word-v182`.
 - v183: Skrikeboblen på pallen er flyttet 5–6 px mot venstre. Cachenavn `luke-shell-2026-11-30-shout-v183`.
+- v184: Tankeboblen på pallen er flyttet 3 px mot venstre. Cachenavn `luke-shell-2026-11-30-thought-v184`.
