@@ -151,8 +151,8 @@ test("whack gifts get random colours without equal neighbours", async () => {
 test("luck and shell: ladder from a third to max, valid blocks, server-like local rules", async () => {
   const { gamblePoints, GAMBLE_LADDER } = await import("../src/lib/model.ts");
   const { localGamble, shellEnd } = await import("../src/lib/gamble.ts");
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((round) => gamblePoints(100, round)), [0, 20, 40, 60, 80, 100]);
-  assert.equal(gamblePoints(60, 1), 12);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((round) => gamblePoints(100, round)), [0, 10, 25, 45, 70, 100]);
+  assert.equal(gamblePoints(60, 2), 15);
   assert.equal(GAMBLE_LADDER.length, 6);
   const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
   let door = emptyDoor(1);

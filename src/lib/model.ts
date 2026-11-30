@@ -242,13 +242,13 @@ export interface Door {
   whack?: { grid: WhackGrid; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Finn forskjellen: en avatar (original) og en kopi med én endret ting (part/variant). Jo raskere funnet, jo flere poeng. */
   spot?: { character: SpotCharacter; part?: SpotPart; variant?: number; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
-  /** Prøv lykken: start med 0, snu ett kort per runde (5 runder, hver gir 20 % av maks) eller stikk av med gevinsten. */
+  /** Prøv lykken: start med 0, snu ett kort per runde (5 runder, økende poeng) eller stikk av med gevinsten. */
   luck?: { maxScore?: number } & AuthorNote;
   /** Koppelek: start med 0, følg gullklumpen under tre kopper som stokkes stadig raskere (5 runder). */
   shell?: { maxScore?: number } & AuthorNote;
 }
-/** Prøv lykken og koppelek: prosent av maks etter 0–5 klarte runder (samme som tjeneren). */
-export const GAMBLE_LADDER = [0, 20, 40, 60, 80, 100] as const;
+/** Prøv lykken og koppelek: prosent av maks etter 0–5 klarte runder; økningen blir større for hver runde (samme som tjeneren). */
+export const GAMBLE_LADDER = [0, 10, 25, 45, 70, 100] as const;
 export const GAMBLE_ROUNDS = 5;
 /** Prøv lykken: antall kort og gullkort i hver runde (7 av 8, 6 av 8, 3 av 4, 2 av 4, 1 av 4). */
 export const LUCK_CARDS = [8, 8, 4, 4, 4] as const;
