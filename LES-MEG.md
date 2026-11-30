@@ -2062,3 +2062,11 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v183: Skrikeboblen på pallen er flyttet 5–6 px mot venstre. Cachenavn `luke-shell-2026-11-30-shout-v183`.
 - v184: Tankeboblen på pallen er flyttet 3 px mot venstre. Cachenavn `luke-shell-2026-11-30-thought-v184`.
 - v185: Del kalenderen: OBS-teksten minner om å be mottakerne sjekke søppelposten hvis invitasjonen ikke dukker opp. Cachenavn `luke-shell-2026-11-30-spam-note-v185`.
+- v186: Lagkamp og sene svar.
+  - **Lagkamp:** Den som ikke har gjort alle dagens konkurranser før dagen er over, teller som snittet av resten av laget, akkurat som medhjelperen ved ujevne lag. Dette gjelder bare lagets sum; personens egne poeng er uendret. Lagsum = snittet av dem som gjorde alt × det største laget.
+  - **Lagvisningen:** viser «(snitt)» ved dem det gjelder (`get_luke_teams` gir `done` per medlem).
+  - **Sene svar:** Man kan fortsatt gjøre konkurranser fra tidligere dager. «Del eller stjel» og «Enten eller» godtas også etter at dagen er over.
+  - **Rettferdighet:** Sene svar endrer aldri poengene til dem som svarte i tide. Tall, poengsamling, enten eller, del eller stjel, fartsskala og plassering måles mot dem som svarte i tide, pluss den sene selv. Den sene får resultatet med en gang.
+  - **Fristen:** «I tide» betyr før dagen var over (`luke_deadline`). Dager som var over da kalenderen ble laget, har ingen frist (`luke_calendars.created_at`).
+  - **Database:** `luke_answers` har fått `created_at`. Ny `luke_score_rows` (poeng per konkurranse og `counts` = deltatt i tide); `luke_scores` og `get_luke_teams` bruker den.
+  - Migrering `202611300018_teams_late.sql` er kjørt i produksjon og verifisert. Test: `supabase/tests/teams_late.sql` (erstatter `either.sql` i «latest»-runden). Cachenavn `luke-shell-2026-11-30-teams-late-v186`.

@@ -10850,3 +10850,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 @media (max-width: 480px) { .podium-bubble.is-shout { left: calc(50% - 19px); } }
 .podium-bubble.is-thought { left: calc(50% - 15px); }
 @media (max-width: 480px) { .podium-bubble.is-thought { left: calc(50% - 17px); } }
+/* Lagkamp: den som ikke har gjort dagens konkurranser, teller som lagets snitt */
+.team-names li.is-pending { color: var(--muted); }
+.team-names .team-pending { font-style: italic; font-size: 0.9em; color: var(--muted); white-space: nowrap; }
