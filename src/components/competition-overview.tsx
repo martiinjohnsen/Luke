@@ -431,7 +431,11 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
                   {team.members.length > 5 && <span className="team-avatar team-more">+{team.members.length - 5}</span>}
                   {team.helpers > 0 && team.members.length <= 5 && <span className="team-avatar team-helper" title="Medhjelper"><Icon name="user" size={18} /></span>}
                 </div>
-                <p className="team-total">{team.total}<span> poeng</span>{team.total === best && team.members.length > 0 && <em>{view.ended ? "Vant" : "Leder"}</em>}</p>
+                <p className="team-total">{team.total}<span> poeng</span>{team.members.length > 0 && (() => {
+                  // Plassering: likt antall poeng gir samme plass.
+                  const place = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
+                  return <em className={place === 1 ? "is-first" : ""}>{place}. plass</em>;
+                })()}</p>
                 <ul className="team-names">
                   {team.members.map((member) => <li key={member.id} className={member.person!.self ? "is-self" : ""}><span>{member.person!.name}</span><span>{member.points}</span></li>)}
                   {Array.from({ length: team.helpers }, (_, index) => <li key={`helper-${index}`} className="is-helper"><span>Medhjelper (lagets snitt)</span><span>{Math.round(team.average)}</span></li>)}
