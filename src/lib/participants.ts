@@ -27,13 +27,13 @@ function pick(people:readonly Participant[],salt:string) {
  *  Lynrask (raskeste oppgave) og Skarpest (flest riktige quizsvar, likt avgjøres av kortest snittid).
  *  Skilpadden (tregeste oppgave), Dummest (færrest riktige quizsvar) og Taper (færrest poeng).
  *  Lynrask, Skarpest og de tre siste deles bare ut når noen har kvalifisert seg.
- *  Likt resultat gir utmerkelsen til alle som deler det. Har ingen kvalifisert seg, går den til en tilfeldig deltaker. */
+ *  Likt resultat avgjøres av snittiden (raskest får de gode, tregest de dårlige); er også den lik, deler de utmerkelsen. Har ingen kvalifisert seg, går den til en tilfeldig deltaker. */
 export function awards(people:readonly Participant[],salt="luke") {
   const timed=people.filter(person=>typeof person.openDelay==="number");
   const bestDelay=timed.length ? Math.min(...timed.map(person=>person.openDelay!)) : null;
   const morningBird=bestDelay===null ? pick(people,salt+":morgen") : timed.filter(person=>person.openDelay===bestDelay);
   const bestStreak=Math.max(0,...people.map(person=>person.bestStreak ?? 0));
-  const streak=bestStreak>0 ? people.filter(person=>(person.bestStreak ?? 0)===bestStreak) : pick(people,salt+":streak");
+
   // Lynrask: raskeste fullførte oppgave på tid av alle (tidsquiz, setningsgåte, memory, puslespill).
   const fastestOf=(person:Participant)=>Math.min(Infinity,...(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds)));
   const bestTime=Math.min(Infinity,...people.map(fastestOf));
@@ -41,9 +41,11 @@ export function awards(people:readonly Participant[],salt="luke") {
   // Skarpest: flest riktige quizsvar. Ved likt antall vinner den som i snitt brukte kortest tid på oppgavene sine.
   const bestCorrect=Math.max(0,...people.map(person=>person.summary.correct ?? 0));
   const averageOf=(person:Participant)=>{const times=(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds));return times.length ? times.reduce((sum,value)=>sum+value,0)/times.length : Infinity;};
+  // Likt resultat avgjøres av snittiden på oppgavene: raskest får de gode utmerkelsene, tregest de dårlige.
+  const byTime=(list:Participant[],slow=false)=>{if(list.length<2) return list;const times=list.map(averageOf);const target=slow ? Math.max(...times) : Math.min(...times);return list.filter((_,index)=>times[index]===target);};
+  const streak=bestStreak>0 ? byTime(people.filter(person=>(person.bestStreak ?? 0)===bestStreak)) : pick(people,salt+":streak");
   const tied=bestCorrect>0 ? people.filter(person=>(person.summary.correct ?? 0)===bestCorrect) : [];
-  const bestAverage=Math.min(Infinity,...tied.map(averageOf));
-  const sharpest=tied.length>1 && Number.isFinite(bestAverage) ? tied.filter(person=>averageOf(person)===bestAverage) : tied;
+  const sharpest=byTime(tied);
   // Skilpadden: tregeste fullførte oppgave på tid (bare når noen har vært raskere).
   const slowestOf=(person:Participant)=>Math.max(-Infinity,...(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds)));
   const worstTime=Math.max(-Infinity,...people.map(slowestOf));
@@ -51,10 +53,10 @@ export function awards(people:readonly Participant[],salt="luke") {
   // Dummest: færrest riktige quizsvar. Taper: færrest poeng. Bare når ikke alle står likt.
   const corrects=people.map(person=>person.summary.correct ?? 0);
   const leastCorrect=Math.min(...corrects);
-  const dumbest=people.length>1 && Math.max(...corrects)>leastCorrect ? people.filter(person=>(person.summary.correct ?? 0)===leastCorrect) : [];
+  const dumbest=people.length>1 && Math.max(...corrects)>leastCorrect ? byTime(people.filter(person=>(person.summary.correct ?? 0)===leastCorrect),true) : [];
   const points=people.map(participantPoints);
   const leastPoints=Math.min(...points);
-  const loser=people.length>1 && Math.max(...points)>leastPoints ? people.filter(person=>participantPoints(person)===leastPoints) : [];
+  const loser=people.length>1 && Math.max(...points)>leastPoints ? byTime(people.filter(person=>participantPoints(person)===leastPoints),true) : [];
   return {morningBird,streak,bestStreak,fastest,bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest,bestCorrect,
     slowest,worstTime:Number.isFinite(worstTime) ? worstTime : null,dumbest,leastCorrect,loser,leastPoints};
 }

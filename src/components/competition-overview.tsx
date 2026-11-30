@@ -454,7 +454,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
 
 function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
   const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect, slowest, worstTime, dumbest, leastCorrect, loser, leastPoints } = awards(people, salt);
-  const names = (list: Participant[]) => list.map((person) => person.name).join(" og ");
+  const names = (list: Participant[]) => { const all = list.map((person) => person.name); return all.length > 1 ? `${all.slice(0, -1).join(", ")} og ${all[all.length - 1]}` : all.join(""); };
   const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
   return (
     <section className="competition-awards-section" aria-label="Alle utmerkelser">
@@ -524,6 +524,7 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   const allTimes = [...gameTimes, ...timedTimes(calendar, answers, reached)];
   const fastest = allTimes.length ? Math.min(...allTimes) : null;
   const slowest = allTimes.length > 1 ? Math.max(...allTimes) : null;
+  const averageTime = allTimes.length ? allTimes.reduce((sum, value) => sum + value, 0) / allTimes.length : null;
   // Quizspørsmål hittil (setningsgåter er egne konkurranser og teller ikke her).
   const quizItems = held.flatMap((item) => item.quizzes.flatMap((quiz) => quiz.items.filter(({ question }) => !(question.type === "order" && question.sentence)).map((entry) => ({ day: item.day, ...entry }))));
   const possible = quizItems.length;
@@ -548,6 +549,7 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
         <div><dt>Streak</dt><dd><Icon name="flame" size={15} />{streak}</dd></div>
         <div><dt>Raskeste oppgave</dt><dd className="is-fast">{fastest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(fastest)}</>}</dd></div>
         <div><dt>Tregeste oppgave</dt><dd className="is-slow">{slowest === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(slowest)}</>}</dd></div>
+        <div><dt>Gjennomsnittlig tid</dt><dd>{averageTime === null ? <span className="own-results-none">Ingen ennå</span> : <><Icon name="hourglass" size={15} />{stopwatch(averageTime)}</>}</dd></div>
         <div><dt>Beste dag</dt><dd>{bestDay ? <>{bestDay.points}<span> p · {bestDay.day}. des</span></> : <span className="own-results-none">Ingen ennå</span>}</dd></div>
         {badges && <div className="own-results-awards"><dt>Utmerkelser</dt><dd>{badges.length ? <span className="award-badges">{badges.map((badge) => <span key={badge} className="award-badge" title={badge} aria-label={badge}><AwardIcon award={badge} size={16} /></span>)}</span> : <span className="own-results-none">Ingen ennå</span>}</dd></div>}
       </dl>

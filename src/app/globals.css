@@ -10824,10 +10824,17 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .competition-overview .competition-awards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; margin-bottom: 20px; }
 .competition-overview .competition-awards > div { min-height: 0; padding: 9px 8px; gap: 4px; align-content: start; border-radius: 12px; }
 .competition-overview .competition-awards small { font-size: 10px; }
-.competition-overview .competition-awards strong { flex-direction: column; align-items: flex-start; gap: 3px; font-size: 13px; line-height: 1.2; }
+.competition-overview .competition-awards strong { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; line-height: 1.2; }
 .competition-overview .competition-awards .award-detail { margin-top: 0; font-size: 10px; line-height: 1.25; }
 @media (max-width: 600px) {
   .competition-overview > .overview-date { font-size: 21px; margin-bottom: 10px; }
   .competition-overview .competition-awards > div { padding: 8px 7px; }
   .competition-overview .competition-awards strong { font-size: 12px; }
 }
+
+/* Oversikt: samme skillelinje som i kalenderredigeringen over dagens lag, ledertavla, utmerkelsene og resultatene */
+.competition-overview .team-board, .competition-overview .quiz-leaderboard h3.leaderboard-table-title,
+.competition-overview > .competition-awards-section, .competition-overview > .own-results { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 24px; }
+.competition-overview > .team-board:first-child, .competition-overview > .overview-date + .team-board { border-top: 0; padding-top: 0; }
+.competition-overview .competition-awards strong { align-items: flex-start; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.competition-overview .competition-awards strong > svg { width: 17px; height: 17px; margin-top: 0; }
