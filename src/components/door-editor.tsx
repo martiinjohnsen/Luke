@@ -41,7 +41,7 @@ import { MediaImage } from "./media";
 import { Icon, type IconName } from "./icons";
 import { Dialog } from "./dialog";
 import { AutoTextarea } from "./auto-textarea";
-import { CommentEditor, DoorQuestionsEditor, ScoreFields, ShuffleEditor, blankQuestion, type AudioInputRender } from "./door-questions";
+import { CommentEditor, DoorQuestionsEditor, ScoreFields, ScoreInput, ShuffleEditor, blankQuestion, type AudioInputRender } from "./door-questions";
 import { entryScoring, quizScoring, withScoring } from "@/lib/scoring";
 import { ContentStack } from "./content-stack";
 import { OpeningEffectPicker } from "./opening-effect-picker";
@@ -813,15 +813,15 @@ export function DoorEditor({
                 <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
                 {draft.teams && (()=>{const teams=draft.teams;return <>
                   <p className="field-help">Mottakerne deles tilfeldig i lag denne dagen, og alt de får av poeng teller for laget. Laget med flest poeng får premien – hver på laget. Lagene vises under ledertavla.</p>
-                  <div className="teams-settings">
+                  <div className="quiz-scoring-fields score-fields teams-settings">
                     <label className="score-field"><span className="score-field-label">Antall lag</span>
                       <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
                         <option value={2}>2</option><option value={4}>4</option>
                       </select>
                     </label>
                     {teams.prizes.map((value,index)=>(
-                      <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass<small>poeng</small></span>
-                        <input type="number" inputMode="numeric" min={0} max={100} value={value} onChange={event=>{const next=Math.max(0,Math.min(100,Math.round(Number(event.target.value) || 0)));change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}});}}/>
+                      <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass</span>
+                        <ScoreInput label={`${index+1}. plass`} value={value} onChange={next=>change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}})}/>
                       </label>
                     ))}
                   </div>

@@ -10616,12 +10616,26 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .teams-toggle > .quiz-scoring-toggle > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
 .teams-toggle > .quiz-scoring-toggle svg { color: var(--primary); }
 .teams-toggle > .field-help { margin: 8px 0 0; font-size: 11px; line-height: 1.5; }
-.teams-settings { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.teams-settings > .score-field { margin: 0; flex: 1 1 88px; max-width: 130px; }
-.teams-settings select, .teams-settings input { margin-top: 4px !important; min-height: 36px; padding: 6px 10px; font-size: 13px; }
 .content-stack-tools .button { gap: 5px; }
-.teams-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
-.teams-settings > .score-field { max-width: none; display: grid; gap: 3px; font-size: 11px; }
-.teams-settings > .score-field .score-field-label small { display: none; }
-.teams-settings select, .teams-settings input { margin: 0 !important; height: 34px; min-height: 0; padding: 4px 8px; font-size: 13px; border-radius: 9px; width: 100%; box-sizing: border-box; }
-.teams-settings { grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); } .teams-settings select, .teams-settings input { height: 36px !important; padding: 4px 7px !important; }
+/* Poengfelt med «p» bak tallet; boksen ser ut som et vanlig felt, tallet kan skrives eller blas. */
+.score-input { display: flex; align-items: center; gap: 3px; width: 110px; max-width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 13px; border: 1px solid #e2d8e9; border-radius: 11px; background: #ffffffa8; color: #514357; font-size: 13px; cursor: ns-resize; transition: border-color .2s, box-shadow .2s; }
+.score-input:focus-within { border-color: #b599c6; box-shadow: 0 0 0 3px #b69bc416; }
+.score-fields .score-input > input, .score-input > input { width: calc(var(--digits, 1) * 1ch + 4px) !important; max-width: none !important; min-width: 0; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; font: inherit; color: inherit; font-variant-numeric: tabular-nums; cursor: text; }
+.score-input-unit { color: var(--muted); font-size: 13px; }
+/* Lagkamp: «Antall lag» er like stor som poengboksene, med samme pil som de andre nedtrekkslistene. */
+.teams-settings { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 10px 0 0; }
+.teams-settings > label.score-field { font-size: 11px; }
+.teams-settings select { width: 110px; max-width: 110px; min-height: 42px; margin: 0 !important; }
+@media (max-width: 600px) { .score-input, .teams-settings select { width: 92px; max-width: 92px; } .score-input > input { font-size: 16px; } .score-input-unit { font-size: 15px; } }
+@media (max-width: 600px) {
+  .teams-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 8px 6px; }
+  .teams-settings > label.score-field { min-width: 0; }
+  .teams-settings .score-input, .teams-settings select { width: 100%; max-width: none; padding-inline: 8px; }
+  .teams-settings select { padding-right: 22px; background-position: right 6px center; background-size: 14px; }
+}
+.score-input { height: 42px; min-height: 0; }
+.teams-settings { align-items: end; gap: 8px; }
+.teams-settings > label.score-field { gap: 5px; }
+.teams-settings select { height: 42px !important; min-height: 0 !important; padding-block: 0 !important; line-height: 40px; }
+.teams-settings .score-input, .teams-settings select { width: 96px; max-width: 96px; }
+@media (max-width: 600px) { .teams-settings { grid-template-columns: repeat(auto-fit, minmax(48px, 1fr)); gap: 8px 5px; } .teams-settings .score-input, .teams-settings select { width: 100%; max-width: none; } }

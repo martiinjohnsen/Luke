@@ -38,8 +38,10 @@ export function ContentStack({
 }) {
   const prefix=useId();
   const label=(block:DoorBlockId)=>labelFor?.(block) ?? blockNames[blockKind(block)];
-  const [collapsed,setCollapsed]=useState<Set<DoorBlockId>>(new Set());
-  useLayoutEffect(()=>setCollapsed(new Set()),[revealKey]);
+  // Alt starter minimert når luka åpnes (bedre oversikt); validering viser alt igjen (revealKey).
+  const [collapsed,setCollapsed]=useState<Set<DoorBlockId>>(()=>new Set(order));
+  const firstReveal=useRef(revealKey);
+  useLayoutEffect(()=>{if(revealKey!==firstReveal.current) setCollapsed(new Set());},[revealKey]);
   // Nye blokker (lagt til nå) starter minimert; fjernede glemmes.
   const known=useRef(new Set(order));
   useLayoutEffect(()=>{

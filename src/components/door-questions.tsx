@@ -4,7 +4,7 @@ import type { DoorIssues } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
 import { MediaImage } from "./media";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useDragReorder } from "./drag-reorder";
 import { validOrder } from "@/lib/model";
 
@@ -17,25 +17,61 @@ export function ScoreFields({ max, minus, onChange, withMinus = true }: { max: n
     </div>
   );
 }
-function ScoreInput({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
+/**
+ * Poengfelt: skriv inn tallet, eller bla med musehjulet/to fingre på styreflaten mens pekeren er over
+ * feltet (PC). «p» står rett bak tallet så det er tydelig at det er poeng.
+ */
+export function ScoreInput({ value, onChange, label, max = 100 }: { value: number; onChange: (value: number) => void; label: string; max?: number }) {
   const [text, setText] = useState(String(value));
   const [focused, setFocused] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const latest = useRef({ value, onChange, max });
+  latest.current = { value, onChange, max };
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    let rest = 0;
+    const wheel = (event: WheelEvent) => {
+      // Bare med mus/styreflate: siden skal ikke rulle mens man justerer poengene.
+      event.preventDefault();
+      rest += event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      const steps = Math.trunc(rest / 24);
+      if (!steps) return;
+      rest -= steps * 24;
+      const { value: current, onChange: update, max: top } = latest.current;
+      const next = Math.max(0, Math.min(top, current - steps));
+      if (next !== current) { update(next); setText(String(next)); }
+    };
+    element.addEventListener("wheel", wheel, { passive: false });
+    return () => element.removeEventListener("wheel", wheel);
+  }, []);
+  const shown = focused ? text : String(value);
   return (
-    <input
-      type="text"
-      inputMode="numeric"
-      pattern="[0-9]*"
-      maxLength={3}
-      aria-label={label}
-      value={focused ? text : String(value)}
-      onFocus={() => { setText(String(value)); setFocused(true); }}
-      onBlur={() => setFocused(false)}
-      onChange={(event) => {
-        const digits = event.target.value.replace(/[^0-9]/g, "").slice(0, 3);
-        setText(digits);
-        if (digits !== "") onChange(Math.min(100, Number(digits)));
-      }}
-    />
+    <span ref={box} className="score-input" style={{ ["--digits" as string]: Math.max(1, shown.length) }}>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={3}
+        aria-label={`${label} (poeng)`}
+        value={shown}
+        onFocus={(event) => { setText(String(value)); setFocused(true); const input = event.currentTarget; requestAnimationFrame(() => input.select()); }}
+        onBlur={() => setFocused(false)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          const next = Math.max(0, Math.min(max, value + (event.key === "ArrowUp" ? 1 : -1)));
+          onChange(next); setText(String(next));
+        }}
+        onChange={(event) => {
+          // Ingen ledende nuller («020» blir «20»).
+          const digits = event.target.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "").slice(0, 3);
+          setText(digits);
+          if (digits !== "") onChange(Math.min(max, Number(digits)));
+        }}
+      />
+      <span className="score-input-unit" aria-hidden="true">p</span>
+    </span>
   );
 }
 export type AudioInputRender = (value: string | undefined, onChange: (source: string | undefined) => void) => ReactNode;
