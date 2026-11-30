@@ -63,8 +63,8 @@ export function eitherPoints(max: number, counts: { a: number; b: number }, mine
 export function stealPoints(max: number, mine: "share" | "steal", other: "share" | "steal") {
   return mine === "share" && other === "share" ? Math.round(max / 2) : mine === "steal" && other === "share" ? max : 0;
 }
-/** Reaksjonstid: 250 ms eller raskere gir full fart, 1,8 s eller tregere gir bunnen (0,2). Samme som tjeneren. */
-export function reactionPerformance(ms: number) { return 0.2 + 0.8 * Math.min(1, Math.max(0, (1.8 - ms / 1000) / 1.55)); }
+/** Reaksjonstid: 150 ms eller raskere gir full fart, 600 ms eller tregere gir bunnen (0,2). Samme som tjeneren. */
+export function reactionPerformance(ms: number) { return 0.2 + 0.8 * Math.min(1, Math.max(0, (0.6 - ms / 1000) / 0.45)); }
 /** Poengsamling: boksens verdi (skalert til maks) hvis man er alene om boksen, ellers 0. */
 export function collectPoints(scoring: Scoring, boxes: Record<string, number>, box: number) {
   return (boxes[String(box)] ?? 0) === 1 ? Math.round(scoring.max * box / 100) : 0;

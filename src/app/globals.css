@@ -10838,3 +10838,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .competition-overview > .team-board:first-child, .competition-overview > .overview-date + .team-board { border-top: 0; padding-top: 0; }
 .competition-overview .competition-awards strong { align-items: flex-start; overflow-wrap: normal; word-break: normal; hyphens: auto; }
 .competition-overview .competition-awards strong > svg { width: 17px; height: 17px; margin-top: 0; }
+/* Utmerkelsesboksene har samme gullfarge som utmerkelsesmerkene */
+.competition-overview .competition-awards > div { background: color-mix(in srgb, #f4d582 35%, #fff); border-color: color-mix(in srgb, #f4d582 70%, #fff); }
+.competition-overview .competition-awards small, .competition-overview .competition-awards .award-detail { color: #8a6d35; }
+.competition-overview .competition-awards strong { color: #5e4519; }
+.competition-overview .competition-awards svg { color: #7a5b22; }
