@@ -242,19 +242,20 @@ export interface Door {
   whack?: { grid: WhackGrid; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Finn forskjellen: en avatar (original) og en kopi med én endret ting (part/variant). Jo raskere funnet, jo flere poeng. */
   spot?: { character: SpotCharacter; part?: SpotPart; variant?: number; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
-  /** Prøv lykken: start med 1/3 av maks, snu ett av fire kort per runde (5 runder) eller stikk av med gevinsten. */
+  /** Prøv lykken: start med 0, snu ett kort per runde (5 runder, hver gir 20 % av maks) eller stikk av med gevinsten. */
   luck?: { maxScore?: number } & AuthorNote;
-  /** Koppelek: start med 1/3 av maks, følg gjenstanden under tre kopper som stokkes stadig raskere (5 runder). */
+  /** Koppelek: start med 0, følg gullklumpen under tre kopper som stokkes stadig raskere (5 runder). */
   shell?: { maxScore?: number } & AuthorNote;
 }
 /** Prøv lykken og koppelek: prosent av maks etter 0–5 klarte runder (samme som tjeneren). */
-export const GAMBLE_LADDER = [100 / 3, 50, 62, 75, 88, 100] as const;
+export const GAMBLE_LADDER = [0, 20, 40, 60, 80, 100] as const;
 export const GAMBLE_ROUNDS = 5;
-/** Prøv lykken: antall gullkort av fire i hver runde (3, 3, 2, 1, 1). */
-export const LUCK_GOLD = [3, 3, 2, 1, 1] as const;
-/** Koppelek: antall bytter og sekunder per bytte i hver runde (stadig raskere). */
-export const SHELL_SWAPS = [5, 7, 9, 11, 14] as const;
-export const SHELL_SPEED = [0.6, 0.45, 0.34, 0.25, 0.17] as const;
+/** Prøv lykken: antall kort og gullkort i hver runde (7 av 8, 5 av 8, 2 av 4, 2 av 4, 1 av 4). */
+export const LUCK_CARDS = [8, 8, 4, 4, 4] as const;
+export const LUCK_GOLD = [7, 5, 2, 2, 1] as const;
+/** Koppelek: antall bytter og sekunder per bytte i hver runde (første er lett, siste nesten umulig). */
+export const SHELL_SWAPS = [3, 6, 9, 12, 15] as const;
+export const SHELL_SPEED = [0.7, 0.5, 0.36, 0.26, 0.17] as const;
 export function gamblePoints(max: number, rounds: number) { return Math.round(max * GAMBLE_LADDER[Math.max(0, Math.min(GAMBLE_ROUNDS, rounds))] / 100); }
 export const WHACK_GRIDS = [4, 9, 16, 25] as const;
 export type WhackGrid = (typeof WHACK_GRIDS)[number];

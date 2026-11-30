@@ -19,7 +19,7 @@ import { eitherPoints, stealPoints, collectPoints, competitionPoints, entryScori
 import { ScoreBadge, ScoreLine } from "./score-parts";
 import { centerCompetition } from "@/lib/center-competition";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
-import { GAMBLE_ROUNDS, LUCK_GOLD, SHELL_SPEED, gamblePoints, whackCounts } from "@/lib/model";
+import { GAMBLE_ROUNDS, LUCK_CARDS, LUCK_GOLD, SHELL_SPEED, gamblePoints, whackCounts } from "@/lib/model";
 import { localGamble, type GambleAction, type GambleGame, type GambleKind, type GambleOutcome } from "@/lib/gamble";
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
@@ -1161,26 +1161,31 @@ function GambleHeader({ block, round }: { block: GambleKind; round: number | nul
     </header>
   );
 }
+type GamblePick = { outcome: GambleOutcome | null; apply: () => void };
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Kortene i «Prøv lykken»: vises med forsiden opp, snus, samles i en bunke og deles ut igjen. */
-function LuckRound({ round, gain, onPick, onDone }: { round: number; gain: number; onPick: () => Promise<{ outcome: GambleOutcome | null; apply: () => void }>; onDone: (apply: () => void) => void }) {
-  const gold = LUCK_GOLD[round];
+/** Kortene i «Prøv lykken»: vises med forsiden opp før runden; når man spiller, snus de, samles, stokkes og deles ut. */
+function LuckRound({ round, gain, active, onPick, onDone }: { round: number; gain: number; active: boolean; onPick: () => Promise<GamblePick>; onDone: (apply: () => void) => void }) {
+  const count = LUCK_CARDS[round], gold = LUCK_GOLD[round];
+  const columns = 4, rows = Math.ceil(count / columns);
   const deck = (first?: "gold" | "red", at = 0) => {
-    const rest = Array.from({ length: 4 }, (_, index) => index < gold ? "gold" : "red") as ("gold" | "red")[];
+    const rest = Array.from({ length: count }, (_, index) => index < gold ? "gold" : "red") as ("gold" | "red")[];
     if (first) rest.splice(rest.indexOf(first), 1);
     for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
     if (first) rest.splice(at, 0, first);
     return rest;
   };
-  const [faces, setFaces] = useState(() => deck());
-  const [stage, setStage] = useState<"show" | "hide" | "gather" | "deal" | "pick" | "reveal" | "all">("show");
+  // Før runden: gullkortene først, så det er lett å se fordelingen.
+  const [faces, setFaces] = useState(() => Array.from({ length: count }, (_, index) => index < gold ? "gold" : "red") as ("gold" | "red")[]);
+  const [stage, setStage] = useState<"show" | "hide" | "gather" | "shuffle" | "deal" | "pick" | "reveal" | "all">("show");
   const [chosen, setChosen] = useState<number | null>(null);
-  const tilt = useMemo(() => Array.from({ length: 4 }, () => Math.round((Math.random() - 0.5) * 16)), []);
+  const tilt = useMemo(() => Array.from({ length: count }, () => Math.round((Math.random() - 0.5) * 14)), [count]);
   useEffect(() => {
-    const steps: [typeof stage, number][] = [["hide", 1500], ["gather", 2050], ["deal", 2900], ["pick", 3550]];
+    if (!active) return;
+    const steps: [typeof stage, number][] = [["hide", 0], ["gather", 550], ["shuffle", 1150], ["deal", 2450], ["pick", 3100]];
     const timers = steps.map(([next, at]) => setTimeout(() => setStage(next), at));
     return () => timers.forEach(clearTimeout);
-  }, []);
+  }, [active]);
   async function pick(index: number) {
     if (stage !== "pick" || chosen !== null) return;
     setChosen(index);
@@ -1195,18 +1200,22 @@ function LuckRound({ round, gain, onPick, onDone }: { round: number; gain: numbe
   const open = (index: number) => stage === "show" || stage === "all" || (stage === "reveal" && index === chosen);
   return (
     <div className="gamble-stage">
-      <div className={`luck-cards is-${stage}`}>
-        {faces.map((face, index) => (
-          <button key={index} type="button" className={`luck-card is-${face}${open(index) ? " is-open" : ""}${chosen === index ? " is-chosen" : ""}`}
-            style={{ "--i": index, "--tilt": `${tilt[index]}deg` } as React.CSSProperties} disabled={stage !== "pick" || chosen !== null} onClick={() => void pick(index)} aria-label={`Kort ${index + 1}`}>
-            <span className="luck-card-inner">
-              <span className="luck-card-back" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8Z" /></svg></span>
-              <span className="luck-card-face">{face === "gold" ? <><strong>+{gain}</strong><small>poeng</small></> : <><strong>Tap</strong><small>alt</small></>}</span>
-            </span>
-          </button>
-        ))}
+      <div className={`luck-cards is-${stage}`} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        {faces.map((face, index) => {
+          const column = index % columns, row = Math.floor(index / columns);
+          return (
+            <button key={index} type="button" className={`luck-card is-${face}${open(index) ? " is-open" : ""}${chosen === index ? " is-chosen" : ""}`}
+              style={{ "--i": index, "--cx": (columns - 1) / 2 - column, "--cy": (rows - 1) / 2 - row, "--side": index % 2 ? 1 : -1, "--tilt": `${tilt[index]}deg` } as React.CSSProperties}
+              disabled={stage !== "pick" || chosen !== null} onClick={() => void pick(index)} aria-label={`Kort ${index + 1}`}>
+              <span className="luck-card-inner">
+                <span className="luck-card-back" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8Z" /></svg></span>
+                <span className="luck-card-face">{face === "gold" ? <><strong>+{gain}</strong><small>poeng</small></> : <><strong>Tap</strong><small>alt</small></>}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <p className="field-help gamble-hint">{stage === "pick" ? "Velg et kort" : stage === "show" ? `${gold} av 4 kort er gull` : stage === "reveal" || stage === "all" ? " " : "Kortene stokkes …"}</p>
+      {active && <p className="field-help gamble-hint">{stage === "pick" ? "Velg et kort" : stage === "reveal" || stage === "all" ? " " : "Kortene stokkes …"}</p>}
     </div>
   );
 }
@@ -1214,10 +1223,11 @@ function LuckRound({ round, gain, onPick, onDone }: { round: number; gain: numbe
 function ShellCup() {
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
+      <ellipse cx="50" cy="95" rx="38" ry="4" fill="#3a244d" opacity=".14" />
       <path d="M22 26C22 14 34 8 50 8s28 6 28 18l6 62H16Z" fill="#c0505a" />
       <path d="M22 26C22 16 30 10 40 9 34 20 32 50 32 88H16Z" fill="#fff" opacity=".13" />
       <path d="M19.4 52h61.2l1.3 13H18.1Z" fill="#fbf7f0" />
-      <rect x="12" y="84" width="76" height="12" rx="6" fill="#a8434f" />
+      <rect x="12" y="84" width="76" height="11" rx="5.5" fill="#a8434f" />
       <path d="M50 20c-6-5-14-3-15 2 6 3 11 2 15-2Zm0 0c6-5 14-3 15 2-6 3-11 2-15-2Z" fill="#3f7f60" />
       <circle cx="50" cy="21" r="3.6" fill="#e3b84f" />
     </svg>
@@ -1231,46 +1241,54 @@ function Nugget() {
     </svg>
   );
 }
-/** Koppeleken: gullklumpen vises, koppene bytter plass (stadig raskere), og man velger en kopp. */
-function ShellRound({ round, ball, swaps, onPick, onDone }: { round: number; ball: number; swaps: [number, number][]; onPick: (slot: number) => Promise<{ outcome: GambleOutcome | null; apply: () => void }>; onDone: (apply: () => void) => void }) {
+const cupAt = (slot: number, y = 0, z = 0) => `translate3d(${slot * 100}%, ${y}%, ${z}px)`;
+/** Koppeleken: gullklumpen vises under en kopp før runden; når man spiller, bytter koppene plass (stadig raskere) og man velger en kopp.
+ *  Alle byttene i runden er én sammenhengende animasjon per kopp (bare transform), så de går jevnt også på mobil. */
+function ShellRound({ round, ball, swaps, active, resumed, onPick, onDone }: { round: number; ball: number | null; swaps: [number, number][] | null; active: boolean; resumed: boolean; onPick: (slot: number) => Promise<GamblePick>; onDone: (apply: () => void) => void }) {
   const cups = useRef<(HTMLButtonElement | null)[]>([]);
   const slotOf = useRef([0, 1, 2]);
   const [stage, setStage] = useState<"show" | "swap" | "pick" | "reveal">("show");
-  const [lifted, setLifted] = useState<number[]>([ball]);
-  const [nugget, setNugget] = useState(ball);
+  const [lifted, setLifted] = useState<number[]>(ball === null ? [] : [ball]);
+  const [nugget, setNugget] = useState(ball ?? 0);
   const [picked, setPicked] = useState<number | null>(null);
+  useEffect(() => { if (!active && ball !== null) { setLifted([ball]); setNugget(ball); } }, [ball, active]);
   useEffect(() => {
+    if (!active || !swaps || ball === null) return;
     let alive = true;
-    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-    const place = (cup: number, slot: number) => { const element = cups.current[cup]; if (element) element.style.transform = `translateX(${slot * 100}%)`; };
-    slotOf.current = [0, 1, 2];
+    const animations: Animation[] = [];
     void (async () => {
-      await wait(1300); if (!alive) return;
+      setNugget(ball); setLifted([ball]);
+      await wait(resumed ? 1300 : 250); if (!alive) return;
       setLifted([]);
-      await wait(650); if (!alive) return;
+      await wait(600); if (!alive) return;
       setStage("swap");
-      const speed = SHELL_SPEED[round] * 1000;
-      for (const [a, b] of swaps) {
-        const cupA = slotOf.current.indexOf(a), cupB = slotOf.current.indexOf(b);
-        const moves = [[cupA, a, b, -1], [cupB, b, a, 1]] as const;
-        await Promise.all(moves.map(([cup, from, to, side]) => {
-          const element = cups.current[cup];
-          if (!element) return Promise.resolve();
-          const mid = (from + to) / 2;
-          const animation = element.animate([
-            { transform: `translateX(${from * 100}%)` },
-            { transform: `translateX(${mid * 100}%) translateY(${side * 9}%) scale(${side < 0 ? 0.93 : 1.05})`, zIndex: side < 0 ? 1 : 3 },
-            { transform: `translateX(${to * 100}%)` },
-          ], { duration: speed, easing: "ease-in-out" });
-          return animation.finished.then(() => place(cup, to), () => place(cup, to));
-        }));
-        slotOf.current[cupA] = b; slotOf.current[cupB] = a;
-        if (!alive) return;
-      }
+      const step = SHELL_SPEED[round] * 1000, total = step * swaps.length;
+      const frames: Keyframe[][] = [0, 1, 2].map((cup) => [{ transform: cupAt(cup), offset: 0, easing: "ease-in-out" }]);
+      const at = [0, 1, 2];
+      swaps.forEach(([a, b], index) => {
+        const cupA = at.indexOf(a), cupB = at.indexOf(b);
+        for (const cup of [0, 1, 2]) {
+          const from = at[cup];
+          const moving = cup === cupA || cup === cupB, to = cup === cupA ? b : cup === cupB ? a : from;
+          const back = cup === cupA;
+          if (moving) frames[cup].push({ transform: cupAt((from + to) / 2, back ? -9 : 6, back ? -60 : 60), offset: (index + 0.5) / swaps.length, easing: "ease-in-out" });
+          frames[cup].push({ transform: cupAt(to), offset: (index + 1) / swaps.length, easing: "ease-in-out" });
+        }
+        at[cupA] = b; at[cupB] = a;
+      });
+      await Promise.all([0, 1, 2].map((cup) => {
+        const element = cups.current[cup];
+        if (!element) return Promise.resolve();
+        const animation = element.animate(frames[cup], { duration: total, easing: "linear", fill: "forwards" });
+        animations.push(animation);
+        return animation.finished.then(() => { element.style.transform = cupAt(at[cup]); animation.cancel(); }, () => {});
+      }));
+      if (!alive) return;
+      slotOf.current = at;
       setStage("pick");
     })();
-    return () => { alive = false; };
-  }, []);
+    return () => { alive = false; animations.forEach((animation) => animation.cancel()); };
+  }, [active]);
   async function pick(cup: number) {
     if (stage !== "pick" || picked !== null) return;
     const slot = slotOf.current[cup];
@@ -1283,19 +1301,19 @@ function ShellRound({ round, ball, swaps, onPick, onDone }: { round: number; bal
       setTimeout(() => onDone(apply), 2300);
     } catch { setPicked(null); }
   }
-  const nuggetShown = stage === "show" || stage === "reveal";
+  const nuggetShown = ball !== null && (stage === "show" || stage === "reveal");
   return (
     <div className="gamble-stage">
       <div className={`shell-table is-${stage}`}>
-        <span className={`shell-nugget${nuggetShown ? " is-shown" : ""}`} style={{ transform: `translateX(${nugget * 100}%)` }}><Nugget /></span>
+        <span className={`shell-nugget${nuggetShown ? " is-shown" : ""}`} style={{ transform: cupAt(nugget) }}><Nugget /></span>
         {[0, 1, 2].map((cup) => (
           <button key={cup} ref={(element) => { cups.current[cup] = element; }} type="button" className={`shell-cup${lifted.includes(cup) ? " is-lifted" : ""}${picked === cup ? " is-picked" : ""}`}
-            style={{ transform: `translateX(${cup * 100}%)` }} disabled={stage !== "pick" || picked !== null} onClick={() => void pick(cup)} aria-label={`Kopp ${cup + 1}`}>
+            style={{ transform: cupAt(cup) }} disabled={stage !== "pick" || picked !== null} onClick={() => void pick(cup)} aria-label={`Kopp ${cup + 1}`}>
             <span className="shell-cup-body"><ShellCup /></span>
           </button>
         ))}
       </div>
-      <p className="field-help gamble-hint">{stage === "show" ? "Følg med på gullklumpen" : stage === "swap" ? "Koppene stokkes …" : stage === "pick" ? "Hvor er gullklumpen?" : " "}</p>
+      {active && <p className="field-help gamble-hint">{stage === "show" ? "Følg med på gullklumpen" : stage === "swap" ? "Koppene stokkes …" : stage === "pick" ? "Hvor er gullklumpen?" : " "}</p>}
     </div>
   );
 }
@@ -1304,11 +1322,12 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
   const gamble = useGamble(calendar, door, block, readOnly, given);
   const { game, scoring, entry } = gamble;
   const [inRound, setInRound] = useState(false);
+  const [resumed, setResumed] = useState(false);
   // Koppeleken avbrutt midt i en runde: fortsett runden (samme bytter).
-  useEffect(() => { if (block === "shell" && game?.status === "playing" && game.swaps && !entry) setInRound(true); }, [gamble.loaded]);
+  useEffect(() => { if (block === "shell" && game?.status === "playing" && game.swaps && !entry) { setResumed(true); setInRound(true); } }, [gamble.loaded]);
   const title = entryNames[block];
   const note = door[block];
-  if (entry || (readOnly && !entry)) {
+  if (entry || readOnly) {
     const value = entry?.value;
     const rounds = value?.rounds ?? 0;
     const status = !entry ? null : value?.outcome === "lost" ? (readOnly ? "Tapte alt" : "Du tapte alt!")
@@ -1330,11 +1349,10 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
     );
   }
   if (!gamble.loaded || (game && game.status !== "playing")) return <Section block={block} title={title}><p className="field-help" role="status">Laster …</p></Section>;
-  const start = gamblePoints(scoring.max, 0);
   if (!game) {
     const text = block === "luck"
-      ? `Du starter med ${start} poeng. Stikk av med gevinsten når du vil, eller snu ett av fire kort: gull gir flere poeng, rødt betyr at du taper alt. Sjansen blir mindre for hver runde – klarer du alle fem, får du ${scoring.max} poeng.`
-      : `Du starter med ${start} poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner du den, øker poengene; bommer du, taper du alt. Klarer du alle fem rundene, får du ${scoring.max} poeng.`;
+      ? "Du starter med 0 poeng. Snu ett kort om gangen: gull gir flere poeng, rødt betyr at du taper alt. Sjansen blir mindre for hver runde. Stikk av med gevinsten når du vil – klarer du alle fem rundene, får du maks poeng."
+      : "Du starter med 0 poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner du den, øker poengene; bommer du, taper du alt. Stikk av med gevinsten når du vil – klarer du alle fem rundene, får du maks poeng.";
     return (
       <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}>
         <div className="timed-quiz timed-quiz-start">
@@ -1355,31 +1373,29 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
   const current = gamblePoints(scoring.max, round), next = gamblePoints(scoring.max, round + 1);
   async function play() {
     if (block === "shell") { try { const { apply } = await gamble.act("shuffle"); apply(); } catch { return; } }
-    setInRound(true);
+    setResumed(false); setInRound(true);
   }
+  const done = (apply: () => void) => { apply(); setInRound(false); setResumed(false); };
   return (
     <Section block={block} title={title}>
       <div className={`timed-quiz gamble${inRound ? " is-running" : ""}`}>
         <GambleHeader block={block} round={round + 1} />
-        {inRound ? (
-          block === "luck"
-            ? <LuckRound key={round} round={round} gain={next - current} onPick={() => gamble.act("pick")} onDone={(apply) => { apply(); setInRound(false); }} />
-            : game.swaps && game.ball !== null
-              ? <ShellRound key={`${round}:${JSON.stringify(game.swaps)}`} round={round} ball={game.ball} swaps={game.swaps} onPick={(slot) => gamble.act("pick", slot)} onDone={(apply) => { apply(); setInRound(false); }} />
-              : null
-        ) : (
+        {!inRound && (
+          <ol className="gamble-ladder" aria-label="Poeng etter hver runde">
+            {Array.from({ length: GAMBLE_ROUNDS }, (_, index) => (
+              <li key={index} className={index < round ? "is-passed" : index === round ? "is-next" : ""}>{gamblePoints(scoring.max, index + 1)}</li>
+            ))}
+          </ol>
+        )}
+        {block === "luck"
+          ? <LuckRound key={round} round={round} gain={next - current} active={inRound} onPick={() => gamble.act("pick")} onDone={done} />
+          : <ShellRound key={round} round={round} ball={game.ball} swaps={game.swaps} active={inRound && !!game.swaps} resumed={resumed} onPick={(slot) => gamble.act("pick", slot)} onDone={done} />}
+        {!inRound && (
           <div className="gamble-panel">
-            <p className="gamble-label">{round === 0 ? "Du starter med" : "Du har"}</p>
-            <p className="gamble-points">{current} <small>poeng</small></p>
-            <ol className="gamble-ladder" aria-label="Poeng etter hver runde">
-              {Array.from({ length: GAMBLE_ROUNDS + 1 }, (_, step) => (
-                <li key={step} className={step < round ? "is-passed" : step === round ? "is-current" : ""}>{gamblePoints(scoring.max, step)}</li>
-              ))}
-            </ol>
-            <p className="field-help gamble-next">{block === "luck" ? `${LUCK_GOLD[round]} av 4 kort er gull.` : SHELL_HINTS[round]} Klarer du runden, får du {next} poeng.</p>
-            <div className="gamble-actions">
-              <button type="button" className="gamble-choice is-stop" disabled={gamble.busy} onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>Stikk av med {current} poeng</button>
-              <button type="button" className="gamble-choice is-go" disabled={gamble.busy} onClick={() => void play()}>{block === "luck" ? "Prøv lykken" : "Spill videre"}<Icon name="arrow" size={15} /></button>
+            <p className="gamble-points"><small>Du har</small> {current} <small>poeng</small></p>
+            <div className={`gamble-actions${round === 0 ? " is-single" : ""}`}>
+              {round > 0 && <button type="button" className="gamble-choice is-stop" disabled={gamble.busy} onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>Stikk av med {current} p</button>}
+              <button type="button" className="gamble-choice is-go" disabled={gamble.busy} onClick={() => void play()}>{round === 0 ? "Start første runde" : "Spill videre"}<Icon name="arrow" size={15} /></button>
             </div>
           </div>
         )}
@@ -1388,6 +1404,5 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
     </Section>
   );
 }
-const SHELL_HINTS = ["Koppene bytter plass rolig.", "Litt raskere nå.", "Enda raskere.", "Nå går det fort.", "Siste runde – lynraskt!"];
 export function LuckBlock(props: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) { return <GambleBlock block="luck" {...props} />; }
 export function ShellBlock(props: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) { return <GambleBlock block="shell" {...props} />; }

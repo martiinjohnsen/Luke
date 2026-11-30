@@ -2017,3 +2017,9 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   `src/lib/gamble.ts` (lokale regler for forhåndsvisning) og `GambleBlock` i `competition-blocks.tsx`. Migrering
   `202611300007_gamble.sql` er kjørt i produksjon og verifisert (tabell, funksjon, rettigheter, constraint, poeng, vakt). Cachenavn
   `luke-shell-2026-11-30-gamble-v147`.
+- v148: Prøv lykken og koppelek justert. Start på 0 poeng, hver klarte runde gir 20 % av maks (0/20/40/60/80/100). Prøv lykken:
+  7 av 8, 5 av 8, 2 av 4, 2 av 4, 1 av 4 gullkort (`LUCK_CARDS`/`LUCK_GOLD`), og en kort stokkeeffekt i bunken. Koppelek: 3/6/9/12/15
+  bytter (0,7/0,5/0,36/0,26/0,17 s per bytte); alle byttene er nå én sammenhengende Web Animation per kopp (bare transform/3D),
+  så de ikke hakker. Gullklumpens startplass bestemmes når runden er klar og vises før man spiller. Oppsett: stige øverst, så
+  kortene/koppene, så «Du har X poeng» og knappene (runde 1: bare «Start første runde»); «Spill videre» følger kalenderfargen.
+  Migrering `202611300008_gamble_ladder.sql` er kjørt i produksjon og verifisert. Cachenavn `luke-shell-2026-11-30-gamble-ladder-v148`.

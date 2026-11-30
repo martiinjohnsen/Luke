@@ -10706,55 +10706,58 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .whack-gift { z-index: 2; }
 .whack-burst { z-index: 3; }
 
-/* Prøv lykken og koppelek: samme panel, stige og knapper; under en runde vises bare kortene/koppene */
-.gamble-panel { display: grid; gap: 8px; justify-items: center; text-align: center; padding: 4px 0 2px; }
-.gamble-label { margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
-.gamble-points { margin: -4px 0 0; font: 700 34px/1.1 var(--font); color: var(--primary-dark); font-variant-numeric: tabular-nums; }
-.gamble-points small { font-size: 14px; font-weight: 600; color: var(--muted); }
-.gamble-ladder { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; justify-content: center; }
-.gamble-ladder li { min-width: 34px; padding: 3px 6px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.gamble-ladder li.is-passed { background: color-mix(in srgb, #d9b04f 16%, #fff); border-color: color-mix(in srgb, #d9b04f 40%, transparent); color: #8a6a26; }
-.gamble-ladder li.is-current { background: #d9b04f; border-color: #c49a3c; color: #fff; }
-.gamble-next { margin: 0; }
+/* Prøv lykken og koppelek: stige øverst, så selve leken, så poeng og knapper; under en runde vises bare kortene/koppene */
+.gamble-panel { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.gamble-points { margin: 0; font: 700 28px/1.1 var(--font); color: var(--primary-dark); font-variant-numeric: tabular-nums; }
+.gamble-points small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.gamble-ladder { display: flex; gap: 4px; margin: 0 0 4px; padding: 0; list-style: none; flex-wrap: wrap; justify-content: center; }
+.gamble-ladder li { min-width: 38px; padding: 3px 7px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 12px; font-weight: 600; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gamble-ladder li.is-passed { background: #d9b04f; border-color: #c49a3c; color: #fff; }
+.gamble-ladder li.is-next { border-color: #c49a3c; color: #8a6a26; box-shadow: 0 0 0 2px color-mix(in srgb, #d9b04f 25%, transparent); }
 .gamble-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 420px; }
-.gamble-choice { --tone: #d9b04f; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 6px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); font: 600 15px/1.25 var(--font); cursor: pointer;
+.gamble-actions.is-single { grid-template-columns: 1fr; max-width: 260px; }
+.gamble-choice { --tone: #d9b04f; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 6px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); font: 600 15px/1.25 var(--font); cursor: pointer;
   color: color-mix(in srgb, var(--tone) 70%, #3c2a14); background-color: color-mix(in srgb, var(--tone) 12%, #fff); background-image: var(--control-sheen); box-shadow: var(--control-shadow); transition: background-color .15s ease, border-color .15s ease; }
-.gamble-choice.is-go { --tone: #3f7f60; background-color: color-mix(in srgb, var(--tone) 85%, #fff); color: #fff; border-color: var(--tone); }
+.gamble-choice.is-go { --tone: var(--theme-color, var(--primary)); color: color-mix(in srgb, var(--tone) 60%, #1d1424); background-color: color-mix(in srgb, var(--tone) 20%, #fff); border-color: color-mix(in srgb, var(--tone) 45%, transparent); }
 .gamble-choice:disabled { cursor: default; opacity: .7; }
-.gamble-stage { display: grid; gap: 6px; justify-items: center; padding: 6px 0 0; }
+.gamble-stage { display: grid; gap: 6px; justify-items: center; padding: 2px 0 4px; }
 .gamble-hint { margin: 0; min-height: 1.5em; text-align: center; }
 
-/* Kortene: forsiden (gull eller rødt) og baksiden; snus med 3D, samles i en bunke og deles ut igjen */
-.luck-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 380px; touch-action: manipulation; }
-.luck-card { position: relative; aspect-ratio: .7; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; cursor: pointer; perspective: 600px; -webkit-tap-highlight-color: transparent;
-  transition: transform .55s cubic-bezier(.3,.7,.3,1); transition-delay: calc(var(--i) * 70ms); }
+/* Kortene: forsiden (gull eller rødt) og baksiden; snus med 3D, samles i en bunke, stokkes og deles ut igjen */
+.luck-cards { display: grid; gap: 8px; width: 100%; max-width: 300px; touch-action: manipulation; }
+.luck-card { --gx: calc(var(--cx) * (100% + 8px)); --gy: calc(var(--cy) * (100% + 8px)); position: relative; aspect-ratio: .78; padding: 0; margin: 0; border: 0; background: none; box-shadow: none; cursor: pointer; perspective: 600px; -webkit-tap-highlight-color: transparent;
+  transition: transform .5s cubic-bezier(.3,.7,.3,1); transition-delay: calc(var(--i) * 45ms); will-change: transform; }
 .luck-card:disabled { cursor: default; opacity: 1; }
 .luck-card-inner { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform .5s ease; transform: rotateY(180deg); }
 .luck-card.is-open .luck-card-inner { transform: rotateY(0); }
-.luck-card-back, .luck-card-face { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 8px #3a244d2e; }
+.luck-card-back, .luck-card-face { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; border-radius: 9px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 3px 8px #3a244d2e; }
 .luck-card-back { transform: rotateY(180deg); background: repeating-linear-gradient(45deg, #a8434f 0 6px, #b84d59 6px 12px); border: 3px solid #fbf7f0; }
 .luck-card-back svg { width: 44%; fill: #f3d27a; }
 .luck-card-face { gap: 0; border: 3px solid #fbf7f0; }
 .luck-card.is-gold .luck-card-face { background: linear-gradient(150deg, #f6dc8a, #d9a93c); color: #5b3f0e; }
 .luck-card.is-red .luck-card-face { background: linear-gradient(150deg, #d4606c, #a8434f); color: #fff; }
-.luck-card-face strong { font: 700 clamp(17px, 5.4vw, 24px)/1 var(--font); }
-.luck-card-face small { font-size: 11px; font-weight: 600; }
+.luck-card-face strong { font: 700 clamp(15px, 4.6vw, 21px)/1 var(--font); }
+.luck-card-face small { font-size: 10px; font-weight: 600; }
 .luck-cards.is-pick .luck-card:not(:disabled):hover .luck-card-inner { transform: rotateY(180deg) translateY(-4px); }
 .luck-card.is-chosen { z-index: 2; }
 .luck-card.is-chosen .luck-card-back, .luck-card.is-chosen .luck-card-face { outline: 3px solid var(--primary); outline-offset: 2px; }
 .luck-cards.is-all .luck-card:not(.is-chosen) { opacity: .55; }
-.luck-cards.is-gather .luck-card { transform: translateX(calc((1.5 - var(--i)) * (100% + 8px))) rotate(var(--tilt)); transition-delay: 0s; }
+.luck-cards.is-gather .luck-card, .luck-cards.is-shuffle .luck-card { transform: translate(var(--gx), var(--gy)) rotate(var(--tilt)); transition-delay: 0s; }
+.luck-cards.is-shuffle .luck-card { animation: luck-riffle .28s ease-in-out calc(var(--i) * 40ms) 3; }
+@keyframes luck-riffle {
+  0%, 100% { transform: translate(var(--gx), var(--gy)) rotate(var(--tilt)); }
+  50% { transform: translate(calc(var(--gx) + var(--side) * 62%), calc(var(--gy) - 6%)) rotate(calc(var(--tilt) * -1.5)); }
+}
 
-/* Koppene: tre plasser; flyttes med transform (bytter animeres i koden) */
-.shell-table { position: relative; width: 100%; max-width: 340px; aspect-ratio: 3 / 1.35; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* Koppene: tre plasser; byttene er én sammenhengende animasjon per kopp (bare transform, i 3D så den fremste tegnes øverst) */
+.shell-table { position: relative; width: 100%; max-width: 340px; aspect-ratio: 3 / 1.35; touch-action: manipulation; user-select: none; -webkit-user-select: none; transform-style: preserve-3d; perspective: 900px; }
 .shell-cup, .shell-nugget { position: absolute; left: 0; bottom: 0; width: calc(100% / 3); padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
-.shell-cup { z-index: 2; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.shell-cup { height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .shell-cup:disabled { cursor: default; opacity: 1; }
-.shell-cup-body { position: absolute; left: 10%; right: 10%; bottom: 4%; display: block; transition: transform .35s ease; filter: drop-shadow(0 4px 5px #3a244d33); }
+.shell-cup-body { position: absolute; left: 10%; right: 10%; bottom: 2%; display: block; transition: transform .35s ease; }
 .shell-cup-body svg { display: block; width: 100%; height: auto; }
 .shell-cup.is-lifted .shell-cup-body { transform: translateY(-48%); }
 .shell-table.is-pick .shell-cup:hover .shell-cup-body { transform: translateY(-5%); }
-.shell-cup.is-picked .shell-cup-body { filter: drop-shadow(0 0 0 var(--primary)) drop-shadow(0 4px 5px #3a244d33); }
-.shell-nugget { z-index: 1; display: grid; justify-items: center; bottom: 5%; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.shell-nugget { display: grid; justify-items: center; bottom: 5%; opacity: 0; transition: opacity .2s ease; pointer-events: none; }
 .shell-nugget svg { width: 42%; height: auto; }
 .shell-nugget.is-shown { opacity: 1; }

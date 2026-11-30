@@ -545,13 +545,13 @@ export function DoorEditor({
         </div>;
       case "luck":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakeren starter med en tredjedel av poengene og kan stikke av med gevinsten når som helst, eller snu ett av fire kort. Gull gir flere poeng, rødt betyr at alt er tapt. Sjansen blir mindre for hver runde, og klarer man alle fem rundene, får man alle poengene.</p>
+          <p className="field-help competition-intro">Mottakeren starter med 0 poeng og snur ett kort om gangen. Gull gir flere poeng, rødt betyr at alt er tapt. Sjansen blir mindre for hver runde, og man kan stikke av med gevinsten når som helst. Klarer man alle fem rundene, får man maks poeng.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"luck")} onChange={({max})=>change({luck:{...draft.luck,maxScore:max}})}/>
           <CommentEditor question={draft.luck ?? {}} onChange={patch=>change({luck:{...draft.luck!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({luck:{...previous.luck!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("luck")}/>
         </div>;
       case "shell":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">En gullklump gjemmes under en av tre kopper, og koppene bytter plass. Mottakeren starter med en tredjedel av poengene og kan stikke av med gevinsten når som helst, eller prøve en runde til. Koppene går fortere for hver runde, og klarer man alle fem rundene, får man alle poengene. Bommer man, er alt tapt.</p>
+          <p className="field-help competition-intro">Mottakeren starter med 0 poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner man den, øker poengene; bommer man, er alt tapt. Man kan stikke av med gevinsten når som helst, og klarer man alle fem rundene, får man maks poeng.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"shell")} onChange={({max})=>change({shell:{...draft.shell,maxScore:max}})}/>
           <CommentEditor question={draft.shell ?? {}} onChange={patch=>change({shell:{...draft.shell!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({shell:{...previous.shell!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("shell")}/>
         </div>;

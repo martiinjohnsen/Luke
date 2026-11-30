@@ -151,8 +151,8 @@ test("whack gifts get random colours without equal neighbours", async () => {
 test("luck and shell: ladder from a third to max, valid blocks, server-like local rules", async () => {
   const { gamblePoints, GAMBLE_LADDER } = await import("../src/lib/model.ts");
   const { localGamble, shellEnd } = await import("../src/lib/gamble.ts");
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((round) => gamblePoints(100, round)), [33, 50, 62, 75, 88, 100]);
-  assert.equal(gamblePoints(60, 0), 20);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((round) => gamblePoints(100, round)), [0, 20, 40, 60, 80, 100]);
+  assert.equal(gamblePoints(60, 1), 12);
   assert.equal(GAMBLE_LADDER.length, 6);
   const calendar = createCalendar({ title: "T", recipient: "", sender: "", year: 2026, theme: "advent" } as never);
   let door = emptyDoor(1);
@@ -168,6 +168,7 @@ test("luck and shell: ladder from a third to max, valid blocks, server-like loca
   assert.equal(shellEnd(1, [[0, 1]]), 0);
   // Lokale regler: start, stopp, tap og seier.
   let game = localGamble("luck", null, "start").game!;
+  assert.equal(localGamble("shell", null, "start", undefined, () => 0.7).game!.ball, 2);
   assert.deepEqual(game, { round: 0, status: "playing", ball: null, swaps: null });
   assert.equal(localGamble("luck", game, "stop").game!.status, "stopped");
   assert.equal(localGamble("luck", game, "pick", undefined, () => 0.99).game!.status, "lost");
@@ -176,14 +177,16 @@ test("luck and shell: ladder from a third to max, valid blocks, server-like loca
   assert.equal(game.round, 5);
   assert.throws(() => localGamble("luck", game, "pick"));
   let shell = localGamble("shell", null, "start").game!;
+  const shown = shell.ball;
   shell = localGamble("shell", shell, "shuffle").game!;
-  assert.equal(shell.swaps!.length, 5);
+  assert.equal(shell.ball, shown);
+  assert.equal(shell.swaps!.length, 3);
   assert.ok(shell.swaps!.every(([a, b]) => a !== b && a >= 0 && a < 3 && b >= 0 && b < 3));
   const right = shellEnd(shell.ball!, shell.swaps!);
   const won = localGamble("shell", shell, "pick", right);
-  assert.ok(won.outcome!.win && won.game!.round === 1 && won.game!.swaps === null);
+  assert.ok(won.outcome!.win && won.game!.round === 1 && won.game!.swaps === null && won.game!.ball !== null);
   assert.equal(localGamble("shell", shell, "pick", (right + 1) % 3).game!.status, "lost");
-  // Gull-sjansen: 3, 3, 2, 1, 1 av fire (grensen ligger ved gull/4).
+  // Gull-sjansen: 7 av 8, 5 av 8, 2 av 4, 2 av 4, 1 av 4.
   const edge = (round: number, value: number) => localGamble("luck", { round, status: "playing", ball: null, swaps: null }, "pick", undefined, () => value).outcome!.win;
-  assert.deepEqual([edge(0, 0.74), edge(0, 0.76), edge(2, 0.49), edge(2, 0.51), edge(4, 0.24), edge(4, 0.26)], [true, false, true, false, true, false]);
+  assert.deepEqual([edge(0, 0.87), edge(0, 0.88), edge(1, 0.62), edge(1, 0.63), edge(3, 0.49), edge(3, 0.51), edge(4, 0.24), edge(4, 0.26)], [true, false, true, false, true, false, true, false]);
 });

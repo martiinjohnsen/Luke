@@ -15,19 +15,22 @@ do $$ declare ok boolean:=false; r jsonb; pos integer; step jsonb; n integer:=0;
   assert ok,'Cannot pick before start';
   r:=public.play_luke_gamble('gb-test',1,'luck','start');
   assert r->'game'->>'status'='playing' and (r->'game'->>'round')::integer=0,'Started at round 0';
-  -- Stikk av med en gang: 1/3 av 60 = 20.
+  -- Stikk av med en gang: man starter på 0.
   r:=public.play_luke_gamble('gb-test',1,'luck','stop');
   assert r->'game'->>'status'='stopped','Stopped';
-  assert (r->'state'->'scores'->'luck'->>'points')::integer=20,'Stopping at once gives a third, got '||(r->'state'->'scores'->'luck'->>'points');
+  assert (r->'state'->'scores'->'luck'->>'points')::integer=0,'Stopping at once gives 0, got '||(r->'state'->'scores'->'luck'->>'points');
   ok:=false; begin perform public.play_luke_gamble('gb-test',1,'luck','pick'); exception when others then ok:=true; end;
   assert ok,'Cannot play after stopping';
   r:=public.play_luke_gamble('gb-test',1,'luck','start');
   assert r->'game'->>'status'='stopped','Start again does not reset';
   -- Koppelek: følg gullklumpen og velg riktig hele veien → maks.
-  perform public.play_luke_gamble('gb-test',1,'shell','start');
+  r:=public.play_luke_gamble('gb-test',1,'shell','start');
   loop
+    pos:=(r->'game'->>'ball')::integer;
+    assert pos between 0 and 2,'Start place of the nugget is known before the round';
     r:=public.play_luke_gamble('gb-test',1,'shell','shuffle');
-    assert jsonb_array_length(r->'game'->'swaps')=(array[5,7,9,11,14])[n+1],'Swaps grow each round';
+    assert (r->'game'->>'ball')::integer=pos,'Shuffle keeps the shown start place';
+    assert jsonb_array_length(r->'game'->'swaps')=(array[3,6,9,12,15])[n+1],'Swaps grow each round';
     assert (public.play_luke_gamble('gb-test',1,'shell','shuffle')->'game'->'swaps')=r->'game'->'swaps','Shuffle again gives the same swaps';
     pos:=(r->'game'->>'ball')::integer;
     for step in select value from jsonb_array_elements(r->'game'->'swaps') loop
@@ -53,7 +56,7 @@ do $$ declare r jsonb; pos integer; step jsonb; begin
   r:=public.play_luke_gamble('gb-test',1,'shell','pick',(pos+1)%3);
   assert not (r->'outcome'->>'win')::boolean and r->'game'->>'status'='lost','Wrong cup loses';
   assert (r->'state'->'scores'->'shell'->>'points')::integer=0 and (r->'state'->'scores'->'shell'->>'done')::boolean,'Lost gives 0 and is done';
-  -- Prøv lykken: spill til det er avgjort; poengene følger stigen.
+  -- Prøv lykken: spill til det er avgjort; taper man, får man 0, ellers maks.
   perform public.play_luke_gamble('gb-test',1,'luck','start');
   loop
     r:=public.play_luke_gamble('gb-test',1,'luck','pick');
