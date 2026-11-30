@@ -2030,3 +2030,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v151: Innhold i vinduene (luka og redigeringen) tegnet seg sent når man blar (blanke knapper i «Legg til …»). Årsak: `backdrop-filter` på hver knapp/boks inne i `.dialog-scroll`. Det er slått av der (vinduet, toppen, bunnen og den flytende minivisningen beholder det). Cachenavn `luke-shell-2026-11-30-dialog-paint-v151`.
 - v152: Baksiden på kortene i Prøv lykken følger også kalenderfargen (som memory). Cachenavn `luke-shell-2026-11-30-luck-backs-v152`.
 - v153: Memory-brettet er mindre (høyst 460 px og høyst skjermhøyden − 470 px, minst 260 px), så hele brettet får plass i vinduet etter sentrering. Cachenavn `luke-shell-2026-11-30-memory-fit-v153`.
+- v154: Koppene i koppeleken følger kalenderfargen (kanten litt mørkere). Cachenavn `luke-shell-2026-11-30-cups-theme-v154`.

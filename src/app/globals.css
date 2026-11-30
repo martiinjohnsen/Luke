@@ -10763,6 +10763,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .shell-cup:disabled { cursor: default; opacity: 1; }
 .shell-cup-body { position: absolute; left: 6%; right: 6%; bottom: 2%; display: block; transition: transform .35s ease; }
 .shell-cup-body svg { display: block; width: 100%; height: auto; }
+.shell-cup-main { fill: var(--theme-color, var(--primary)); }
+.shell-cup-rim { fill: color-mix(in srgb, var(--theme-color, var(--primary)) 80%, #000); }
 .shell-cup.is-lifted .shell-cup-body { transform: translateY(-48%); }
 .shell-table.is-pick .shell-cup:hover .shell-cup-body { transform: translateY(-5%); }
 .shell-nugget { display: grid; justify-items: center; bottom: 5%; opacity: 0; transition: opacity .2s ease; pointer-events: none; }

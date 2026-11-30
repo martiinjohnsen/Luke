@@ -1224,10 +1224,10 @@ function ShellCup() {
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <ellipse cx="50" cy="95" rx="38" ry="4" fill="#3a244d" opacity=".14" />
-      <path d="M22 26C22 14 34 8 50 8s28 6 28 18l6 62H16Z" fill="#c0505a" />
+      <path className="shell-cup-main" d="M22 26C22 14 34 8 50 8s28 6 28 18l6 62H16Z" />
       <path d="M22 26C22 16 30 10 40 9 34 20 32 50 32 88H16Z" fill="#fff" opacity=".13" />
       <path d="M19.4 52h61.2l1.3 13H18.1Z" fill="#fbf7f0" />
-      <rect x="12" y="84" width="76" height="11" rx="5.5" fill="#a8434f" />
+      <rect className="shell-cup-rim" x="12" y="84" width="76" height="11" rx="5.5" />
       <path d="M50 20c-6-5-14-3-15 2 6 3 11 2 15-2Zm0 0c6-5 14-3 15 2-6 3-11 2-15-2Z" fill="#3f7f60" />
       <circle cx="50" cy="21" r="3.6" fill="#e3b84f" />
     </svg>
