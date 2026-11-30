@@ -10815,3 +10815,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .team-rank { min-width: 1.4em; color: var(--muted); font-size: inherit; font-variant-numeric: tabular-nums; }
 /* Du er utenfor topp 10: egen rad rett under, litt avstand så det ser ut som en fortsettelse. */
 .quiz-leaderboard li.is-outside { margin-top: 14px; }
+/* Navnene på laget tettere. */
+.team-names { gap: 1px; }
+.quiz-leaderboard .team-names li, .team-names li { line-height: 1.3; }
