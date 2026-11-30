@@ -10853,3 +10853,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Lagkamp: den som ikke har gjort dagens konkurranser, teller som lagets snitt */
 .team-names li.is-pending { color: var(--muted); }
 .team-names .team-pending { font-style: italic; font-size: 0.9em; color: var(--muted); white-space: nowrap; }
+/* Prøv lykken/koppelek: «Stikk av med 56 p» holdes på én linje på mobil */
+.gamble-choice.is-stop { white-space: nowrap; }
+@media (max-width: 480px) { .gamble-actions .gamble-choice { font-size: 14px; padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 370px) { .gamble-actions .gamble-choice { font-size: 13px; } }

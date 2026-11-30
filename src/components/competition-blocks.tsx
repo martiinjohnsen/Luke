@@ -1447,7 +1447,7 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
           <div className="gamble-panel">
             <p className="gamble-points"><small>Du har</small> {current} <small>poeng</small></p>
             <div className={`gamble-actions${round === 0 ? " is-single" : ""}`}>
-              {round > 0 && <button type="button" className="gamble-choice is-stop" disabled={gamble.busy} onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>Stikk av med {current} p</button>}
+              {round > 0 && <button type="button" className="gamble-choice is-stop" disabled={gamble.busy} onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>Stikk av med {current}&nbsp;p</button>}
               <button type="button" className="gamble-choice is-go" disabled={gamble.busy} onClick={() => void play()}>{round === 0 ? "Start første runde" : "Spill videre"}<Icon name="arrow" size={15} /></button>
             </div>
           </div>
