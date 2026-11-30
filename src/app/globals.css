@@ -10759,7 +10759,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .gamble.is-running .shell-table { max-width: 520px; }
 .shell-table { position: relative; width: 100%; max-width: 400px; aspect-ratio: 3 / 1.3; transition: max-width .35s ease; touch-action: manipulation; user-select: none; -webkit-user-select: none; transform-style: preserve-3d; perspective: 900px; }
 .shell-cup, .shell-nugget { position: absolute; left: 0; bottom: 0; width: calc(100% / 3); padding: 0; margin: 0; border: 0; background: none; box-shadow: none; }
-.shell-cup { height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Ingen overgang på transform (knapper har det ellers): sluttplassen settes etter animasjonen og skal ikke gli dit. */
+.shell-cup { height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform; transition: none; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .shell-cup:disabled { cursor: default; opacity: 1; }
 .shell-cup-body { position: absolute; left: 6%; right: 6%; bottom: 2%; display: block; transition: transform .35s ease; }
 .shell-cup-body svg { display: block; width: 100%; height: auto; }
