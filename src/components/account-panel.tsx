@@ -33,7 +33,18 @@ export function AccountPanel() {
     if (!hasInvite && pendingCreate) {
       router.replace("/calendars?create=1");
     }
+    // Sendes man videre (invitasjon eller ny kalender), åpnes ikke avatarredigeringen her.
+    if (hasInvite || pendingCreate) try { sessionStorage.removeItem("luke:login-avatar"); } catch {}
   }, [account.user?.id, store.cloud, createAfterLogin, router]);
+  // Rett etter innlogging (hver gang man logger inn): åpne avatarredigeringen når avataren er hentet.
+  useEffect(() => {
+    if (!account.user || !account.avatar) return;
+    let fresh = false;
+    try { fresh = sessionStorage.getItem("luke:login-avatar") === "1"; if (fresh) sessionStorage.removeItem("luke:login-avatar"); } catch {}
+    if (!fresh) return;
+    setAvatarDraft(account.avatar);
+    setAvatarOpen(true);
+  }, [account.user?.id, account.avatar !== null]);
   const [name, setName] = useState(store.data.preferences.name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +78,7 @@ export function AccountPanel() {
       try {
         if (createAfterLogin) sessionStorage.setItem("luke:after-login", "create");
         else sessionStorage.removeItem("luke:after-login");
+        sessionStorage.setItem("luke:login-avatar", "1");
       } catch {}
       const { data, error } = await supabase().auth.signInWithOAuth({
         provider: "google",
