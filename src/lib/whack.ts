@@ -17,7 +17,7 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
   // så et 10-sekunders spill øker raskere enn et på 30). Mot slutten kommer de litt tettere enn snittet.
   const start = limit <= 10 ? 1.5 : 2, end = limit - 0.3, span = end - start - 1;
   const curve = (p: number) => Math.pow(p, 0.6);
-  const [slowDur, fastDur] = limit <= 15 ? [1.3, 0.78] : [1.5, 0.85];
+  const [slowDur, fastDur] = limit <= 15 ? [1.1, 0.62] : [1.25, 0.68];
   const busy = new Array<number>(slots).fill(-1);
   const pops: Pop[] = [];
   let last = -1;
@@ -26,7 +26,7 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
     const localGap = span * (curve(Math.min(1, p + 1 / total)) - curve(p));
     // Synlig lenge i starten, kortere mot slutten.
     // Med få gaver blir de kortere synlige, så de alltid får plass (aldri to i samme gave samtidig).
-    let dur = Math.min(slowDur - (slowDur - fastDur) * p, Math.max(0.5, localGap * slots * 0.8));
+    let dur = Math.min(slowDur - (slowDur - fastDur) * p, Math.max(0.42, localGap * slots * 0.8));
     let at = start + span * curve(p) + (random() - 0.5) * localGap * 0.7;
     if (at < start) at = start + random() * 0.2;
     const free = Array.from({ length: slots }, (_, slot) => slot).filter((slot) => busy[slot] < at - 0.15);
@@ -34,7 +34,7 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
     let slot: number;
     if (choices.length) slot = choices[Math.floor(random() * choices.length)];
     else { slot = busy.indexOf(Math.min(...busy)); at = busy[slot] + 0.15; }
-    dur = Math.max(0.5, Math.min(dur, end - at));
+    dur = Math.max(0.42, Math.min(dur, end - at));
     busy[slot] = at + dur; last = slot;
     pops.push({ at, dur, slot, elf: kinds[i] });
   }

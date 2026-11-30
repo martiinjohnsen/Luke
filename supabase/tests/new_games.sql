@@ -17,9 +17,9 @@ end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a8000000-0000-4000-8000-000000000002',true);
 do $$ declare ok boolean:=false; r jsonb; begin
-  begin perform public.submit_luke_entry('ng-test',1,'whack','{"hits":53,"elves":0}'); exception when others then ok:=true; end;
-  assert ok,'More than 52 santas in 30 seconds is rejected';
-  r:=public.submit_luke_entry('ng-test',1,'whack','{"hits":26,"elves":3}');
+  begin perform public.submit_luke_entry('ng-test',1,'whack','{"hits":65,"elves":0}'); exception when others then ok:=true; end;
+  assert ok,'More than 64 santas in 30 seconds is rejected';
+  r:=public.submit_luke_entry('ng-test',1,'whack','{"hits":32,"elves":3}');
   assert (r->'scores'->'whack'->>'points')::integer=44,'Half the santas minus three elves at 2 gives 50 − 6, got '||(r->'scores'->'whack'->>'points');
   r:=public.submit_luke_entry('ng-test',1,'spot','{"misses":1}');
   assert (r->'entries'->'spot'->>'seconds')::numeric between 10.9 and 13,'Each miss adds 1 second, got '||(r->'entries'->'spot'->>'seconds');
