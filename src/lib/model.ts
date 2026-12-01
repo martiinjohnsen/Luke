@@ -704,7 +704,8 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.timeLimit !== undefined && (!Number.isInteger(value.timeLimit) || Number(value.timeLimit) < 5 || Number(value.timeLimit) > 3600)) return false;
   if (value.timedGroup !== undefined && (!string(value.timedGroup, 20) || !/^quiz(:[23])?$/.test(value.timedGroup))) return false;
   if (value.masked !== undefined && typeof value.masked !== "boolean") return false;
-  if (value.sentence !== undefined && (typeof value.sentence !== "boolean" || (value.sentence && value.type !== "order"))) return false;
+  // Skjulte spørsmål (tidsquiz hos mottakere) kommer fra tjeneren som «text» til de startes, også setningsgåter.
+  if (value.sentence !== undefined && (typeof value.sentence !== "boolean" || (value.sentence && value.type !== "order" && value.masked !== true))) return false;
   if (value.letters !== undefined && (typeof value.letters !== "boolean" || (value.letters && value.sentence !== true))) return false;
   if (value.explanationAudio !== undefined && (!string(value.explanationAudio, 3000) || (value.explanationAudio && !isAudioSource(value.explanationAudio)))) return false;
   if (value.shuffle !== undefined && (value.type !== "order" || !validOrder(value.shuffle, value.options.length))) return false;
