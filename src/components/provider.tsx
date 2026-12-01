@@ -200,8 +200,17 @@ export function Provider({ children }: { children: ReactNode }) {
       .catch(async (error) => {
         if (generation === epoch.current) {
           const isConflict = error?.code === "40001";
-          blocked.current = isConflict;
-          setConflict(isConflict);
+          if (isConflict) {
+            // Endret på en annen enhet: hent den nyeste versjonen (utkastet tas vare på i en sikkerhetskopi), uten feilmelding.
+            refreshNeeded.current = true;
+            dirty.current = false;
+            blocked.current = false;
+            try { localStorage.setItem(`luke:draft-backup:${uid.current}`, JSON.stringify({ savedAt: new Date().toISOString(), data: current.current })); } catch {}
+            try { await persistCloud(); } catch {}
+            throw error;
+          }
+          blocked.current = false;
+          setConflict(false);
           setStatus("error");
           setSaveError(authMessage(error));
           try {
@@ -262,8 +271,22 @@ export function Provider({ children }: { children: ReactNode }) {
       try {
         const result = await fetchWorkspace(uid.current);
         if (!valid()) return;
-        if (cache?.dirty) {
-          const clash = hasVersionConflict(cache, result);
+        if (cache?.dirty && hasVersionConflict(cache, result)) {
+          // Utdatert utkast (kalenderen er endret på en annen enhet): bruk den nyeste versjonen fra skyen, og ta vare på
+          // utkastet i en sikkerhetskopi på enheten. Ingen feilmelding som stopper appen (1. desember 2026).
+          try { localStorage.setItem(`luke:draft-backup:${uid.current}`, JSON.stringify({ savedAt: new Date().toISOString(), data: cache.data })); } catch {}
+          base.current = result;
+          dirty.current = false;
+          blocked.current = false;
+          setConflict(false);
+          show(result.data);
+          setProgress(result.progress);
+          setStatus("saved");
+          setSaveError("");
+          await persistCloud();
+          setNotice("Kalenderen er oppdatert fra en annen enhet.");
+        } else if (cache?.dirty) {
+          const clash = false;
           base.current = clash ? cache.base : result;
           dirty.current = true;
           blocked.current = clash;
