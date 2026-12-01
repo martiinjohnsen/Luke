@@ -24,7 +24,7 @@ import { localGamble, type GambleAction, type GambleGame, type GambleKind, type 
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "a" | "b"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost" }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "a" | "b"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number };
@@ -429,7 +429,10 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
     if (busy) return;
     setBusy(true); setFailure("");
     try {
-      const result = await entries.start(block);
+      const raw = await entries.start(block);
+      // Nystartet: klokka starter når spillet vises (ventetid på nettet teller ikke). Fortsatt: tjenerens starttid.
+      const fresh = Date.now() + raw.skew - raw.startedAt < 3000;
+      const result = fresh ? { startedAt: Date.now(), skew: 0 } : raw;
       const saved = readSession(key);
       const next = saved && saved.startedAt === result.startedAt ? saved : { startedAt: result.startedAt, skew: result.skew };
       writeSession(key, next); setSession(next); setSkew(result.skew); setStartedAt(result.startedAt);
@@ -439,7 +442,10 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
   /** Send inn: value til tjeneren, penalty = ekstra sekunder (feil trykk), points = lokale poeng når de ikke følger tiden. */
   async function finish(value: EntryInfo["value"] = {}, penalty = 0, points?: number) {
     if (startedAt === null) return;
-    const seconds = Math.round(Math.min(limit, (Date.now() + skew - startedAt) / 1000 + penalty) * 1000) / 1000;
+    const raw = Math.max(0, (Date.now() + skew - startedAt) / 1000);
+    const seconds = Math.round(Math.min(limit, raw + penalty) * 1000) / 1000;
+    // Telefonens tid (uten straffesekunder) sendes med, så ventetid på nettet ikke teller.
+    if (entries.remote && block !== "whack") value = { ...value, clientSeconds: Math.round(raw * 1000) / 1000 };
     try { await entries.submit(block, value, { seconds: block === "whack" ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); }
     catch (error) { setFailure(authMessage(error)); }
   }

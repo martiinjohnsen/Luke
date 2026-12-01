@@ -174,6 +174,8 @@ export const blockNames: Record<DoorBlockKind, string> = {
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
+  /** Mottakere: brukt tid målt på telefonen (sendes til tjeneren, lagres ikke). */
+  clientSeconds?: number;
   result?: {
     correct: boolean;
     correctAnswers?: number[];

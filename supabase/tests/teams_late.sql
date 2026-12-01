@@ -78,4 +78,10 @@ do $$ begin
   perform set_config('request.jwt.claim.sub','a8000000-0000-4000-8000-000000000001',true);
   assert not ((select public.get_luke_teams('tl-test',1))->'members' @> jsonb_build_array(jsonb_build_object('id','a8000000-0000-4000-8000-000000000005','done',true))),'Late answers do not count for the team';
 end $$;
+do $$ begin
+  assert public.luke_fair_seconds(6.2,'3.017')=3.017,'Phone time is used (network delay does not count)';
+  assert public.luke_fair_seconds(6,'9')=6,'Phone time can never be longer than the server time';
+  assert public.luke_fair_seconds(20,'1')=12,'Phone time can be at most 8 s shorter';
+  assert public.luke_fair_seconds(6,null)=6 and public.luke_fair_seconds(6,'abc')=6,'Missing phone time uses the server time';
+end $$;
 select 'Teams and late answers: missing members count as the team average, late answers are allowed and never change on-time scores' as result;

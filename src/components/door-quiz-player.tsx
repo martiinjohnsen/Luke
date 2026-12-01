@@ -211,8 +211,11 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
         const { data, error } = await rpcForUser(user?.id ?? null, "start_luke_timed_quiz", { p_calendar_id: calendar.id, p_day: day, p_group: group });
         if (error) throw error;
         const result = data as { startedAt: string; now: string; questions: { index: number; question: QuizQuestion }[] };
-        setSkew(Date.parse(result.now) - Date.now());
-        setStartedAt(Date.parse(result.startedAt));
+        // Nystartet: klokka starter når spørsmålene vises på skjermen (ventetid på nettet teller ikke).
+        // Fortsatt etter at luka ble lukket: tjenerens starttid gjelder.
+        const fresh = Date.parse(result.now) - Date.parse(result.startedAt) < 3000;
+        if (fresh) { setSkew(0); setStartedAt(Date.now()); }
+        else { setSkew(Date.parse(result.now) - Date.now()); setStartedAt(Date.parse(result.startedAt)); }
         setRevealed(result.questions);
         try { localStorage.setItem(startKey, result.startedAt); } catch {}
       } else {
@@ -279,7 +282,8 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
             // Lokalt rettede svar (forhåndsvisning) tar med brukt tid; tjeneren måler selv for ekte mottakere.
-            await onAnswer(index, question, at !== null && !masked ? { ...response, seconds: Math.round(Math.min(seconds, at) * 1000) / 1000 } : response);
+            // Mottakere: telefonens tid sendes med (tjeneren godtar den innenfor rimelige grenser), så ventetid på nettet ikke teller.
+            await onAnswer(index, question, at === null ? response : masked ? { ...response, clientSeconds: Math.round(Math.max(0, at) * 1000) / 1000 } : { ...response, seconds: Math.round(Math.min(seconds, at) * 1000) / 1000 });
             if (at !== null && !masked) setLocalTimes((previous) => {
               const next = { ...previous, [index]: Math.round(Math.min(seconds, at) * 1000) / 1000 };
               saveLocalTimedTimes(calendar.id, day, group, next);
