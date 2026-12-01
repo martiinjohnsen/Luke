@@ -439,9 +439,9 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
       <div className="team-grid" style={result ? { gridTemplateColumns: `repeat(${Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length)}, minmax(0, 1fr))` } : undefined}>
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
-          return (
-            <Fragment key={team.team}>
-              {view.count === 2 && index === 1 && !result && <span className="team-versus" aria-hidden="true">mot</span>}
+          const winner = result && team.total === best && team.members.length > 0;
+          const finalPlace = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
+          const card = (
               <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}${result && team.total === best && team.members.length ? " is-winner" : ""}`}>
                 <header><strong>{team.name}</strong>{mine && <small>Ditt lag</small>}</header>
                 <div className="team-avatars" aria-hidden="true">
@@ -467,6 +467,12 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
                   })}
                 </ul>
               </div>
+          );
+          return (
+            <Fragment key={team.team}>
+              {view.count === 2 && index === 1 && !result && <span className="team-versus" aria-hidden="true">mot</span>}
+              {/* Avgjort lagkamp: stort plassnummer foran laget (størst for vinneren). */}
+              {result ? <div className={`team-result-slot place-${finalPlace}${winner ? " is-winner" : ""}`}><span className="team-result-place" aria-hidden="true">{finalPlace}.</span>{card}</div> : card}
             </Fragment>
           );
         })}

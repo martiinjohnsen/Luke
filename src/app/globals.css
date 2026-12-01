@@ -10909,14 +10909,36 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 
 /* Avgjort lagkamp (gårsdagens resultater): vinneren større på egen rad, de andre mindre på rad under i rekkefølge. */
 .team-board.is-result .team-grid { align-items: start; }
-.team-board.is-result .team-card.is-winner { grid-column: 1 / -1; padding: 16px 18px; border-width: 2px; border-top-width: 6px; border-color: var(--gold-line); border-top-color: var(--team); box-shadow: 0 10px 26px color-mix(in srgb, var(--gold-line) 45%, transparent); }
+.team-board.is-result .team-result-slot.is-winner { grid-column: 1 / -1; }
+.team-board.is-result .team-card.is-winner { padding: 16px 18px; border-width: 2px; border-top-width: 6px; border-color: var(--gold-line); border-top-color: var(--team); box-shadow: 0 10px 26px color-mix(in srgb, var(--gold-line) 45%, transparent); }
 .team-board.is-result .team-card.is-winner header strong { font-size: 20px; }
 .team-board.is-result .team-card.is-winner .team-total { font-size: 34px; }
 .team-board.is-result .team-card.is-winner .team-avatar { width: 52px; height: 52px; }
 .team-board.is-result .team-card:not(.is-winner) { padding: 9px 10px; opacity: .88; font-size: 13px; }
 .team-board.is-result .team-card:not(.is-winner) .team-total { font-size: 20px; }
 .team-board.is-result .team-card:not(.is-winner) .team-avatar { width: 32px; height: 32px; }
-.team-board.is-result.teams-2 .team-card:not(.is-winner) { width: 78%; justify-self: start; }
-@media (max-width: 600px) { .team-board.is-result.teams-2 .team-card:not(.is-winner) { width: 82%; } .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-names { display: none; } }
+.team-board.is-result.teams-2 .team-result-slot:not(.is-winner) { width: 78%; justify-self: start; }
+@media (max-width: 600px) { .team-board.is-result.teams-2 .team-result-slot:not(.is-winner) { width: 86%; } .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-names { display: none; } }
 /* Motstanderens hånd i resultatet kommer ovenfra. */
 .santa-hand.is-flipped { transform: rotate(180deg); }
+
+/* Plassnummer foran lagene i avgjort lagkamp: stort for vinneren, mindre for de andre, i medaljefargen. */
+.team-result-slot { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team-result-slot > .team-card { flex: 1 1 auto; min-width: 0; }
+.team-result-place { flex: 0 0 auto; font: 700 26px/1 var(--serif, Georgia, serif); color: var(--muted); font-variant-numeric: tabular-nums; }
+.team-result-slot.is-winner .team-result-place { font-size: 54px; }
+.team-result-slot.place-1 .team-result-place { color: var(--gold-ink); }
+.team-result-slot.place-2 .team-result-place { color: var(--silver-ink); }
+.team-result-slot.place-3 .team-result-place { color: var(--bronze-ink); }
+@media (max-width: 600px) {
+  .team-result-slot { gap: 5px; }
+  .team-result-slot.is-winner .team-result-place { font-size: 40px; }
+  .team-result-place { font-size: 19px; }
+  .team-board.is-result.teams-4 .team-grid { gap: 5px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) { padding: 7px 7px 8px; gap: 5px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-total { font-size: 16px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-total > span:first-of-type { display: none; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-badges { display: none; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar { width: 26px; height: 26px; }
+}
