@@ -15,15 +15,24 @@ export function AccountPanel() {
   const router = useRouter();
   const search = useSearchParams();
   const createAfterLogin = search.get("next") === "create";
+  // Venter en invitasjon (delingslenke), sendes man dit med en gang etter innlogging – også før egne kalendere er lastet,
+  // så eksisterende brukere med kalendere og utkast kommer like raskt fram som nye.
+  useEffect(() => {
+    if (!account.user) return;
+    try {
+      const token = localStorage.getItem("luke:pending-invite");
+      if (token && /^[a-f0-9]{64}(?:&role=collaborator)?$/.test(token)) {
+        sessionStorage.removeItem("luke:login-avatar");
+        router.replace(`/receive#invite=${token}`);
+      }
+    } catch {}
+  }, [account.user?.id, router]);
   useEffect(() => {
     if (!account.user || !store.cloud) return;
     let hasInvite = false;
     try {
       const token = localStorage.getItem("luke:pending-invite");
-      if (token && /^[a-f0-9]{64}(?:&role=collaborator)?$/.test(token)) {
-        hasInvite = true;
-        router.replace(`/receive#invite=${token}`);
-      }
+      if (token && /^[a-f0-9]{64}(?:&role=collaborator)?$/.test(token)) hasInvite = true;
     } catch {}
     let pendingCreate = createAfterLogin;
     try {

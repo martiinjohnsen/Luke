@@ -51,7 +51,7 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
   async function chooseAccount() {
     setSwitching(true);
     try {
-      await store.syncNow();
+      await Promise.race([store.syncNow().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 5000))]);
       try {localStorage.setItem("luke:pending-invite",token + (collaborator ? "&role=collaborator" : ""));} catch {}
       const {data,error}=await supabase().auth.signInWithOAuth({provider:"google",options:{redirectTo:`${location.origin}/settings`,skipBrowserRedirect:true,queryParams:{prompt:"select_account"}}});
       if(error) throw error;
@@ -70,7 +70,8 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
     let active = true;
     void (async () => {
       const scoped = await clientForUser(account.user!.id, true);
-      await store.syncNow();
+      // Lagre egne endringer først, men la aldri det stoppe koblingen (eksisterende brukere kan ha utkast som må avklares).
+      await Promise.race([store.syncNow().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 5000))]);
       if (!active) return;
       const { data, error } = await scoped.rpc(
         collaborator ? "accept_luke_collaborator_invite" : "accept_luke_invite",
@@ -83,7 +84,7 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
       try {
         localStorage.removeItem("luke:pending-invite");
       } catch {}
-      await store.refresh(true);
+      await Promise.race([store.refresh(true).catch(() => {}), new Promise((resolve) => setTimeout(resolve, 8000))]);
       if (active) router.replace(`/calendar/${data}${collaborator ? "" : "/preview"}`);
     })().catch((error) => {
       if (active) {
