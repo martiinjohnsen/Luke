@@ -261,7 +261,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
       : <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
     return (
       <div className="timed-quiz timed-quiz-start">
-        <button type="button" className="timed-quiz-tap" disabled={busy} onClick={(event) => { if (!confirmStart()) return; const block = event.currentTarget.closest(".door-quiz-player"); void start().then(() => centerCompetition(block)); }}>
+        <button type="button" className="timed-quiz-tap" disabled={busy} onClick={async (event) => { const block = event.currentTarget.closest(".door-quiz-player"); if (!(await confirmStart())) return; void start().then(() => centerCompetition(block)); }}>
           <Icon name="tap" size={34} />
           <strong>{busy ? "Starter …" : word ? "Trykk for å starte ordgåten" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte quizen"}</strong>
           <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {seconds < 60 ? `${seconds} sekunder` : clock(seconds)}</span>

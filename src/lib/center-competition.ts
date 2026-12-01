@@ -21,13 +21,21 @@ export function startAllowed(): boolean {
   return true;
 }
 
+let confirmHandler: (() => Promise<boolean>) | null = null;
+let asking = false;
+/** Dialogen (StartConfirmHost) registrerer seg her. */
+export function setStartConfirmHandler(handler: () => Promise<boolean>) {
+  confirmHandler = handler;
+  return () => { if (confirmHandler === handler) confirmHandler = null; };
+}
 /**
- * Før en konkurranse startes: bekreft at instruksene er lest (samme type melding som ved sletting av kalender).
- * Sperren mot dobbelttrykk gjelder også her, og regnes fra meldingen lukkes.
+ * Før en konkurranse startes: bekreft at instruksene er lest («Start oppgaven?», samme stil som de andre dialogene).
+ * Sperren mot dobbelttrykk gjelder også her, og regnes fra dialogen lukkes.
  */
-export function confirmStart(): boolean {
-  if (Date.now() - lastStart < 1500) return false;
-  const ok = typeof window === "undefined" || window.confirm("Er du sikker på at du har lest instruksene nøye og vil starte?");
-  lastStart = Date.now();
-  return ok;
+export async function confirmStart(): Promise<boolean> {
+  if (asking || Date.now() - lastStart < 1500) return false;
+  asking = true;
+  try {
+    return confirmHandler ? await confirmHandler() : typeof window === "undefined" || window.confirm("Er du sikker på at du har lest instruksene nøye og vil starte?");
+  } finally { asking = false; lastStart = Date.now(); }
 }

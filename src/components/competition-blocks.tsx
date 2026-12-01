@@ -327,7 +327,7 @@ function useOpened(calendar: AdventCalendar, day: number, block: EntryBlock) {
 function EntryStart({ title, children, onStart }: { title: string; children: React.ReactNode; onStart: () => void }) {
   return (
     <div className="timed-quiz timed-quiz-start">
-      <button type="button" className="timed-quiz-tap" onClick={(event) => { if (!confirmStart()) return; const block = event.currentTarget.closest(".competition-block"); onStart(); centerCompetition(block); }}>
+      <button type="button" className="timed-quiz-tap" onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; onStart(); centerCompetition(block); }}>
         <Icon name="tap" size={34} />
         <strong>{title}</strong>
         <span className="timed-quiz-warning">{children}</span>
@@ -359,7 +359,7 @@ function GameStart({ block, limit, onStart, busy, error, scoring }: { block: Gam
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
     <div className="timed-quiz timed-quiz-start">
-      <button type="button" className="timed-quiz-tap" disabled={busy} onClick={async (event) => { if (!confirmStart()) return; const block = event.currentTarget.closest(".competition-block"); await onStart(); centerCompetition(block); }}>
+      <button type="button" className="timed-quiz-tap" disabled={busy} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); centerCompetition(block); }}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : gameStartText[block]}</strong>
         <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "whack" ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
@@ -813,7 +813,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   if (phase === "idle" || phase === "starting") return (
     <Section block="reaction" title="Reaksjonstid" badge={scoring}>
       <div className="timed-quiz timed-quiz-start reaction-start">
-        <button type="button" className="timed-quiz-tap" disabled={phase === "starting"} onClick={(event) => { if (!confirmStart()) return; const block = event.currentTarget.closest(".competition-block"); void start().then(() => centerCompetition(block)); }}>
+        <button type="button" className="timed-quiz-tap" disabled={phase === "starting"} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; void start().then(() => centerCompetition(block)); }}>
           <Icon name="tap" size={34} />
           <strong>{phase === "starting" ? "Starter …" : "Trykk for å starte Reaksjonstid"}</strong>
           <span className="reaction-target" aria-label="Figuren du skal trykke på"><ReactionFigure card={reaction.target} size={52} /><span>Trykk på denne figuren</span></span>
@@ -1438,8 +1438,8 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
       <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}>
         <div className="timed-quiz timed-quiz-start">
           <button type="button" className="timed-quiz-tap" disabled={gamble.busy} onClick={async (event) => {
-            if (!confirmStart()) return;
             const element = event.currentTarget.closest(".competition-block");
+            if (!(await confirmStart())) return;
             try { const { apply } = await gamble.act("start"); apply(); centerCompetition(element); } catch {}
           }}>
             <Icon name="tap" size={34} />
