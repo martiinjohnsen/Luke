@@ -10861,3 +10861,4 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .name-first { display: none; }
 @media (max-width: 600px) { .name-full { display: none; } .name-first { display: inline; } }
 .competition-awards .award-detail:empty { display: none; }
+.steal-game .steal-pot { margin: 2px 0 0; text-align: center; }

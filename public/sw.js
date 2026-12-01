@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-01-no-autostart-v201";
+const CACHE = "luke-shell-2026-12-01-steal-pot-v202";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

@@ -896,6 +896,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
             <span><small>Din partner i dag</small><strong>{partner?.name ?? (remote ? "Henter …" : "Ingen ennå")}</strong></span>
           </div>
         )}
+        {!readOnly && <p className="gamble-points steal-pot"><small>Potten er</small> {scoring.max} <small>poeng</small></p>}
         {chosen === null && !readOnly && (
           <>
             <div className="steal-choices" role="radiogroup" aria-label="Del eller stjel">
