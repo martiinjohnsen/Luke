@@ -107,7 +107,14 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
       // Innsendingen må ikke gå tapt: prøv på nytt ved forbigående feil.
       const { data, error } = await rpcWithRetry(user?.id ?? null, "submit_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_value: value });
       if (error) throw error;
-      setState(data as EntryState);
+      const next = data as EntryState & { partial?: boolean };
+      // Travel database: svaret er lagret, men poengene ble ikke regnet ut. Vis de lokale poengene til neste henting.
+      if (next.partial) setState((previous) => ({
+        ...(previous ?? { entries: {} }), started: next.started, now: next.now,
+        entries: Object.fromEntries(Object.entries(next.entries).map(([name, entry]) => [name, { ...entry, points: name === block ? local?.points ?? 0 : previous?.entries[name as EntryBlock]?.points ?? 0 }])),
+        scores: Object.fromEntries(Object.entries(previous?.scores ?? {}).filter(([name]) => name !== block)),
+      }));
+      else setState(next);
       return;
     }
     setState((previous) => {
@@ -354,7 +361,7 @@ function useGameClock(limit: number, running: boolean) {
 function GameStart({ block, limit, onStart, busy, error, scoring }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring }) {
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
-    : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene til bildet er helt – jo raskere, jo flere poeng.${minus}`
+    : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute – jo flere, jo flere poeng.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
@@ -450,14 +457,31 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
     // Telefonens tid (uten straffesekunder) sendes med, så ventetid på nettet ikke teller.
     if (entries.remote && block !== "whack") value = { ...value, clientSeconds: Math.round(raw * 1000) / 1000 };
     if (block !== "whack") setFrozen(Math.min(limit, raw));
-    try { await entries.submit(block, value, { seconds: block === "whack" ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); }
-    catch (error) { setFailure(authMessage(error)); }
+    // Kom ikke resultatet fram (travelt nett eller database), kan det sendes på nytt med nøyaktig samme tid.
+    const send = async () => {
+      setFailure("");
+      try { await entries.submit(block, value, { seconds: block === "whack" ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); resend.current = null; }
+      catch (error) { setFailure(authMessage(error)); }
+    };
+    resend.current = send;
+    await send();
   }
+  const resend = useRef<(() => Promise<void>) | null>(null);
   const over = startedAt !== null && remaining <= 0 && !done;
   const scoring = entryScoring(door, block);
   // Fullført: poeng fra tjeneren (kan endre seg) eller lokalt. Tiden ute: minuspoengene.
   const score: BlockScore | null = entryScore(entries.state, block) ?? (over ? { points: -scoring.minus, done: true, failed: true } : null);
-  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score };
+  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, retry: () => resend.current?.() };
+}
+/** Feilmelding når resultatet ikke kom fram, med «Send på nytt» (samme tid). */
+function GameFailure({ game }: { game: { failure: string; retry: () => unknown; done?: unknown } }) {
+  if (!game.failure) return null;
+  return (
+    <div className="game-failure" role="alert">
+      <p className="form-error">{game.failure}</p>
+      {!game.done && <button type="button" className="button primary small-button" onClick={() => void game.retry()}>Send på nytt</button>}
+    </div>
+  );
 }
 
 function TimedOutMessage({ score }: { score: BlockScore | null }) {
@@ -567,7 +591,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
           </>
         )}
         <EntryNote note={door.memory} sender={calendar.sender} show={!readOnly && (!!game.done || game.over)} />
-        {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
+        <GameFailure game={game} />
       </div>
     </Section>
   );
@@ -595,11 +619,18 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     if (a === b) return;
     setTiles((previous) => { const next = [...previous]; [next[a], next[b]] = [next[b], next[a]]; return next; });
   }
+  // Trykk på to biter for å bytte dem (den første markeres; trykk på den igjen for å angre).
+  const [picked, setPicked] = useState<number | null>(null);
+  useEffect(() => { setPicked(null); }, [game.startedAt]);
   // Dra: biten løftes og følger fingeren, plassen under fingeren står åpen, og biten som lå der vises der den løftede kom fra.
   const drag = useDragReorder({
     disabled: !game.running,
-    // Bare dra og slipp: et kort trykk (eller nesten ingen bevegelse) gjør ingenting, så en brikke aldri blir hengende «valgt».
-    onDrop: (from, to) => swap(from, to),
+    onDrop: (from, to) => { setPicked(null); swap(from, to); },
+    onTap: (index) => {
+      if (picked === null) { setPicked(index); return; }
+      if (picked !== index) swap(picked, index);
+      setPicked(null);
+    },
   });
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
@@ -633,7 +664,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
                 const open = lifting && index === drag.over;
                 return (
                   <button key={index} type="button" data-drag-item
-                    className={`puzzle-tile${shown === index ? " is-placed" : ""}${open ? " is-placeholder" : ""}`}
+                    className={`puzzle-tile${shown === index ? " is-placed" : ""}${open ? " is-placeholder" : ""}${picked === index && !lifting ? " is-picked" : ""}`}
                     style={open ? undefined : tileStyle(shown)} disabled={!game.running} aria-label={`Bit ${index + 1}`}
                     {...drag.handlers(index)}
                   />
@@ -642,14 +673,14 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
             </div>
             {drag.lifted !== null && drag.ghost(<span className="puzzle-tile is-ghost" style={tileStyle(tiles[drag.lifted])} />)}
             <div className="puzzle-tools">
-              <p className="field-help puzzle-hint">Dra en bit oppå en annen for å bytte plass.</p>
+              <p className="field-help puzzle-hint">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
               <button type="button" className="text-link" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold for å se bildet</button>
             </div>
             {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
           </>
         )}
         <EntryNote note={door.puzzle} sender={calendar.sender} show={!readOnly && (!!game.done || game.over)} />
-        {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
+        <GameFailure game={game} />
       </div>
     </Section>
   );
@@ -907,7 +938,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
               if (choice === null) return;
               setSending(true); setFailure("");
               try { await submit("steal", { choice }, { points: remote ? 0 : stealPoints(scoring.max, choice, exampleChoice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
-            }}>{sending ? "Sender …" : choice === null ? "Velg del eller stjel" : `Velg å ${verb(choice)}`}<Icon name="arrow" size={15} /></button>
+            }}>{sending ? "Sender …" : choice === null ? "Velg del eller stjel" : `Velg å ${verb(choice)} ${choice === "steal" ? scoring.max : Math.round(scoring.max / 2)}\u00a0poeng`}<Icon name="arrow" size={15} /></button>
           </>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
@@ -1106,7 +1137,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
           </>
         ) : <p className="field-help" role="status">Sender …</p>}
         <EntryNote note={door.whack} sender={calendar.sender} show={!readOnly && !!game.done} />
-        {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
+        <GameFailure game={game} />
       </div>
     </Section>
   );
@@ -1172,7 +1203,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
           </>
         )}
         <EntryNote note={door.spot} sender={calendar.sender} show={!readOnly && (!!game.done || over)} />
-        {game.failure && <p className="form-error" role="alert">{game.failure}</p>}
+        <GameFailure game={game} />
       </div>
     </Section>
   );

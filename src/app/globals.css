@@ -10871,3 +10871,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Når en dialog (f.eks. «Start oppgaven?») lukkes, går fokus tilbake til luka: ingen ramme rundt hele innholdet */
 dialog:focus, dialog:focus-visible, .dialog-scroll:focus, .dialog-scroll:focus-visible, [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible,
 dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: none !important; box-shadow: none; }
+
+/* Resultatet kom ikke fram: feilmelding og «Send på nytt» (spill på tid). */
+.game-failure { display: grid; justify-items: center; gap: 8px; margin-top: 10px; text-align: center; }
+.game-failure .form-error { margin: 0; }
