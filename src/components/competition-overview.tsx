@@ -522,7 +522,7 @@ function Progress({ mode, people, available, todayCompetition }: { mode: Mode; p
 }
 
 /** Resultater for én person: nøkkeltall og dag for dag. */
-function Results({ title, calendar, summary, answers, readOnly, available, activityHorizon = false, streak, badges, entries, scores, today, climb }: {
+function Results({ title, calendar, summary, answers, readOnly, available, activityHorizon = false, streak, badges, entries, scores, today, climb, serverCorrect }: {
   title: string;
   calendar: AdventCalendar;
   summary: Summary;
@@ -537,6 +537,8 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   /** Plasser klatret i dag (bare når flere deltar). */
   climb?: number | null;
   streak: number;
+  /** Riktige quizsvar fra tjeneren (mottakernes egne kopier av tidsquizer er skjult, så svarene kan ikke kobles lokalt). */
+  serverCorrect?: number;
   badges?: string[];
   entries?: readonly ParticipantEntry[];
   /** Poeng fra tjeneren (mottakere); mangler = forhåndsvisning på denne enheten. */
@@ -557,9 +559,10 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
   const slowest = allTimes.length > 1 ? Math.max(...allTimes) : null;
   const averageTime = allTimes.length ? allTimes.reduce((sum, value) => sum + value, 0) / allTimes.length : null;
   // Quizspørsmål hittil (setningsgåter er egne konkurranser og teller ikke her).
-  const quizItems = held.flatMap((item) => item.quizzes.flatMap((quiz) => quiz.items.filter(({ question }) => !(question.type === "order" && question.sentence)).map((entry) => ({ day: item.day, ...entry }))));
+  const quizItems = held.flatMap((item) => item.quizzes.flatMap((quiz) => quiz.items.filter(({ question }) => !question.sentence).map((entry) => ({ day: item.day, ...entry }))));
   const possible = quizItems.length;
-  const quizCorrect = quizItems.filter(({ day, index, question }) => { const attempt = answers[questionKey(day, index, question)]; return !!attempt && isQuizResponseCorrect(question, attempt); }).length;
+  const localCorrect = quizItems.filter(({ day, index, question }) => { const attempt = answers[questionKey(day, index, question)]; return !!attempt && isQuizResponseCorrect(question, attempt); }).length;
+  const quizCorrect = Math.min(possible, Math.max(localCorrect, serverCorrect ?? 0));
   // Konkurranser hittil: hver quiz, setningsgåte, memory osv. teller for seg.
   const competitions = held.reduce((sum, item) => sum + item.ids.length, 0);
   const completed = held.reduce((sum, item) => sum + item.ids.filter((id) => dayScores.get(item.day)![id]?.done).length, 0);
@@ -833,10 +836,10 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
           mode === "group"
             ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} />
             : single
-              ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} today={available} streak={single.streak ?? 0} entries={single.entries ?? []} scores={single.scores ?? []} />
+              ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} today={available} streak={single.streak ?? 0} serverCorrect={single.summary.correct} entries={single.entries ?? []} scores={single.scores ?? []} />
               : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
         ) : summary && answers ? (
-          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} activityHorizon={preview} today={today} climb={me && trends ? trends.get(me.id)?.climb ?? 0 : null} streak={me?.streak ?? streak} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
+          <Results title="Dine resultater" calendar={calendar} summary={summary} answers={answers} readOnly={false} available={available} activityHorizon={preview} today={today} climb={me && trends ? trends.get(me.id)?.climb ?? 0 : null} streak={me?.streak ?? streak} serverCorrect={me?.summary.correct} badges={mode === "group" && shown.length > 1 ? awardsFor(me, shown, salt) : undefined} entries={self?.entries} scores={self?.scores} />
         ) : null}
       </div>
     </Dialog>
