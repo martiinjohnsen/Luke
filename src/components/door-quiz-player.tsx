@@ -101,7 +101,7 @@ function useQuizBlockScore(calendar: AdventCalendar, day: number, blockId: strin
   if (remote) return server?.[blockId] ?? null;
   const group = items.find(({ question }) => question.timeLimit)?.question.timedGroup ?? "quiz";
   let started: number | null = null;
-  try { const saved = localStorage.getItem(`luke:timed-start:${calendar.id}:${day}:${group}`); if (saved) started = Number(saved) || Date.parse(saved) || null; } catch {}
+  try { const saved = localStorage.getItem(`luke:timed-start:v2:${calendar.id}:${day}:${group}`); if (saved) started = Number(saved) || Date.parse(saved) || null; } catch {}
   const score = localQuizScore(day, items, answers, started);
   return score.done ? score : null;
 }
@@ -190,7 +190,8 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   const finished = allAnswered || (startedAt !== null && remaining <= 0);
   const score = useQuizBlockScore(calendar, day, blockId, shown.length ? shown : items, answers, finished, readOnly, scores);
   const scoring = quizScoring(items.map(({ question }) => question));
-  const startKey = `luke:timed-start:${calendar.id}:${day}:${group}`;
+  // v2: starter lagret før nullstillingen 1. desember gjelder ikke (ellers startet klokka av seg selv).
+  const startKey = `luke:timed-start:v2:${calendar.id}:${day}:${group}`;
   // Tiden gikk ut før alt var besvart: avsenderens kommentar vises likevel (hentes fra tjeneren for ekte mottakere).
   const timedOut = !readOnly && startedAt !== null && remaining <= 0 && !allAnswered;
   const [missed, setMissed] = useState<Record<string, Note>>({});

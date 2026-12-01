@@ -269,7 +269,7 @@ function dayScoresFor(calendar: AdventCalendar, item: DayItem, answers: QuizProg
   for (const quiz of item.quizzes) {
     const group = quiz.questions.find((question) => question.timeLimit)?.timedGroup ?? "quiz";
     let started: number | null = null;
-    try { const saved = localStorage.getItem(`luke:timed-start:${calendar.id}:${item.day}:${group}`); if (saved) started = Number(saved) || Date.parse(saved) || null; } catch {}
+    try { const saved = localStorage.getItem(`luke:timed-start:v2:${calendar.id}:${item.day}:${group}`); if (saved) started = Number(saved) || Date.parse(saved) || null; } catch {}
     result[quiz.id] = localQuizScore(item.day, quiz.items, answers, started, now);
   }
   for (const block of item.blocks) {

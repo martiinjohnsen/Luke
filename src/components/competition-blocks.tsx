@@ -39,7 +39,7 @@ function writeSession(key: string, session: GameSession | null) {
 export function clearLocalCompetitions(calendarId: string) {
   try {
     for (const key of Object.keys(localStorage))
-      if ([`luke:entries:${calendarId}:`, `luke:game:${calendarId}:`, `luke:timed-used:${calendarId}:`, `luke:timed-start:${calendarId}:`].some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key);
+      if ([`luke:entries:${calendarId}:`, `luke:game:${calendarId}:`, `luke:timed-used:${calendarId}:`, `luke:timed-start:${calendarId}:`, `luke:timed-start:v2:${calendarId}:`].some((prefix) => key.startsWith(prefix))) localStorage.removeItem(key);
   } catch {}
 }
 

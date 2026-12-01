@@ -255,8 +255,10 @@ export function Provider({ children }: { children: ReactNode }) {
         setStatus("saved");
         return;
       }
-      const cache = await loadRecord<CloudCache>(`account:${uid.current}`);
-      if (cache) parseBackup(JSON.stringify(cache.data));
+      let cache = await loadRecord<CloudCache>(`account:${uid.current}`);
+      // En lagret kopi appen ikke godtar (f.eks. fra en eldre versjon) skal aldri stoppe appen: hent alt fra tjeneren i stedet.
+      // Har kopien ulagrede endringer, beholdes den bare hvis den er gyldig.
+      if (cache) { try { parseBackup(JSON.stringify(cache.data)); } catch { cache = null; } }
       try {
         const result = await fetchWorkspace(uid.current);
         if (!valid()) return;
