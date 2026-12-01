@@ -10923,17 +10923,17 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .santa-hand.is-flipped { transform: rotate(180deg); }
 
 /* Plassnummer foran lagene i avgjort lagkamp: stort for vinneren, mindre for de andre, i medaljefargen. */
-.team-result-slot { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team-result-slot { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .team-result-slot > .team-card { flex: 1 1 auto; min-width: 0; }
-.team-result-place { flex: 0 0 auto; font: 700 26px/1 var(--serif, Georgia, serif); color: var(--muted); font-variant-numeric: tabular-nums; }
-.team-result-slot.is-winner .team-result-place { font-size: 54px; }
+.team-result-place { flex: 0 0 40px; margin-top: 16px; text-align: right; font: 700 26px/1 var(--serif, Georgia, serif); color: var(--muted); font-variant-numeric: tabular-nums; }
+.team-result-slot.is-winner .team-result-place { font-size: 36px; margin-top: 12px; }
 .team-result-slot.place-1 .team-result-place { color: var(--gold-ink); }
 .team-result-slot.place-2 .team-result-place { color: var(--silver-ink); }
 .team-result-slot.place-3 .team-result-place { color: var(--bronze-ink); }
 @media (max-width: 600px) {
-  .team-result-slot { gap: 5px; }
-  .team-result-slot.is-winner .team-result-place { font-size: 40px; }
-  .team-result-place { font-size: 19px; }
+  .team-result-slot { gap: 4px; }
+  .team-result-place { flex-basis: 24px; margin-top: 10px; font-size: 19px; }
+  .team-result-slot.is-winner .team-result-place { font-size: 26px; margin-top: 8px; }
   .team-board.is-result.teams-4 .team-grid { gap: 5px; }
   .team-board.is-result.teams-4 .team-card:not(.is-winner) { padding: 7px 7px 8px; gap: 5px; }
   .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
