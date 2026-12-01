@@ -10862,3 +10862,9 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 @media (max-width: 600px) { .name-full { display: none; } .name-first { display: inline; } }
 .competition-awards .award-detail:empty { display: none; }
 .steal-game .steal-pot { margin: 2px 0 0; text-align: center; }
+/* Hilsener tilbake: murvegg (kolonner), så korte hilsener fyller plassen under de lange */
+.greeting-message-grid { display: block !important; column-count: 3; column-gap: 12px; }
+.greeting-message-grid > .greeting-message { break-inside: avoid; margin: 0 0 12px; width: 100%; }
+.greeting-inbox-content > .person-filters + .person-filters { margin-top: -10px; }
+@media (max-width: 900px) { .greeting-message-grid { column-count: 2; } }
+@media (max-width: 560px) { .greeting-message-grid { column-count: 1; } }

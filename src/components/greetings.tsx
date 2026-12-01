@@ -71,10 +71,14 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
 export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChange}:{calendarId:string;participants?:readonly Participant[];enabled?:boolean;onEnabledChange?:(on:boolean)=>void}) {
   const greetings=useGreetings();
   const [open,setOpen]=useState(false),[error,setError]=useState(""),[visibleCount,setVisibleCount]=useState(12);
-  const [sender,setSender]=useState("all");
+  const [sender,setSender]=useState("all"),[dayFilter,setDayFilter]=useState("all");
   const items=greetingsForCalendar(greetings.items,calendarId);
-  const senders=[...new Map([...participants.map(person=>[person.id,{id:person.id,name:person.name}] as const),...items.map(item=>[item.userId,{id:item.userId,name:item.previewMode ? "Mine prøvehilsener" : item.name}] as const)]).values()].map(person=>({...person,count:items.filter(item=>item.userId===person.id).length}));
-  const filtered=sender==="all" ? items : items.filter(item=>item.userId===sender);
+  // Dato og person filtreres sammen; antallet på hver knapp følger det andre filteret.
+  const ofDay=dayFilter==="all" ? items : items.filter(item=>`d${item.day}`===dayFilter);
+  const ofSender=sender==="all" ? items : items.filter(item=>item.userId===sender);
+  const senders=[...new Map([...participants.map(person=>[person.id,{id:person.id,name:person.name}] as const),...items.map(item=>[item.userId,{id:item.userId,name:item.previewMode ? "Mine prøvehilsener" : item.name}] as const)]).values()].map(person=>({...person,count:ofDay.filter(item=>item.userId===person.id).length}));
+  const days=[...new Set(items.map(item=>item.day))].sort((a,b)=>a-b).map(day=>({id:`d${day}`,name:`${day}. des.`,count:ofSender.filter(item=>item.day===day).length}));
+  const filtered=ofDay.filter(item=>sender==="all" || item.userId===sender);
   const unread=items.filter(item=>item.revision>item.seenRevision);
   const visible=filtered.slice(0,visibleCount);
   const visibleUnread=visible.filter(item=>item.revision>item.seenRevision);
@@ -90,9 +94,10 @@ export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChang
       </label>}
     </div>
     {open && <div className="greeting-inbox-content">
-      {!!senders.length && <PersonFilters people={senders} value={sender} total={items.length} onChange={id=>{setSender(id);setVisibleCount(12);}} label="Velg hvem hilsenene er fra"/>}
+      {days.length>1 && <PersonFilters people={days} value={dayFilter} total={ofSender.length} onChange={id=>{setDayFilter(id);setVisibleCount(12);}} label="Velg dato"/>}
+      {!!senders.length && <PersonFilters people={senders} value={sender} total={ofDay.length} onChange={id=>{setSender(id);setVisibleCount(12);}} label="Velg hvem hilsenene er fra"/>}
       {(error || greetings.error) && <p className="form-error" role="alert">{error || greetings.error}</p>}
-      {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">Ingen hilsener fra denne personen ennå.</p> : <div className="greeting-message-grid">{visible.map(item=><article className="greeting-message" key={`${item.userId}:${item.day}:${item.previewMode ?? "recipient"}:${item.temporary ?? false}`}>
+      {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">{dayFilter!=="all" && sender!=="all" ? "Ingen hilsener fra denne personen denne dagen." : dayFilter!=="all" ? "Ingen hilsener denne dagen." : "Ingen hilsener fra denne personen ennå."}</p> : <div className="greeting-message-grid">{visible.map(item=><article className="greeting-message" key={`${item.userId}:${item.day}:${item.previewMode ?? "recipient"}:${item.temporary ?? false}`}>
         <header><strong>{item.previewMode ? "Prøvehilsen fra deg" : `Hilsen fra ${item.name}`}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString("nb-NO",{day:"numeric",month:"short"})}</time></header>
         {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}
       </article>)}</div>}
