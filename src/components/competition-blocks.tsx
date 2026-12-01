@@ -730,7 +730,10 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   const mine = state?.entries.reaction;
   const scoring = entryScoring(door, "reaction");
   const score = entryScore(state, "reaction");
-  const [phase, setPhase] = useState<"idle" | "starting" | "waiting" | "showing" | "sending">("idle");
+  const [phase, setPhase] = useState<"idle" | "starting" | "waiting" | "showing" | "sending" | "unsent">("idle");
+  // Målt resultat som ikke kom fram (nettfeil): beholdes og kan sendes på nytt med nøyaktig samme tid.
+  const pending = useRef<{ correct: boolean; ms?: number; early?: boolean } | null>(null);
+  const pendingKey = `luke:reaction-pending:${calendar.id}:${door.day}`;
   const [figures, setFigures] = useState<string[]>([]);
   const [failure, setFailure] = useState("");
   const shownAt = useRef(0), timers = useRef<number[]>([]), answered = useRef(false);
@@ -742,11 +745,16 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   // Startet på tjeneren men aldri trykket (luka ble lukket underveis): det teller som feil.
   useEffect(() => {
     if (readOnly || mine || phase !== "idle" || !entries.remote || !state?.started?.reaction) return;
+    // En målt tid som ikke kom fram (appen ble lukket), sendes med nøyaktig samme tid.
+    let saved: { correct: boolean; ms?: number; early?: boolean } | null = null;
+    try { saved = JSON.parse(localStorage.getItem(pendingKey) ?? "null"); } catch {}
+    if (saved && typeof saved.correct === "boolean") { void send(saved, true); return; }
     void send({ correct: false });
   }, [state, mine, readOnly]);
-  async function send(value: { correct: boolean; ms?: number; early?: boolean }) {
-    if (answered.current) return;
-    answered.current = true; clear(); setPhase("sending");
+  async function send(value: { correct: boolean; ms?: number; early?: boolean }, again = false) {
+    if (answered.current && !again) return;
+    answered.current = true; clear(); setPhase("sending"); pending.current = value;
+    try { localStorage.setItem(pendingKey, JSON.stringify(value)); } catch {}
     const ok = value.correct && typeof value.ms === "number";
     const reason = ok ? null : value.early ? "early" : "wrong";
     try {
@@ -755,7 +763,9 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
         seconds: ok ? Math.round(value.ms!) / 1000 : null,
         points: ok ? competitionPoints(scoring, reactionPerformance(value.ms!), 0) : -scoring.minus,
       });
-    } catch (error) { setFailure(authMessage(error)); answered.current = false; setPhase("idle"); }
+      pending.current = null;
+      try { localStorage.removeItem(pendingKey); } catch {}
+    } catch (error) { setFailure(authMessage(error)); setPhase("unsent"); }
   }
   async function start() {
     setFailure(""); setPhase("starting"); answered.current = false;
@@ -823,6 +833,13 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
           </button>
         ))}
         {phase === "sending" && <p className="reaction-sending">Sender …</p>}
+        {phase === "unsent" && (
+          <div className="reaction-sending">
+            <p>{pending.current?.correct && typeof pending.current.ms === "number" ? `Din tid: ${stopwatch(pending.current.ms / 1000)}. ` : ""}Resultatet kom ikke fram.</p>
+            <button type="button" className="button primary small-button" onClick={() => { setFailure(""); if (pending.current) void send(pending.current, true); }}>Send på nytt</button>
+            {failure && <p className="form-error" role="alert">{failure}</p>}
+          </div>
+        )}
       </div>
     </Section>
   );
