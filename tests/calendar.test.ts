@@ -662,3 +662,16 @@ test("the calendar summary includes every attached content type and counts quiz 
   assert.equal(calendarContentSummary(withoutImage).counts.image, undefined);
   assert.equal(calendarContentSummary(withoutImage).counts.quiz, 2);
 });
+
+test("masked timed questions from the server are accepted, including sentence puzzles (1 December regression)", () => {
+  const calendar = make();
+  const masked = (extra: Record<string, unknown>) => ({ type: "text", title: "Setningsgåte", masked: true, remote: { key: "1-1-abc", multiple: false }, options: [], answerIndex: 0, explanation: "", acceptedAnswers: [], maxScore: 40, minusScore: 10, timeLimit: 10, ...extra });
+  calendar.doors[0] = { ...calendar.doors[0], questions: [masked({ timedGroup: "quiz" })] as never, contentOrder: ["quiz", "quiz:2"],
+    extra: { "quiz:2": { day: 1, kind: "message", title: "", body: "", contentOrder: ["quiz"], questions: [masked({ sentence: true, timedGroup: "quiz:2" })] as never } } };
+  assert.equal(isCalendar(calendar), true);
+  calendar.doors[0].extra!["quiz:2"]!.questions![0] = { ...calendar.doors[0].extra!["quiz:2"]!.questions![0], letters: true } as never;
+  assert.equal(isCalendar(calendar), true, "masked word puzzle");
+  // Uten masked må en setningsgåte fortsatt være av typen order.
+  delete (calendar.doors[0].extra!["quiz:2"]!.questions![0] as { masked?: boolean }).masked;
+  assert.equal(isCalendar(calendar), false);
+});
