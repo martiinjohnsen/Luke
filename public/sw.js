@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-01-retry-v198";
+const CACHE = "luke-shell-2026-12-01-helper-v199";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

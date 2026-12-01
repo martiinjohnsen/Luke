@@ -253,6 +253,7 @@ try {
   await db.exec(await readFile(new URL("../supabase/migrations/202611300027_save_try_lock.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202611300028_realtime_off.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202611300029_fair_seconds_retry.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202611300030_teams_played.sql", import.meta.url), "utf8"));
   for (const name of ["any_correct.sql", "missed_comments.sql", "timed_quiz.sql", "new_games.sql", "gamble.sql", "collect_twenty.sql", "teams_late.sql", "relative_scoring.sql", "entry_competitions.sql", "reaction_stricter.sql"]) {
     const again = await db.exec(await readFile(new URL(`../supabase/tests/${name}`, import.meta.url), "utf8"));
     console.log("latest: " + again.at(-1).rows[0].result);

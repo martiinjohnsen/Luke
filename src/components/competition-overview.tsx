@@ -391,7 +391,7 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
 
 /* ---------------- Lagkamp ---------------- */
 const TEAM_NAMES = ["Nissene", "Alvene", "Reinsdyrene", "Snømennene"];
-type TeamView = { count: 2 | 4; prizes: number[]; ended: boolean; members: { id: string; team: number; points: number; done?: boolean }[] };
+type TeamView = { count: 2 | 4; prizes: number[]; ended: boolean; members: { id: string; team: number; points: number; done?: boolean; played?: boolean }[] };
 /** Dagens lag fra tjeneren (ekte deltakere), hentet på nytt jevnlig. */
 function useServerTeams(calendar: AdventCalendar, day: number, enabled: boolean) {
   const { user } = useAccount();
@@ -411,7 +411,7 @@ function localTeams(people: readonly Participant[], salt: string, day: number, c
   const order = people.slice().sort((a, b) => exampleRandom(salt, day, "team", a.id) - exampleRandom(salt, day, "team", b.id));
   return { count, prizes, ended: false, members: order.map((person, index) => {
     const today = (person.scores ?? []).filter((score) => score.day === day && score.block !== "teams");
-    return { id: person.id, team: index % count, points: dayPoints(person, day), done: today.length > 0 && today.every((score) => score.done) };
+    return { id: person.id, team: index % count, points: dayPoints(person, day), done: today.length > 0 && today.every((score) => score.done), played: today.some((score) => score.done) };
   }) };
 }
 function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: TeamView; people: readonly Participant[]; example?: number; title?: string }) {
@@ -423,10 +423,12 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
     // Lag med færre deltakere får en medhjelper med samme snitt. Samme som tjeneren.
     const size = Math.max(...all.map((other) => other.members.length));
     const missing = team.members.length ? size - team.members.length : 0;
-    // Snittet brukes først når dagen er over; før det teller alle med poengene de har så langt.
-    const finished = view.ended ? team.members.filter((member) => member.done !== false) : team.members;
-    const average = finished.length ? finished.reduce((sum, member) => sum + member.points, 0) / finished.length : 0;
-    return { ...team, helpers: missing, average, total: Math.round(average * size) };
+    // Når dagen er over: snittet av dem som gjorde alt. Før det: snittet av dem som har spilt noe i dag (ikke de som står på 0 uten å ha spilt).
+    const counted = view.ended ? team.members.filter((member) => member.done !== false) : team.members.filter((member) => member.played !== false && (member.played || member.points !== 0));
+    const average = counted.length ? counted.reduce((sum, member) => sum + member.points, 0) / counted.length : 0;
+    // Gjennom dagen teller alle med poengene de har, pluss medhjelpere med snittet; når dagen er over, teller de som manglet også som snittet.
+    const total = view.ended ? average * size : team.sum + missing * average;
+    return { ...team, helpers: missing, average, total: Math.round(total) };
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
@@ -456,11 +458,15 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
                   return <span className="team-badges"><em className={`team-place place-${place}`}>{place}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
                 })()}</p>
                 <ul className="team-names">
-                  {team.members.slice().sort((a, b) => (view.ended && b.done === false ? team.average : b.points) - (view.ended && a.done === false ? team.average : a.points)).map((member, position) => {
+                  {[
+                    ...team.members.map((member) => ({ member, helper: false, value: view.ended && member.done === false ? team.average : member.points })),
+                    ...Array.from({ length: team.helpers }, () => ({ member: null, helper: true, value: team.average })),
+                  ].sort((a, b) => b.value - a.value).map((row, position) => {
+                    if (row.helper || !row.member) return <li key={`helper-${position}`} className="is-helper"><span><small className="team-rank">{position + 1}.</small>Medhjelper (snitt)</span><span>{Math.round(row.value)}</span></li>;
+                    const member = row.member;
                     const pending = view.ended && member.done === false;
                     return <li key={member.id} className={`${member.person!.self ? "is-self" : ""}${pending ? " is-pending" : ""}`}><span><small className="team-rank">{position + 1}.</small><PersonName name={member.person!.name} people={people} />{pending && <em className="team-pending" title="Teller som lagets snitt"> (snitt)</em>}</span><span>{pending ? Math.round(team.average) : member.points}</span></li>;
                   })}
-                  {Array.from({ length: team.helpers }, (_, index) => <li key={`helper-${index}`} className="is-helper"><span>Medhjelper (lagets snitt)</span><span>{Math.round(team.average)}</span></li>)}
                 </ul>
               </div>
             </Fragment>
