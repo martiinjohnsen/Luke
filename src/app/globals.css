@@ -10868,3 +10868,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .greeting-inbox-content > .person-filters + .person-filters { margin-top: -10px; }
 @media (max-width: 900px) { .greeting-message-grid { column-count: 2; } }
 @media (max-width: 560px) { .greeting-message-grid { column-count: 1; } }
+/* Når en dialog (f.eks. «Start oppgaven?») lukkes, går fokus tilbake til luka: ingen ramme rundt hele innholdet */
+dialog:focus, dialog:focus-visible, .dialog-scroll:focus, .dialog-scroll:focus-visible, [tabindex="-1"]:focus, [tabindex="-1"]:focus-visible,
+dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: none !important; box-shadow: none; }
