@@ -229,15 +229,26 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
     } catch (error) { setError(authMessage(error)); }
     finally { setBusy(false); }
   }
-  // Allerede startet (svar finnes): hent spørsmålene uten å starte en ny klokke.
-  useEffect(() => { if (masked && answeredAny && !revealed) void start(); }, [masked, answeredAny]);
-  // Påbegynt tidsquiz: fortsett automatisk (klokka stopper ikke) når luka åpnes igjen.
+  // Mottakere: fortsett en tidsquiz bare hvis tjeneren bekrefter at den er startet (aldri en ny start når luka åpnes).
+  async function resume() {
+    if (!user) return;
+    const { data, error } = await rpcWithRetry(user.id, "get_luke_timed_quiz", { p_calendar_id: calendar.id, p_day: day, p_group: group });
+    if (error || !data) { try { localStorage.removeItem(startKey); } catch {} return; }
+    const result = data as { startedAt: string; now: string; questions: { index: number; question: QuizQuestion }[] };
+    setSkew(Date.parse(result.now) - Date.now());
+    setStartedAt(Date.parse(result.startedAt));
+    setRevealed(result.questions);
+  }
   useEffect(() => {
-    if (readOnly || answeredAny || startedAt !== null) return;
+    if (startedAt !== null) return;
+    // resume() starter aldri noe, så den er trygg også i oversikten (viser besvarte spørsmål).
+    if (masked) { if (!revealed) void resume(); return; }
+    // Forhåndsvisning (lokalt): fortsett en påbegynt quiz på denne enheten.
+    if (readOnly || answeredAny) return;
     let begun = false;
     try { begun = !!localStorage.getItem(startKey); } catch {}
     if (begun) void start();
-  }, []);
+  }, [masked, user?.id]);
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setNow(Date.now()), 50);

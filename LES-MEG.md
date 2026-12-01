@@ -2102,3 +2102,6 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   - **Problemet:** Feilet innsendingen, gikk spillet tilbake til start, og «startet men aldri trykket» sendte inn «feil».
   - **Nå:** Det målte resultatet beholdes (fase `unsent`) med «Send på nytt» og nøyaktig samme tid. Det lagres også på enheten (`luke:reaction-pending:…`) og sendes når luka åpnes igjen.
   - **Tjeneren** godtar et resultat innen 15 min etter start (før 40 s; `202611300031_reaction_resend.sql`, kjørt og verifisert). Cachenavn `luke-shell-2026-12-01-reaction-safe-v200`.
+- v201: Tidsquiz og setningsgåte startet av seg selv når luka ble åpnet. Årsaken var lagrede starter på enheten (`luke:timed-start:v2:…`) eller gamle svar i minnet fra før nullstillingen; appen kalte da `start_luke_timed_quiz`.
+  - **Nå:** Mottakere kaller bare `get_luke_timed_quiz` (`202611300032_timed_quiz_resume.sql`). Den gir spørsmål og starttid hvis tjeneren har en start, ellers null, og starter aldri noe. En ny start skjer bare når man trykker.
+  - **Opprydding:** Automatiske starter uten svar i luke 1 i hovedkalenderen er slettet, så de berørte kan starte selv. Cachenavn `luke-shell-2026-12-01-no-autostart-v201`.
