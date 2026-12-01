@@ -16,13 +16,6 @@ export function leaderboard(people:readonly Participant[]) {
   return sorted.map((person,index)=>{const points=participantPoints(person);if(points!==last) rank=index+1;last=points;return {person,rank};});
 }
 
-/** Stabil «tilfeldig» vinner når ingen har kvalifisert seg ennå. */
-function pick(people:readonly Participant[],salt:string) {
-  if(!people.length) return [] as Participant[];
-  let hash=2166136261;
-  for(const char of salt+people.map(person=>person.id).join("|")) hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
-  return [people[hash%people.length]];
-}
 /** Utmerkelser: Morgenfugl (lavest snitt fra luka ble tilgjengelig til den ble åpnet), Lengst quizstreak,
  *  Lynrask (raskeste oppgave) og Skarpest (flest riktige quizsvar, likt avgjøres av kortest snittid).
  *  Skilpadden (tregeste oppgave), Dummest (færrest riktige quizsvar) og Taper (færrest poeng).
@@ -31,7 +24,7 @@ function pick(people:readonly Participant[],salt:string) {
 export function awards(people:readonly Participant[],salt="luke") {
   const timed=people.filter(person=>typeof person.openDelay==="number");
   const bestDelay=timed.length ? Math.min(...timed.map(person=>person.openDelay!)) : null;
-  const morningBird=bestDelay===null ? pick(people,salt+":morgen") : timed.filter(person=>person.openDelay===bestDelay);
+  const morningBird=bestDelay===null ? [] : timed.filter(person=>person.openDelay===bestDelay);
   const bestStreak=Math.max(0,...people.map(person=>person.bestStreak ?? 0));
 
   // Lynrask: raskeste fullførte oppgave på tid av alle (tidsquiz, setningsgåte, memory, puslespill).
@@ -43,7 +36,7 @@ export function awards(people:readonly Participant[],salt="luke") {
   const averageOf=(person:Participant)=>{const times=(person.scores ?? []).filter(score=>score.done && !score.failed && typeof score.seconds==="number" && score.seconds>0).map(score=>Number(score.seconds));return times.length ? times.reduce((sum,value)=>sum+value,0)/times.length : Infinity;};
   // Likt resultat avgjøres av snittiden på oppgavene: raskest får de gode utmerkelsene, tregest de dårlige.
   const byTime=(list:Participant[],slow=false)=>{if(list.length<2) return list;const times=list.map(averageOf);const target=slow ? Math.max(...times) : Math.min(...times);return list.filter((_,index)=>times[index]===target);};
-  const streak=bestStreak>0 ? byTime(people.filter(person=>(person.bestStreak ?? 0)===bestStreak)) : pick(people,salt+":streak");
+  const streak=bestStreak>0 ? byTime(people.filter(person=>(person.bestStreak ?? 0)===bestStreak)) : [];
   const tied=bestCorrect>0 ? people.filter(person=>(person.summary.correct ?? 0)===bestCorrect) : [];
   const sharpest=byTime(tied);
   // Skilpadden: tregeste fullførte oppgave på tid (bare når noen har vært raskere).
@@ -57,8 +50,10 @@ export function awards(people:readonly Participant[],salt="luke") {
   const points=people.map(participantPoints);
   const leastPoints=Math.min(...points);
   const loser=people.length>1 && Math.max(...points)>leastPoints ? byTime(people.filter(person=>participantPoints(person)===leastPoints),true) : [];
-  return {morningBird,streak,bestStreak,fastest,bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest,bestCorrect,
-    slowest,worstTime:Number.isFinite(worstTime) ? worstTime : null,dumbest,leastCorrect,loser,leastPoints};
+  // En utmerkelse vises bare når nøyaktig én person har den (likt resultat, eller ingen ennå: ingen vises).
+  const one=(list:Participant[])=>list.length===1 ? list : [] as Participant[];
+  return {morningBird:one(morningBird),streak:one(streak),bestStreak,fastest:one(fastest),bestTime:Number.isFinite(bestTime) ? bestTime : null,sharpest:one(sharpest),bestCorrect,
+    slowest:one(slowest),worstTime:Number.isFinite(worstTime) ? worstTime : null,dumbest:one(dumbest),leastCorrect,loser:one(loser),leastPoints};
 }
 export function awardsFor(person:Participant|undefined,people:readonly Participant[],salt="luke") {
   if(!person) return [] as string[];

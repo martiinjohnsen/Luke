@@ -10860,3 +10860,4 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 /* Hele navnet på PC, bare fornavnet på mobil (lag og utmerkelser) */
 .name-first { display: none; }
 @media (max-width: 600px) { .name-full { display: none; } .name-first { display: inline; } }
+.competition-awards .award-detail:empty { display: none; }

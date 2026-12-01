@@ -481,13 +481,13 @@ function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: st
     <section className="competition-awards-section" aria-label="Alle utmerkelser">
     <h3>Alle utmerkelser</h3>
     <div className="quiz-key-numbers competition-awards">
-      <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak.length ? names(streak) : "Ingen ennå"}</strong><span className="award-detail">{bestStreak ? `${bestStreak} riktige på rad` : "Ingen streak ennå"}</span></div>
-      <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `Åpner i snitt ${openClockText(delay)}` : "Ingen åpninger registrert ennå"}</span></div>
-      <div><small>Lynrask</small><strong><Icon name="hourglass" size={19} />{fastest.length ? names(fastest) : "Ingen ennå"}</strong><span className="award-detail">{bestTime !== null ? `Raskeste oppgave: ${stopwatch(bestTime)}` : "Ingen oppgaver på tid ennå"}</span></div>
-      <div><small>Skarpest</small><strong><Icon name="star" size={19} />{sharpest.length ? names(sharpest) : "Ingen ennå"}</strong><span className="award-detail">{bestCorrect ? `${bestCorrect} riktige quizsvar` : "Ingen riktige svar ennå"}</span></div>
-      <div><small>Skilpadden</small><strong><Icon name="turtle" size={19} />{slowest.length ? names(slowest) : "Ingen ennå"}</strong><span className="award-detail">{slowest.length && worstTime !== null ? `Tregeste oppgave: ${stopwatch(worstTime)}` : "Ingen oppgaver på tid ennå"}</span></div>
-      <div><small>Dummest</small><strong><Icon name="poop" size={19} />{dumbest.length ? names(dumbest) : "Ingen ennå"}</strong><span className="award-detail">{dumbest.length ? `${leastCorrect} riktige quizsvar` : "Alle står likt ennå"}</span></div>
-      <div><small>Taper</small><strong><Icon name="thumbdown" size={19} />{loser.length ? names(loser) : "Ingen ennå"}</strong><span className="award-detail">{loser.length ? `${leastPoints} poeng` : "Alle står likt ennå"}</span></div>
+      <div><small>Lengst quizstreak</small><strong><Icon name="flame" size={19} />{streak.length ? names(streak) : "Ingen ennå"}</strong><span className="award-detail">{streak.length ? `${bestStreak} riktige på rad` : ""}</span></div>
+      <div><small>Morgenfugl</small><strong><BirdMark size={21} />{morningBird.length ? names(morningBird) : "Ingen ennå"}</strong><span className="award-detail">{typeof delay === "number" ? `Åpner i snitt ${openClockText(delay)}` : ""}</span></div>
+      <div><small>Lynrask</small><strong><Icon name="hourglass" size={19} />{fastest.length ? names(fastest) : "Ingen ennå"}</strong><span className="award-detail">{fastest.length && bestTime !== null ? `Raskeste oppgave: ${stopwatch(bestTime)}` : ""}</span></div>
+      <div><small>Skarpest</small><strong><Icon name="star" size={19} />{sharpest.length ? names(sharpest) : "Ingen ennå"}</strong><span className="award-detail">{sharpest.length ? `${bestCorrect} riktige quizsvar` : ""}</span></div>
+      <div><small>Skilpadden</small><strong><Icon name="turtle" size={19} />{slowest.length ? names(slowest) : "Ingen ennå"}</strong><span className="award-detail">{slowest.length && worstTime !== null ? `Tregeste oppgave: ${stopwatch(worstTime)}` : ""}</span></div>
+      <div><small>Dummest</small><strong><Icon name="poop" size={19} />{dumbest.length ? names(dumbest) : "Ingen ennå"}</strong><span className="award-detail">{dumbest.length ? `${leastCorrect} riktige quizsvar` : ""}</span></div>
+      <div><small>Taper</small><strong><Icon name="thumbdown" size={19} />{loser.length ? names(loser) : "Ingen ennå"}</strong><span className="award-detail">{loser.length ? `${leastPoints} poeng` : ""}</span></div>
     </div>
     </section>
   );
