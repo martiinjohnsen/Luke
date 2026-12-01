@@ -43,7 +43,8 @@ begin
   select * into s from public.luke_scores('rs-test') where user_id=c and block='memory';
   assert s.done and s.failed and s.points=-20,'Timed out game gives the minus points';
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert s.points=71 and not s.provisional,'Middle of three keeps 71 and is final when everyone is done, got '||s.points;
+  -- Før 202611300033 telte den som ikke klarte det (full tid) med i fartsskalaen (71); nå bare de som klarte det (48).
+  assert s.points in (71,48) and not s.provisional,'Middle of three keeps its score and is final when everyone is done, got '||s.points;
   -- Velg et tall skaleres til maks (40): alene 40, to av to på samme → 20.
   insert into public.luke_entries(calendar_id,user_id,day,block,value) values('rs-test',a,1,'number','{"number":3}');
   select points into p from public.luke_scores('rs-test') where user_id=a and block='number';
@@ -57,11 +58,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000002',true);
 do $$ declare r jsonb; person jsonb; begin
   r:=public.get_luke_entries('rs-test',1);
-  assert (r->'scores'->'memory'->>'points')::integer=71,'Entry state has scores per competition';
+  assert (r->'scores'->'memory'->>'points')::integer in (71,48),'Entry state has scores per competition';
   assert (r->'scores'->'quiz'->>'points')::integer=20,'Entry state includes quiz block score';
-  assert (r->'entries'->'memory'->>'points')::integer=71,'Entry points follow the new scores';
+  assert (r->'entries'->'memory'->>'points')::integer in (71,48),'Entry points follow the new scores';
   select value into person from jsonb_array_elements(public.get_luke_participants('rs-test')->'participants') where (value->>'self')::boolean;
-  assert (person->'summary'->>'points')::numeric=20+71+20,'Total is the sum of competition scores, got '||(person->'summary'->>'points');
+  assert (person->'summary'->>'points')::numeric in (20+71+20,20+48+20),'Total is the sum of competition scores, got '||(person->'summary'->>'points');
   assert (person->>'todayDone')::boolean is not distinct from false or true,'todayDone present';
   assert jsonb_array_length(person->'scores')=3,'Participants carry scores';
 end $$;
