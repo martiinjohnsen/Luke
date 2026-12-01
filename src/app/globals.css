@@ -10906,3 +10906,17 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .rps-duel > b { font: italic 600 14px var(--font); color: var(--muted); }
 .rps-empty { display: grid; place-items: center; width: 64px; height: 96px; font: 700 26px var(--font); color: var(--muted); }
 @media (max-width: 420px) { .rps-choices { gap: 6px; } .rps-choice { font-size: 13px; border-radius: 13px; } }
+
+/* Avgjort lagkamp (gårsdagens resultater): vinneren større på egen rad, de andre mindre på rad under i rekkefølge. */
+.team-board.is-result .team-grid { align-items: start; }
+.team-board.is-result .team-card.is-winner { grid-column: 1 / -1; padding: 16px 18px; border-width: 2px; border-top-width: 6px; border-color: var(--gold-line); border-top-color: var(--team); box-shadow: 0 10px 26px color-mix(in srgb, var(--gold-line) 45%, transparent); }
+.team-board.is-result .team-card.is-winner header strong { font-size: 20px; }
+.team-board.is-result .team-card.is-winner .team-total { font-size: 34px; }
+.team-board.is-result .team-card.is-winner .team-avatar { width: 52px; height: 52px; }
+.team-board.is-result .team-card:not(.is-winner) { padding: 9px 10px; opacity: .88; font-size: 13px; }
+.team-board.is-result .team-card:not(.is-winner) .team-total { font-size: 20px; }
+.team-board.is-result .team-card:not(.is-winner) .team-avatar { width: 32px; height: 32px; }
+.team-board.is-result.teams-2 .team-card:not(.is-winner) { width: min(100%, 78%); justify-self: center; }
+@media (max-width: 600px) { .team-board.is-result.teams-2 .team-card:not(.is-winner) { width: 100%; } .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-names { display: none; } }
+/* Motstanderens hånd i resultatet kommer ovenfra. */
+.santa-hand.is-flipped { transform: rotate(180deg); }

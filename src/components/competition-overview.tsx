@@ -414,7 +414,7 @@ function localTeams(people: readonly Participant[], salt: string, day: number, c
     return { id: person.id, team: index % count, points: dayPoints(person, day), done: today.length > 0 && today.every((score) => score.done), played: today.some((score) => score.done) };
   }) };
 }
-function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: TeamView; people: readonly Participant[]; example?: number; title?: string }) {
+function TeamsBoard({ view, people, example, title = "Dagens lag", result = false }: { view: TeamView; people: readonly Participant[]; example?: number; title?: string; /** Avgjort lagkamp: vinneren alene på øverste rad, de andre mindre under. */ result?: boolean }) {
   const teams = Array.from({ length: view.count }, (_, team) => {
     const members = view.members.filter((member) => member.team === team).map((member) => ({ ...member, person: people.find((person) => person.id === member.id) })).filter((member) => member.person);
     return { team, name: TEAM_NAMES[team], members, sum: members.reduce((sum, member) => sum + member.points, 0) };
@@ -433,16 +433,16 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
   return (
-    <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
+    <section className={`team-board teams-${view.count}${result ? " is-result" : ""}`} aria-label={title}>
       <h3>{title}</h3>
       {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
-      <div className="team-grid">
+      <div className="team-grid" style={result ? { gridTemplateColumns: `repeat(${Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length)}, minmax(0, 1fr))` } : undefined}>
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
           return (
             <Fragment key={team.team}>
-              {view.count === 2 && index === 1 && <span className="team-versus" aria-hidden="true">mot</span>}
-              <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}`}>
+              {view.count === 2 && index === 1 && !result && <span className="team-versus" aria-hidden="true">mot</span>}
+              <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}${result && team.total === best && team.members.length ? " is-winner" : ""}`}>
                 <header><strong>{team.name}</strong>{mine && <small>Ditt lag</small>}</header>
                 <div className="team-avatars" aria-hidden="true">
                   {team.members.slice(0, 5).map((member, position) => <span key={member.id} className="team-avatar" style={{ zIndex: 10 - position }}><AvatarFigure value={member.person!.avatar} seed={member.person!.name} /></span>)}
@@ -960,11 +960,11 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
   return (
     <Dialog title="Gårsdagens resultater" onClose={onClose} wide>
       <div className="calendar-overview competition-overview yesterday-overview">
-        <h3 className="overview-date">{dateHeading(calendar.year, day)}</h3>
+        <h3 className="overview-date">Resultatene fra {dateHeading(calendar.year, day).toLowerCase()}</h3>
         {preview && <p className="competition-example-note">Eksempel med tenkte deltakere. Mottakerne ser dette første gang de åpner kalenderen hver dag, med resultatene fra dagen før.</p>}
-        {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" />}
+        {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" result />}
         <section className="quiz-leaderboard" aria-label="Gårsdagens ledertavle">
-          <h3 className="leaderboard-table-title">Ledertavle – topp 10</h3>
+          <h3 className="leaderboard-table-title">Gårsdagens topp 10</h3>
           {top.length ? <ol>{top.map((person, position) => {
             const place = rankOf.get(person.id) ?? 0;
             return (

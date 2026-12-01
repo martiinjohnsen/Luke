@@ -1527,36 +1527,43 @@ export function ShellBlock(props: { door: Door; calendar: AdventCalendar; readOn
 const RPS_CHOICES: RpsChoice[] = ["rock", "scissors", "paper"];
 const rpsNames: Record<RpsChoice, string> = { rock: "stein", scissors: "saks", paper: "papir" };
 type RpsState = { partner: StealCard | null; choice: RpsChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: RpsChoice | null; points: number } };
-/** Nissens hånd sett ovenfra: rødt ermet med hvit pelskant kommer inn fra toppen, og hånda gjør tegnet. */
+/** Nissens hånd sett ovenfra: armen (rødt erme med hvit pelskant) kommer nedenfra, og man ser håndbaken.
+ *  Stein: knyttneve med fingrene bøyd inn. Saks: pekefinger og langfinger strekt ut. Papir: flat hånd. */
 export function SantaHand({ choice, flipped = false }: { choice: RpsChoice; flipped?: boolean }) {
-  const skin = "#f3c9a6", line = "#c98e6b";
+  const skin = "#f2c6a2", line = "#c48a66", nail = "#f9e1cf";
+  const finger = (x: number, top: number, bottom: number, width = 10, rotate = 0, key?: string) => (
+    <g key={key ?? `${x}-${top}`} transform={rotate ? `rotate(${rotate} ${x + width / 2} ${bottom})` : undefined}>
+      <rect x={x} y={top} width={width} height={bottom - top} rx={width / 2} fill={skin} stroke={line} strokeWidth="2" />
+      <rect x={x + 2.2} y={top + 2.2} width={width - 4.4} height={Math.min(7, (bottom - top) / 4)} rx={(width - 4.4) / 2} fill={nail} />
+      <path d={`M${x + 2.5} ${top + (bottom - top) * 0.42}h${width - 5}M${x + 2.5} ${top + (bottom - top) * 0.7}h${width - 5}`} stroke={line} strokeWidth="1.1" opacity=".55" />
+    </g>
+  );
+  // Bøyde fingre sett ovenfra: korte «ruller» med knoke foran.
+  const curled = (x: number, y: number, width = 10.5) => (
+    <g key={`c${x}`}>
+      <rect x={x} y={y} width={width} height="17" rx="5.2" fill={skin} stroke={line} strokeWidth="2" />
+      <path d={`M${x + 2.5} ${y + 8.5}h${width - 5}`} stroke={line} strokeWidth="1.1" opacity=".55" />
+    </g>
+  );
   return (
     <svg className={`santa-hand${flipped ? " is-flipped" : ""}`} viewBox="0 0 100 150" aria-hidden="true">
-      <path d="M30 0h40l-2 46H32Z" fill="#c8323c" />
-      <path d="M44 0h8l-1 46h-6Z" fill="#a82632" opacity=".55" />
-      <g fill={skin} stroke={line} strokeWidth="2.2" strokeLinejoin="round">
-        {choice === "paper" && <>
-          <rect x="19" y="62" width="10" height="34" rx="5" transform="rotate(24 24 64)" />
-          <rect x="30" y="84" width="10" height="44" rx="5" />
-          <rect x="40.5" y="86" width="10" height="52" rx="5" />
-          <rect x="51" y="86" width="10" height="50" rx="5" />
-          <rect x="61.5" y="84" width="9.5" height="40" rx="4.75" />
-          <rect x="29" y="54" width="43" height="40" rx="15" />
-        </>}
-        {choice === "scissors" && <>
-          <rect x="36" y="80" width="10.5" height="52" rx="5.25" transform="rotate(14 41 84)" />
-          <rect x="52" y="80" width="10.5" height="52" rx="5.25" transform="rotate(-14 57 84)" />
-          <rect x="29" y="54" width="43" height="44" rx="17" />
-          <path d="M33 92q4 6 9 0M58 92q5 6 10 0" fill="none" />
-          <rect x="22" y="66" width="22" height="11" rx="5.5" transform="rotate(-8 33 71)" />
-        </>}
-        {choice === "rock" && <>
-          <rect x="28" y="54" width="45" height="50" rx="19" />
-          <path d="M33 98q4.5 7 9 0q4.5 7 9 0q4.5 7 9 0q4 6 8 0" fill="none" />
-          <rect x="22" y="70" width="28" height="12" rx="6" transform="rotate(-6 36 76)" />
-        </>}
-      </g>
-      <rect x="22" y="38" width="56" height="20" rx="10" fill="#fff" stroke="#e3dcd6" strokeWidth="1.5" />
+      {choice === "paper" && <>
+        {finger(29.5, 20, 72, 10)}{finger(40, 12, 70, 10)}{finger(50.5, 15, 70, 10)}{finger(61, 28, 72, 9.5)}
+        <path d="M30 66q-1 20 4 38h32q5-18 5-38q-20-6-41 0Z" fill={skin} stroke={line} strokeWidth="2" strokeLinejoin="round" />
+      </>}
+      {choice === "scissors" && <>
+        {finger(33, 14, 70, 10.5, -11)}{finger(47, 14, 70, 10.5, 11)}
+        <path d="M30 64q-1 22 4 40h32q5-18 5-40q-20-6-41 0Z" fill={skin} stroke={line} strokeWidth="2" strokeLinejoin="round" />
+        {curled(55, 56, 9.5)}{curled(63.5, 59.5, 8.5)}
+      </>}
+      {choice === "rock" && <>
+        <path d="M29 62q-1 24 5 42h32q6-18 5-42q-21-7-42 0Z" fill={skin} stroke={line} strokeWidth="2" strokeLinejoin="round" />
+        {curled(29, 47)}{curled(39.5, 44)}{curled(50, 44.5)}{curled(60.5, 48, 9.5)}
+      </>}
+      <path d="M41 86q9 3 18 0" fill="none" stroke={line} strokeWidth="1.2" opacity=".45" />
+      <rect x="21" y="98" width="58" height="20" rx="10" fill="#fff" stroke="#e3dcd6" strokeWidth="1.5" />
+      <path d="M29 116h42l2 34H27Z" fill="#c8323c" />
+      <path d="M46 116h8l1 34h-10Z" fill="#a82632" opacity=".5" />
     </svg>
   );
 }
@@ -1580,7 +1587,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
   const half = Math.round(scoring.max / 2);
   if (!readOnly && chosen === null && !opened) return (
     <Section block="rps" title="Stein, saks, papir" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Stein, saks, papir" onStart={open}>Du møter en annen deltaker, og dere velger stein, saks eller papir uten å vite hva den andre velger. <strong>Stein</strong> slår saks, <strong>saks</strong> slår papir og <strong>papir</strong> slår stein. Vinneren får hele potten, og velger dere det samme, får dere halvparten hver. Resultatet kommer så snart dere begge har valgt.</EntryStart>
+      <EntryStart title="Trykk for å starte Stein, saks, papir" onStart={open}>Du møter en annen deltaker, og dere velger stein, saks eller papir uten å vite hva den andre velger. Vinneren får hele potten, og velger dere det samme, får dere halvparten hver. Resultatet kommer så snart dere begge har valgt.</EntryStart>
     </Section>
   );
   const outcome = result ? (result.partnerChoice === null || result.partnerChoice === chosen ? "draw" : result.points >= scoring.max ? "win" : "loss") : null;
@@ -1619,7 +1626,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
               <div className="rps-duel" aria-hidden="true">
                 <span><SantaHand choice={chosen} /><small>Du</small></span>
                 <b>mot</b>
-                <span>{result.partnerChoice ? <SantaHand choice={result.partnerChoice} /> : <span className="rps-empty">?</span>}<small>{result.partner?.name ?? "Ingen"}</small></span>
+                <span>{result.partnerChoice ? <SantaHand choice={result.partnerChoice} flipped /> : <span className="rps-empty">?</span>}<small>{result.partner?.name ?? "Ingen"}</small></span>
               </div>
               <p className="quiz-result-status">{outcome === "win" ? "Du vant!" : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander – dere deler potten." : "Uavgjort – dere deler potten." : "Du tapte."} Du valgte {rpsNames[chosen]}{result.partnerChoice ? `, ${result.partner?.name ?? "motstanderen"} valgte ${rpsNames[result.partnerChoice]}` : ""}.</p>
               <ScoreLine score={score ?? { points: result.points, done: true }} />

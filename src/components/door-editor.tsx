@@ -547,7 +547,7 @@ export function DoorEditor({
         </div>;
       case "rps":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Hver mottaker møter en tilfeldig annen og velger stein, saks eller papir uten å vite hva den andre velger. Stein slår saks, saks slår papir og papir slår stein. Vinneren får hele potten, taperen ingenting, og velger begge det samme, får de halvparten hver. Resultatet kommer så snart begge har valgt. Er det et oddetall, eller svarer ikke motstanderen før dagen er over, møter man en annen som har svart.</p>
+          <p className="field-help competition-intro">Hver mottaker møter en tilfeldig annen og velger stein, saks eller papir uten å vite hva den andre velger. Vinneren får hele potten, taperen ingenting, og velger begge det samme, får de halvparten hver. Resultatet kommer så snart begge har valgt. Er det et oddetall, eller svarer ikke motstanderen før dagen er over, møter man en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"rps")} onChange={({max})=>change({rps:{...draft.rps,maxScore:max}})}/>
           <CommentEditor question={draft.rps ?? {}} onChange={patch=>change({rps:{...draft.rps!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({rps:{...previous.rps!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("rps")}/>
         </div>;
