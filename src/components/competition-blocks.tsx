@@ -84,7 +84,7 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
         if (error) setError(authMessage(error)); else { setError(""); setState(data as EntryState); }
       });
       load();
-      const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+      const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
       const visible = () => { if (document.visibilityState === "visible") load(); };
       document.addEventListener("visibilitychange", visible);
       return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
@@ -178,7 +178,7 @@ function useLiveNumbers(calendar: AdventCalendar, day: number, enabled: boolean,
       if (alive && !error) setNumbers((data as EntryState | null)?.[field] ?? null);
     });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, [enabled, user?.id, calendar.id, day, field]);
   return numbers;
@@ -830,7 +830,7 @@ function useStealState(calendar: AdventCalendar, day: number, enabled: boolean, 
     let alive = true;
     const load = () => void rpcForUser(user.id, "get_luke_steal", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setState(data as StealState); });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000);
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, [enabled, user?.id, calendar.id, day, trigger]);
   return state;

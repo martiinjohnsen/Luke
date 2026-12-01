@@ -626,6 +626,36 @@ function SentencePlayer({
       return next;
     });
   }
+  async function send(response: QuizResponse) {
+    if (attempt || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      await onAnswer(response);
+    } catch (error) {
+      setError(authMessage(error));
+    } finally {
+      setSending(false);
+    }
+  }
+  // Godkjennes automatisk når ordene står riktig: lokalt mot fasiten, hos mottakere mot fingeravtrykket fra tjeneren.
+  const auto = useRef(false);
+  useEffect(() => {
+    if (attempt || readOnly || auto.current) return;
+    let alive = true;
+    void (async () => {
+      let right = false;
+      if (question.remote) {
+        const check = (question as QuizQuestion & { check?: string }).check;
+        if (!check || typeof crypto === "undefined" || !crypto.subtle) return;
+        const text = `${question.remote.key}:${order.map((index) => question.options[index]).join(" ")}`;
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        right = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("") === check;
+      } else right = isQuizResponseCorrect(question, { order: [...order] });
+      if (alive && right && !auto.current) { auto.current = true; void send({ order: [...order] }); }
+    })();
+    return () => { alive = false; };
+  }, [order.join(","), attempt, readOnly]);
   const drag = useDragReorder({
     disabled: locked,
     onMove: (from, to) => { setPicked(null); move(from, to); },
@@ -635,18 +665,9 @@ function SentencePlayer({
   return (
     <form
       className="quiz-play-question sentence-question"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
-        if (attempt || sending) return;
-        setSending(true);
-        setError("");
-        try {
-          await onAnswer({ order: [...order] });
-        } catch (error) {
-          setError(authMessage(error));
-        } finally {
-          setSending(false);
-        }
+        void send({ order: [...order] });
       }}
     >
       <h4>{question.title}</h4>

@@ -28,7 +28,7 @@ export function useParticipants(calendarId:string,enabled=true) {
     refresh.current=load;void load();
     const resume=()=>{if(document.visibilityState==='visible') void load();};
     const channel=supabase().channel(`participants:${identity}`).on('postgres_changes',{event:'*',schema:'public',table:'luke_updates',filter:`calendar_id=eq.${calendarId}`},()=>void load()).subscribe();
-    const poll=setInterval(resume,15000);
+    const poll=setInterval(resume,30000);
     window.addEventListener('focus',resume);window.addEventListener('online',resume);
     document.addEventListener('visibilitychange',resume);
     return ()=>{alive=false;clearInterval(poll);void supabase().removeChannel(channel);window.removeEventListener('focus',resume);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);};
