@@ -2087,3 +2087,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
   - **Appen:** Ved en ny start starter klokka når spørsmålet eller spillet vises (`Date.now()`, ikke tjenerens starttid). Telefonens tid sendes med som `clientSeconds` i tidsquiz, setnings-/ordgåte, memory, puslespill og finn forskjellen (uten straffesekunder).
   - **Tjeneren:** `luke_fair_seconds(server, client)` godtar telefonens tid hvis den er høyst tjenerens tid + 0,5 s, og bruker høyst 8 s kortere enn tjenerens tid; ellers tjenerens tid (`202611300023_fair_seconds.sql`). Svar avvises først etter fristen + 1 s målt slik.
   - Verifisert i produksjon med 3 s kunstig forsinkelse: 0,8 s og 1,234 s ble registrert. Luke 1 i hovedkalenderen er nullstilt på nytt etterpå. Cachenavn `luke-shell-2026-12-01-fair-time-v195`.
+- Marginen i `luke_fair_seconds` er økt til 15 s (`202611300024_fair_seconds_margin.sql`, kjørt i produksjon og verifisert).

@@ -81,7 +81,7 @@ end $$;
 do $$ begin
   assert public.luke_fair_seconds(6.2,'3.017')=3.017,'Phone time is used (network delay does not count)';
   assert public.luke_fair_seconds(6,'9')=6,'Phone time can never be longer than the server time';
-  assert public.luke_fair_seconds(20,'1')=12,'Phone time can be at most 8 s shorter';
+  assert public.luke_fair_seconds(20,'1')=5 and public.luke_fair_seconds(12,'1')=1,'Phone time can be at most 15 s shorter';
   assert public.luke_fair_seconds(6,null)=6 and public.luke_fair_seconds(6,'abc')=6,'Missing phone time uses the server time';
 end $$;
 select 'Teams and late answers: missing members count as the team average, late answers are allowed and never change on-time scores' as result;
