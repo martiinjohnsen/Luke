@@ -358,7 +358,7 @@ function useGameClock(limit: number, running: boolean) {
   }, [running]);
   return now;
 }
-function GameStart({ block, limit, onStart, busy, error, scoring }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring }) {
+function GameStart({ block, limit, onStart, busy, error, scoring, loading = false }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring; loading?: boolean }) {
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
@@ -366,9 +366,9 @@ function GameStart({ block, limit, onStart, busy, error, scoring }: { block: Gam
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
     <div className="timed-quiz timed-quiz-start">
-      <button type="button" className="timed-quiz-tap" disabled={busy} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); centerCompetition(block); }}>
+      <button type="button" className="timed-quiz-tap" disabled={busy || loading} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); centerCompetition(block); }}>
         <Icon name="tap" size={34} />
-        <strong>{busy ? "Starter …" : gameStartText[block]}</strong>
+        <strong>{busy ? "Starter …" : loading ? "Laster bildene …" : gameStartText[block]}</strong>
         <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "whack" ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
         <span className="timed-quiz-warning">{warning}</span>
       </button>
@@ -530,7 +530,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const game = useTimedGame(calendar, door, "memory", limit, readOnly, given);
   const centerRef = useCenterOnStart(game.running);
   // Bildene hentes og lastes før spillet starter, så kortene vises med en gang de snus.
-  usePreloadedImages(memory.cards.filter((card) => !card.startsWith("sym:")));
+  const imagesReady = usePreloadedImages(memory.cards.filter((card) => !card.startsWith("sym:")));
   const deck = useMemo(() => {
     const cards = memory.cards.flatMap((card, pair) => [{ pair, card }, { pair, card }]);
     return shuffled(cards.length, game.startedAt ?? 7).map((index) => cards[index]);
@@ -558,7 +558,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="memory" title="Memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="memory" title="Memory">
@@ -603,7 +603,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const size = puzzle.size, count = size * size, limit = puzzle.timeLimit;
   const game = useTimedGame(calendar, door, "puzzle", limit, readOnly, given);
   const centerRef = useCenterOnStart(game.running);
-  usePreloadedImages([puzzle.image]);
+  const imagesReady = usePreloadedImages([puzzle.image]);
   const media = useMedia(puzzle.image);
   const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
   const [peek, setPeek] = useState(false);
@@ -635,7 +635,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
   }
   const tileStyle = (tile: number): React.CSSProperties => ({
     backgroundImage: media.url ? `url("${media.url}")` : undefined,
@@ -1228,7 +1228,7 @@ function useGamble(calendar: AdventCalendar, door: Door, block: GambleKind, read
     }
     if (!entries.user) return;
     let alive = true;
-    void rpcForUser(entries.user.id, "play_luke_gamble", { p_calendar_id: calendar.id, p_day: door.day, p_block: block, p_action: "state" }).then(({ data, error }) => {
+    void rpcWithRetry(entries.user.id, "play_luke_gamble", { p_calendar_id: calendar.id, p_day: door.day, p_block: block, p_action: "state" }).then(({ data, error }) => {
       if (!alive) return;
       if (error) setFailure(authMessage(error)); else setGame((data as { game: GambleGame | null }).game);
       setLoaded(true);
@@ -1240,7 +1240,9 @@ function useGamble(calendar: AdventCalendar, door: Door, block: GambleKind, read
     setBusy(true); setFailure("");
     try {
       if (entries.remote) {
-        const { data, error } = await rpcForUser(entries.user?.id ?? null, "play_luke_gamble", { p_calendar_id: calendar.id, p_day: door.day, p_block: block, p_action: action, p_pick: pick ?? null });
+        // Valget sendes med runden (100 + runde·10 + kopp), så et nytt forsøk etter en nettfeil gir samme utfall og ikke spiller neste runde.
+        const encoded = action === "pick" && game ? 100 + game.round * 10 + (pick ?? 0) : pick ?? null;
+        const { data, error } = await rpcWithRetry(entries.user?.id ?? null, "play_luke_gamble", { p_calendar_id: calendar.id, p_day: door.day, p_block: block, p_action: action, p_pick: encoded });
         if (error) throw error;
         const result = data as { game: GambleGame | null; outcome: GambleOutcome | null; state: EntryState };
         return { outcome: result.outcome, apply: () => { setGame(result.game); entries.replace(result.state); } };

@@ -29,14 +29,23 @@ async function signedUrl(userId: string, path: string): Promise<string> {
 /** Henter og laster bildene på forhånd (f.eks. memorykort før spillet starter). */
 export function usePreloadedImages(sources: readonly string[]) {
   const { user } = useAccount();
+  const key = sources.join("|");
+  // Klar når alle bildene er lastet, eller etter 8 s (spillet skal aldri bli stående låst).
+  const [ready, setReady] = useState<string | null>(null);
   useEffect(() => {
     if (!user) return;
-    for (const source of sources) {
+    let alive = true;
+    const loads = sources.map((source) => {
       const path = mediaPath(source);
-      if (!path) { if (source) new Image().src = source; continue; }
-      void signedUrl(user.id, path).then((url) => { const image = new Image(); image.src = url; void image.decode?.().catch(() => {}); }).catch(() => {});
-    }
-  }, [user?.id, sources.join("|")]);
+      const load = (url: string) => new Promise<void>((resolve) => { const image = new Image(); image.onload = () => resolve(); image.onerror = () => resolve(); image.src = url; void image.decode?.().then(resolve, resolve); });
+      if (!path) return source ? load(source) : Promise.resolve();
+      return signedUrl(user.id, path).then(load).catch(() => {});
+    });
+    const timer = setTimeout(() => { if (alive) setReady(key); }, 8000);
+    void Promise.all(loads).then(() => { if (alive) setReady(key); });
+    return () => { alive = false; clearTimeout(timer); };
+  }, [user?.id, key]);
+  return !user || sources.length === 0 || ready === key;
 }
 export function useMedia(source: string) {
   const { user } = useAccount();
