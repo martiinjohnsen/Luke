@@ -5,7 +5,7 @@ import type { Avatar } from "@/lib/avatar";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
 import { MEMORY_SYMBOLS, collectValues } from "@/lib/model";
-import { authMessage, rpcForUser } from "@/lib/cloud/client";
+import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { uploadMedia } from "@/lib/cloud/media";
 import { compressImage } from "@/lib/storage";
 import { useAccount } from "./account-provider";
@@ -104,7 +104,8 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
   async function submit(block: EntryBlock, value: EntryInfo["value"], local?: Partial<EntryInfo>) {
     if (readOnly) return;
     if (remote) {
-      const { data, error } = await rpcForUser(user?.id ?? null, "submit_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_value: value });
+      // Innsendingen må ikke gå tapt: prøv på nytt ved forbigående feil.
+      const { data, error } = await rpcWithRetry(user?.id ?? null, "submit_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_value: value });
       if (error) throw error;
       setState(data as EntryState);
       return;
@@ -128,7 +129,7 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
   }
   async function start(block: GameBlock | "reaction"): Promise<{ startedAt: number; skew: number }> {
     if (!remote) return { startedAt: Date.now(), skew: 0 };
-    const { data, error } = await rpcForUser(user?.id ?? null, "start_luke_game", { p_calendar_id: calendar.id, p_day: day, p_block: block });
+    const { data, error } = await rpcWithRetry(user?.id ?? null, "start_luke_game", { p_calendar_id: calendar.id, p_day: day, p_block: block });
     if (error) throw error;
     const result = data as { startedAt: string; now: string };
     return { startedAt: Date.parse(result.startedAt), skew: Date.parse(result.now) - Date.now() };
@@ -423,7 +424,9 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState("");
   const running = startedAt !== null && !done && !readOnly;
   const now = useGameClock(limit, running);
-  const elapsed = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
+  // Mens resultatet sendes, står klokka stille (et tregt nett skal aldri få tiden til å gå ut).
+  const [frozen, setFrozen] = useState<number | null>(null);
+  const elapsed = frozen ?? (startedAt === null ? 0 : (now + skew - startedAt) / 1000);
   const remaining = Math.max(0, limit - elapsed);
   async function start() {
     if (busy) return;
@@ -446,6 +449,7 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
     const seconds = Math.round(Math.min(limit, raw + penalty) * 1000) / 1000;
     // Telefonens tid (uten straffesekunder) sendes med, så ventetid på nettet ikke teller.
     if (entries.remote && block !== "whack") value = { ...value, clientSeconds: Math.round(raw * 1000) / 1000 };
+    if (block !== "whack") setFrozen(Math.min(limit, raw));
     try { await entries.submit(block, value, { seconds: block === "whack" ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); }
     catch (error) { setFailure(authMessage(error)); }
   }

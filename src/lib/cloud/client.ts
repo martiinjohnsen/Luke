@@ -28,6 +28,28 @@ export async function rpcForUser(
   const scoped = await clientForUser(userId);
   return scoped.rpc(name, args);
 }
+/** Forbigående feil (nett, tjeneren overbelastet eller utilgjengelig) som er verdt å prøve på nytt. */
+export function transientError(error: unknown) {
+  if (!error) return false;
+  const e = error as { code?: string; message?: string; status?: number };
+  if (e.code && ["PGRST002", "PGRST003", "57014", "08006", "08001", "53300", "55P03"].includes(e.code)) return true;
+  if (typeof e.status === "number" && (e.status === 0 || e.status >= 500)) return true;
+  return /fetch|network|load failed|timed? ?out|timeout|aborted|connection/i.test(e.message ?? String(error));
+}
+/** Innsending som ikke må gå tapt: prøver på nytt ved forbigående feil (opptil 5 forsøk, 1–4 s mellom). */
+export async function rpcWithRetry(userId: string | null, name: string, args?: Record<string, unknown>, tries = 5) {
+  let last: Awaited<ReturnType<typeof rpcForUser>> | null = null;
+  for (let attempt = 0; attempt < tries; attempt++) {
+    try {
+      last = await rpcForUser(userId, name, args);
+      if (!last.error || !transientError(last.error)) return last;
+    } catch (error) {
+      if (!transientError(error) || attempt === tries - 1) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * Math.min(4, attempt + 1)));
+  }
+  return last!;
+}
 export async function clientForUser(userId: string | null, renew = false): Promise<SupabaseClient> {
   const { data, error } = renew
     ? { data: { session: await renewedSession(userId, supabase().auth) }, error: null }

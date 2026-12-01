@@ -18,7 +18,7 @@ import {
 } from "@/lib/model";
 import { initialData } from "@/lib/templates";
 import { repository, loadRecord, saveRecord } from "@/lib/storage";
-import { supabase, authMessage, rpcForUser } from "@/lib/cloud/client";
+import { supabase, authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import {
   hasCloudChanges,
   hasVersionConflict,
@@ -571,7 +571,8 @@ export function Provider({ children }: { children: ReactNode }) {
     },
     answer: async (id, day, index, response) => {
       const generation = epoch.current;
-      const { data, error } = await rpcForUser(
+      // Svaret må ikke gå tapt: prøv på nytt ved forbigående feil (telefonens tid sendes med, så nye forsøk koster ikke tid).
+      const { data, error } = await rpcWithRetry(
         uid.current,
         "submit_luke_answer",
         {

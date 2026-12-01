@@ -18,7 +18,7 @@ import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
 import { centerCompetition } from "@/lib/center-competition";
 import { useDragReorder } from "./drag-reorder";
-import { authMessage, rpcForUser } from "@/lib/cloud/client";
+import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
 import { localQuizScore, quizScoring, type BlockScore, type DayScores } from "@/lib/scoring";
@@ -178,7 +178,9 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [localTimes, setLocalTimes] = useState<Record<number, number>>(() => (masked ? {} : localTimedTimes(calendar.id, day, group)));
   const shown = revealed ?? [];
-  const elapsed = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
+  // Mens et svar sendes, står klokka stille (et tregt nett skal aldri få tiden til å gå ut).
+  const [frozen, setFrozen] = useState<number | null>(null);
+  const elapsed = frozen ?? (startedAt === null ? 0 : (now + skew - startedAt) / 1000);
   const remaining = Math.max(0, seconds - elapsed);
   const allAnswered = shown.length > 0 && shown.every(({ index, question }) => answers[questionKey(day, index, question)]);
   const serverUsed = timedSeconds(shown.length ? shown : items, answers, day);
@@ -208,7 +210,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
     setBusy(true); setError("");
     try {
       if (masked) {
-        const { data, error } = await rpcForUser(user?.id ?? null, "start_luke_timed_quiz", { p_calendar_id: calendar.id, p_day: day, p_group: group });
+        const { data, error } = await rpcWithRetry(user?.id ?? null, "start_luke_timed_quiz", { p_calendar_id: calendar.id, p_day: day, p_group: group });
         if (error) throw error;
         const result = data as { startedAt: string; now: string; questions: { index: number; question: QuizQuestion }[] };
         // Nystartet: klokka starter når spørsmålene vises på skjermen (ventetid på nettet teller ikke).
@@ -281,9 +283,12 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           missed={timedOut ? (question.remote ? missed[String(index)] : question) : undefined}
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
+            if (at !== null) setFrozen(Math.min(seconds, at));
             // Lokalt rettede svar (forhåndsvisning) tar med brukt tid; tjeneren måler selv for ekte mottakere.
             // Mottakere: telefonens tid sendes med (tjeneren godtar den innenfor rimelige grenser), så ventetid på nettet ikke teller.
-            await onAnswer(index, question, at === null ? response : masked ? { ...response, clientSeconds: Math.round(Math.max(0, at) * 1000) / 1000 } : { ...response, seconds: Math.round(Math.min(seconds, at) * 1000) / 1000 });
+            try {
+              await onAnswer(index, question, at === null ? response : masked ? { ...response, clientSeconds: Math.round(Math.max(0, at) * 1000) / 1000 } : { ...response, seconds: Math.round(Math.min(seconds, at) * 1000) / 1000 });
+            } finally { setFrozen(null); }
             if (at !== null && !masked) setLocalTimes((previous) => {
               const next = { ...previous, [index]: Math.round(Math.min(seconds, at) * 1000) / 1000 };
               saveLocalTimedTimes(calendar.id, day, group, next);
