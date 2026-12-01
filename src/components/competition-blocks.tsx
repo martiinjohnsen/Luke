@@ -1527,23 +1527,25 @@ export function ShellBlock(props: { door: Door; calendar: AdventCalendar; readOn
 const RPS_CHOICES: RpsChoice[] = ["rock", "scissors", "paper"];
 const rpsNames: Record<RpsChoice, string> = { rock: "stein", scissors: "saks", paper: "papir" };
 type RpsState = { partner: StealCard | null; choice: RpsChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: RpsChoice | null; points: number } };
-/** Stein, saks, papir som piktogram: hvit hånd på rød rute (håndflate, tommel på toppen og fire fingre mot høyre).
- *  Stein: fire bøyde fingre. Saks: to lange fingre litt fra hverandre. Papir: fire lange fingre. */
+/** Nissens arm stikker opp nedenfra (rødt erme, hvit pelskant), og hånda er tegnet som et enkelt piktogram:
+ *  håndflate, tommel på siden og fire fingre som pinner. Stein: korte, saks: to lange, papir: fire lange. */
 const handFingers: Record<RpsChoice, { lengths: number[]; tilt: number[] }> = {
   rock: { lengths: [17, 21, 18, 14], tilt: [0, 0, 0, 0] },
-  scissors: { lengths: [40, 44, 18, 14], tilt: [-5, 4, 0, 0] },
+  scissors: { lengths: [40, 44, 18, 14], tilt: [-6, 5, 0, 0] },
   paper: { lengths: [38, 41, 39, 33], tilt: [0, 0, 0, 0] },
 };
 export function SantaHand({ choice, flipped = false }: { choice: RpsChoice; flipped?: boolean }) {
   const { lengths, tilt } = handFingers[choice];
   return (
-    <svg className={`santa-hand${flipped ? " is-flipped" : ""}`} viewBox="0 0 100 100" aria-hidden="true">
-      <rect width="100" height="100" rx="18" fill="#b3242f" />
-      <g fill="#fff">
-        <rect x="20" y="34.5" width="23.5" height="41.5" rx="3.5" />
-        <path d="M31 31.5 L37 25.5 Q38.5 24 41 24.3 L45.5 25.3 Q47.8 25.8 47.8 28.3 L47.8 31.5 Z" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
-        {[36, 46.5, 57, 67.5].map((y, index) => <rect key={y} x="46" y={y} width={lengths[index]} height="8.5" rx="4.25" transform={tilt[index] ? `rotate(${tilt[index]} 48 ${y + 4.25})` : undefined} />)}
+    <svg className={`santa-hand${flipped ? " is-flipped" : ""}`} viewBox="0 0 100 150" aria-hidden="true">
+      <g fill="#f2c6a2">
+        <rect x="29.5" y="72.5" width="41" height="24" rx="3.5" />
+        <path d="M27.5 92 L27.5 76 Q27.5 73.5 25.5 73 L23.5 72.6 Q21 72.2 21 75 L21.6 92 Z" />
+        {[30, 40.5, 51, 61.5].map((x, index) => <rect key={x} x={x} y={70.5 - lengths[index]} width="8.5" height={lengths[index]} rx="4.25" transform={tilt[index] ? `rotate(${tilt[index]} ${x + 4.25} 70)` : undefined} />)}
       </g>
+      <rect x="22" y="95" width="56" height="18" rx="9" fill="#fff" stroke="#e3dcd6" strokeWidth="1.5" />
+      <path d="M29 112h42l2 38H27Z" fill="#c8323c" />
+      <path d="M46 112h8l1 38h-10Z" fill="#a82632" opacity=".5" />
     </svg>
   );
 }
