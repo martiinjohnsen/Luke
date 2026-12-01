@@ -10895,10 +10895,10 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Stein, saks, papir: nissens hånd ovenfra (stein, saks, papir), valgt kort får kalenderfargen. */
 .rps-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .rps-choice { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 0 6px 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; background-image: var(--control-sheen); color: var(--primary-dark); font: 600 15px var(--font); cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
-.rps-choice .santa-hand { width: min(100%, 96px); height: auto; margin-top: -2px; transition: transform .2s ease; }
-.rps-choice:hover:not(:disabled) .santa-hand { transform: translateY(4px); }
+.rps-choice .santa-hand { width: min(100%, 96px); height: auto; margin-top: 8px; transition: transform .2s ease; }
+.rps-choice:hover:not(:disabled) .santa-hand { transform: translateY(-4px); }
 .rps-choice.is-picked { border: 2px solid var(--theme-color, var(--primary)); background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 12%, #fff); box-shadow: 0 6px 16px color-mix(in srgb, var(--theme-color, var(--primary)) 22%, transparent); }
-.rps-choice.is-picked .santa-hand { transform: translateY(6px); }
+.rps-choice.is-picked .santa-hand { transform: translateY(-6px) rotate(-4deg); }
 .rps-duel { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 8px; }
 .rps-duel > span { display: grid; justify-items: center; gap: 2px; }
 .rps-duel .santa-hand { width: 64px; height: auto; }

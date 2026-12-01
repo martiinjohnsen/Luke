@@ -1527,43 +1527,28 @@ export function ShellBlock(props: { door: Door; calendar: AdventCalendar; readOn
 const RPS_CHOICES: RpsChoice[] = ["rock", "scissors", "paper"];
 const rpsNames: Record<RpsChoice, string> = { rock: "stein", scissors: "saks", paper: "papir" };
 type RpsState = { partner: StealCard | null; choice: RpsChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: RpsChoice | null; points: number } };
-/** Nissens hånd sett ovenfra: armen (rødt erme med hvit pelskant) kommer nedenfra, og man ser håndbaken.
- *  Stein: knyttneve med fingrene bøyd inn. Saks: pekefinger og langfinger strekt ut. Papir: flat hånd. */
+/** Nissens hånd i tegneseriestil: hvit hanske (tre fingre og tommel, én sammenhengende kontur) med rødt erme nedenfra.
+ *  Stein: knyttneve. Saks: to fingre i V. Papir: åpen hånd. */
+const GLOVE_INK = "#2b2522";
+function gloveFinger(x: number, top: number, bottom: number, rotate: number, px: number, py: number) {
+  return <rect key={`${x}-${top}`} x={x} y={top} width="18" height={bottom - top} rx="9" transform={`rotate(${rotate} ${px} ${py})`} />;
+}
+const gloveShapes: Record<RpsChoice, React.ReactNode> = {
+  rock: <path d="M28 100 C21 86 21 66 27 57 C29 48 37 44 43 48 C47 42 55 42 58 47 C62 42 71 44 73 50 C79 52 81 60 78 68 C81 80 78 92 72 100 Z" />,
+  scissors: <>{gloveFinger(30, 22, 74, -13, 39, 74)}{gloveFinger(52, 22, 74, 13, 61, 74)}<path d="M28 100 C23 86 23 72 28 64 C32 58 56 58 60 60 C63 54 72 54 75 60 C79 66 78 76 76 82 C78 90 76 95 72 100 Z" /></>,
+  paper: <>{gloveFinger(19, 60, 92, -34, 32, 90)}{gloveFinger(27, 24, 74, -14, 36, 74)}{gloveFinger(42, 16, 72, 0, 51, 72)}{gloveFinger(57, 26, 74, 15, 66, 74)}<path d="M28 100 C24 86 24 70 30 62 C40 56 64 56 72 64 C77 74 76 88 72 100 Z" /></>,
+};
+const gloveFolds: Record<RpsChoice, string> = { rock: "M43 48q3 6 0 12M58 47q3 6 0 12M73 50q2 6 -1 11", scissors: "M60 60q3 6 0 11", paper: "" };
 export function SantaHand({ choice, flipped = false }: { choice: RpsChoice; flipped?: boolean }) {
-  const skin = "#f2c6a2", line = "#c48a66", nail = "#f9e1cf";
-  const finger = (x: number, top: number, bottom: number, width = 10, rotate = 0, key?: string) => (
-    <g key={key ?? `${x}-${top}`} transform={rotate ? `rotate(${rotate} ${x + width / 2} ${bottom})` : undefined}>
-      <rect x={x} y={top} width={width} height={bottom - top} rx={width / 2} fill={skin} stroke={line} strokeWidth="2" />
-      <rect x={x + 2.2} y={top + 2.2} width={width - 4.4} height={Math.min(7, (bottom - top) / 4)} rx={(width - 4.4) / 2} fill={nail} />
-      <path d={`M${x + 2.5} ${top + (bottom - top) * 0.42}h${width - 5}M${x + 2.5} ${top + (bottom - top) * 0.7}h${width - 5}`} stroke={line} strokeWidth="1.1" opacity=".55" />
-    </g>
-  );
-  // Bøyde fingre sett ovenfra: korte «ruller» med knoke foran.
-  const curled = (x: number, y: number, width = 10.5) => (
-    <g key={`c${x}`}>
-      <rect x={x} y={y} width={width} height="17" rx="5.2" fill={skin} stroke={line} strokeWidth="2" />
-      <path d={`M${x + 2.5} ${y + 8.5}h${width - 5}`} stroke={line} strokeWidth="1.1" opacity=".55" />
-    </g>
-  );
+  const shapes = gloveShapes[choice];
   return (
     <svg className={`santa-hand${flipped ? " is-flipped" : ""}`} viewBox="0 0 100 150" aria-hidden="true">
-      {choice === "paper" && <>
-        {finger(29.5, 20, 72, 10)}{finger(40, 12, 70, 10)}{finger(50.5, 15, 70, 10)}{finger(61, 28, 72, 9.5)}
-        <path d="M30 66q-1 20 4 38h32q5-18 5-38q-20-6-41 0Z" fill={skin} stroke={line} strokeWidth="2" strokeLinejoin="round" />
-      </>}
-      {choice === "scissors" && <>
-        {finger(33, 14, 70, 10.5, -11)}{finger(47, 14, 70, 10.5, 11)}
-        <path d="M30 64q-1 22 4 40h32q5-18 5-40q-20-6-41 0Z" fill={skin} stroke={line} strokeWidth="2" strokeLinejoin="round" />
-        {curled(55, 56, 9.5)}{curled(63.5, 59.5, 8.5)}
-      </>}
-      {choice === "rock" && <>
-        <path d="M29 62q-1 24 5 42h32q6-18 5-42q-21-7-42 0Z" fill={skin} stroke={line} strokeWidth="2" strokeLinejoin="round" />
-        {curled(29, 47)}{curled(39.5, 44)}{curled(50, 44.5)}{curled(60.5, 48, 9.5)}
-      </>}
-      <path d="M41 86q9 3 18 0" fill="none" stroke={line} strokeWidth="1.2" opacity=".45" />
-      <rect x="21" y="98" width="58" height="20" rx="10" fill="#fff" stroke="#e3dcd6" strokeWidth="1.5" />
-      <path d="M29 116h42l2 34H27Z" fill="#c8323c" />
-      <path d="M46 116h8l1 34h-10Z" fill="#a82632" opacity=".5" />
+      {/* Samme former to ganger: først med tykk kant, så hvite oppå, så bare ytterkonturen synes. */}
+      <g fill={GLOVE_INK} stroke={GLOVE_INK} strokeWidth="6.4" strokeLinejoin="round">{shapes}</g>
+      <g fill="#fff">{shapes}</g>
+      <path d={`${gloveFolds[choice]}M40 72l3 12M48 70l2 14M56 71l1 12`} fill="none" stroke={GLOVE_INK} strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M25 94h50q6 0 6 6v7q0 6-6 6H25q-6 0-6-6v-7q0-6 6-6Z" fill="#fff" stroke={GLOVE_INK} strokeWidth="3.2" />
+      <path d="M28 113h44l2 37H26Z" fill="#c8323c" stroke={GLOVE_INK} strokeWidth="3.2" strokeLinejoin="round" />
     </svg>
   );
 }
