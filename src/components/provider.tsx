@@ -304,9 +304,13 @@ export function Provider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!account.user) return;
     let debounce: ReturnType<typeof setTimeout>;
+    // Høyst én henting per 15 s fra sanntidsendringer: med mange deltakere kom det endringer hvert sekund,
+    // og hver telefon hentet hele kontoen på nytt hver gang (1. desember 2026).
+    let last = 0;
     const changed = () => {
       clearTimeout(debounce);
-      debounce = setTimeout(() => void refreshRef.current(), 180);
+      const wait = Math.max(180, last + 15000 - Date.now());
+      debounce = setTimeout(() => { last = Date.now(); void refreshRef.current(); }, wait);
     };
     const channel = supabase().channel(`workspace:${account.user.id}`);
     for (const table of [
