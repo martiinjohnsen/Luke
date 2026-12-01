@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-01-start-guard-v203";
+const CACHE = "luke-shell-2026-12-01-confirm-start-v204";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

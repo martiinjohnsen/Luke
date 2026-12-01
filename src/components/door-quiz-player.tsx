@@ -16,7 +16,7 @@ import {
 } from "@/lib/model";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
-import { centerCompetition, startAllowed } from "@/lib/center-competition";
+import { centerCompetition, confirmStart } from "@/lib/center-competition";
 import { useDragReorder } from "./drag-reorder";
 import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
@@ -261,7 +261,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
       : <div className="timed-quiz timed-quiz-idle"><strong>{label}</strong><p>Ikke startet.</p></div>;
     return (
       <div className="timed-quiz timed-quiz-start">
-        <button type="button" className="timed-quiz-tap" disabled={busy} onClick={(event) => { if (!startAllowed()) return; const block = event.currentTarget.closest(".door-quiz-player"); void start().then(() => centerCompetition(block)); }}>
+        <button type="button" className="timed-quiz-tap" disabled={busy} onClick={(event) => { if (!confirmStart()) return; const block = event.currentTarget.closest(".door-quiz-player"); void start().then(() => centerCompetition(block)); }}>
           <Icon name="tap" size={34} />
           <strong>{busy ? "Starter …" : word ? "Trykk for å starte ordgåten" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte quizen"}</strong>
           <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {seconds < 60 ? `${seconds} sekunder` : clock(seconds)}</span>

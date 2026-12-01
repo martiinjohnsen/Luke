@@ -20,3 +20,14 @@ export function startAllowed(): boolean {
   lastStart = now;
   return true;
 }
+
+/**
+ * Før en konkurranse startes: bekreft at instruksene er lest (samme type melding som ved sletting av kalender).
+ * Sperren mot dobbelttrykk gjelder også her, og regnes fra meldingen lukkes.
+ */
+export function confirmStart(): boolean {
+  if (Date.now() - lastStart < 1500) return false;
+  const ok = typeof window === "undefined" || window.confirm("Er du sikker på at du har lest instruksene nøye og vil starte?");
+  lastStart = Date.now();
+  return ok;
+}
