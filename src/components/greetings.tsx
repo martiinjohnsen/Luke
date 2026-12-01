@@ -68,6 +68,11 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
     {error && <p className="form-error" role="alert">{error}</p>}
   </form></Dialog>;
 }
+/** Når hilsenen ble sendt (sist endret): «1. des. kl. 09.42». */
+function sentAt(value:string) {
+  const date=new Date(value);
+  return `${date.toLocaleDateString("nb-NO",{day:"numeric",month:"short"})} kl. ${date.toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"}).replace(":",".")}`;
+}
 export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChange}:{calendarId:string;participants?:readonly Participant[];enabled?:boolean;onEnabledChange?:(on:boolean)=>void}) {
   const greetings=useGreetings();
   const [open,setOpen]=useState(false),[error,setError]=useState(""),[visibleCount,setVisibleCount]=useState(12);
@@ -98,7 +103,7 @@ export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChang
       {!!senders.length && <PersonFilters people={senders} value={sender} total={ofDay.length} onChange={id=>{setSender(id);setVisibleCount(12);}} label="Velg hvem hilsenene er fra"/>}
       {(error || greetings.error) && <p className="form-error" role="alert">{error || greetings.error}</p>}
       {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">{dayFilter!=="all" && sender!=="all" ? "Ingen hilsener fra denne personen denne dagen." : dayFilter!=="all" ? "Ingen hilsener denne dagen." : "Ingen hilsener fra denne personen ennå."}</p> : <div className="greeting-message-grid">{visible.map(item=><article className="greeting-message" key={`${item.userId}:${item.day}:${item.previewMode ?? "recipient"}:${item.temporary ?? false}`}>
-        <header><strong>{item.previewMode ? "Prøvehilsen fra deg" : `Hilsen fra ${item.name}`}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString("nb-NO",{day:"numeric",month:"short"})}</time></header>
+        <header><strong>{item.previewMode ? "Prøvehilsen fra deg" : `Hilsen fra ${item.name}`}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt} title="Sendt">{sentAt(item.updatedAt)}</time></header>
         {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}
       </article>)}</div>}
       {filtered.length>visibleCount && <button type="button" className="button secondary" onClick={()=>setVisibleCount(visibleCount+12)}>Vis flere hilsener</button>}

@@ -33,11 +33,11 @@ import { authMessage } from "@/lib/cloud/client";
 import { Dialog } from "./dialog";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { useParticipants } from "./calendar-participants";
-import { CompetitionOverview } from "./competition-overview";
+import { CompetitionOverview, YesterdayResults, hasCompetition, yesterdayExampleDay } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, clearLocalCompetitions } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, clearLocalCompetitions } from "./competition-blocks";
 import { MediaImage, AudioPlayer } from "./media";
 import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
@@ -135,6 +135,26 @@ export function RecipientView({
       : remote
         ? (calendar.serverAvailableDay ?? 0)
         : availableDay(calendar.year, now);
+  // Gårsdagens resultater: første gang kalenderen åpnes på en ny dag (mottakere, når flere deltar),
+  // og hver gang eieren åpner forhåndsvisningen (eksempel med tenkte deltakere).
+  const [yesterday, setYesterday] = useState<number | null>(null);
+  const yesterdayChecked = useRef(false);
+  const competitors = (participants.data?.participants ?? []).filter((person) => person.role !== "collaborator");
+  useEffect(() => {
+    if (yesterdayChecked.current) return;
+    if (owner) {
+      yesterdayChecked.current = true;
+      const example = yesterdayExampleDay(calendar, availableDay(calendar.year));
+      if (example > 0) setYesterday(example);
+      return;
+    }
+    if (!participants.data || limit < 2) return;
+    yesterdayChecked.current = true;
+    const day = limit - 1, key = `luke:yesterday:${calendar.id}`;
+    if (competitors.length < 2 || !hasCompetition(calendar, day)) return;
+    try { if (localStorage.getItem(key) === String(limit)) return; localStorage.setItem(key, String(limit)); } catch { return; }
+    setYesterday(day);
+  }, [owner, participants.data, limit, calendar.id]);
   const opened = remote
     ? (store.progress[calendar.id]?.opened ?? [])
     : savedPreview
@@ -450,6 +470,9 @@ export function RecipientView({
           }}
         />
       )}
+      {yesterday !== null && (
+        <YesterdayResults calendar={calendar} day={yesterday} preview={owner} people={owner ? [] : competitors} onClose={() => setYesterday(null)} />
+      )}
       {competitionOpen && (
         <CompetitionOverview
           preview={owner}
@@ -668,6 +691,8 @@ export function DoorReveal({
                 return payload.luck ? <LuckBlock key={block} door={payload} calendar={calendar} /> : null;
               case "shell":
                 return payload.shell ? <ShellBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "rps":
+                return payload.rps ? <RpsBlock key={block} door={payload} calendar={calendar} /> : null;
               case "teams":
                 // Lagkampen vises i konkurranseoversikten, ikke i luka.
                 return null;

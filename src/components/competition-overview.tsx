@@ -5,7 +5,7 @@ import { collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare,
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, dayPoints, openClockText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
@@ -302,7 +302,7 @@ function DayDetail({ item, calendar, answers, state, scores }: { item: DayItem; 
 function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calendar: AdventCalendar; blocks: EntryBlock[]; state: EntryState }) {
   return <>{blocks.map((block) => {
     const props = { key: block, door, calendar, readOnly: true, given: state };
-    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : block === "either" ? <EitherBlock {...props} /> : block === "whack" ? <WhackBlock {...props} /> : block === "spot" ? <SpotBlock {...props} /> : block === "luck" ? <LuckBlock {...props} /> : block === "shell" ? <ShellBlock {...props} /> : <PuzzleBlock {...props} />;
+    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : block === "either" ? <EitherBlock {...props} /> : block === "whack" ? <WhackBlock {...props} /> : block === "spot" ? <SpotBlock {...props} /> : block === "luck" ? <LuckBlock {...props} /> : block === "shell" ? <ShellBlock {...props} /> : block === "rps" ? <RpsBlock {...props} /> : <PuzzleBlock {...props} />;
   })}</>;
 }
 
@@ -367,7 +367,7 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
       <ol>{[...ranked.slice(0, 10), ...ranked.slice(10).filter((entry) => entry.person.self)].map(({ person, rank }, position) => {
         const badges = awardsFor(person, people, salt);
         return (
-          <li key={person.id} className={`${person.self ? "is-self" : ""}${position >= 10 ? " is-outside" : ""}`}>
+          <li key={person.id} className={`${person.self ? "is-self" : ""}${position >= 10 ? " is-outside" : ""}${rank <= 3 ? ` place-${rank}` : ""}`}>
             <span className="leaderboard-rank">{rank}</span>
             <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
             <span className="leaderboard-name">
@@ -432,12 +432,10 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
-  const prizeText = "Laget med flest poeng til sammen får ekstra poeng. De kommer når alle er ferdige med dagens konkurranser eller dagen er over. Den som ikke rekker dagens konkurranser, teller som snittet av resten av laget, men får ikke premien.";
   return (
     <section className={`team-board teams-${view.count}`} aria-label="Dagens lag">
       <h3>{title}</h3>
       {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
-      <p className="team-board-note">{view.ended ? "Dagens lagkamp er avgjort, og premien er delt ut." : prizeText}</p>
       <div className="team-grid">
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
@@ -462,7 +460,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
                     ...team.members.map((member) => ({ member, helper: false, value: view.ended && member.done === false ? team.average : member.points })),
                     ...Array.from({ length: team.helpers }, () => ({ member: null, helper: true, value: team.average })),
                   ].sort((a, b) => b.value - a.value).map((row, position) => {
-                    if (row.helper || !row.member) return <li key={`helper-${position}`} className="is-helper"><span><small className="team-rank">{position + 1}.</small>Medhjelper (snitt)</span><span>{Math.round(row.value)}</span></li>;
+                    if (row.helper || !row.member) return <li key={`helper-${position}`} className="is-helper"><span><small className="team-rank">{position + 1}.</small><span className="name-full">Medhjelper (snitt)</span><em className="name-first team-helper-name">Medhjelper</em></span><span>{Math.round(row.value)}</span></li>;
                     const member = row.member;
                     const pending = view.ended && member.done === false;
                     return <li key={member.id} className={`${member.person!.self ? "is-self" : ""}${pending ? " is-pending" : ""}`}><span><small className="team-rank">{position + 1}.</small><PersonName name={member.person!.name} people={people} />{pending && <em className="team-pending" title="Teller som lagets snitt"> (snitt)</em>}</span><span>{pending ? Math.round(team.average) : member.points}</span></li>;
@@ -704,7 +702,7 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const rivalOf = (day: number) => Math.floor(exampleRandom(salt, "rival", day) * EXAMPLE_NAMES.length);
   const failures = new Map([...new Set(own.map((score) => score.day))].map((day) => {
     // «Velg et tall» og «Dagens utfordring» kan ikke mislykkes.
-    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect", "steal", "either"].includes(score.block)).map((score) => score.block);
+    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect", "steal", "either", "rps"].includes(score.block)).map((score) => score.block);
     const others = EXAMPLE_NAMES.map((_, index) => index).filter((index) => index !== rivalOf(day));
     return [day, { person: others[Math.floor(exampleRandom(salt, "fail", day) * others.length)], block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
   }));
@@ -875,5 +873,122 @@ function ChallengeRanking({ calendar, day, people }: { calendar: AdventCalendar;
       })}
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
+  );
+}
+
+/* ---------------- Gårsdagens resultater ---------------- */
+/** Poeng til og med en dag (totalen minus alt som kom senere). */
+function pointsThrough(person: Participant, day: number) {
+  return participantPoints(person) - (person.scores ?? []).filter((score) => score.day > day && score.done).reduce((sum, score) => sum + score.points, 0);
+}
+/** Plassering på ledertavla slik den var etter en dag. */
+function ranksThrough(people: readonly Participant[], day: number) {
+  return new Map(leaderboard(people.map((person) => ({ ...person, summary: { ...person.summary, points: pointsThrough(person, day) } }))).map(({ person, rank }) => [person.id, rank]));
+}
+/** Tider på oppgaver som ble fullført en dag (tidsquiz, setningsgåte, memory, puslespill, finn forskjellen). */
+function timesOn(person: Participant, day: number) {
+  return (person.scores ?? []).filter((score) => score.day === day && score.done && !score.failed && typeof score.seconds === "number" && score.seconds > 0).map((score) => Number(score.seconds));
+}
+/** Hvem som hadde mest/minst av noe en dag (likt: alle som deler). */
+function extremes(people: readonly Participant[], value: (person: Participant) => number | null, highest: boolean) {
+  const values = people.map((person) => ({ person, value: value(person) })).filter((item): item is { person: Participant; value: number } => item.value !== null);
+  if (!values.length) return null;
+  const target = highest ? Math.max(...values.map((item) => item.value)) : Math.min(...values.map((item) => item.value));
+  return { people: values.filter((item) => item.value === target).map((item) => item.person), value: target };
+}
+/**
+ * Forhåndsvisning: eksempeldeltakere med tilfeldige (men faste) resultater i alle konkurranser til og med dagen,
+ * så gårsdagens resultater, klatring og tider kan vises før noen har spilt.
+ */
+function exampleYesterdayPeople(calendar: AdventCalendar, salt: string, day: number): Participant[] {
+  const days = competitionDays(calendar).filter((item) => item.day <= day);
+  return ["Du", ...EXAMPLE_NAMES].map((name, index) => {
+    const scores: ParticipantScore[] = days.flatMap((item) => item.ids.map((id) => {
+      const quiz = item.quizzes.find((entry) => entry.id === id);
+      const scoring = quiz ? quizScoring(quiz.questions) : entryScoring(item.door, id as EntryBlock);
+      const r = exampleRandom(salt, "yesterday", name, item.day, id);
+      const failed = r < 0.12 && scoring.minus > 0;
+      const timed = quiz ? quiz.questions.some((question) => question.timeLimit) : ["memory", "puzzle", "spot"].includes(id);
+      const limit = quiz ? Math.max(10, ...quiz.questions.map((question) => question.timeLimit ?? 0)) : (item.door[id as "memory" | "puzzle" | "spot"]?.timeLimit ?? 60);
+      return { day: item.day, block: id, done: true, failed, provisional: false,
+        points: failed ? -scoring.minus : Math.round(scoring.max * (0.25 + 0.75 * exampleRandom(salt, "yesterday-points", name, item.day, id))),
+        seconds: timed && !failed ? Math.round(limit * (0.2 + 0.7 * r) * 100) / 100 : null };
+    }));
+    return {
+      id: index === 0 ? PREVIEW_SELF : `example-${index - 1}`, name, self: index === 0, joinedAt: "", openedCount: 0, opened: [], avatar: null,
+      scores, summary: { total: 0, answered: 0, correct: 0, points: scores.reduce((sum, score) => sum + score.points, 0), unlocked: 0, days: [] },
+    };
+  });
+}
+/** Første dag med konkurranse i kalenderen (eksempel i forhåndsvisningen når det ikke finnes noen «i går»). */
+export function yesterdayExampleDay(calendar: AdventCalendar, available: number) {
+  const days = competitionDays(calendar).map((item) => item.day);
+  return days.includes(available - 1) ? available - 1 : days.find((day) => day > 0) ?? 0;
+}
+/** Hadde dagen en konkurranse? */
+export function hasCompetition(calendar: AdventCalendar, day: number) {
+  return competitionDays(calendar).some((item) => item.day === day);
+}
+
+/**
+ * «Gårsdagens resultater»: vises første gang kalenderen åpnes på en ny dag (og hver gang eieren åpner forhåndsvisningen,
+ * med eksempeldeltakere). Lagkampen, ledertavla og konkurransene som venter på alle (del eller stjel, velg et tall …)
+ * avgjøres ofte først når dagen er over, så dette er de endelige resultatene fra i går.
+ */
+export function YesterdayResults({ calendar, people, day, preview = false, onClose }: { calendar: AdventCalendar; people: readonly Participant[]; day: number; preview?: boolean; onClose: () => void }) {
+  const salt = calendar.id;
+  const shown = preview ? exampleYesterdayPeople(calendar, salt, day) : people;
+  const door = calendar.doors.find((item) => item.day === day);
+  const serverTeams = useServerTeams(calendar, day, !preview && !!door?.teams);
+  const teams = door?.teams ? (preview ? { ...localTeams(shown, salt, day, door.teams.count, door.teams.prizes), ended: true } : serverTeams) : null;
+  // Bare de som gjorde noe i går er med på gårsdagens liste og utmerkelser.
+  const played = shown.filter((person) => (person.scores ?? []).some((score) => score.day === day && score.done && score.block !== "teams"));
+  const points = (person: Participant) => dayPoints(person, day);
+  const ranked = played.slice().sort((a, b) => points(b) - points(a) || a.name.localeCompare(b.name, "nb"));
+  const rankOf = new Map<string, number>(); let last: number | null = null, rank = 0;
+  ranked.forEach((person, index) => { if (points(person) !== last) rank = index + 1; last = points(person); rankOf.set(person.id, rank); });
+  const before = ranksThrough(shown, day - 1), after = ranksThrough(shown, day);
+  const climbOf = (person: Participant) => (before.get(person.id) ?? 0) - (after.get(person.id) ?? 0);
+  const most = extremes(played, points, true), least = extremes(played, points, false);
+  const fastest = extremes(played, (person) => timesOn(person, day).length ? Math.min(...timesOn(person, day)) : null, false);
+  const slowest = extremes(played, (person) => timesOn(person, day).length ? Math.max(...timesOn(person, day)) : null, true);
+  const climbed = extremes(played, climbOf, true), fell = extremes(played, climbOf, false);
+  const join = (all: string[]) => all.length > 1 ? `${all.slice(0, -1).join(", ")} og ${all[all.length - 1]}` : all.join("");
+  const names = (list: Participant[]) => <><span className="name-full">{join(list.map((person) => person.name))}</span><span className="name-first">{join(list.map((person) => firstName(person.name, shown)))}</span></>;
+  const none = <span className="own-results-none">Ingen</span>;
+  const top = [...ranked.slice(0, 10), ...ranked.slice(10).filter((person) => person.self)];
+  return (
+    <Dialog title="Gårsdagens resultater" onClose={onClose} wide>
+      <div className="calendar-overview competition-overview yesterday-overview">
+        <h3 className="overview-date">{dateHeading(calendar.year, day)}</h3>
+        {preview && <p className="competition-example-note">Eksempel med tenkte deltakere. Mottakerne ser dette første gang de åpner kalenderen hver dag, med resultatene fra dagen før.</p>}
+        {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" />}
+        <section className="quiz-leaderboard" aria-label="Gårsdagens ledertavle">
+          <h3 className="leaderboard-table-title">Ledertavle – topp 10</h3>
+          {top.length ? <ol>{top.map((person, position) => {
+            const place = rankOf.get(person.id) ?? 0;
+            return (
+              <li key={person.id} className={`${person.self ? "is-self" : ""}${position >= 10 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>
+                <span className="leaderboard-rank">{place}</span>
+                <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
+                <span className="leaderboard-name"><span className="leaderboard-name-line"><span>{person.name}</span>{person.self && person.name !== "Du" && <small className="leaderboard-you">Du</small>}</span></span>
+                <span className="leaderboard-score"><strong>{points(person)}<span> poeng</span></strong></span>
+              </li>
+            );
+          })}</ol> : <p className="field-help">Ingen gjennomførte konkurransene i går.</p>}
+        </section>
+        <section className="own-results yesterday-awards" aria-label="Gårsdagens utmerkelser">
+          <h3>Gårsdagens utmerkelser</h3>
+          <dl className="own-results-stats">
+            <div><dt>Mest poeng</dt><dd>{most ? <>{names(most.people)}<span className="yesterday-value">{most.value} poeng</span></> : none}</dd></div>
+            <div><dt>Minst poeng</dt><dd>{least && most && least.value !== most.value ? <>{names(least.people)}<span className="yesterday-value">{least.value} poeng</span></> : none}</dd></div>
+            <div><dt>Raskeste tid</dt><dd className="is-fast">{fastest ? <>{names(fastest.people)}<span className="yesterday-value"><Icon name="hourglass" size={13} />{stopwatch(fastest.value)}</span></> : none}</dd></div>
+            <div><dt>Tregeste tid</dt><dd className="is-slow">{slowest && fastest && slowest.value !== fastest.value ? <>{names(slowest.people)}<span className="yesterday-value"><Icon name="hourglass" size={13} />{stopwatch(slowest.value)}</span></> : none}</dd></div>
+            <div><dt>Klatret flest plasser</dt><dd>{climbed && climbed.value > 0 ? <>{names(climbed.people)}<span className="yesterday-value"><RankChange climb={climbed.value} /></span></> : none}</dd></div>
+            <div><dt>Falt flest plasser</dt><dd>{fell && fell.value < 0 ? <>{names(fell.people)}<span className="yesterday-value"><RankChange climb={fell.value} /></span></> : none}</dd></div>
+          </dl>
+        </section>
+      </div>
+    </Dialog>
   );
 }

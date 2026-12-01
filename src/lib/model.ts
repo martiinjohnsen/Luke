@@ -142,6 +142,7 @@ export const DOOR_BLOCKS = [
   "spot",
   "luck",
   "shell",
+  "rps",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -171,6 +172,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   spot: "Finn forskjellen",
   luck: "Prøv lykken",
   shell: "Koppelek",
+  rps: "Stein, saks, papir",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -248,6 +250,8 @@ export interface Door {
   luck?: { maxScore?: number } & AuthorNote;
   /** Koppelek: start med 0, følg gullklumpen under tre kopper som stokkes stadig raskere (5 runder). */
   shell?: { maxScore?: number } & AuthorNote;
+  /** Stein, saks, papir: man pares med en annen deltaker. Seier gir maxScore, uavgjort halvparten. */
+  rps?: { maxScore?: number } & AuthorNote;
 }
 /** Prøv lykken og koppelek: prosent av maks etter 0–5 klarte runder; økningen blir større for hver runde (samme som tjeneren). */
 export const GAMBLE_LADDER = [0, 10, 25, 45, 70, 100] as const;
@@ -850,6 +854,7 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.spot) inferred.push("spot");
   if (door.luck) inferred.push("luck");
   if (door.shell) inferred.push("shell");
+  if (door.rps) inferred.push("rps");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -901,6 +906,7 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "spot") delete next.spot;
   if (block === "luck") delete next.luck;
   if (block === "shell") delete next.shell;
+  if (block === "rps") delete next.rps;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -943,6 +949,8 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.luck);
     case "shell":
       return Boolean(door.shell);
+    case "rps":
+      return Boolean(door.rps);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -1085,7 +1093,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -1117,7 +1125,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.reaction !== undefined && (!record(door.reaction) || !string(door.reaction.target, 3000) || !(door.reaction.target.startsWith("sym:") ? MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) : isImageSource(door.reaction.target)) ||
       !(REACTION_COUNTS as readonly number[]).includes(Number(door.reaction.count)))) return false;
     if (door.steal !== undefined && (!record(door.steal) || !scoreSetting(door.steal.maxScore))) return false;
-    for (const gamble of [door.luck, door.shell]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
+    for (const gamble of [door.luck, door.shell, door.rps]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || (door.teams.count !== 2 && door.teams.count !== 4) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
@@ -1127,7 +1135,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       (door.spot.variant !== undefined && (!Number.isInteger(door.spot.variant) || Number(door.spot.variant) < 1 || Number(door.spot.variant) > SPOT_VARIANTS)) ||
       !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 3 || Number(door.spot.timeLimit) > 600)) return false;
     for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || (door.memory.rows !== undefined && (door.memory.size !== 4 || ![2, 3, 4].includes(door.memory.rows as number))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6, door.memory.rows as 2 | 3 | 4 | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1253,7 +1261,7 @@ export type MemorySymbol = (typeof MEMORY_SYMBOLS)[number];
 export function memoryPairs(size: 4 | 6, rows?: 2 | 3 | 4): number { return size * (size === 4 ? rows ?? 4 : size) / 2; }
 export function defaultMemoryCards(size: 4 | 6, rows?: 2 | 3 | 4): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 

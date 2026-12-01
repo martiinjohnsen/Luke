@@ -15,7 +15,7 @@ import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
-import { eitherPoints, stealPoints, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
+import { eitherPoints, rpsPoints, stealPoints, type RpsChoice, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
 import { centerCompetition, confirmStart } from "@/lib/center-competition";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
@@ -24,7 +24,7 @@ import { localGamble, type GambleAction, type GambleGame, type GambleKind, type 
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "a" | "b"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number };
@@ -43,8 +43,8 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Koppelek" };
-export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Koppelek", rps: "Stein, saks, papir" };
+export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "scissors" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
   const server = state?.scores?.[block];
@@ -881,12 +881,15 @@ type StealCard = { name: string; avatar?: Avatar | null };
 type StealState = { partner: StealCard | null; choice: "share" | "steal" | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: "share" | "steal"; points: number } };
 /** Partner og resultat fra tjeneren (mottakere), hentet på nytt jevnlig. */
 function useStealState(calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown) {
+  return useDuelState<StealState>("get_luke_steal", calendar, day, enabled, trigger);
+}
+function useDuelState<T>(rpc: "get_luke_steal" | "get_luke_rps", calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown) {
   const { user } = useAccount();
-  const [state, setState] = useState<StealState | null>(null);
+  const [state, setState] = useState<T | null>(null);
   useEffect(() => {
     if (!enabled || !user) return;
     let alive = true;
-    const load = () => void rpcForUser(user.id, "get_luke_steal", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setState(data as StealState); });
+    const load = () => void rpcForUser(user.id, rpc, { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setState(data as T); });
     load();
     const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
@@ -1519,3 +1522,120 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
 }
 export function LuckBlock(props: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) { return <GambleBlock block="luck" {...props} />; }
 export function ShellBlock(props: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) { return <GambleBlock block="shell" {...props} />; }
+
+/* ---------------- Stein, saks, papir ---------------- */
+const RPS_CHOICES: RpsChoice[] = ["rock", "scissors", "paper"];
+const rpsNames: Record<RpsChoice, string> = { rock: "stein", scissors: "saks", paper: "papir" };
+type RpsState = { partner: StealCard | null; choice: RpsChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: RpsChoice | null; points: number } };
+/** Nissens hånd sett ovenfra: rødt ermet med hvit pelskant kommer inn fra toppen, og hånda gjør tegnet. */
+export function SantaHand({ choice, flipped = false }: { choice: RpsChoice; flipped?: boolean }) {
+  const skin = "#f3c9a6", line = "#c98e6b";
+  return (
+    <svg className={`santa-hand${flipped ? " is-flipped" : ""}`} viewBox="0 0 100 150" aria-hidden="true">
+      <path d="M30 0h40l-2 46H32Z" fill="#c8323c" />
+      <path d="M44 0h8l-1 46h-6Z" fill="#a82632" opacity=".55" />
+      <g fill={skin} stroke={line} strokeWidth="2.2" strokeLinejoin="round">
+        {choice === "paper" && <>
+          <rect x="19" y="62" width="10" height="34" rx="5" transform="rotate(24 24 64)" />
+          <rect x="30" y="84" width="10" height="44" rx="5" />
+          <rect x="40.5" y="86" width="10" height="52" rx="5" />
+          <rect x="51" y="86" width="10" height="50" rx="5" />
+          <rect x="61.5" y="84" width="9.5" height="40" rx="4.75" />
+          <rect x="29" y="54" width="43" height="40" rx="15" />
+        </>}
+        {choice === "scissors" && <>
+          <rect x="36" y="80" width="10.5" height="52" rx="5.25" transform="rotate(14 41 84)" />
+          <rect x="52" y="80" width="10.5" height="52" rx="5.25" transform="rotate(-14 57 84)" />
+          <rect x="29" y="54" width="43" height="44" rx="17" />
+          <path d="M33 92q4 6 9 0M58 92q5 6 10 0" fill="none" />
+          <rect x="22" y="66" width="22" height="11" rx="5.5" transform="rotate(-8 33 71)" />
+        </>}
+        {choice === "rock" && <>
+          <rect x="28" y="54" width="45" height="50" rx="19" />
+          <path d="M33 98q4.5 7 9 0q4.5 7 9 0q4.5 7 9 0q4 6 8 0" fill="none" />
+          <rect x="22" y="70" width="28" height="12" rx="6" transform="rotate(-6 36 76)" />
+        </>}
+      </g>
+      <rect x="22" y="38" width="56" height="20" rx="10" fill="#fff" stroke="#e3dcd6" strokeWidth="1.5" />
+    </svg>
+  );
+}
+export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
+  const entries = useEntries(calendar, door.day, readOnly, given);
+  const { state, error, submit } = entries;
+  const mine = state?.entries.rps;
+  const remote = calendar.access === "received";
+  const server = useDuelState<RpsState>("get_luke_rps", calendar, door.day, remote && !readOnly, mine?.value.choice ?? null);
+  const scoring = entryScoring(door, "rps");
+  const score = entryScore(state, "rps");
+  const [choice, setChoice] = useState<RpsChoice | null>(null);
+  const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
+  // Forhåndsvisning: motstanderen er en av eksempeldeltakerne, og resultatet vises med en gang.
+  const exampleName = EXAMPLE_NAMES[Math.floor(exampleRandom(calendar.id, "rps-partner", door.day) * EXAMPLE_NAMES.length)];
+  const exampleChoice = RPS_CHOICES[Math.floor(exampleRandom(calendar.id, "rps-choice", door.day) * 3)];
+  const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
+  const chosen = (mine?.value.choice ?? server?.choice ?? null) as RpsChoice | null;
+  const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: rpsPoints(scoring.max, chosen, exampleChoice) } : undefined;
+  const [opened, open] = useOpened(calendar, door.day, "rps");
+  const half = Math.round(scoring.max / 2);
+  if (!readOnly && chosen === null && !opened) return (
+    <Section block="rps" title="Stein, saks, papir" badge={{ ...scoring, minus: 0 }}>
+      <EntryStart title="Trykk for å starte Stein, saks, papir" onStart={open}>Du møter en annen deltaker, og dere velger stein, saks eller papir uten å vite hva den andre velger. <strong>Stein</strong> slår saks, <strong>saks</strong> slår papir og <strong>papir</strong> slår stein. Vinneren får hele potten, og velger dere det samme, får dere halvparten hver. Resultatet kommer så snart dere begge har valgt.</EntryStart>
+    </Section>
+  );
+  const outcome = result ? (result.partnerChoice === null || result.partnerChoice === chosen ? "draw" : result.points >= scoring.max ? "win" : "loss") : null;
+  return (
+    <Section readOnly={readOnly} block="rps" title="Stein, saks, papir" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+      <div className="number-game steal-game rps-game">
+        {readOnly && <SummaryHeader block="rps" points={score?.points} />}
+        {!readOnly && (
+          <div className="steal-partner">
+            {partner ? <AvatarFigure className="steal-avatar" value={partner.avatar ?? null} seed={partner.name} /> : <span className="steal-avatar is-empty" aria-hidden="true" />}
+            <span><small>Din motstander i dag</small><strong>{partner?.name ?? (remote ? "Henter …" : "Ingen ennå")}</strong></span>
+          </div>
+        )}
+        {!readOnly && <p className="gamble-points steal-pot"><small>Potten er</small> {scoring.max} <small>poeng</small></p>}
+        {chosen === null && !readOnly && (
+          <>
+            <div className="rps-choices" role="radiogroup" aria-label="Stein, saks eller papir">
+              {RPS_CHOICES.map((item) => (
+                <button key={item} type="button" role="radio" aria-checked={choice === item} className={`rps-choice${choice === item ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice(item)}>
+                  <SantaHand choice={item} />
+                  <span>{rpsNames[item][0].toUpperCase() + rpsNames[item].slice(1)}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
+              if (choice === null) return;
+              setSending(true); setFailure("");
+              try { await submit("rps", { choice }, { points: remote ? 0 : rpsPoints(scoring.max, choice, exampleChoice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
+            }}>{sending ? "Sender …" : choice === null ? "Velg stein, saks eller papir" : `Velg ${rpsNames[choice]}`}<Icon name="arrow" size={15} /></button>
+          </>
+        )}
+        {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
+        {chosen !== null && (
+          result ? (
+            <div className={`quiz-result-message ${outcome === "loss" ? "is-wrong" : "is-right"}`} role="status">
+              <div className="rps-duel" aria-hidden="true">
+                <span><SantaHand choice={chosen} /><small>Du</small></span>
+                <b>mot</b>
+                <span>{result.partnerChoice ? <SantaHand choice={result.partnerChoice} /> : <span className="rps-empty">?</span>}<small>{result.partner?.name ?? "Ingen"}</small></span>
+              </div>
+              <p className="quiz-result-status">{outcome === "win" ? "Du vant!" : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander – dere deler potten." : "Uavgjort – dere deler potten." : "Du tapte."} Du valgte {rpsNames[chosen]}{result.partnerChoice ? `, ${result.partner?.name ?? "motstanderen"} valgte ${rpsNames[result.partnerChoice]}` : ""}.</p>
+              <ScoreLine score={score ?? { points: result.points, done: true }} />
+              {!remote && !readOnly && <p className="score-note">I forhåndsvisningen ser du resultatet med en gang. Mottakerne får det når begge har valgt.</p>}
+            </div>
+          ) : (
+            <div className="quiz-result-message" role="status">
+              <div className="rps-duel is-single" aria-hidden="true"><span><SantaHand choice={chosen} /></span></div>
+              <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} {rpsNames[chosen]}.</p>
+              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart motstanderen din har valgt eller dagen er over. Seier gir {scoring.max} poeng, uavgjort {half}.</p>}
+            </div>
+          )
+        )}
+        <EntryNote note={door.rps} sender={calendar.sender} show={!readOnly && chosen !== null} />
+        {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}
+      </div>
+    </Section>
+  );
+}

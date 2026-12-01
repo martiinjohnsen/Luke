@@ -53,13 +53,19 @@ export function entryScoring(door: Door, block: EntryBlock): Scoring {
   return { max: clampScore(settings?.maxScore, DEFAULT_MAX_SCORE), minus: hasMinus(block) ? clampScore(settings?.minusScore, 0) : 0 };
 }
 /** Kan man få minuspoeng i denne konkurransen? (Ikke i «Velg et tall», «Dagens utfordring» og «Poengsamling».) */
-export function hasMinus(block: string) { return !["number", "challenge", "collect", "steal", "either", "luck", "shell"].includes(block); }
+export function hasMinus(block: string) { return !["number", "challenge", "collect", "steal", "either", "luck", "shell", "rps"].includes(block); }
 /** Enten eller: færrest valgte gir alt, flest gir 0, likt gir halvparten. */
 export function eitherPoints(max: number, counts: { a: number; b: number }, mine: "a" | "b") {
   const own = counts[mine], other = counts[mine === "a" ? "b" : "a"];
   return own === other ? Math.round(max / 2) : own < other ? max : 0;
 }
 /** Del eller stjel: del + del = halvparten hver, stjel + del = alt, ellers 0. */
+export type RpsChoice = "rock" | "paper" | "scissors";
+/** Stein, saks, papir: seier gir hele potten, uavgjort (eller ingen motstander) halvparten, tap 0. Samme som tjeneren. */
+export function rpsPoints(max: number, mine: RpsChoice, other: RpsChoice | null) {
+  if (other === null || other === mine) return Math.round(max / 2);
+  return (mine === "rock" && other === "scissors") || (mine === "scissors" && other === "paper") || (mine === "paper" && other === "rock") ? max : 0;
+}
 export function stealPoints(max: number, mine: "share" | "steal", other: "share" | "steal") {
   return mine === "share" && other === "share" ? Math.round(max / 2) : mine === "steal" && other === "share" ? max : 0;
 }

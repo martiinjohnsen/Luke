@@ -10875,3 +10875,34 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Resultatet kom ikke fram: feilmelding og «Send på nytt» (spill på tid). */
 .game-failure { display: grid; justify-items: center; gap: 8px; margin-top: 10px; text-align: center; }
 .game-failure .form-error { margin: 0; }
+
+/* Ledertavle – topp 10: 1., 2. og 3. plass har en tykkere ramme i pallens farge (gull, sølv, bronse). */
+.quiz-leaderboard li.place-1 { border: 2px solid var(--gold-line); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-line) 45%, transparent); }
+.quiz-leaderboard li.place-2 { border: 2px solid var(--silver-line); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--silver-line) 45%, transparent); }
+.quiz-leaderboard li.place-3 { border: 2px solid var(--bronze-line); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bronze-line) 45%, transparent); }
+.team-helper-name { font-style: italic; }
+.quiz-leaderboard li.place-1, .quiz-leaderboard li.place-2, .quiz-leaderboard li.place-3 { padding: 11px; }
+@media (max-width: 600px) { .quiz-leaderboard li.place-1, .quiz-leaderboard li.place-2, .quiz-leaderboard li.place-3 { padding: 8px; } }
+
+/* Gårsdagens resultater: seks bokser som «Dine resultater» (tre i bredden, to på mobil). */
+.yesterday-awards .own-results-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.yesterday-awards .own-results-stats dd { display: flex; flex-direction: column; gap: 3px; font-size: 15px; }
+.yesterday-awards .yesterday-value { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.yesterday-awards .rank-change.is-up { color: #3d8a57; }
+.yesterday-awards .rank-change.is-down { color: #b4454f; }
+@media (max-width: 600px) { .yesterday-awards .own-results-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Stein, saks, papir: nissens hånd ovenfra (stein, saks, papir), valgt kort får kalenderfargen. */
+.rps-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rps-choice { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 0 6px 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: #fff; background-image: var(--control-sheen); color: var(--primary-dark); font: 600 15px var(--font); cursor: pointer; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+.rps-choice .santa-hand { width: min(100%, 96px); height: auto; margin-top: -2px; transition: transform .2s ease; }
+.rps-choice:hover:not(:disabled) .santa-hand { transform: translateY(4px); }
+.rps-choice.is-picked { border: 2px solid var(--theme-color, var(--primary)); background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 12%, #fff); box-shadow: 0 6px 16px color-mix(in srgb, var(--theme-color, var(--primary)) 22%, transparent); }
+.rps-choice.is-picked .santa-hand { transform: translateY(6px); }
+.rps-duel { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 8px; }
+.rps-duel > span { display: grid; justify-items: center; gap: 2px; }
+.rps-duel .santa-hand { width: 64px; height: auto; }
+.rps-duel small { font-size: 11px; color: var(--muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rps-duel > b { font: italic 600 14px var(--font); color: var(--muted); }
+.rps-empty { display: grid; place-items: center; width: 64px; height: 96px; font: 700 26px var(--font); color: var(--muted); }
+@media (max-width: 420px) { .rps-choices { gap: 6px; } .rps-choice { font-size: 13px; border-radius: 13px; } }
