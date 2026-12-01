@@ -19,6 +19,16 @@ type Mode = "single" | "group";
 type AnswerHandler = (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
 const noAnswer: AnswerHandler = () => {};
 
+/** Fornavnet (første ord). Deler flere fornavn, legges forbokstaven i neste navn til («Maja E.» og «Maja F.»). */
+function firstName(name: string, others: readonly { name: string }[] = []) {
+  const words = name.trim().split(/\s+/), first = words[0] || name;
+  const clash = others.some((other) => other.name.trim() !== name.trim() && other.name.trim().split(/\s+/)[0]?.toLowerCase() === first.toLowerCase());
+  return clash && words[1] ? `${first} ${words[1][0].toUpperCase()}.` : first;
+}
+/** Hele navnet på PC, bare fornavnet på mobil. */
+function PersonName({ name, people }: { name: string; people: readonly { name: string }[] }) {
+  return <><span className="name-full">{name}</span><span className="name-first">{firstName(name, people)}</span></>;
+}
 /** Morgenfugl: strektegnet fugl som de andre utmerkelsene. */
 export function BirdMark({ size = 18 }: { size?: number }) {
   return <Icon name="bird" size={size} className="bird-mark" />;
@@ -413,7 +423,8 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
     // Lag med færre deltakere får en medhjelper med samme snitt. Samme som tjeneren.
     const size = Math.max(...all.map((other) => other.members.length));
     const missing = team.members.length ? size - team.members.length : 0;
-    const finished = team.members.filter((member) => member.done !== false);
+    // Snittet brukes først når dagen er over; før det teller alle med poengene de har så langt.
+    const finished = view.ended ? team.members.filter((member) => member.done !== false) : team.members;
     const average = finished.length ? finished.reduce((sum, member) => sum + member.points, 0) / finished.length : 0;
     return { ...team, helpers: missing, average, total: Math.round(average * size) };
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
@@ -445,7 +456,10 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
                   return <span className="team-badges"><em className={`team-place place-${place}`}>{place}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
                 })()}</p>
                 <ul className="team-names">
-                  {team.members.slice().sort((a, b) => (b.done === false ? team.average : b.points) - (a.done === false ? team.average : a.points)).map((member, position) => <li key={member.id} className={`${member.person!.self ? "is-self" : ""}${member.done === false ? " is-pending" : ""}`}><span><small className="team-rank">{position + 1}.</small>{member.person!.name}{member.done === false && <em className="team-pending" title="Teller som lagets snitt"> (snitt)</em>}</span><span>{member.done === false ? Math.round(team.average) : member.points}</span></li>)}
+                  {team.members.slice().sort((a, b) => (view.ended && b.done === false ? team.average : b.points) - (view.ended && a.done === false ? team.average : a.points)).map((member, position) => {
+                    const pending = view.ended && member.done === false;
+                    return <li key={member.id} className={`${member.person!.self ? "is-self" : ""}${pending ? " is-pending" : ""}`}><span><small className="team-rank">{position + 1}.</small><PersonName name={member.person!.name} people={people} />{pending && <em className="team-pending" title="Teller som lagets snitt"> (snitt)</em>}</span><span>{pending ? Math.round(team.average) : member.points}</span></li>;
+                  })}
                   {Array.from({ length: team.helpers }, (_, index) => <li key={`helper-${index}`} className="is-helper"><span>Medhjelper (lagets snitt)</span><span>{Math.round(team.average)}</span></li>)}
                 </ul>
               </div>
@@ -459,7 +473,9 @@ function TeamsBoard({ view, people, example, title = "Dagens lag" }: { view: Tea
 
 function AwardBoxes({ people, salt }: { people: readonly Participant[]; salt: string }) {
   const { morningBird, streak, bestStreak, fastest, bestTime, sharpest, bestCorrect, slowest, worstTime, dumbest, leastCorrect, loser, leastPoints } = awards(people, salt);
-  const names = (list: Participant[]) => { const all = list.map((person) => person.name); return all.length > 1 ? `${all.slice(0, -1).join(", ")} og ${all[all.length - 1]}` : all.join(""); };
+  const join = (all: string[]) => all.length > 1 ? `${all.slice(0, -1).join(", ")} og ${all[all.length - 1]}` : all.join("");
+  // På mobil står bare fornavnet, så boksene ikke blir for fulle.
+  const names = (list: Participant[]) => <><span className="name-full">{join(list.map((person) => person.name))}</span><span className="name-first">{join(list.map((person) => firstName(person.name, people)))}</span></>;
   const delay = morningBird.find((person) => typeof person.openDelay === "number")?.openDelay;
   return (
     <section className="competition-awards-section" aria-label="Alle utmerkelser">

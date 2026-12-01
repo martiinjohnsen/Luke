@@ -10857,3 +10857,6 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .gamble-choice.is-stop { white-space: nowrap; }
 @media (max-width: 480px) { .gamble-actions .gamble-choice { font-size: 14px; padding-left: 8px; padding-right: 8px; } }
 @media (max-width: 370px) { .gamble-actions .gamble-choice { font-size: 13px; } }
+/* Hele navnet på PC, bare fornavnet på mobil (lag og utmerkelser) */
+.name-first { display: none; }
+@media (max-width: 600px) { .name-full { display: none; } .name-first { display: inline; } }
