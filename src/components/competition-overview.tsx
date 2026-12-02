@@ -669,7 +669,7 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
             {openDays.has(day) && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
             {openDays.has(day) && people.length > 0 && (
               <div className="owner-day-people">
-                {people.map((entry) => {
+                {people.slice().sort((a, b) => a.name.localeCompare(b.name, "nb")).map((entry) => {
                   const status = personStatus(entry);
                   const pressed = selection?.day === day && selection.id === entry.id;
                   return (

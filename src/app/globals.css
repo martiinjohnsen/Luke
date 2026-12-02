@@ -11030,3 +11030,52 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .collection-item > header > button { min-height: 0; padding: 5px 10px 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; background-image: var(--control-sheen); box-shadow: 0 1px 2px #2a1d3010; color: var(--primary-dark); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
 .collection-item > header > button:hover { border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 8%, #fff); }
 @media (max-width: 600px) { .collection-item > header > button { padding: 4px 9px 4px 10px; font-size: 11px; } }
+
+/* Justeringer 2. des. (Martins tilbakemelding). */
+/* Hilsener: mindre avstand fra datoraden til første hilsen. */
+.greeting-inbox-content > .person-filters { margin-bottom: 0; padding-bottom: 4px; }
+/* Ledertavla: alle plassnumrene like, i en sirkel som før, til venstre utenfor boksen. */
+.quiz-leaderboard ol.ranked-list { padding-left: 38px; }
+.quiz-leaderboard ol.ranked-list > li > .leaderboard-rank,
+.quiz-leaderboard ol.ranked-list > li.place-1 > .leaderboard-rank,
+.quiz-leaderboard ol.ranked-list > li.place-2 > .leaderboard-rank,
+.quiz-leaderboard ol.ranked-list > li.place-3 > .leaderboard-rank { left: -38px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--primary-pale); color: var(--primary-dark); text-align: center; font: 600 12px/1 var(--font); }
+@media (max-width: 600px) {
+  .quiz-leaderboard ol.ranked-list { padding-left: 31px; }
+  .quiz-leaderboard ol.ranked-list > li > .leaderboard-rank,
+  .quiz-leaderboard ol.ranked-list > li.place-1 > .leaderboard-rank,
+  .quiz-leaderboard ol.ranked-list > li.place-2 > .leaderboard-rank,
+  .quiz-leaderboard ol.ranked-list > li.place-3 > .leaderboard-rank { left: -31px; width: 24px; height: 24px; font-size: 11px; }
+}
+/* Lagkort på mobil: plassmerket og premien under lagnavnet (side om side), så poengene får plass i kortet. */
+@media (max-width: 600px) {
+  .team-card header { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .team-card .team-head { max-width: 100%; padding-top: 0; }
+  .team-card header .team-badges { margin-left: 0; flex-direction: row; align-items: center; flex-wrap: wrap; }
+}
+/* Avgjort lagkamp: plassmerket under navnet, bare fornavn (også «Medhjelper»), tettere nummer og navn, like høye kort. */
+.team-board.is-result .team-card header { flex-direction: column; align-items: flex-start; gap: 5px; }
+.team-board.is-result .team-card .team-head { max-width: 100%; padding-top: 0; }
+.team-board.is-result .team-card header .team-badges { margin-left: 0; flex-direction: row; align-items: center; flex-wrap: wrap; }
+.team-board.is-result .name-full { display: none; }
+.team-board.is-result .name-first { display: inline; }
+.team-board.is-result .team-names li > span:first-child { gap: 3px; }
+.team-board.is-result .team-rank { min-width: 1.2em; }
+.team-board.is-result.teams-2 .team-grid { align-items: stretch; }
+.team-board.is-result.teams-2 .team-result-slot { align-items: stretch; }
+/* Plassnumrene foran lagene: like store og i samme farge for alle; kortene starter på samme linje. */
+.team-result-place, .team-result-slot.is-winner .team-result-place,
+.team-result-slot.place-1 .team-result-place, .team-result-slot.place-2 .team-result-place, .team-result-slot.place-3 .team-result-place,
+.team-board.is-result.teams-2 .team-result-slot .team-result-place { flex: 0 0 34px; margin-top: 12px; font-size: 26px; color: var(--primary-dark); }
+@media (max-width: 600px) {
+  .team-result-place, .team-result-slot.is-winner .team-result-place,
+  .team-result-slot.place-1 .team-result-place, .team-result-slot.place-2 .team-result-place, .team-result-slot.place-3 .team-result-place,
+  .team-board.is-result.teams-2 .team-result-slot .team-result-place,
+  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) .team-result-place { flex: 0 0 18px; margin-top: 9px; font-size: 16px; }
+  .team-result-slot, .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) { gap: 3px; }
+  .team-board.is-result.teams-2 .team-grid { gap: 6px; }
+  .team-board.is-result.teams-2 .team-card { padding: 9px; }
+  .team-board.is-result.teams-2 .team-card header strong { font-size: 13px; }
+  .team-board.is-result .team-card header small { font-size: 9.5px; padding: 1px 6px; }
+  .team-board.is-result .team-names { font-size: 11.5px; }
+}
