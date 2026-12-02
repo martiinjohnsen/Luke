@@ -8,6 +8,7 @@ import {useStore} from './provider';
 import {Icon} from './icons';
 import {AvatarFigure} from './avatar';
 import {PersonFilters} from './person-filters';
+import {CalendarOverview} from './calendar-overview';
 export function useParticipants(calendarId:string,enabled=true) {
   const {user}=useAccount();
   const identity=`${user?.id ?? ''}:${calendarId}`;
@@ -34,11 +35,11 @@ export function useParticipants(calendarId:string,enabled=true) {
   },[identity,enabled]);
   return {...(state.identity===identity ? state : {error:'',data:undefined}),refresh:()=>refresh.current()};
 }
-export function OwnerParticipants({calendar,source}:{calendar:AdventCalendar;onOpenDoor?:(day:number)=>void;source:ReturnType<typeof useParticipants>}) {
+export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventCalendar;onOpenDoor:(day:number)=>void;source:ReturnType<typeof useParticipants>}) {
   const {data,error,refresh}=source,{user}=useAccount(),store=useStore();
   const [filter,setFilter]=useState("all");
-  const [expanded,setExpanded]=useState(false),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
-  const people=data?.participants ?? [];
+  const [expanded,setExpanded]=useState(false),[selected,setSelected]=useState<string|null>(null),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
+  const people=data?.participants ?? [],person=people.find(p=>p.id===selected);
   const collaboratorCount=people.filter(p=>p.role==="collaborator").length;
   const recipientCount=people.length-collaboratorCount;
   const activeFilter=filter==="collaborators" || filter==="recipients" || people.some(p=>p.id===filter) ? filter : "all";
@@ -54,7 +55,7 @@ export function OwnerParticipants({calendar,source}:{calendar:AdventCalendar;onO
       if(!p.email) throw new Error('E-postadressen til personen mangler. Prøv å oppdatere siden.');
       const {error}=await rpcForUser(user.id,p.role==="collaborator" ? 'revoke_luke_collaborator' : 'revoke_luke_invitation',
         {p_calendar_id:calendar.id,p_email:p.email});if(error) throw error;
-      await refresh();store.toast(`Tilgangen til ${p.name} er fjernet.`);
+      if(selected===p.id) setSelected(null);await refresh();store.toast(`Tilgangen til ${p.name} er fjernet.`);
     } catch(error){setFailure(authMessage(error));}finally{setRemoving(null);}
   }
   return <section className="calendar-participants">
@@ -69,10 +70,12 @@ export function OwnerParticipants({calendar,source}:{calendar:AdventCalendar;onO
             <header className="participant-card-heading"><AvatarFigure className="participant-avatar" value={p.avatar} seed={p.name}/><div><strong>{p.name}</strong>{p.email && <span className="participant-email">{p.email}</span>}</div>
               {calendar.access !== "collaborator" && <button className="icon-button" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p)}><Icon name="trash" size={16}/></button>}
             </header>
-            {p.role==="collaborator" ? <p className="participant-progress">Samarbeidspartner · kan redigere kalenderen</p> : <><p className="participant-progress">{p.openedCount} av 24 luker åpnet</p></>}
+            {p.role==="collaborator" ? <p className="participant-progress">Samarbeidspartner · kan redigere kalenderen</p> : <><p className="participant-progress">{p.openedCount} av 24 luker åpnet</p>
+            <button className="button secondary small-button" type="button" onClick={()=>setSelected(p.id)}><Icon name="calendar" size={15}/>Se oversikt</button></>}
           </li>)}
         </ul>
       </>}
     </div>}
+    {person && data && <CalendarOverview contentOnly calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}}/>}
   </section>;
 }
