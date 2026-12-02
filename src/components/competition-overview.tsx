@@ -343,10 +343,16 @@ function ownerAnswers(calendar: AdventCalendar, person: Participant): QuizProgre
   return result;
 }
 
+/** «Se alle» under en topp 10-liste, og «Skjul alle» for å gå tilbake. */
+function ShowAll({ all, total, onChange, limit = 10 }: { all: boolean; total: number; onChange: (all: boolean) => void; limit?: number }) {
+  if (total <= limit) return null;
+  return <button type="button" className="button secondary small-button show-all-button" onClick={() => onChange(!all)}>{all ? "Skjul alle" : "Se alle"}</button>;
+}
 function Leaderboard({ people, salt, reactions, onReact, trends, between }: { people: readonly Participant[]; salt: string; reactions: Record<string, Reaction>; onReact: (personId: string, reaction: Reaction | null) => Promise<string>; trends: Map<string, Trend> | null; /** Vises mellom pallen og tabellen (dagens lag). */ between?: React.ReactNode }) {
   const ranked = leaderboard(people);
   const podium = ranked.slice(0, 3);
   const selfOnPodium = podium.find((entry) => entry.person.self)?.person;
+  const [all, setAll] = useState(false);
   const reactionFor = (person: Participant) => reactions[person.id] ?? defaultReaction(salt, person.id);
   return (
     <section className="quiz-leaderboard" aria-label="Ledertavle">
@@ -362,13 +368,13 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
       })}</div>
       {selfOnPodium && <ReactionEditor key={selfOnPodium.id} current={reactions[selfOnPodium.id] ?? null} fallback={defaultReaction(salt, selfOnPodium.id)} onSave={(reaction) => onReact(selfOnPodium.id, reaction)} />}
       {between}
-      <h3 className="leaderboard-table-title">Ledertavle – topp 10</h3>
-      {/* Bare de ti beste; er du lenger ned, står du rett under tabellen med din egen plass. */}
-      <ol>{[...ranked.slice(0, 10), ...ranked.slice(10).filter((entry) => entry.person.self)].map(({ person, rank }, position) => {
+      <h3 className="leaderboard-table-title">{all ? "Ledertavle" : "Ledertavle – topp 10"}</h3>
+      {/* Bare de ti beste (eller alle); er du lenger ned, står du rett under tabellen med din egen plass. */}
+      <ol className="ranked-list">{(all ? ranked : [...ranked.slice(0, 10), ...ranked.slice(10).filter((entry) => entry.person.self)]).map(({ person, rank }, position) => {
         const badges = awardsFor(person, people, salt);
         return (
-          <li key={person.id} className={`${person.self ? "is-self" : ""}${position >= 10 ? " is-outside" : ""}${rank <= 3 ? ` place-${rank}` : ""}`}>
-            <span className="leaderboard-rank">{rank}</span>
+          <li key={person.id} className={`${person.self ? "is-self" : ""}${!all && position >= 10 ? " is-outside" : ""}${rank <= 3 ? ` place-${rank}` : ""}`}>
+            <span className="leaderboard-rank">{rank}.</span>
             <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
             <span className="leaderboard-name">
               <span className="leaderboard-name-line">
@@ -385,6 +391,7 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
           </li>
         );
       })}</ol>
+      <ShowAll all={all} total={ranked.length} onChange={setAll} />
     </section>
   );
 }
@@ -432,34 +439,41 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
   }).sort((a, b) => (b.members.length > 0 ? 1 : 0) - (a.members.length > 0 ? 1 : 0) || b.total - a.total || a.team - b.team);
   const best = Math.max(...teams.map((team) => team.total));
+  const [all, setAll] = useState(false);
+  const rowsOf = (team: typeof teams[number]) => [
+    ...team.members.map((member) => ({ member, helper: false, value: view.ended && member.done === false ? team.average : member.points })),
+    ...Array.from({ length: team.helpers }, () => ({ member: null, helper: true, value: team.average })),
+  ].sort((a, b) => b.value - a.value);
+  const longest = Math.max(0, ...teams.map((team) => rowsOf(team).length));
+  // To lag i resultatet: like store side om side. Fire lag: vinneren på egen rad, de tre andre under.
+  const resultColumns = view.count === 2 ? 2 : Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length);
   return (
     <section className={`team-board teams-${view.count}${result ? " is-result" : ""}`} aria-label={title}>
       <h3>{title}</h3>
       {example !== undefined && <p className="team-board-example">Eksempel på lagfordeling for lagkampen i luke {example}. Mottakerne ser lagene den dagen.</p>}
-      <div className="team-grid" style={result ? { gridTemplateColumns: `repeat(${Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length)}, minmax(0, 1fr))` } : undefined}>
+      <div className="team-grid" style={result ? { gridTemplateColumns: `repeat(${resultColumns}, minmax(0, 1fr))` } : undefined}>
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
           const winner = result && team.total === best && team.members.length > 0;
           const finalPlace = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
           const card = (
               <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}${result && team.total === best && team.members.length ? " is-winner" : ""}`}>
-                <header><strong>{team.name}</strong>{mine && <small>Ditt lag</small>}</header>
+                <header>
+                  <span className="team-head"><strong>{team.name}</strong>{mine && <small>Ditt lag</small>}</span>
+                  {team.members.length > 0 && (() => {
+                    // Plassering øverst til høyre (likt antall poeng gir samme plass), premien for plassen under.
+                    const prize = view.prizes[finalPlace - 1] ?? 0;
+                    return <span className="team-badges"><em className={`team-place place-${finalPlace}`}>{finalPlace}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
+                  })()}
+                </header>
                 <div className="team-avatars" aria-hidden="true">
                   {team.members.slice(0, 5).map((member, position) => <span key={member.id} className="team-avatar" style={{ zIndex: 10 - position }}><AvatarFigure value={member.person!.avatar} seed={member.person!.name} /></span>)}
                   {team.members.length > 5 && <span className="team-avatar team-more">+{team.members.length - 5}</span>}
                   {team.helpers > 0 && team.members.length <= 5 && <span className="team-avatar team-helper" title="Medhjelper"><Icon name="user" size={18} /></span>}
                 </div>
-                <p className="team-total">{team.total}<span> poeng</span>{team.members.length > 0 && (() => {
-                  // Plassering: likt antall poeng gir samme plass. Premien for plassen vises ved siden av (+20 p).
-                  const place = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
-                  const prize = view.prizes[place - 1] ?? 0;
-                  return <span className="team-badges"><em className={`team-place place-${place}`}>{place}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
-                })()}</p>
+                <p className="team-total">{team.total}<span> poeng</span></p>
                 <ul className="team-names">
-                  {[
-                    ...team.members.map((member) => ({ member, helper: false, value: view.ended && member.done === false ? team.average : member.points })),
-                    ...Array.from({ length: team.helpers }, () => ({ member: null, helper: true, value: team.average })),
-                  ].sort((a, b) => b.value - a.value).map((row, position) => {
+                  {rowsOf(team).slice(0, all ? undefined : 10).map((row, position) => {
                     if (row.helper || !row.member) return <li key={`helper-${position}`} className="is-helper"><span><small className="team-rank">{position + 1}.</small><span className="name-full">Medhjelper (snitt)</span><em className="name-first team-helper-name">Medhjelper</em></span><span>{Math.round(row.value)}</span></li>;
                     const member = row.member;
                     const pending = view.ended && member.done === false;
@@ -477,6 +491,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
           );
         })}
       </div>
+      <ShowAll all={all} total={longest} onChange={setAll} />
     </section>
   );
 }
@@ -631,6 +646,9 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
 /** Eierens dag-for-dag: én boks per person per dato, med svarene når man åpner den. */
 function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; people: readonly Participant[]; available: number }) {
   const [selection, setSelection] = useState<{ day: number; id: string } | null>(null);
+  // Dagene starter lukket; trykk på en dag for å se lagkampen og alle deltakerne.
+  const [openDays, setOpenDays] = useState<Set<number>>(new Set());
+  const toggleDay = (day: number) => setOpenDays((previous) => { const next = new Set(previous); if (next.has(day)) next.delete(day); else next.add(day); return next; });
   const days = competitionDays(calendar);
   return (
     <section className="owner-days" aria-label="Svar dag for dag">
@@ -642,12 +660,14 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
         const personScores = (p: Participant) => dayScoresFor(calendar, item, ownerAnswers(calendar, p), entryStateFor(calendar, day, p.entries ?? []), p.scores ?? []);
         const personStatus = (p: Participant) => dayStatus(item, personScores(p), p.summary.days.find((entry) => entry.day === day)?.answered ?? 0);
         return (
-          <section key={day} className="group-quiz-day">
-            <header>
+          <section key={day} className={`group-quiz-day${openDays.has(day) ? " is-open" : ""}`}>
+            <button type="button" className="group-quiz-day-toggle" aria-expanded={openDays.has(day)} disabled={locked} onClick={() => toggleDay(day)}>
               <span className="quiz-day-number">{day}</span>
               <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${label} · ${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
-            </header>
-            {people.length > 0 && (
+              {!locked && <Icon name="chevron" size={16} />}
+            </button>
+            {openDays.has(day) && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
+            {openDays.has(day) && people.length > 0 && (
               <div className="owner-day-people">
                 {people.map((entry) => {
                   const status = personStatus(entry);
@@ -661,14 +681,13 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
                 })}
               </div>
             )}
-            {person && (
+            {openDays.has(day) && person && (
               <div className="owner-day-detail" aria-label={`Svar fra ${person.name} ${day}. desember`}>
                 <h4>{person.name} · {day}. desember</h4>
                 <DayDetail item={item} calendar={calendar} answers={ownerAnswers(calendar, person)} state={entryStateFor(calendar, day, person.entries ?? [])} scores={personScores(person)} />
               </div>
             )}
-            {door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
-            {door.teams && !locked && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
+            {openDays.has(day) && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
           </section>
         );
       })}</div>
@@ -965,7 +984,8 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
   const join = (all: string[]) => all.length > 1 ? `${all.slice(0, -1).join(", ")} og ${all[all.length - 1]}` : all.join("");
   const names = (list: Participant[]) => <><span className="name-full">{join(list.map((person) => person.name))}</span><span className="name-first">{join(list.map((person) => firstName(person.name, shown)))}</span></>;
   const none = <span className="own-results-none">Ingen</span>;
-  const top = [...ranked.slice(0, 10), ...ranked.slice(10).filter((person) => person.self)];
+  const [all, setAll] = useState(false);
+  const top = all ? ranked : [...ranked.slice(0, 10), ...ranked.slice(10).filter((person) => person.self)];
   return (
     <Dialog title="Gårsdagens resultater" onClose={onClose} wide>
       <div className="calendar-overview competition-overview yesterday-overview">
@@ -973,18 +993,19 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
         {preview && <p className="competition-example-note">Eksempel med tenkte deltakere. Mottakerne ser dette første gang de åpner kalenderen hver dag, med resultatene fra dagen før.</p>}
         {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" result />}
         <section className="quiz-leaderboard" aria-label="Gårsdagens ledertavle">
-          <h3 className="leaderboard-table-title">Gårsdagens topp 10</h3>
-          {top.length ? <ol>{top.map((person, position) => {
+          <h3 className="leaderboard-table-title">{all ? "Gårsdagens resultatliste" : "Gårsdagens topp 10"}</h3>
+          {top.length ? <ol className="ranked-list">{top.map((person, position) => {
             const place = rankOf.get(person.id) ?? 0;
             return (
-              <li key={person.id} className={`${person.self ? "is-self" : ""}${position >= 10 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>
-                <span className="leaderboard-rank">{place}</span>
+              <li key={person.id} className={`${person.self ? "is-self" : ""}${!all && position >= 10 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>
+                <span className="leaderboard-rank">{place}.</span>
                 <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
                 <span className="leaderboard-name"><span className="leaderboard-name-line"><span>{person.name}</span>{person.self && person.name !== "Du" && <small className="leaderboard-you">Du</small>}</span></span>
                 <span className="leaderboard-score"><strong>{points(person)}<span> poeng</span></strong></span>
               </li>
             );
           })}</ol> : <p className="field-help">Ingen gjennomførte konkurransene i går.</p>}
+          <ShowAll all={all} total={ranked.length} onChange={setAll} />
         </section>
         <section className="own-results yesterday-awards" aria-label="Gårsdagens utmerkelser">
           <h3>Gårsdagens utmerkelser</h3>

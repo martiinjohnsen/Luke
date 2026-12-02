@@ -34,7 +34,6 @@ import { Dialog } from "./dialog";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { useParticipants } from "./calendar-participants";
 import { CompetitionOverview, YesterdayResults, hasCompetition, yesterdayExampleDay } from "./competition-overview";
-import { CalendarOverview } from "./calendar-overview";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
 import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, clearLocalCompetitions } from "./competition-blocks";
@@ -71,7 +70,6 @@ export function RecipientView({
   const [testMode, setTestMode] = useState(owner),
     [day, setDay] = useState<number | null>(null),
     [now, setNow] = useState(() => new Date()),
-    [overviewOpen, setOverviewOpen] = useState(false),
     [competitionOpen, setCompetitionOpen] = useState(false),
     [transitionDay, setTransitionDay] = useState<number | null>(null),
     [origin, setOrigin] = useState<DoorOrigin>(),
@@ -354,19 +352,6 @@ export function RecipientView({
         <div className="recipient-illustration">
           <Artwork theme={calendar.theme} scene={calendar.scene} />
         </div>
-        <button
-          className="recipient-quiz-card recipient-overview-card"
-          onClick={() => setOverviewOpen(true)}
-        >
-          <span className="quiz-card-icon">
-            <Icon name="calendar" size={24} />
-          </span>
-          <span>
-            <strong>Kalenderoversikt</strong>
-            <span>Alt du har fått i kalenderen, samlet på ett sted.</span>
-          </span>
-          <Icon name="arrow" size={18} />
-        </button>
         {(summary.total > 0 || hasCompetitions(calendar)) && (
           <button
             className="recipient-quiz-card recipient-overview-card"
@@ -456,20 +441,7 @@ export function RecipientView({
           onComplete={finishOpening}
         />
       )}{" "}
-      {overviewOpen && (
-        <CalendarOverview
-          contentOnly
-          calendar={calendar}
-          opened={opened}
-          available={limit}
-          summary={summary}
-          onClose={() => setOverviewOpen(false)}
-          onOpenDoor={(value) => {
-            setOverviewOpen(false);
-            open(calendar.doors.find(door=>door.day===value)!);
-          }}
-        />
-      )}
+
       {yesterday !== null && (
         <YesterdayResults calendar={calendar} day={yesterday} preview={owner} people={owner ? [] : competitors} onClose={() => setYesterday(null)} />
       )}

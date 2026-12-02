@@ -10942,3 +10942,86 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-badges { display: none; }
   .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar { width: 26px; height: 26px; }
 }
+
+/* Hilsener tilbake: kompakt liste, nyeste øverst; trykk for å åpne (flere kan være åpne). Uleste har farget kant. */
+.greeting-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.greeting-row { border: 1px solid var(--line); border-radius: 11px; background: #ffffffa0; min-width: 0; }
+.greeting-row.is-new { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, #fff); }
+.greeting-row-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: inherit; background: none; box-shadow: none; color: var(--primary-dark); font: inherit; text-align: left; cursor: pointer; }
+.greeting-row.is-new .greeting-row-head { padding: 7px 11px; }
+.greeting-row-head > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.greeting-row-new { flex: 0 0 auto; padding: 1px 7px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; }
+.greeting-row-when { margin-left: auto; display: inline-flex; gap: 8px; flex: 0 0 auto; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.greeting-row-head > svg { flex: 0 0 auto; color: var(--muted); transition: rotate .2s; }
+.greeting-row-head[aria-expanded=true] > svg { rotate: 90deg; }
+.greeting-row-body { display: grid; gap: 8px; padding: 2px 12px 12px; }
+.greeting-row-body > p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.55; }
+.greeting-row-body > img { display: block; max-width: min(100%, 420px); max-height: 340px; object-fit: contain; border-radius: 10px; justify-self: start; }
+.greeting-row-sent { color: var(--muted); font-size: 11px; }
+@media (max-width: 600px) { .greeting-row-head { gap: 7px; padding: 8px 10px; } .greeting-row-when { gap: 5px; font-size: 11px; } }
+
+/* Ledertavla og gårsdagens liste: plassnummeret står til venstre utenfor boksen; avataren er det første i boksen. */
+.quiz-leaderboard ol.ranked-list { padding-left: 34px; }
+.quiz-leaderboard ol.ranked-list > li { position: relative; }
+.quiz-leaderboard ol.ranked-list > li > .leaderboard-rank { position: absolute; left: -34px; top: 50%; transform: translateY(-50%); width: 28px; height: auto; border-radius: 0; background: none; display: block; text-align: right; color: var(--muted); font: 700 14px/1 var(--font); font-variant-numeric: tabular-nums; }
+.quiz-leaderboard ol.ranked-list > li.place-1 > .leaderboard-rank { color: var(--gold-ink); font-size: 16px; }
+.quiz-leaderboard ol.ranked-list > li.place-2 > .leaderboard-rank { color: var(--silver-ink); font-size: 16px; }
+.quiz-leaderboard ol.ranked-list > li.place-3 > .leaderboard-rank { color: var(--bronze-ink); font-size: 16px; }
+.show-all-button { display: flex; margin: 10px auto 0; }
+@media (max-width: 600px) {
+  .quiz-leaderboard ol.ranked-list { padding-left: 25px; }
+  .quiz-leaderboard ol.ranked-list > li > .leaderboard-rank { left: -27px; width: 23px; font-size: 12.5px; }
+  .quiz-leaderboard ol.ranked-list > li.place-1 > .leaderboard-rank, .quiz-leaderboard ol.ranked-list > li.place-2 > .leaderboard-rank, .quiz-leaderboard ol.ranked-list > li.place-3 > .leaderboard-rank { font-size: 14px; }
+}
+
+/* Lagkort: plassmerket øverst til høyre på linje med lagnavnet, premien under; totalpoengene som før. */
+.team-card header { align-items: flex-start; }
+.team-card .team-head { display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding-top: 3px; }
+.team-card .team-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-card header .team-badges { margin-left: auto; display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.team-card header .team-prize { font-size: 11px; padding: 2px 7px; }
+.team-board .show-all-button { margin-top: 10px; }
+
+/* Avgjort lagkamp: to lag er like store side om side (vinneren har gløden); med fire lag står vinneren større øverst. */
+.team-board.is-result.teams-2 .team-result-slot.is-winner { grid-column: auto; }
+.team-board.is-result.teams-2 .team-result-slot:not(.is-winner) { width: auto; justify-self: stretch; }
+.team-board.is-result.teams-2 .team-card { padding: 12px; opacity: 1; font-size: inherit; border-width: 1px; border-top-width: 4px; }
+.team-board.is-result.teams-2 .team-card.is-winner { border-width: 2px; border-top-width: 4px; }
+.team-board.is-result.teams-2 .team-card header strong { font-size: 14px; }
+.team-board.is-result.teams-2 .team-card .team-total { font-size: 22px; }
+.team-board.is-result.teams-2 .team-card .team-avatar { width: 42px; height: 46px; }
+.team-board.is-result.teams-2 .team-result-slot .team-result-place { font-size: 30px; margin-top: 12px; }
+/* Avatarene er avrundede firkanter i alle kortene (ikke runde i de små). */
+.team-board.is-result .team-card:not(.is-winner) .team-avatar { width: 32px; height: 35px; border-radius: 10px; }
+@media (max-width: 600px) {
+  .team-board.is-result.teams-2 .team-result-slot .team-result-place { font-size: 20px; margin-top: 8px; flex-basis: 18px; }
+  .team-board.is-result.teams-2 .team-card .team-avatar { width: 36px; height: 40px; }
+  .team-board.is-result.teams-2 .team-card .team-total { font-size: 19px; }
+  .team-board.is-result.teams-4 .team-grid { gap: 4px; }
+  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) { gap: 2px; }
+  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) .team-result-place { flex-basis: 14px; font-size: 15px; margin-top: 8px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong { font-size: 11px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar { width: 24px; height: 27px; border-radius: 8px; margin-left: -10px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatars { padding-left: 10px; min-height: 27px; }
+}
+
+/* Svar dag for dag: dagene starter lukket (trykk for å åpne); lagkampen øverst, deretter mindre personbokser (seks i bredden på PC). */
+.group-quiz-day { padding: 10px 14px; }
+.group-quiz-day-toggle { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 0; padding: 2px 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.group-quiz-day-toggle:disabled { cursor: default; opacity: .7; }
+.group-quiz-day-toggle > div { display: grid; gap: 3px; }
+.group-quiz-day-toggle strong { font-size: 13px; }
+.group-quiz-day-toggle small { font-size: 11px; color: var(--muted); }
+.group-quiz-day-toggle > svg { margin-left: auto; color: var(--muted); transition: rotate .2s; }
+.group-quiz-day-toggle[aria-expanded=true] > svg { rotate: 90deg; }
+.group-quiz-day.is-open { padding-bottom: 14px; }
+.group-quiz-day > .team-board { margin: 12px 0 4px; padding-top: 0; border-top: 0; }
+.owner-day-people { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.owner-day-people > button { padding: 5px 7px 5px 5px; gap: 6px; border-radius: 10px; }
+.owner-day-avatar { width: 24px; height: 26px; flex: 0 0 24px; border-radius: 7px; }
+.owner-day-people strong { font-size: 10.5px; }
+.owner-day-people small { font-size: 9.5px; }
+@media (max-width: 1100px) { .owner-day-people { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .owner-day-people { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .owner-day-people { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .owner-day-people > button { padding: 4px 5px 4px 4px; gap: 5px; } .owner-day-avatar { width: 22px; height: 24px; flex-basis: 22px; } }
+@media (max-width: 380px) { .owner-day-people { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

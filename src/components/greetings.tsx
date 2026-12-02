@@ -73,23 +73,30 @@ function sentAt(value:string) {
   const date=new Date(value);
   return `${date.toLocaleDateString("nb-NO",{day:"numeric",month:"short"})} kl. ${date.toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"}).replace(":",".")}`;
 }
-export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChange}:{calendarId:string;participants?:readonly Participant[];enabled?:boolean;onEnabledChange?:(on:boolean)=>void}) {
+/** Kort tid for raden: «kl. 09.42». */
+function sentTime(value:string) {
+  return `kl. ${new Date(value).toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"}).replace(":",".")}`;
+}
+const greetingKey=(item:Greeting)=>`${item.userId}:${item.day}:${item.previewMode ?? "recipient"}:${item.temporary ?? false}`;
+export function GreetingInbox({calendarId,enabled,onEnabledChange}:{calendarId:string;participants?:readonly Participant[];enabled?:boolean;onEnabledChange?:(on:boolean)=>void}) {
   const greetings=useGreetings();
-  const [open,setOpen]=useState(false),[error,setError]=useState(""),[visibleCount,setVisibleCount]=useState(12);
-  const [sender,setSender]=useState("all"),[dayFilter,setDayFilter]=useState("all");
+  const [open,setOpen]=useState(false),[error,setError]=useState(""),[visibleCount,setVisibleCount]=useState(30);
+  const [dayFilter,setDayFilter]=useState("all");
+  // Åpne hilsener (flere kan være åpne samtidig).
+  const [expanded,setExpanded]=useState<Set<string>>(new Set());
   const items=greetingsForCalendar(greetings.items,calendarId);
-  // Dato og person filtreres sammen; antallet på hver knapp følger det andre filteret.
-  const ofDay=dayFilter==="all" ? items : items.filter(item=>`d${item.day}`===dayFilter);
-  const ofSender=sender==="all" ? items : items.filter(item=>item.userId===sender);
-  const senders=[...new Map([...participants.map(person=>[person.id,{id:person.id,name:person.name}] as const),...items.map(item=>[item.userId,{id:item.userId,name:item.previewMode ? "Mine prøvehilsener" : item.name}] as const)]).values()].map(person=>({...person,count:ofDay.filter(item=>item.userId===person.id).length})).sort((a,b)=>b.count-a.count);
-  const days=[...new Set(items.map(item=>item.day))].sort((a,b)=>a-b).map(day=>({id:`d${day}`,name:`${day}. des.`,count:ofSender.filter(item=>item.day===day).length}));
-  const filtered=ofDay.filter(item=>sender==="all" || item.userId===sender);
+  const days=[...new Set(items.map(item=>item.day))].sort((a,b)=>a-b).map(day=>({id:`d${day}`,name:`${day}. des.`,count:items.filter(item=>item.day===day).length}));
+  // Nyeste først.
+  const filtered=(dayFilter==="all" ? items : items.filter(item=>`d${item.day}`===dayFilter)).slice().sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
   const unread=items.filter(item=>item.revision>item.seenRevision);
   const visible=filtered.slice(0,visibleCount);
-  const visibleUnread=visible.filter(item=>item.revision>item.seenRevision);
-  const signature=visibleUnread.map(item=>`${item.userId}:${item.day}:${item.previewMode ?? "recipient"}:${item.temporary ?? false}:${item.revision}`).join("|");
   useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setOpen(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
-  useEffect(()=>{if(!open || !visibleUnread.length) return;let active=true;void greetings.read(calendarId,visibleUnread).then(()=>{if(active) setError("");}).catch(error=>{if(active) setError(authMessage(error));});return ()=>{active=false;};},[open,calendarId,signature]);
+  function toggle(item:Greeting) {
+    const key=greetingKey(item);
+    setExpanded(previous=>{const next=new Set(previous);if(next.has(key)) next.delete(key); else next.add(key);return next;});
+    // En hilsen er lest når den åpnes.
+    if(item.revision>item.seenRevision) void greetings.read(calendarId,[item]).then(()=>setError("")).catch(error=>setError(authMessage(error)));
+  }
   return <section className="greeting-inbox" id="hilsener">
     <div className={`greeting-inbox-row${onEnabledChange ? " has-switch" : ""}`}>
       <button type="button" className="button secondary greeting-inbox-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon name="message" size={18}/><strong>Hilsener tilbake</strong><span>{unread.length ? `${unread.length} nye` : items.length || ""}</span><Icon name="chevron" size={16}/></button>
@@ -99,14 +106,25 @@ export function GreetingInbox({calendarId,participants=[],enabled,onEnabledChang
       </label>}
     </div>
     {open && <div className="greeting-inbox-content">
-      {days.length>0 && <PersonFilters people={days} value={dayFilter} total={ofSender.length} onChange={id=>{setDayFilter(id);setVisibleCount(12);}} label="Velg dato"/>}
-      {!!senders.length && <PersonFilters people={senders} value={sender} total={ofDay.length} onChange={id=>{setSender(id);setVisibleCount(12);}} label="Velg hvem hilsenene er fra"/>}
+      {days.length>0 && <PersonFilters people={days} value={dayFilter} total={items.length} onChange={id=>{setDayFilter(id);setVisibleCount(30);}} label="Velg dato"/>}
       {(error || greetings.error) && <p className="form-error" role="alert">{error || greetings.error}</p>}
-      {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">{dayFilter!=="all" && sender!=="all" ? "Ingen hilsener fra denne personen denne dagen." : dayFilter!=="all" ? "Ingen hilsener denne dagen." : "Ingen hilsener fra denne personen ennå."}</p> : <div className="greeting-message-grid">{visible.map(item=><article className="greeting-message" key={`${item.userId}:${item.day}:${item.previewMode ?? "recipient"}:${item.temporary ?? false}`}>
-        <header><strong>{item.previewMode ? "Prøvehilsen fra deg" : `Hilsen fra ${item.name}`}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt} title="Sendt">{sentAt(item.updatedAt)}</time></header>
-        {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}
-      </article>)}</div>}
-      {filtered.length>visibleCount && <button type="button" className="button secondary" onClick={()=>setVisibleCount(visibleCount+12)}>Vis flere hilsener</button>}
+      {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">Ingen hilsener denne dagen.</p> : <ul className="greeting-list">{visible.map(item=>{
+        const key=greetingKey(item),shown=expanded.has(key),isNew=item.revision>item.seenRevision;
+        const name=item.previewMode ? "Prøvehilsen fra deg" : item.name;
+        return <li key={key} className={`greeting-row${isNew ? " is-new" : ""}${shown ? " is-open" : ""}`}>
+          <button type="button" className="greeting-row-head" aria-expanded={shown} onClick={()=>toggle(item)}>
+            <strong>{name}</strong>
+            {isNew && <span className="greeting-row-new">Ny</span>}
+            <span className="greeting-row-when"><span>{item.day}. des.</span><time dateTime={item.updatedAt} title={`Sendt ${sentAt(item.updatedAt)}`}>{sentTime(item.updatedAt)}</time></span>
+            <Icon name="chevron" size={15}/>
+          </button>
+          {shown && <div className="greeting-row-body">
+            {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}
+            <small className="greeting-row-sent">Sendt {sentAt(item.updatedAt)}</small>
+          </div>}
+        </li>;
+      })}</ul>}
+      {filtered.length>visibleCount && <button type="button" className="button secondary" onClick={()=>setVisibleCount(visibleCount+30)}>Vis flere hilsener</button>}
     </div>}
   </section>;
 }
