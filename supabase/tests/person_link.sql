@@ -12,7 +12,7 @@ select set_config('request.jwt.claim.sub','ac000000-0000-4000-8000-000000000001'
 select set_config('test.plink',(public.create_luke_share_link('ac000000-0000-4000-8000-0000000000a1'))->>'linkToken',true);
 select set_config('test.glink',(public.create_luke_share_link('ac000000-0000-4000-8000-0000000000a2'))->>'linkToken',true);
 do $$ begin
-  assert (select count(*) from jsonb_array_elements(public.get_luke_invitations('pl-test')) i where i->>'link'='true' and i->'kinds'->>0='person')=1,'The person link is listed as a person link';
+  assert (select count(*) from jsonb_array_elements(public.get_luke_invitations('pl-test')) i where i->>'link'='true' and i->'kinds'->>0='person')=0,'An unused person link is not listed under invitations';
 end $$;
 -- Første konto kobler seg til enkeltperson-lenken, og kan åpne den igjen.
 select set_config('request.jwt.claim.sub','ac000000-0000-4000-8000-000000000002',true);

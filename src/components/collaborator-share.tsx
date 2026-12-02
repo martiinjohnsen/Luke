@@ -50,7 +50,7 @@ export function CollaboratorList({ calendarId }: { calendarId: string }) {
     {error && <p className="form-error" role="alert">{error}</p>}
     {!!items?.length && <ul className="invitation-list">{items.map(item => <li key={item.email}>
       <div><strong>{item.email}</strong><span>{item.hasAccess ? "Kan redigere" : item.accepted ? "Kan åpne invitasjonen igjen" : "Ikke åpnet"}</span></div>
-      <button className="icon-button" type="button" aria-label={`Fjern ${item.email} som samarbeidspartner`}
+      <button className="icon-button invitation-remove" type="button" aria-label={`Fjern ${item.email} som samarbeidspartner`}
         disabled={!!removing} onClick={() => void revoke(item.email)}><Icon name="trash" size={16}/></button>
     </li>)}</ul>}
   </section>;

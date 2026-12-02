@@ -86,7 +86,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   async function remove(p:Participant) {
     if(!user || removing || !(await askConfirm(p.role==="collaborator"
       ? {title:`Fjerne ${p.name}?`,message:'Personen mister redigeringstilgangen som samarbeidspartner. En eventuell egen mottakerinvitasjon beholdes.',confirm:'Fjern',danger:true}
-      : {title:`Fjerne ${p.name}?`,message:'Personen mister tilgangen til kalenderen, og invitasjonslenken slutter å fungere for personen. Fremdrift og quizforsøk beholdes.',confirm:'Fjern',danger:true}))) return;
+      : {title:`Fjerne ${p.name}?`,message:'Personen mister tilgangen og blir blokkert. Du kan slippe personen inn igjen under «Del» og «Blokkerte kontoer». Fremdrift og quizforsøk beholdes.',confirm:'Fjern',danger:true}))) return;
     setRemoving(p.id);setFailure('');
     try {
       if(!p.email) throw new Error('E-postadressen til personen mangler. Prøv å oppdatere siden.');

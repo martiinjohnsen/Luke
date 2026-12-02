@@ -11224,3 +11224,32 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .label-optional { color: var(--muted); font-weight: 400; }
 .share-composer .field-help { margin: -4px 0 0; font-size: 11px; line-height: 1.5; }
 @media (max-width: 600px) { .share-summary { flex-wrap: wrap; } .share-summary-status { margin-left: 50px; } }
+
+/* Del kalenderen: skillelinjer mellom seksjonene, som i lukeredigeringen og konkurranseoversikten */
+.share-content > :is(.share-purchases, .invitation-list-section) { margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.share-content > .share-section-rule { height: 0; margin: 20px 0 14px; border-top: 1px solid var(--line); }
+.share-content .invitation-list-section h4 { margin: 0 0 10px; }
+.blocked-list-section > .field-help { margin: -4px 0 10px; font-size: 11px; }
+/* Røde slett-knapper, som i Personer-panelet */
+.icon-button.invitation-remove { width: 32px; height: 32px; min-height: 32px; flex: 0 0 32px; padding: 0; border-radius: 9px; border: 1px solid #b77a8829; background: #e9ccd62d; background-image: none; box-shadow: none; color: #a3576a; }
+.icon-button.invitation-remove:hover:not(:disabled) { background: #e6bfcc66; }
+.share-purchases > .share-order > .share-order-actions .icon-button.invitation-remove { flex: 0 0 32px; }
+/* Sendevinduet: tettere, lenke og e-post i samme visning */
+.share-composer.personal-share-form { gap: 10px; }
+.share-composer.invitation-composer { padding-top: 18px; padding-bottom: 18px; }
+.share-composer > label { display: grid; gap: 5px; margin: 0; }
+.share-composer > label > span { display: block; }
+.share-composer :is(input, textarea) { margin: 0; }
+.share-composer .share-summary-note { margin: -2px 0 0; }
+.share-link-row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--line); border-radius: 13px; background: #ffffff8c; }
+.share-link-row > div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.share-link-row strong { font-size: 13px; color: var(--primary-dark); }
+.share-link-row span { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.share-link-row .button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.share-or { display: flex; align-items: center; gap: 10px; margin: 2px 0 -2px; color: var(--muted); font-size: 11px; }
+.share-or::before, .share-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+@media (max-width: 600px) {
+  .share-link-row { flex-wrap: wrap; }
+  .share-link-row .button { flex: 1 1 100%; justify-content: center; }
+  .share-composer.invitation-composer { padding: 14px; }
+}
