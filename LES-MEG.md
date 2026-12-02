@@ -2150,3 +2150,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v236: Enkeltperson-kjøpet i «Dine kjøp» heter bare «Engangslenke». Cachenavn `luke-shell-2026-12-02-share-title-v236`.
 - v237: «Blokkerte kontoer» vises som enkle rader (navn, e-post, «Angre»), slik som «Vis alle», ikke i bokser. Cachenavn `luke-shell-2026-12-02-blocked-rows-v237`.
 - v238: Mobil, «Dine kjøp»: bryteren for lenken står oppe til høyre ved tittelen, og «Kopier lenke» og «Send e-post» står på samme linje. Cachenavn `luke-shell-2026-12-02-share-mobile-v238`.
+- v239: Hos mottakeren står «Konkurranseoversikt» øverst og «Kalenderoversikt» under. Cachenavn `luke-shell-2026-12-02-overview-order-v239`.

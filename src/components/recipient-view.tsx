@@ -354,19 +354,6 @@ export function RecipientView({
         <div className="recipient-illustration">
           <Artwork theme={calendar.theme} scene={calendar.scene} />
         </div>
-        <button
-          className="recipient-quiz-card recipient-overview-card"
-          onClick={() => setOverviewOpen(true)}
-        >
-          <span className="quiz-card-icon">
-            <Icon name="calendar" size={24} />
-          </span>
-          <span>
-            <strong>Kalenderoversikt</strong>
-            <span>Alt du har fått i kalenderen, samlet på ett sted.</span>
-          </span>
-          <Icon name="arrow" size={18} />
-        </button>
         {(summary.total > 0 || hasCompetitions(calendar)) && (
           <button
             className="recipient-quiz-card recipient-overview-card"
@@ -382,6 +369,19 @@ export function RecipientView({
             <Icon name="arrow" size={18} />
           </button>
         )}
+        <button
+          className="recipient-quiz-card recipient-overview-card"
+          onClick={() => setOverviewOpen(true)}
+        >
+          <span className="quiz-card-icon">
+            <Icon name="calendar" size={24} />
+          </span>
+          <span>
+            <strong>Kalenderoversikt</strong>
+            <span>Alt du har fått i kalenderen, samlet på ett sted.</span>
+          </span>
+          <Icon name="arrow" size={18} />
+        </button>
         <div className="recipient-grid-intro">
           <span>
             {owner && testMode
