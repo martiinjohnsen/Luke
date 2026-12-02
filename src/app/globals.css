@@ -11025,3 +11025,8 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 @media (max-width: 900px) { .owner-day-people { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .owner-day-people { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; } .owner-day-people > button { padding: 4px 5px 4px 4px; gap: 5px; } .owner-day-avatar { width: 22px; height: 24px; flex-basis: 22px; } }
 @media (max-width: 380px) { .owner-day-people { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Kalenderoversikten: «3. desember →» er en egen knapp som åpner luka den dagen. */
+.collection-item > header > button { min-height: 0; padding: 5px 10px 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; background-image: var(--control-sheen); box-shadow: 0 1px 2px #2a1d3010; color: var(--primary-dark); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.collection-item > header > button:hover { border-color: var(--primary); background-color: color-mix(in srgb, var(--primary) 8%, #fff); }
+@media (max-width: 600px) { .collection-item > header > button { padding: 4px 9px 4px 10px; font-size: 11px; } }
