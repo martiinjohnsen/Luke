@@ -39,11 +39,36 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     setInstalled(window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Navigator & {standalone?:boolean}).standalone);
     network();
     setCanShare(typeof navigator.share==="function");
-    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production")
+    // Selvoppdatering: appen laster seg inn på nytt når den hentes fram etter en stund i bakgrunnen,
+    // eller når en ny versjon er klar, slik at ingen må slette og åpne den på nytt. Aldri mens noen skriver.
+    let hiddenAt = document.visibilityState === "hidden" ? Date.now() : 0, updateReady = false, registration: ServiceWorkerRegistration | undefined;
+    const hadController = "serviceWorker" in navigator && !!navigator.serviceWorker.controller;
+    const busyTyping = () => !!document.activeElement?.matches("input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable=true]");
+    const refreshIfStale = () => {
+      if (document.visibilityState !== "visible") { hiddenAt ||= Date.now(); return; }
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      void registration?.update().catch(() => {});
+      if (!navigator.onLine || busyTyping()) return;
+      if (away > 10 * 60 * 1000 || (updateReady && away > 1500)) location.reload();
+    };
+    const onControllerChange = () => { if (hadController) updateReady = true; };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) { hiddenAt ||= Date.now() - 11 * 60 * 1000; refreshIfStale(); } };
+    document.addEventListener("visibilitychange", refreshIfStale);
+    window.addEventListener("pageshow", onPageShow);
+    const check = setInterval(() => { if (document.visibilityState === "visible") void registration?.update().catch(() => {}); }, 30 * 60 * 1000);
+    if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
       navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
+        .then(value => { registration = value; })
         .catch(() => {});
+    }
     return () => {
+      document.removeEventListener("visibilitychange", refreshIfStale);
+      window.removeEventListener("pageshow", onPageShow);
+      clearInterval(check);
+      if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
       window.removeEventListener("beforeinstallprompt", handler);
       window.removeEventListener("appinstalled", done);
       window.removeEventListener("online", network);
