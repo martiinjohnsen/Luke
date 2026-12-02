@@ -24,7 +24,8 @@ export function localGamble(block: GambleKind, game: GambleGame | null, action: 
     return { game: { ...game, ball: game.ball ?? Math.floor(random() * 3), swaps }, outcome: null };
   }
   let outcome: GambleOutcome;
-  if (block === "luck") outcome = { win: random() < LUCK_GOLD[game.round] / LUCK_CARDS[game.round] };
+  // Første runde i Prøv lykken gir alltid gull (samme som tjeneren).
+  if (block === "luck") outcome = { win: game.round === 0 || random() < LUCK_GOLD[game.round] / LUCK_CARDS[game.round] };
   else { const at = shellEnd(game.ball ?? 0, game.swaps ?? []); outcome = { win: pick === at, at }; }
   const round = game.round + (outcome.win ? 1 : 0);
   const status = !outcome.win ? "lost" : round >= GAMBLE_ROUNDS ? "won" : "playing";

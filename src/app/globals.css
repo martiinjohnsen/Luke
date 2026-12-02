@@ -11168,3 +11168,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Personkortene: søppelbøtta har samme røde stil som de andre slett-knappene. */
 .participant-grid .icon-button.participant-remove { border: 1px solid #b77a8829; background: #e9ccd62d; background-image: none; box-shadow: none; color: #a3576a; }
 .participant-grid .icon-button.participant-remove:hover:not(:disabled) { background: #e6bfcc66; }
+
+/* «Del» og «Stikk av med … p»: vanlige hvite knapper (ikke gull). */
+.steal-choice.is-share, .gamble-choice.is-stop { --tone: var(--theme-color, var(--primary)); color: var(--primary-dark); background-color: #fff; border-color: var(--line); }
+.steal-choice.is-share.is-picked { background-color: color-mix(in srgb, var(--tone) 16%, #fff); border-color: color-mix(in srgb, var(--tone) 55%, transparent); color: var(--primary-dark); }

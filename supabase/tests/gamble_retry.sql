@@ -16,6 +16,7 @@ do $$ declare r jsonb; again jsonb; round integer; ok boolean; i integer; begin
     r:=public.play_luke_gamble('gr-test',1,'luck','pick',100+round*10);
     again:=public.play_luke_gamble('gr-test',1,'luck','pick',100+round*10);
     assert again->'outcome'=r->'outcome','A resent luck pick gives the same outcome';
+    assert round>0 or (r->'outcome'->>'win')::boolean,'The first luck round always wins';
     assert again->'game'->'round'=r->'game'->'round' and again->'game'->'status'=r->'game'->'status','A resent luck pick does not play another round';
   end loop;
   -- Koppelek: samme kopp sendt to ganger gir samme utfall.

@@ -983,7 +983,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
   const [opened, open] = useOpened(calendar, door.day, "either");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="either" title="Enten eller" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. Når alle har valgt eller dagen er over, får de som valgte <strong>det færrest valgte</strong> {scoring.max} poeng – de andre får ingenting. Blir det helt likt, får alle halvparten. Du ser ikke hva de andre har valgt før det er avgjort.</EntryStart>
+      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. Når alle har valgt eller dagen er over, får de som valgte <strong>det færrest valgte</strong> alle poengene – de andre får ingenting. Blir det helt likt, får alle halvparten.</EntryStart>
     </Section>
   );
   return (
