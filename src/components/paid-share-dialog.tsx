@@ -208,7 +208,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
             ? order.emails ? `Sendt til ${order.emails[0]} · ikke åpnet ennå` : 'Ikke brukt ennå'
             : `${count} har koblet seg til${order.emails ? ` · ${order.emails.length} invitert på e-post` : ''}${order.linkToken && !order.linkActive ? ' · lenken er slått av' : ''}`;
           return <div key={order.id} className={`share-order share-order-link${editing ? ' is-editing' : ''}`}>
-            <div><strong>{person ? 'Engangslenke' : 'Lenke'} · {SHARE_PLANS[order.kind].name}</strong><span>{detail}</span></div>
+            <div><strong>{person ? 'Engangslenke' : 'Lenke · Gruppe'}</strong><span>{detail}</span></div>
             {editing ? <form className="share-order-change" onSubmit={event=>{event.preventDefault();void changeEmail(order);}}>
               <label>Ny e-postadresse<input type="email" autoComplete="email" inputMode="email" maxLength={254} required placeholder="navn@eksempel.no" value={newEmail} disabled={busy} onChange={event=>setNewEmail(event.target.value)}/></label>
               <div className="share-order-actions"><button type="button" className="button secondary small-button" disabled={busy} onClick={()=>{setChanging(null);setNewEmail('');}}>Avbryt</button><button type="submit" className="button primary small-button" disabled={busy || !newEmail.trim()}>{purchases.data?.emailConfigured ? 'Send til ny adresse' : 'Åpne e-postutkast'}</button></div>
