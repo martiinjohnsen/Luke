@@ -163,7 +163,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       <p className="muted">{completedCount(calendar)} av 24 luker er fylt.</p>
       {store.cloud ? <>
         <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setPurchaseId(undefined);setComposing(true);}}><Icon name="share" size={17}/>Del med mottaker</button>
-        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner · gratis</button>
+        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner</button>
         <p className="share-edit-note"><strong>OBS!</strong> Du kan fortsatt redigere kalenderen etter at den er delt. Endringene oppdateres automatisk hos mottakerne. Husk å be mottakerne sjekke søppelposten hvis invitasjonen ikke dukker opp.</p>
         <CollaboratorList calendarId={calendar.id}/>
         {!!purchases.data?.orders.some(o=>o.status==='paid' || o.status==='pending') && <section className="share-purchases" aria-label="Dine kjøp"><h4>Dine kjøp</h4>{purchases.data.orders.filter(o=>o.status==='paid' || o.status==='pending').map(order=>{
@@ -192,7 +192,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
         <section className="invitation-list-section" aria-label="Invitasjoner">
           <h4>Invitasjoner <span>{invitations.items?.length ?? ''}</span></h4>
           {invitations.error ? <p className="form-error" role="alert">{invitations.error}<button className="text-link" type="button" onClick={()=>void invitations.refresh()}>Prøv igjen</button></p> : !invitations.items ? <p className="field-help" role="status">Henter invitasjoner …</p> : !invitations.items.length ? <p className="field-help">Ingen invitasjoner ennå.</p> : <ul className="invitation-list">{invitations.items.map(item=>item.link ? <li key={`link-${item.orderId}`}>
-            <div><strong>Lenke</strong><span>Gruppe · {item.count ?? 0} har koblet seg til{item.active ? '' : ' · slått av'}</span></div>
+            <div><strong>{item.kinds.includes('person') ? 'Engangslenke' : 'Lenke'}</strong><span>{item.kinds.includes('person') ? `Enkeltperson · ${(item.count ?? 0) ? 'brukt' : 'ikke brukt ennå'}` : `Gruppe · ${item.count ?? 0} har koblet seg til`}{item.active ? '' : ' · slått av'}</span></div>
             {(item.count ?? 0)>0 && <button className="button secondary small-button" type="button" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>{showAll ? 'Skjul' : 'Vis alle'}</button>}
             <button className="icon-button" type="button" aria-label="Fjern lenken og alle som kom inn via den" title="Fjern lenken" disabled={busy} onClick={()=>void revokeLink(item.orderId!,item.count ?? 0)}><Icon name="trash" size={16}/></button>
             {showAll && <MemberList calendarId={calendar.id} busy={busy} onRemove={removeMember}/>}

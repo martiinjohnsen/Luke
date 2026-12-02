@@ -15,7 +15,8 @@ import { clientForUser, authMessage, supabase } from "@/lib/cloud/client";
 export default function ReceivePage() {
   const [hash, setHash] = useState<string | null>(null);
   useEffect(() => {
-    const read = () => setHash(location.hash);
+    // Etter Google-innloggingen kommer invitasjonen tilbake i adressen (?invite=…), mens # brukes av innloggingen.
+    const read = () => setHash(location.search.includes("invite=") ? "#" + location.search.slice(1) : location.hash);
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
@@ -47,6 +48,18 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
       await store.refresh(true);
       router.replace(`/calendar/${data}/preview`);
     } catch (error) { setError(authMessage(error)); setRebinding(false); }
+  }
+  // Ny bruker: rett til Google-innloggingen, og tilbake hit med invitasjonen. Avatarredigeringen åpnes når kalenderen er lagt til.
+  async function loginWithGoogle() {
+    setSwitching(true); setError("");
+    try {
+      try { localStorage.setItem("luke:pending-invite", token + (collaborator ? "&role=collaborator" : "")); sessionStorage.setItem("luke:join-avatar", "1"); } catch {}
+      const back = `${location.origin}/receive?invite=${token}${collaborator ? "&role=collaborator" : ""}`;
+      const { data, error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: back, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } } });
+      if (error) throw error;
+      if (!data.url) throw new Error("Kunne ikke åpne Google. Prøv igjen.");
+      location.assign(data.url);
+    } catch (error) { setError(authMessage(error)); setSwitching(false); }
   }
   async function chooseAccount() {
     setSwitching(true);
@@ -107,7 +120,7 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
         <h1>
           {error
             ? "Kalenderen kunne ikke åpnes"
-            : account.user
+            : account.user || !account.ready
               ? "Henter kalenderen …"
               : "En kalender venter på deg"}
         </h1>
@@ -120,17 +133,17 @@ function LinkedReceive({ token, collaborator }: { token: string; collaborator: b
                 : "Logg inn med Google for å åpne kalenderen. Nye endringer fra avsender følger med automatisk.")}
         </p>
         {!account.user && !error && (
-          <Link href="/settings" className="button primary full">
-            Fortsett med Google
+          <button type="button" className="button primary full" disabled={switching || !account.ready} onClick={() => void loginWithGoogle()}>
+            {switching ? "Åpner Google …" : "Fortsett med Google"}
             <Icon name="user" size={18} />
-          </Link>
+          </button>
         )}
         {account.user && <p className="field-help">Innlogget som {account.user.email}</p>}
         {mismatch && account.user && <button type="button" className="button primary full" disabled={switching || rebinding} onClick={()=>void rebind()}><Icon name="check" size={17}/>{rebinding ? "Kobler til …" : "Koble invitasjonen til denne Google-kontoen"}</button>}
         {mismatch && account.user && <p className="field-help invitation-rebind-help">Invitasjonen ble sendt til en annen e-postadresse. Kobler du den til denne kontoen, er det denne kontoen som får kalenderen.</p>}
         {error && account.user && !mismatch && <button type="button" className="button primary full" disabled={switching} onClick={()=>setRetry(value=>value+1)}>Prøv igjen med denne kontoen</button>}
         {error && account.user && <button type="button" className="button secondary full" disabled={switching || rebinding} onClick={()=>void chooseAccount()}><Icon name="user" size={17}/>{switching ? "Åpner Google …" : "Velg en annen Google-konto"}</button>}
-        {error && !account.user && <Link href="/settings" className="button primary full">Til innlogging</Link>}
+        {error && !account.user && <button type="button" className="button primary full" disabled={switching} onClick={() => void loginWithGoogle()}>Logg inn med Google</button>}
         <Link href="/calendars" className="button secondary full">
           Til Mine kalendere
         </Link>

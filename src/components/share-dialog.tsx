@@ -85,7 +85,7 @@ function FreeShareDialog({calendar,onClose}:ShareDialogProps) {
       <p className="muted">{completedCount(calendar)} av 24 luker er fylt.</p>
       {store.cloud ? <>
         <button type="button" className="button primary full" disabled={busy} onClick={()=>{setError('');setComposing(true);}}><Icon name="share" size={17}/>Del med mottaker</button>
-        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner · gratis</button>
+        <button type="button" className="button secondary full" disabled={busy} onClick={()=>{setError('');setCollaborating(true);}}><Icon name="user" size={17}/>Inviter samarbeidspartner</button>
         <p className="share-edit-note"><strong>OBS!</strong> Du kan fortsatt redigere kalenderen etter at den er delt. Endringene oppdateres automatisk hos mottakerne. Husk å be mottakerne sjekke søppelposten hvis invitasjonen ikke dukker opp.</p>
         <CollaboratorList calendarId={calendar.id}/>
         <section className="invitation-list-section" aria-label="Invitasjoner">

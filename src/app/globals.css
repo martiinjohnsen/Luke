@@ -11184,3 +11184,43 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .member-list .icon-button.member-remove { width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 7px; border: 1px solid #b77a8829; background: #e9ccd62d; background-image: none; box-shadow: none; color: #a3576a; }
 .member-list .icon-button.member-remove:hover:not(:disabled) { background: #e6bfcc66; }
 @media (max-width: 600px) { .member-list > li { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; } .member-list strong { grid-column: 1; } .member-list span { grid-column: 1; grid-row: 2; font-size: 11.5px; } .member-list .member-remove { grid-column: 2; grid-row: 1 / span 2; } }
+
+/* Del kalenderen: kompakte pakkekort (rabattkodefeltet synes uten å rulle), betalingen åpnes direkte, tettere avstander. */
+.share-plans-content, .share-checkout-content { padding: 16px 20px; }
+.share-plan-intro { margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
+.share-plans { gap: 10px; }
+.share-plan { padding: 14px 16px; border-radius: 16px; }
+.share-plan-icon { width: 36px; height: 36px; border-radius: 11px; margin-bottom: 8px; }
+.share-plan-name { font-size: 15px; }
+.share-plan-price { font-size: 30px; line-height: 1.15; margin-top: 4px; }
+.share-plan-detail { margin: 8px 0; font-size: 11.5px; line-height: 1.45; }
+.share-plan-features { gap: 5px; margin: 0 0 12px; font-size: 11px; line-height: 1.35; }
+.share-plan-action { padding: 9px 12px; font-size: 12px; }
+.share-plans-content .share-code-form { margin: 12px 0 6px; }
+.share-plans-content .share-purchase-note { margin-top: 8px; line-height: 1.5; }
+.share-package-tabs { margin-bottom: 10px; }
+.share-package-tabs > .button { padding: 9px 12px; }
+.share-checkout-content .share-code-form { margin: 0 0 8px; }
+.share-checkout { margin-top: 8px; }
+@media (max-width: 600px) {
+  .share-plans-content, .share-checkout-content { padding: 12px 14px; }
+  .share-plan { padding: 12px 10px; }
+  .share-plan-price { font-size: 26px; }
+  .share-plan-features { font-size: 10px; }
+}
+
+/* Deling etter betaling: oppsummering øverst, valg mellom e-post og lenke, tette felt. */
+.share-composer { gap: 12px; }
+.share-summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #2a1d300d; }
+.share-summary-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: 0 0 38px; border-radius: 11px; background: var(--primary-pale); color: var(--primary); }
+.share-summary > div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.share-summary > div strong { font-size: 14px; color: var(--primary-dark); }
+.share-summary > div span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share-summary-status { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, #3d8a57 12%, #fff); color: #2f6e45; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.share-summary-note { margin: -4px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.share-summary-note .text-link { font-size: inherit; }
+.share-composer .share-mode-choice { margin: 0; }
+.share-composer > label { gap: 5px; }
+.label-optional { color: var(--muted); font-weight: 400; }
+.share-composer .field-help { margin: -4px 0 0; font-size: 11px; line-height: 1.5; }
+@media (max-width: 600px) { .share-summary { flex-wrap: wrap; } .share-summary-status { margin-left: 50px; } }
