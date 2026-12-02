@@ -11,7 +11,6 @@ import { CalendarDeleteDialog } from "./calendar-delete-dialog";
 import { AutoTextarea } from "./auto-textarea";
 import { AppearancePicker } from "./appearance-picker";
 import { OwnerParticipants, useParticipants } from "./calendar-participants";
-import { GreetingInbox } from "./greetings";
 import { CompetitionOverview } from "./competition-overview";
 import {
   completedCount,
@@ -222,12 +221,11 @@ export function CalendarEditor({ id }: { id: string }) {
           onClose={() => setCompetition(false)}
         />
       )}
-      <OwnerParticipants calendar={calendar} onOpenDoor={setEditing} source={participants}/>
-      <GreetingInbox
-        calendarId={calendar.id}
-        participants={participants.data?.participants ?? []}
-        enabled={calendar.greetings !== false}
-        onEnabledChange={(on) => {
+      <OwnerParticipants
+        calendar={calendar}
+        source={participants}
+        greetingsEnabled={calendar.greetings !== false}
+        onGreetingsChange={(on) => {
           if (store.update(id, { greetings: on }))
             store.toast(on ? "Mottakerne kan sende hilsener tilbake." : "Hilsener tilbake er skrudd av.");
         }}

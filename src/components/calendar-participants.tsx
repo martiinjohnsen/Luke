@@ -8,7 +8,9 @@ import {useStore} from './provider';
 import {Icon} from './icons';
 import {AvatarFigure} from './avatar';
 import {PersonFilters} from './person-filters';
-import {CalendarOverview} from './calendar-overview';
+import {useGreetings} from './greetings-provider';
+import {greetingsForCalendar} from '@/lib/greetings';
+import {MediaImage,AudioPlayer} from './media';
 export function useParticipants(calendarId:string,enabled=true) {
   const {user}=useAccount();
   const identity=`${user?.id ?? ''}:${calendarId}`;
@@ -35,17 +37,46 @@ export function useParticipants(calendarId:string,enabled=true) {
   },[identity,enabled]);
   return {...(state.identity===identity ? state : {error:'',data:undefined}),refresh:()=>refresh.current()};
 }
-export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventCalendar;onOpenDoor:(day:number)=>void;source:ReturnType<typeof useParticipants>}) {
-  const {data,error,refresh}=source,{user}=useAccount(),store=useStore();
-  const [filter,setFilter]=useState("all");
-  const [expanded,setExpanded]=useState(false),[selected,setSelected]=useState<string|null>(null),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
-  const people=data?.participants ?? [],person=people.find(p=>p.id===selected);
+/** Når hilsenen ble sendt (sist endret): «2. des. kl. 09.42». */
+function sentAt(value:string) {
+  const date=new Date(value);
+  return `${date.toLocaleDateString("nb-NO",{day:"numeric",month:"short"})} kl. ${date.toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"}).replace(":",".")}`;
+}
+const PREVIEW_ID="__preview";
+/** Personer med kalenderen og hilsenene deres: små kort (seks i bredden på PC), «Se hilsen» åpner hilsenen under kortet. */
+export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsChange}:{calendar:AdventCalendar;onOpenDoor?:(day:number)=>void;source:ReturnType<typeof useParticipants>;greetingsEnabled?:boolean;onGreetingsChange?:(on:boolean)=>void}) {
+  const {data,error,refresh}=source,{user}=useAccount(),store=useStore(),greetings=useGreetings();
+  const [filter,setFilter]=useState("all"),[dayFilter,setDayFilter]=useState("all");
+  const [expanded,setExpanded]=useState(false),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
+  const [open,setOpen]=useState<Set<string>>(new Set());
+  useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setExpanded(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
+  const people=data?.participants ?? [];
+  const items=greetingsForCalendar(greetings.items,calendar.id);
+  const ofDay=dayFilter==="all" ? items : items.filter(item=>`d${item.day}`===dayFilter);
+  const greetingsOf=(id:string)=>ofDay.filter(item=>(item.previewMode ? PREVIEW_ID : item.userId)===id).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+  const days=[...new Set(items.map(item=>item.day))].sort((a,b)=>a-b).map(day=>({id:`d${day}`,name:`${day}. des.`,count:items.filter(item=>item.day===day).length}));
   const collaboratorCount=people.filter(p=>p.role==="collaborator").length;
   const recipientCount=people.length-collaboratorCount;
   const activeFilter=filter==="collaborators" || filter==="recipients" || people.some(p=>p.id===filter) ? filter : "all";
-  const visiblePeople=people.filter(p=>activeFilter==="all" || p.id===activeFilter ||
+  // Egne prøvehilsener vises som et eget kort.
+  const previewPerson=items.some(item=>item.previewMode) ? [{id:PREVIEW_ID,name:"Mine prøvehilsener",avatar:null,role:"recipient" as const}] : [];
+  const latest=(id:string)=>Math.max(0,...greetingsOf(id).map(item=>Date.parse(item.updatedAt)));
+  // De som sist sendte en hilsen står først (øverst til venstre), deretter alfabetisk. Med en dato valgt: bare de som sendte den dagen.
+  const visiblePeople=[...people,...(activeFilter==="all" ? previewPerson : [])].filter(p=>activeFilter==="all" || p.id===activeFilter ||
     (activeFilter==="collaborators" && p.role==="collaborator") ||
-    (activeFilter==="recipients" && p.role!=="collaborator"));
+    (activeFilter==="recipients" && p.role!=="collaborator"))
+    .filter(p=>dayFilter==="all" || greetingsOf(p.id).length>0)
+    .sort((a,b)=>latest(b.id)-latest(a.id) || a.name.localeCompare(b.name,"nb"));
+  const unreadTotal=items.filter(item=>item.revision>item.seenRevision).length;
+  function toggle(id:string) {
+    const next=new Set(open);
+    if(next.has(id)) next.delete(id); else {
+      next.add(id);
+      const unread=greetingsOf(id).filter(item=>item.revision>item.seenRevision);
+      if(unread.length) void greetings.read(calendar.id,unread).catch(error=>setFailure(authMessage(error)));
+    }
+    setOpen(next);
+  }
   async function remove(p:Participant) {
     if(!user || removing || !window.confirm(p.role==="collaborator"
       ? `Fjerne ${p.name} som samarbeidspartner? Personen mister redigeringstilgangen. En eventuell egen mottakerinvitasjon beholdes.`
@@ -55,27 +86,47 @@ export function OwnerParticipants({calendar,onOpenDoor,source}:{calendar:AdventC
       if(!p.email) throw new Error('E-postadressen til personen mangler. Prøv å oppdatere siden.');
       const {error}=await rpcForUser(user.id,p.role==="collaborator" ? 'revoke_luke_collaborator' : 'revoke_luke_invitation',
         {p_calendar_id:calendar.id,p_email:p.email});if(error) throw error;
-      if(selected===p.id) setSelected(null);await refresh();store.toast(`Tilgangen til ${p.name} er fjernet.`);
+      await refresh();store.toast(`Tilgangen til ${p.name} er fjernet.`);
     } catch(error){setFailure(authMessage(error));}finally{setRemoving(null);}
   }
-  return <section className="calendar-participants">
-    <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer med kalenderen</strong><span>{people.length}</span><Icon name="chevron" size={16}/></button>
+  return <section className="calendar-participants" id="hilsener">
+    <div className={`participants-row${onGreetingsChange ? " has-switch" : ""}`}>
+      <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer</strong><span>{people.length}</span>{unreadTotal>0 && <span className="participants-new">{unreadTotal} {unreadTotal===1 ? "ny hilsen" : "nye hilsener"}</span>}<Icon name="chevron" size={16}/></button>
+      {onGreetingsChange && <label className="greeting-inbox-switch" title={greetingsEnabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
+        <span className="greeting-inbox-switch-text">Tillat hilsener</span>
+        <span className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!greetingsEnabled} onChange={event=>onGreetingsChange(event.target.checked)}/><span className="switch"/></span>
+      </label>}
+    </div>
     {expanded && <div className="participants-content">
-      {(failure || error) && <p className="form-error" role="alert">{failure || error}<button className="text-link" type="button" onClick={()=>void refresh()}>Prøv igjen</button></p>}
-      {!data && !error ? <p role="status">Henter personer …</p> : !people.length ? <p className="field-help">Samarbeidspartnere og mottakere vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
+      {(failure || error || greetings.error) && <p className="form-error" role="alert">{failure || error || greetings.error}<button className="text-link" type="button" onClick={()=>{void refresh();void greetings.refresh();}}>Prøv igjen</button></p>}
+      {!data && !error ? <p role="status">Henter personer …</p> : !people.length && !previewPerson.length ? <p className="field-help">Samarbeidspartnere og mottakere vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
         <PersonFilters people={[{id:'collaborators',name:'Samarbeidspartnere',count:collaboratorCount},{id:'recipients',name:'Mottakere',count:recipientCount},...people]} value={activeFilter} onChange={setFilter} label="Velg personer med kalenderen" total={people.length}/>
-        {!visiblePeople.length && <p className="field-help">{activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
-        <ul className="participant-list">
-          {visiblePeople.map(p=><li key={p.id}>
-            <header className="participant-card-heading"><AvatarFigure className="participant-avatar" value={p.avatar} seed={p.name}/><div><strong>{p.name}</strong>{p.email && <span className="participant-email">{p.email}</span>}</div>
-              {calendar.access !== "collaborator" && <button className="icon-button" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p)}><Icon name="trash" size={16}/></button>}
-            </header>
-            {p.role==="collaborator" ? <p className="participant-progress">Samarbeidspartner · kan redigere kalenderen</p> : <><p className="participant-progress">{p.openedCount} av 24 luker åpnet</p>
-            <button className="button secondary small-button" type="button" onClick={()=>setSelected(p.id)}><Icon name="calendar" size={15}/>Se oversikt</button></>}
-          </li>)}
+        {days.length>0 && <PersonFilters people={days} value={dayFilter} total={items.length} onChange={setDayFilter} label="Velg dato for hilsenene"/>}
+        {!visiblePeople.length && <p className="field-help">{dayFilter!=="all" ? 'Ingen hilsener denne dagen.' : activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
+        <ul className="participant-list participant-grid">
+          {visiblePeople.flatMap(p=>{
+            const list=greetingsOf(p.id),isNew=list.some(item=>item.revision>item.seenRevision),shown=open.has(p.id) && list.length>0;
+            const card=<li key={p.id} className={`participant-card${isNew ? " has-new" : ""}${shown ? " is-open" : ""}`}>
+              <header className="participant-card-heading">
+                {p.id===PREVIEW_ID ? <span className="participant-avatar participant-avatar-self"><Icon name="message" size={16}/></span> : <AvatarFigure className="participant-avatar" value={p.avatar} seed={p.name}/>}
+                <div><strong>{p.name}</strong>{"email" in p && p.email && <span className="participant-email">{p.email}</span>}{p.role==="collaborator" && <span className="participant-email">Samarbeidspartner</span>}</div>
+                {p.id!==PREVIEW_ID && calendar.access !== "collaborator" && <button className="icon-button participant-remove" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p as Participant)}><Icon name="trash" size={14}/></button>}
+              </header>
+              {list.length>0 ? <button type="button" className={`participant-greeting${isNew ? " is-new" : ""}`} aria-expanded={shown} onClick={()=>toggle(p.id)}>
+                <Icon name="message" size={13}/><span><strong>{isNew ? "Ny hilsen" : "Se hilsen"}{list.length>1 ? ` (${list.length})` : ""}</strong><small>{sentAt(list[0].updatedAt)}</small></span><Icon name="chevron" size={13}/>
+              </button> : <span className="participant-greeting is-empty">Ingen hilsen</span>}
+            </li>;
+            if(!shown) return [card];
+            // Hilsenen(e) vises under kortet, over hele bredden.
+            return [card,<li key={`${p.id}:greetings`} className="participant-greetings">
+              {list.map(item=><article key={`${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`} className="participant-greeting-body">
+                <header><strong>{p.name}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt}>Sendt {sentAt(item.updatedAt)}</time></header>
+                {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${p.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${p.name}`}/>}
+              </article>)}
+            </li>];
+          })}
         </ul>
       </>}
     </div>}
-    {person && data && <CalendarOverview contentOnly calendar={calendar} opened={person.opened} available={data.available} summary={person.summary} onClose={()=>setSelected(null)} onOpenDoor={day=>{setSelected(null);onOpenDoor(day);}}/>}
   </section>;
 }

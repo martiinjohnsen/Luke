@@ -11088,3 +11088,52 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .award-arrow { display: inline-flex; flex: 0 0 auto; }
 .award-arrow.is-up { rotate: -90deg; }
 .award-arrow.is-down { rotate: 90deg; }
+
+/* Tallene i dagboksene: like høye sifre (ikke gammeldagse sifre som 4 og 7 som henger under linjen). */
+.quiz-day-number { font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; }
+
+/* Personer: små kort (seks i bredden på PC, tre på mobil) med «Se hilsen»; hilsenen åpnes under kortet over hele bredden. */
+.participants-row { position: relative; }
+.participants-row.has-switch .participants-toggle { padding-right: 190px; }
+.participants-new { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--primary); color: #fff !important; font-size: 10.5px !important; font-weight: 700; }
+.participants-content > .person-filters { margin-bottom: 4px; }
+.participant-list.participant-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; grid-auto-flow: row dense; }
+.participant-list.participant-grid > li.participant-card { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 7px; border-radius: 11px; min-width: 0; }
+.participant-grid .participant-card-heading { align-items: center; gap: 6px; }
+.participant-grid .participant-card-heading > div { gap: 1px; }
+.participant-grid .participant-card-heading strong { font-size: 11px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.participant-grid .participant-email { font-size: 9.5px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.participant-grid .participant-avatar { width: 26px; height: 28px; flex: 0 0 26px; border-radius: 7px; }
+.participant-avatar-self { display: grid; place-items: center; background: var(--primary-pale); color: var(--primary-dark); }
+.participant-grid .icon-button.participant-remove { width: 24px; height: 24px; min-height: 24px; flex: 0 0 24px; padding: 0; border-radius: 7px; }
+.participant-greeting { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 0; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: #ffffffb0; box-shadow: none; color: var(--primary-dark); font: inherit; text-align: left; cursor: pointer; }
+.participant-greeting > span { display: grid; min-width: 0; flex: 1; }
+.participant-greeting strong { font-size: 10.5px !important; color: inherit; }
+.participant-greeting small { font-size: 9.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.participant-greeting > svg:last-child { flex: 0 0 auto; color: var(--muted); transition: rotate .2s; }
+.participant-greeting[aria-expanded=true] > svg:last-child { rotate: 90deg; }
+.participant-greeting.is-new { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 12%, #fff); padding: 3px 5px; }
+.participant-greeting.is-empty { display: block; border: 0; background: none; padding: 4px 2px; font-size: 10px; color: var(--muted); cursor: default; }
+.participant-card.has-new { border-color: color-mix(in srgb, var(--primary) 55%, var(--line)) !important; }
+.participant-card.is-open { border-color: var(--primary) !important; }
+.participant-list.participant-grid > li.participant-greetings { grid-column: 1 / -1; display: grid; gap: 8px; padding: 0; border: 0; background: none; }
+.participant-greeting-body { display: grid; gap: 7px; padding: 12px 14px; border: 1px solid var(--primary); border-radius: 12px; background: #fff; }
+.participant-greeting-body > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 12px; }
+.participant-greeting-body > header strong { font-size: 13px !important; }
+.participant-greeting-body > header span, .participant-greeting-body > header time { color: var(--muted); font-size: 11px; }
+.participant-greeting-body > header time { margin-left: auto; }
+.participant-greeting-body > p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; line-height: 1.55; color: var(--ink, inherit); }
+.participant-greeting-body > img { display: block; max-width: min(100%, 420px); max-height: 340px; object-fit: contain; border-radius: 10px; justify-self: start; }
+@media (max-width: 1100px) { .participant-list.participant-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .participant-list.participant-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .participant-list.participant-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .participant-list.participant-grid > li.participant-card { padding: 6px; gap: 5px; flex-wrap: nowrap; }
+  .participant-grid .participant-card-heading { flex-wrap: nowrap; }
+  .participant-grid .participant-card-heading > div { flex-basis: auto; }
+  .participant-grid .participant-avatar { width: 22px; height: 24px; flex-basis: 22px; }
+  .participant-grid .participant-email { display: none; }
+  .participants-row.has-switch .participants-toggle { padding-right: 150px; }
+  .participants-row .greeting-inbox-switch-text { font-size: 11px; }
+}
+@media (max-width: 380px) { .participant-list.participant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

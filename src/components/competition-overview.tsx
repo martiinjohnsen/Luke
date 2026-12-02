@@ -374,7 +374,7 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
         const badges = awardsFor(person, people, salt);
         return (
           <li key={person.id} className={`${person.self ? "is-self" : ""}${!all && position >= 10 ? " is-outside" : ""}${rank <= 3 ? ` place-${rank}` : ""}`}>
-            <span className="leaderboard-rank">{rank}.</span>
+            <span className="leaderboard-rank">{rank}</span>
             <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
             <span className="leaderboard-name">
               <span className="leaderboard-name-line">
@@ -623,7 +623,7 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
             const { done, started, points } = statusOf(item);
             // Resultatene for en dag vises først når alt den dagen er gjennomført.
             const expanded = open === day && !locked && done;
-            const status = locked ? `Åpner ${day}. desember` : done ? `${label} · ${points} poeng` : started && item.count > 1 ? "Ikke gjennomført alt" : "Ikke gjennomført";
+            const status = locked ? `Åpner ${day}. desember` : done ? `${points} poeng` : started && item.count > 1 ? "Ikke gjennomført alt" : "Ikke gjennomført";
             return (
               <section key={day} className={`own-results-day${expanded ? " is-open" : ""}${locked || !done ? " is-locked" : ""}`}>
                 <button type="button" aria-expanded={expanded} disabled={locked || !done} onClick={() => setOpen(expanded ? null : day)}>
@@ -663,7 +663,7 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
           <section key={day} className={`group-quiz-day${openDays.has(day) ? " is-open" : ""}`}>
             <button type="button" className="group-quiz-day-toggle" aria-expanded={openDays.has(day)} disabled={locked} onClick={() => toggleDay(day)}>
               <span className="quiz-day-number">{day}</span>
-              <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${label} · ${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
+              <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
               {!locked && <Icon name="chevron" size={16} />}
             </button>
             {openDays.has(day) && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
@@ -997,7 +997,7 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
             const place = rankOf.get(person.id) ?? 0;
             return (
               <li key={person.id} className={`${person.self ? "is-self" : ""}${!all && position >= 10 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>
-                <span className="leaderboard-rank">{place}.</span>
+                <span className="leaderboard-rank">{place}</span>
                 <AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} />
                 <span className="leaderboard-name"><span className="leaderboard-name-line"><span>{person.name}</span>{person.self && person.name !== "Du" && <small className="leaderboard-you">Du</small>}</span></span>
                 <span className="leaderboard-score"><strong>{points(person)}<span> poeng</span></strong></span>
