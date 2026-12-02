@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { askConfirm } from "@/lib/confirm";
 import { PAID_SHARING_ENABLED } from "@/lib/sharing-mode";
 import { PaidShareDialog } from "./paid-share-dialog";
 import { useEffect, useId, useRef, useState } from "react";
@@ -57,7 +58,7 @@ function FreeShareDialog({calendar,onClose}:ShareDialogProps) {
   const [composing,setComposing]=useState(false),[collaborating,setCollaborating]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmStop,setConfirmStop]=useState(false);
   const busyRef=useRef(false);
   async function revoke(email:string) {
-    if (busyRef.current || !window.confirm(`Trekke tilbake invitasjonen til ${email}? Invitasjonslenken og kalendertilgangen slutter å fungere for denne personen. Fremdrift og quizforsøk beholdes.`)) return;
+    if (busyRef.current || !(await askConfirm({title:"Trekke tilbake invitasjonen?",message:`Invitasjonslenken og kalendertilgangen slutter å fungere for ${email}. Fremdrift og quizforsøk beholdes.`,confirm:"Trekk tilbake",danger:true}))) return;
     busyRef.current=true;setBusy(true);setError('');
     try {
       const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_invitation',{p_calendar_id:calendar.id,p_email:email});

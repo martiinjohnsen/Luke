@@ -16,6 +16,7 @@ import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { CollaboratorComposer, CollaboratorList } from "./collaborator-share";
 import { shortName, useParticipants } from "./calendar-participants";
+import { askConfirm } from "@/lib/confirm";
 
 function useInvitations(calendarId: string, enabled: boolean) {
   const {user} = useAccount();
@@ -54,7 +55,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   const [composing,setComposing]=useState(!!initialOrderId),[collaborating,setCollaborating]=useState(false),[purchaseId,setPurchaseId]=useState(initialOrderId),[error,setError]=useState(''),[busy,setBusy]=useState(false),[confirmStop,setConfirmStop]=useState(false);
   const busyRef=useRef(false);
   async function revoke(email:string) {
-    if (busyRef.current || !window.confirm(`Trekke tilbake invitasjonen til ${email}? Invitasjonslenken og kalendertilgangen slutter å fungere for denne personen. Fremdrift og quizforsøk beholdes.`)) return;
+    if (busyRef.current || !(await askConfirm({title:"Trekke tilbake invitasjonen?",message:`Invitasjonslenken og kalendertilgangen slutter å fungere for ${email}. Fremdrift og quizforsøk beholdes.`,confirm:"Trekk tilbake",danger:true}))) return;
     busyRef.current=true;setBusy(true);setError('');
     try {
       const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_invitation',{p_calendar_id:calendar.id,p_email:email});
@@ -65,7 +66,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
   }
   const [showAll,setShowAll]=useState(false);
   async function removeMember(name:string,email:string,refresh:()=>Promise<void>) {
-    if (busyRef.current || !window.confirm(`Fjerne ${name} (${email})? Personen mister tilgangen til kalenderen. Fremdrift og quizforsøk beholdes.`)) return;
+    if (busyRef.current || !(await askConfirm({title:`Fjerne ${name}?`,message:`${email} mister tilgangen til kalenderen. Fremdrift og quizforsøk beholdes.`,confirm:"Fjern",danger:true}))) return;
     busyRef.current=true;setBusy(true);setError('');
     try {
       const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_invitation',{p_calendar_id:calendar.id,p_email:email});
@@ -75,7 +76,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
     finally {busyRef.current=false;setBusy(false);}
   }
   async function revokeLink(orderId:string,count:number) {
-    if (busyRef.current || !window.confirm(`Fjerne lenken? ${count ? `${count} ${count===1 ? "person" : "personer"} som har koblet seg til via lenken, mister tilgangen.` : "Ingen har koblet seg til ennå."} Kjøpet blir ledig, så du kan dele på nytt.`)) return;
+    if (busyRef.current || !(await askConfirm({title:"Fjerne lenken?",message:`${count ? `${count} ${count===1 ? "person" : "personer"} som har koblet seg til via lenken, mister tilgangen.` : "Ingen har koblet seg til ennå."} Kjøpet blir ledig, så du kan dele på nytt.`,confirm:"Fjern lenken",danger:true}))) return;
     busyRef.current=true;setBusy(true);setError('');
     try {
       const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_share_link',{p_order_id:orderId});
@@ -125,7 +126,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
     if (busyRef.current) return;
     const address=recipientEmail(newEmail);
     if (!address) {setError('Skriv én gyldig e-postadresse.');return;}
-    if (!window.confirm(`Sende delingen til ${address} i stedet? ${order.emails?.[0] ?? 'Den gamle adressen'} mister tilgangen, og den gamle lenken slutter å virke.`)) return;
+    if (!(await askConfirm({title:`Sende til ${address}?`,message:`${order.emails?.[0] ?? 'Den gamle adressen'} mister tilgangen, og den gamle lenken slutter å virke.`,confirm:"Send"}))) return;
     busyRef.current=true;setBusy(true);setError('');
     try {
       await store.syncNow();

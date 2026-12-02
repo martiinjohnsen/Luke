@@ -9,6 +9,7 @@ import {Icon} from './icons';
 import {AvatarFigure} from './avatar';
 import {PersonFilters} from './person-filters';
 import {useGreetings} from './greetings-provider';
+import {askConfirm} from '@/lib/confirm';
 import {greetingsForCalendar} from '@/lib/greetings';
 import {MediaImage,AudioPlayer} from './media';
 export function useParticipants(calendarId:string,enabled=true) {
@@ -83,9 +84,9 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
     setOpen(next);
   }
   async function remove(p:Participant) {
-    if(!user || removing || !window.confirm(p.role==="collaborator"
-      ? `Fjerne ${p.name} som samarbeidspartner? Personen mister redigeringstilgangen. En eventuell egen mottakerinvitasjon beholdes.`
-      : `Fjerne ${p.name} som mottaker? Invitasjonslenken slutter å fungere. Fremdrift og quizforsøk beholdes.`)) return;
+    if(!user || removing || !(await askConfirm(p.role==="collaborator"
+      ? {title:`Fjerne ${p.name}?`,message:'Personen mister redigeringstilgangen som samarbeidspartner. En eventuell egen mottakerinvitasjon beholdes.',confirm:'Fjern',danger:true}
+      : {title:`Fjerne ${p.name}?`,message:'Personen mister tilgangen til kalenderen, og invitasjonslenken slutter å fungere for personen. Fremdrift og quizforsøk beholdes.',confirm:'Fjern',danger:true}))) return;
     setRemoving(p.id);setFailure('');
     try {
       if(!p.email) throw new Error('E-postadressen til personen mangler. Prøv å oppdatere siden.');

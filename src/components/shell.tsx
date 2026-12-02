@@ -11,6 +11,7 @@ import { InstallButton } from "./pwa";
 import { Dialog } from "./dialog";
 import { NewCalendar, startNew } from "./new-calendar";
 import { StartConfirmHost } from "./start-confirm";
+import { ConfirmHost } from "./confirm-host";
 import { gettingStarted } from "@/lib/getting-started";
 import { navigationScroll, type NavigationScroll } from "@/lib/mobile-navigation";
 const links: { href: string; name: string; mobile: string; icon: IconName }[] =
@@ -228,6 +229,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <NewCalendar onClose={() => setNewCalendar(false)} />
       )}{" "}
       <StartConfirmHost />
+      <ConfirmHost />
       {help && (
         <Dialog title={gettingStarted.title} onClose={() => setHelp(false)}>
           <div className="help-content">

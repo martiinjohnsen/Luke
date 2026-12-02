@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { askConfirm } from "@/lib/confirm";
 import { useStore } from "./provider";
 import { Icon, type IconName } from "./icons";
 import { Artwork } from "./artwork";
@@ -135,10 +136,10 @@ export function CalendarEditor({ id }: { id: string }) {
       (filter === "filled" && isDoorComplete(door)) ||
       (filter === "empty" && !isDoorComplete(door)),
   );
-  function closeSettings() {
+  async function closeSettings() {
     if (
       settingsDirty &&
-      !window.confirm("Forkaste endringene i innstillingene?")
+      !(await askConfirm({ title: "Forkaste endringene?", message: "Endringene i innstillingene er ikke lagret.", confirm: "Forkast", danger: true }))
     )
       return;
     setSettings(false);
@@ -176,13 +177,9 @@ export function CalendarEditor({ id }: { id: string }) {
             className="button secondary"
             href={`/calendar/${id}/preview`}
             onClick={(event) => {
-              if (
-                settingsDirty &&
-                !window.confirm(
-                  "Du har ulagrede innstillinger. Gå videre likevel?",
-                )
-              )
-                event.preventDefault();
+              if (!settingsDirty) return;
+              event.preventDefault();
+              void askConfirm({ title: "Gå videre?", message: "Du har ulagrede innstillinger.", confirm: "Gå videre" }).then((ok) => { if (ok) router.push(`/calendar/${id}/preview`); });
             }}
           >
             <Icon name="eye" size={17} />
@@ -593,7 +590,8 @@ function CalendarSettings({
           type="button"
           className="button secondary"
           onClick={() => {
-            if (!dirty || window.confirm("Forkaste endringene?")) onDone();
+            if (!dirty) { onDone(); return; }
+            void askConfirm({ title: "Forkaste endringene?", message: "Endringene er ikke lagret.", confirm: "Forkast", danger: true }).then((ok) => { if (ok) onDone(); });
           }}
         >
           Avbryt

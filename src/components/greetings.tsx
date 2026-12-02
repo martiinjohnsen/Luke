@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { askConfirm } from "@/lib/confirm";
 import Link from "next/link";
 import { compressImage } from "@/lib/storage";
 import { uploadMedia } from "@/lib/cloud/media";
@@ -46,7 +47,7 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
     finally{if(alive.current && uploadToken.current===attempt) setBusy(false);}
   }
   const blocked=busy || audioBusy || saving;
-  function close(){if(saving) return;if((!dirty && !busy && !audioBusy) || window.confirm("Lukke uten å lagre hilsenen?")) onClose();}
+  async function close(){if(saving) return;if((!dirty && !busy && !audioBusy) || await askConfirm({title:"Lukke uten å lagre?",message:"Hilsenen er ikke lagret.",confirm:"Lukk",danger:true})) onClose();}
   return <Dialog title={`En hilsen tilbake · ${day}. desember`} onClose={close} className="greeting-dialog" footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={close}>Lukk</button><button type="submit" form={formId} className="button primary" disabled={blocked || changedElsewhere || (!draft.body.trim() && !draft.image && !draft.audio)}>{saving ? "Lagrer …" : revision ? "Oppdater hilsen" : "Send hilsen"}<Icon name="heart" size={16}/></button></div>}>
   <form id={formId} className="greeting-form" onSubmit={async event=>{
     event.preventDefault();if(blocked || changedElsewhere) return;setSaving(true);setError("");

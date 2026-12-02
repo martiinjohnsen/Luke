@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useState } from "react";
+import { askConfirm } from "@/lib/confirm";
 import type { AdventCalendar } from "@/lib/model";
 import { billingRequest } from "@/lib/billing-client";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
@@ -33,7 +34,7 @@ export function CollaboratorList({ calendarId }: { calendarId: string }) {
     return () => { alive = false; clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [user?.id, calendarId]);
   async function revoke(email: string) {
-    if (!user || removing || !window.confirm(`Fjerne ${email} som samarbeidspartner? Personen mister redigeringstilgangen.`)) return;
+    if (!user || removing || !(await askConfirm({ title: "Fjerne samarbeidspartneren?", message: `${email} mister redigeringstilgangen.`, confirm: "Fjern", danger: true }))) return;
     setRemoving(email);
     try {
       const { error } = await rpcForUser(user.id, "revoke_luke_collaborator", { p_calendar_id: calendarId, p_email: email });
