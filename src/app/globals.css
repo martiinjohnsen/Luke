@@ -11164,3 +11164,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .participant-grid .participant-card-heading { align-items: center; }
 .participant-grid .participant-card-heading strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 .participant-grid .participant-email { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; word-break: normal !important; overflow-wrap: normal !important; }
+
+/* Personkortene: søppelbøtta har samme røde stil som de andre slett-knappene. */
+.participant-grid .icon-button.participant-remove { border: 1px solid #b77a8829; background: #e9ccd62d; background-image: none; box-shadow: none; color: #a3576a; }
+.participant-grid .icon-button.participant-remove:hover:not(:disabled) { background: #e6bfcc66; }
