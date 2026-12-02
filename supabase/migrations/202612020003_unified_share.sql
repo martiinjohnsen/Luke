@@ -111,7 +111,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('email','Lenke','link',true,'orderId',o.id,'active',o.link_active,'createdAt',o.created_at,
       'kinds',jsonb_build_array('group'),'accepted',true,'hasAccess',true,
       'count',(select count(*)::integer from public.luke_link_members l where l.order_id=o.id),
-      'members',(select coalesce(jsonb_agg(md5(p_calendar_id||':'||l.user_id::text)),'[]') from public.luke_link_members l where l.order_id=o.id)) order by o.created_at),'[]') into links
+      'members',(select coalesce(jsonb_agg(l.user_id::text),'[]') from public.luke_link_members l where l.order_id=o.id)) order by o.created_at),'[]') into links
     from public.luke_share_orders o where o.calendar_id=p_calendar_id and o.owner_id=uid and o.kind='group' and o.link_token is not null
       and o.removed_at is null;
   select coalesce(jsonb_agg(jsonb_build_object('email',r.email,'blocked',true,'kinds','[]'::jsonb,'accepted',false,'hasAccess',false,'createdAt',null,
