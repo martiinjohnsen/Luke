@@ -44,7 +44,7 @@ function sentAt(value:string) {
 }
 const PREVIEW_ID="__preview";
 /** Fornavn og forbokstavene i resten av navnet: «Signe Norevik Solberg» blir «Signe N. S.». */
-function shortName(name:string) {
+export function shortName(name:string) {
   const [first,...rest]=name.trim().split(/\s+/);
   return [first,...rest.map(part=>`${part.charAt(0).toUpperCase()}.`)].join(" ");
 }

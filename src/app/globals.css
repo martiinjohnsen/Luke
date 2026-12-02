@@ -11172,3 +11172,15 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* «Del» og «Stikk av med … p»: vanlige hvite knapper (ikke gull). */
 .steal-choice.is-share, .gamble-choice.is-stop { --tone: var(--theme-color, var(--primary)); color: var(--primary-dark); background-color: #fff; border-color: var(--line); }
 .steal-choice.is-share.is-picked { background-color: color-mix(in srgb, var(--tone) 16%, #fff); border-color: color-mix(in srgb, var(--tone) 55%, transparent); color: var(--primary-dark); }
+
+/* Del kalenderen: «Vis alle» under lenken – enkel liste uten avatarer eller bokser: kort navn, full e-post og slett. */
+.invitation-list > li { flex-wrap: wrap; }
+.member-list, .member-list-status { flex: 0 0 100%; }
+.member-list { list-style: none; margin: 4px 0 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: grid; gap: 0; }
+.member-list > li { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); font-size: 12.5px; }
+.member-list > li:last-child { border-bottom: 0; }
+.member-list strong { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--primary-dark); }
+.member-list span { color: var(--muted); overflow-wrap: anywhere; }
+.member-list .icon-button.member-remove { width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 7px; border: 1px solid #b77a8829; background: #e9ccd62d; background-image: none; box-shadow: none; color: #a3576a; }
+.member-list .icon-button.member-remove:hover:not(:disabled) { background: #e6bfcc66; }
+@media (max-width: 600px) { .member-list > li { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; } .member-list strong { grid-column: 1; } .member-list span { grid-column: 1; grid-row: 2; font-size: 11.5px; } .member-list .member-remove { grid-column: 2; grid-row: 1 / span 2; } }

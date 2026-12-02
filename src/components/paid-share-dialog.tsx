@@ -15,6 +15,7 @@ import { useStore } from "./provider";
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { CollaboratorComposer, CollaboratorList } from "./collaborator-share";
+import { shortName, useParticipants } from "./calendar-participants";
 
 function useInvitations(calendarId: string, enabled: boolean) {
   const {user} = useAccount();
@@ -59,6 +60,17 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_invitation',{p_calendar_id:calendar.id,p_email:email});
       if (error) throw error;
       await invitations.refresh();store.toast('Invitasjonen er trukket tilbake.');
+    } catch(error) {setError(authMessage(error));}
+    finally {busyRef.current=false;setBusy(false);}
+  }
+  const [showAll,setShowAll]=useState(false);
+  async function removeMember(name:string,email:string,refresh:()=>Promise<void>) {
+    if (busyRef.current || !window.confirm(`Fjerne ${name} (${email})? Personen mister tilgangen til kalenderen. Fremdrift og quizforsøk beholdes.`)) return;
+    busyRef.current=true;setBusy(true);setError('');
+    try {
+      const {error}=await rpcForUser(user?.id ?? null,'revoke_luke_invitation',{p_calendar_id:calendar.id,p_email:email});
+      if (error) throw error;
+      await Promise.all([refresh(),invitations.refresh()]);store.toast(`${name} er fjernet.`);
     } catch(error) {setError(authMessage(error));}
     finally {busyRef.current=false;setBusy(false);}
   }
@@ -179,7 +191,9 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
           <h4>Invitasjoner <span>{invitations.items?.length ?? ''}</span></h4>
           {invitations.error ? <p className="form-error" role="alert">{invitations.error}<button className="text-link" type="button" onClick={()=>void invitations.refresh()}>Prøv igjen</button></p> : !invitations.items ? <p className="field-help" role="status">Henter invitasjoner …</p> : !invitations.items.length ? <p className="field-help">Ingen invitasjoner ennå.</p> : <ul className="invitation-list">{invitations.items.map(item=>item.link ? <li key={`link-${item.orderId}`}>
             <div><strong>Lenke</strong><span>Gruppe · {item.count ?? 0} har koblet seg til{item.active ? '' : ' · slått av'}</span></div>
+            {(item.count ?? 0)>0 && <button className="button secondary small-button" type="button" aria-expanded={showAll} onClick={()=>setShowAll(!showAll)}>{showAll ? 'Skjul' : 'Vis alle'}</button>}
             <button className="icon-button" type="button" aria-label="Fjern lenken og alle som kom inn via den" title="Fjern lenken" disabled={busy} onClick={()=>void revokeLink(item.orderId!,item.count ?? 0)}><Icon name="trash" size={16}/></button>
+            {showAll && <MemberList calendarId={calendar.id} busy={busy} onRemove={removeMember}/>}
           </li> : <li key={item.email}>
             <div><strong>{item.email}</strong><span>{item.kinds.includes('group') ? 'Gruppe' : 'Enkeltperson'} · {item.hasAccess ? 'Har kalenderen' : item.accepted ? 'Kan legges til igjen' : 'Ikke åpnet'}</span></div>
             <button className="icon-button" type="button" aria-label={`Trekk tilbake invitasjonen til ${item.email}`} title="Trekk tilbake invitasjonen" disabled={busy} onClick={()=>void revoke(item.email)}><Icon name="trash" size={16}/></button>
@@ -197,4 +211,17 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
       <p className="field-help">Kun til eget bruk. Sikkerhetskopien inneholder også luker som ennå ikke har åpnet.</p>
     </div>
   </Dialog>;
+}
+
+/** Alle mottakerne (som kom inn via lenken): kort navn og full e-post på hver rad, med slett-knapp. */
+function MemberList({calendarId,busy,onRemove}:{calendarId:string;busy:boolean;onRemove:(name:string,email:string,refresh:()=>Promise<void>)=>Promise<void>}) {
+  const source=useParticipants(calendarId);
+  const people=(source.data?.participants ?? []).filter(person=>person.role!=='collaborator' && person.email).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  if (source.error) return <p className="form-error member-list-status" role="alert">{source.error}</p>;
+  if (!source.data) return <p className="field-help member-list-status" role="status">Henter personer …</p>;
+  return <ul className="member-list">{people.map(person=><li key={person.id}>
+    <strong title={person.name}>{shortName(person.name)}</strong>
+    <span title={person.email}>{person.email}</span>
+    <button className="icon-button member-remove" type="button" aria-label={`Fjern ${person.name}`} title="Fjern" disabled={busy} onClick={()=>void onRemove(person.name,person.email!,source.refresh)}><Icon name="trash" size={14}/></button>
+  </li>)}</ul>;
 }
