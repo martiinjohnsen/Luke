@@ -11253,3 +11253,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .share-link-row .button { flex: 1 1 100%; justify-content: center; }
   .share-composer.invitation-composer { padding: 14px; }
 }
+/* Blokkerte kontoer: enkle rader som i «Vis alle», ikke bokser */
+.member-list.blocked-list { margin: 0; padding: 0; border-top: 0; }
+.member-list.blocked-list .button { min-height: 28px; padding: 4px 12px; margin: 0; font-size: 12px; }
+@media (max-width: 600px) { .member-list.blocked-list > li { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; } .member-list.blocked-list strong { grid-column: 1; } .member-list.blocked-list span { grid-column: 1; grid-row: 2; font-size: 11.5px; } .member-list.blocked-list .button { grid-column: 2; grid-row: 1 / span 2; } }

@@ -241,8 +241,9 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
           {!!blocked.length && <section className="invitation-list-section blocked-list-section" aria-label="Blokkerte kontoer">
             <h4>Blokkerte kontoer <span>{blocked.length}</span></h4>
             <p className="field-help">Disse kan ikke koble seg til med lenke eller invitasjon. Angre for å slippe dem inn igjen.</p>
-            <ul className="invitation-list">{blocked.map(item=><li key={`blocked-${item.email}`}>
-              <div><strong>{item.name ? shortName(item.name) : item.email}</strong>{item.name && <span>{item.email}</span>}</div>
+            <ul className="member-list blocked-list">{blocked.map(item=><li key={`blocked-${item.email}`}>
+              <strong title={item.name || item.email}>{item.name ? shortName(item.name) : '–'}</strong>
+              <span title={item.email}>{item.email}</span>
               <button className="button secondary small-button" type="button" disabled={busy} onClick={()=>void unblock(item.email,item.name)}>Angre</button>
             </li>)}</ul>
           </section>}
