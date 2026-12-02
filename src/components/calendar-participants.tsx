@@ -43,6 +43,11 @@ function sentAt(value:string) {
   return `${date.toLocaleDateString("nb-NO",{day:"numeric",month:"short"})} kl. ${date.toLocaleTimeString("nb-NO",{hour:"2-digit",minute:"2-digit"}).replace(":",".")}`;
 }
 const PREVIEW_ID="__preview";
+/** Fornavn og forbokstavene i resten av navnet: «Signe Norevik Solberg» blir «Signe N. S.». */
+function shortName(name:string) {
+  const [first,...rest]=name.trim().split(/\s+/);
+  return [first,...rest.map(part=>`${part.charAt(0).toUpperCase()}.`)].join(" ");
+}
 /** Personer med kalenderen og hilsenene deres: små kort (seks i bredden på PC), «Se hilsen» åpner hilsenen under kortet. */
 export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsChange}:{calendar:AdventCalendar;onOpenDoor?:(day:number)=>void;source:ReturnType<typeof useParticipants>;greetingsEnabled?:boolean;onGreetingsChange?:(on:boolean)=>void}) {
   const {data,error,refresh}=source,{user}=useAccount(),store=useStore(),greetings=useGreetings();
@@ -109,7 +114,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
             const card=<li key={p.id} className={`participant-card${isNew ? " has-new" : ""}${shown ? " is-open" : ""}`}>
               <header className="participant-card-heading">
                 {p.id===PREVIEW_ID ? <span className="participant-avatar participant-avatar-self"><Icon name="message" size={16}/></span> : <AvatarFigure className="participant-avatar" value={p.avatar} seed={p.name}/>}
-                <div><strong>{p.name}</strong>{"email" in p && p.email && <span className="participant-email">{p.email}</span>}{p.role==="collaborator" && <span className="participant-email">Samarbeidspartner</span>}</div>
+                <div><strong title={p.name}>{p.id===PREVIEW_ID ? p.name : shortName(p.name)}</strong>{"email" in p && p.email && <span className="participant-email" title={p.email}>{p.email}</span>}{p.role==="collaborator" && <span className="participant-email">Samarbeidspartner</span>}</div>
                 {p.id!==PREVIEW_ID && calendar.access !== "collaborator" && <button className="icon-button participant-remove" aria-label={`Fjern tilgangen til ${p.name}`} title="Fjern tilgang" disabled={removing!==null} type="button" onClick={()=>void remove(p as Participant)}><Icon name="trash" size={14}/></button>}
               </header>
               {list.length>0 ? <button type="button" className={`participant-greeting${isNew ? " is-new" : ""}`} aria-expanded={shown} onClick={()=>toggle(p.id)}>
