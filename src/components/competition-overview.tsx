@@ -983,7 +983,6 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
   const climbed = extremes(played, climbOf, true), fell = extremes(played, climbOf, false);
   const join = (all: string[]) => all.length > 1 ? `${all.slice(0, -1).join(", ")} og ${all[all.length - 1]}` : all.join("");
   const names = (list: Participant[]) => <><span className="name-full">{join(list.map((person) => person.name))}</span><span className="name-first">{join(list.map((person) => firstName(person.name, shown)))}</span></>;
-  const none = <span className="own-results-none">Ingen</span>;
   const [all, setAll] = useState(false);
   const top = all ? ranked : [...ranked.slice(0, 10), ...ranked.slice(10).filter((person) => person.self)];
   return (
@@ -1007,16 +1006,16 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
           })}</ol> : <p className="field-help">Ingen gjennomførte konkurransene i går.</p>}
           <ShowAll all={all} total={ranked.length} onChange={setAll} />
         </section>
-        <section className="own-results yesterday-awards" aria-label="Gårsdagens utmerkelser">
+        <section className="competition-awards-section yesterday-award-boxes" aria-label="Gårsdagens utmerkelser">
           <h3>Gårsdagens utmerkelser</h3>
-          <dl className="own-results-stats">
-            <div><dt>Mest poeng</dt><dd>{most ? <>{names(most.people)}<span className="yesterday-value">{most.value} poeng</span></> : none}</dd></div>
-            <div><dt>Minst poeng</dt><dd>{least && most && least.value !== most.value ? <>{names(least.people)}<span className="yesterday-value">{least.value} poeng</span></> : none}</dd></div>
-            <div><dt>Raskeste tid</dt><dd className="is-fast">{fastest ? <>{names(fastest.people)}<span className="yesterday-value"><Icon name="hourglass" size={13} />{stopwatch(fastest.value)}</span></> : none}</dd></div>
-            <div><dt>Tregeste tid</dt><dd className="is-slow">{slowest && fastest && slowest.value !== fastest.value ? <>{names(slowest.people)}<span className="yesterday-value"><Icon name="hourglass" size={13} />{stopwatch(slowest.value)}</span></> : none}</dd></div>
-            <div><dt>Klatret flest plasser</dt><dd>{climbed && climbed.value > 0 ? <>{names(climbed.people)}<span className="yesterday-value"><RankChange climb={climbed.value} /></span></> : none}</dd></div>
-            <div><dt>Falt flest plasser</dt><dd>{fell && fell.value < 0 ? <>{names(fell.people)}<span className="yesterday-value"><RankChange climb={fell.value} /></span></> : none}</dd></div>
-          </dl>
+          <div className="quiz-key-numbers competition-awards">
+            <div><small>Mest poeng</small><strong><Icon name="trophy" size={19} />{most ? names(most.people) : "Ingen"}</strong><span className="award-detail">{most ? `${most.value} poeng` : ""}</span></div>
+            <div><small>Minst poeng</small><strong><Icon name="thumbdown" size={19} />{least && most && least.value !== most.value ? names(least.people) : "Ingen"}</strong><span className="award-detail">{least && most && least.value !== most.value ? `${least.value} poeng` : ""}</span></div>
+            <div><small>Raskeste tid</small><strong><Icon name="hourglass" size={19} />{fastest ? names(fastest.people) : "Ingen"}</strong><span className="award-detail">{fastest ? stopwatch(fastest.value) : ""}</span></div>
+            <div><small>Tregeste tid</small><strong><Icon name="turtle" size={19} />{slowest && fastest && slowest.value !== fastest.value ? names(slowest.people) : "Ingen"}</strong><span className="award-detail">{slowest && fastest && slowest.value !== fastest.value ? stopwatch(slowest.value) : ""}</span></div>
+            <div><small>Klatret flest plasser</small><strong><span className="award-arrow is-up"><Icon name="arrow" size={19} /></span>{climbed && climbed.value > 0 ? names(climbed.people) : "Ingen"}</strong><span className="award-detail">{climbed && climbed.value > 0 ? `${climbed.value} ${climbed.value === 1 ? "plass" : "plasser"} opp` : ""}</span></div>
+            <div><small>Falt flest plasser</small><strong><span className="award-arrow is-down"><Icon name="arrow" size={19} /></span>{fell && fell.value < 0 ? names(fell.people) : "Ingen"}</strong><span className="award-detail">{fell && fell.value < 0 ? `${-fell.value} ${fell.value === -1 ? "plass" : "plasser"} ned` : ""}</span></div>
+          </div>
         </section>
       </div>
     </Dialog>
