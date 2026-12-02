@@ -70,7 +70,7 @@ export function usePreviewProgress(userId: string | null, calendarId: string, ye
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
     // Reconcile after reconnects even when realtime is temporarily unavailable.
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, 45000);
     return () => {
       cancelled = true;
       clearInterval(timer);

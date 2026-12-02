@@ -369,7 +369,7 @@ export function Provider({ children }: { children: ReactNode }) {
       );
     };
     schedule();
-    const poll=setInterval(resume,30000);
+    const poll=setInterval(resume,75000+Math.random()*30000);
     return () => {
       clearInterval(poll);
       clearTimeout(debounce);

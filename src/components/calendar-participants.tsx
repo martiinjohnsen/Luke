@@ -19,22 +19,24 @@ export function useParticipants(calendarId:string,enabled=true) {
   const refresh=useRef<()=>Promise<void>>(async()=>{});
   useEffect(()=>{
     if(!user || !enabled) return;
-    let alive=true,running=false,again=false;
+    let alive=true,running=false,again=false,last=0,soon:ReturnType<typeof setTimeout>|undefined;
     const load=async()=>{
       if(running){again=true;return;}
-      running=true;
+      running=true;last=Date.now();
       try {const {data,error}=await rpcForUser(user.id,'get_luke_participants',{p_calendar_id:calendarId});if(error) throw error;
         if(alive) setState({identity,data:data as Participants,error:''});
       } catch(error) {if(alive) setState(previous=>previous.identity===identity ? {...previous,error:authMessage(error)} : {identity,error:authMessage(error)});}
       finally{running=false;if(again && alive){again=false;void load();}}
     };
     refresh.current=load;void load();
-    const resume=()=>{if(document.visibilityState==='visible') void load();};
-    const channel=supabase().channel(`participants:${identity}`).on('postgres_changes',{event:'*',schema:'public',table:'luke_updates',filter:`calendar_id=eq.${calendarId}`},()=>void load()).subscribe();
-    const poll=setInterval(resume,30000);
+    // Sjeldnere og spredt: fokus henter bare hvis det er over 20 s siden sist, endringsvarsler samles med litt tilfeldig forsinkelse.
+    const resume=()=>{if(document.visibilityState==='visible' && Date.now()-last>20000) void load();};
+    const nudge=()=>{clearTimeout(soon);soon=setTimeout(()=>{if(document.visibilityState==='visible') void load();},1500+Math.random()*4000);};
+    const channel=supabase().channel(`participants:${identity}`).on('postgres_changes',{event:'*',schema:'public',table:'luke_updates',filter:`calendar_id=eq.${calendarId}`},nudge).subscribe();
+    const poll=setInterval(()=>{if(document.visibilityState==='visible') void load();},75000+Math.random()*30000);
     window.addEventListener('focus',resume);window.addEventListener('online',resume);
     document.addEventListener('visibilitychange',resume);
-    return ()=>{alive=false;clearInterval(poll);void supabase().removeChannel(channel);window.removeEventListener('focus',resume);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);};
+    return ()=>{alive=false;clearInterval(poll);clearTimeout(soon);void supabase().removeChannel(channel);window.removeEventListener('focus',resume);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);};
   },[identity,enabled]);
   return {...(state.identity===identity ? state : {error:'',data:undefined}),refresh:()=>refresh.current()};
 }

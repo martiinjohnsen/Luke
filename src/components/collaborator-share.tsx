@@ -30,7 +30,7 @@ export function CollaboratorList({ calendarId }: { calendarId: string }) {
     void load();
     const refresh = () => { if (document.visibilityState === "visible") void load(); };
     window.addEventListener("focus", refresh);
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, 45000);
     return () => { alive = false; clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [user?.id, calendarId]);
   async function revoke(email: string) {

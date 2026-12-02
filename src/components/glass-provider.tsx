@@ -72,8 +72,11 @@ export function GlassProvider({ children }: { children: ReactNode }) {
       } catch (error) { report(error); }
       finally { writing = false; }
     };
+    let lastCheck = Date.now();
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
+      if (desired.current?.userId !== userId && Date.now() - lastCheck < 5 * 60 * 1000) return;
+      lastCheck = Date.now();
       if (desired.current?.userId === userId) void save(); else void load();
     };
     schedule.current = () => { clearTimeout(timer); timer = setTimeout(() => void save(),450); };
@@ -85,7 +88,7 @@ export function GlassProvider({ children }: { children: ReactNode }) {
     window.addEventListener("focus",refresh);
     window.addEventListener("online",refresh);
     document.addEventListener("visibilitychange",refresh);
-    const poll = setInterval(refresh,30000);
+    const poll = setInterval(refresh,10 * 60 * 1000);
     return () => {
       active = false;
       clearTimeout(timer);

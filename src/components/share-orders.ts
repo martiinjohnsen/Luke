@@ -27,7 +27,7 @@ export function useShareOrders(calendarId: string, enabled: boolean) {
     refresh.current = load;
     const resume = () => { if (document.visibilityState === "visible") void load().catch(() => {}); };
     resume();
-    const timer = setInterval(resume, 15000);
+    const timer = setInterval(resume, 45000);
     window.addEventListener("focus", resume); window.addEventListener("online", resume); document.addEventListener("visibilitychange", resume);
     return () => {
       alive = false; clearInterval(timer); refresh.current = async () => [];
