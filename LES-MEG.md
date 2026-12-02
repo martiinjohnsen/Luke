@@ -2151,3 +2151,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v237: «Blokkerte kontoer» vises som enkle rader (navn, e-post, «Angre»), slik som «Vis alle», ikke i bokser. Cachenavn `luke-shell-2026-12-02-blocked-rows-v237`.
 - v238: Mobil, «Dine kjøp»: bryteren for lenken står oppe til høyre ved tittelen, og «Kopier lenke» og «Send e-post» står på samme linje. Cachenavn `luke-shell-2026-12-02-share-mobile-v238`.
 - v239: Hos mottakeren står «Konkurranseoversikt» øverst og «Kalenderoversikt» under. Cachenavn `luke-shell-2026-12-02-overview-order-v239`.
+- Database 2. des. kveld: del eller stjel og stein, saks, papir trekker parene blant dem som var med da dagen startet (kl. 00.00); de som blir med senere, pares bare med hverandre og forskyver aldri trekningen (migrering `202612020004_stable_pairs`, test `stable_pairs.sql`). Dagens opprinnelige par kom tilbake.
