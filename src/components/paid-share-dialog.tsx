@@ -15,7 +15,8 @@ import { useStore } from "./provider";
 import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { CollaboratorComposer, CollaboratorList } from "./collaborator-share";
-import { shortName, useParticipants } from "./calendar-participants";
+import { shortName } from "./calendar-participants";
+import type { Participant, Participants } from "@/lib/participants";
 import { askConfirm } from "@/lib/confirm";
 
 function useInvitations(calendarId: string, enabled: boolean) {
@@ -216,10 +217,20 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
 
 /** Alle mottakerne (som kom inn via lenken): kort navn og full e-post på hver rad, med slett-knapp. */
 function MemberList({calendarId,busy,onRemove}:{calendarId:string;busy:boolean;onRemove:(name:string,email:string,refresh:()=>Promise<void>)=>Promise<void>}) {
-  const source=useParticipants(calendarId);
-  const people=(source.data?.participants ?? []).filter(person=>person.role!=='collaborator' && person.email).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
-  if (source.error) return <p className="form-error member-list-status" role="alert">{source.error}</p>;
-  if (!source.data) return <p className="field-help member-list-status" role="status">Henter personer …</p>;
+  // Hentes direkte (ingen egen sanntidskanal: Personer-panelet har allerede en med samme navn).
+  const {user}=useAccount();
+  const [state,setState]=useState<{people?:Participant[];error:string}>({error:''});
+  const load=useRef(async()=>{});
+  load.current=async()=>{
+    try {const {data,error}=await rpcForUser(user?.id ?? null,'get_luke_participants',{p_calendar_id:calendarId});if(error) throw error;
+      setState({people:(data as Participants).participants,error:''});}
+    catch(error){setState(previous=>({...previous,error:authMessage(error)}));}
+  };
+  useEffect(()=>{void load.current();},[calendarId,user?.id]);
+  const source={refresh:()=>load.current()};
+  const people=(state.people ?? []).filter(person=>person.role!=='collaborator' && person.email).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  if (state.error) return <p className="form-error member-list-status" role="alert">{state.error}</p>;
+  if (!state.people) return <p className="field-help member-list-status" role="status">Henter personer …</p>;
   return <ul className="member-list">{people.map(person=><li key={person.id}>
     <strong title={person.name}>{shortName(person.name)}</strong>
     <span title={person.email}>{person.email}</span>

@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-02-app-confirm-v231";
+const CACHE = "luke-shell-2026-12-02-show-all-fix-v232";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
