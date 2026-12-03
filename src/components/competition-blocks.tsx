@@ -1533,7 +1533,7 @@ export function ShellBlock(props: { door: Door; calendar: AdventCalendar; readOn
 
 /* ---------------- Stein, saks, papir ---------------- */
 const RPS_CHOICES: RpsChoice[] = ["rock", "scissors", "paper"];
-const rpsNames: Record<RpsChoice, string> = { rock: "stein", scissors: "saks", paper: "papir" };
+export const rpsNames: Record<RpsChoice, string> = { rock: "stein", scissors: "saks", paper: "papir" };
 type RpsState = { partner: StealCard | null; choice: RpsChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: RpsChoice | null; points: number } };
 /** Nissens arm stikker opp nedenfra (rødt erme, hvit pelskant), og hånda er tegnet som et enkelt piktogram:
  *  håndflate, tommel på siden og fire fingre som pinner. Stein: korte, saks: to lange, papir: fire lange. */
