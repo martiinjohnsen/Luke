@@ -80,6 +80,8 @@ export function Artwork({
           <rect width="600" height="380" />
         </clipPath>
       </defs>
+      {/* Alt klippes til bildeflaten: pynt som går utenfor (melkeveien, vind, stjerneskudd) synes ellers i kantene når bildet ikke fyller rammen. */}
+      <g clipPath={`url(#sceneFrame${id})`}>
       <rect width="600" height="380" fill="var(--scene-bg)" />
       <circle
         cx="315"
@@ -485,6 +487,7 @@ export function Artwork({
           ))}
         </g>
       )}
+      </g>
     </svg>
   );
 }

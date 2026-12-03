@@ -4,9 +4,11 @@ html[data-theme="dark"] {
   --bg: #110d14;
   --paper: #221c28;
   --surface: #281f31;
-  --veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
+  /* Glassflater (knapper, kort): svakt hvitt slør, så de blir svarte som filterknappene, ikke grå. */
+  --veil: #ffffff59;
+  --door-veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
   --ink: #f7f2fb;
-  --muted: #c2b8cc;
+  --muted: #cfc6d8;
   --line: #4d4257;
   --primary: #cdb6e3;
   --primary-dark: #e9dcf5;
@@ -17,8 +19,8 @@ html[data-theme="dark"] {
   --control-edge: color-mix(in srgb, var(--control-accent) 70%, #ffffff30);
   --control-sheen: linear-gradient(165deg, #ffffff2e, transparent 18% 78%, #ffffff17), linear-gradient(135deg, #ffffff24, #ffffff05 55%, transparent);
   --control-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #00000040, 0 4px 16px #00000059;
-  --neutral-fill: color-mix(in srgb, var(--primary) 9%, #ffffff12);
-  --neutral-hover: color-mix(in srgb, var(--primary) 14%, #ffffff1a);
+  --neutral-fill: #ffffff0f;
+  --neutral-hover: #ffffff1a;
   --glass: #ffffff12;
   --glass-border: #ffffff2b;
   --glass-shadow: inset 0 1px 0 #ffffff26, 0 6px 20px #00000059;
@@ -44,7 +46,8 @@ html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card
 }
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
-  --veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
+  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 35%, transparent);
+  --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
   --surface: color-mix(in srgb, var(--theme-pale) 70%, #1d191f);
   --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
   --paper: color-mix(in srgb, var(--theme-color) 18%, #1b171e);
@@ -56,7 +59,7 @@ html[data-theme="dark"] .calendar-palette {
   --line: color-mix(in srgb, var(--theme-color) 45%, #2f2933);
   --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
   --glass-border: color-mix(in srgb, var(--theme-color) 40%, transparent);
-  --neutral-fill: color-mix(in srgb, var(--theme-color) 12%, #ffffff10);
+  --neutral-fill: color-mix(in srgb, var(--theme-color) 4%, #ffffff0d);
   background:
     radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 20%, transparent), transparent 70%),
     radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 12%, transparent), transparent 70%),
@@ -117,12 +120,12 @@ html[data-theme="dark"] :is(
 }
 /* Lukene i kalenderen og i redigeringen: tydelig flate og ramme i temafargen */
 html[data-theme="dark"] .recipient-door {
-  background-color: color-mix(in srgb, var(--veil) 11%, transparent);
+  background-color: color-mix(in srgb, var(--door-veil) 11%, transparent);
   border-color: color-mix(in srgb, var(--primary) 45%, #ffffff1a);
 }
-html[data-theme="dark"] .recipient-door.opened, html[data-theme="dark"] .recipient-door.is-opened { background-color: color-mix(in srgb, var(--veil) 20%, transparent); }
-html[data-theme="dark"] .editor-door { border-color: color-mix(in srgb, var(--primary) 40%, #ffffff1a); background-color: color-mix(in srgb, var(--veil) 9%, transparent); }
-html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--veil) 14%, transparent); border-color: color-mix(in srgb, var(--primary) 55%, #ffffff1a); }
+html[data-theme="dark"] .recipient-door.opened, html[data-theme="dark"] .recipient-door.is-opened { background-color: color-mix(in srgb, var(--door-veil) 20%, transparent); }
+html[data-theme="dark"] .editor-door { border-color: color-mix(in srgb, var(--primary) 40%, #ffffff1a); background-color: color-mix(in srgb, var(--door-veil) 9%, transparent); }
+html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--door-veil) 14%, transparent); border-color: color-mix(in srgb, var(--primary) 55%, #ffffff1a); }
 
 /* Fokus- og markeringsrammer følger temafargen (ikke fast lilla) */
 html[data-theme="dark"] :is(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline-color: color-mix(in srgb, var(--primary) 85%, transparent) !important; }
@@ -135,10 +138,15 @@ html[data-theme="dark"] .team-names li { background: transparent; }
 html[data-theme="dark"] .recipient-illustration, html[data-theme="dark"] .recipient-illustration .artwork { overflow: hidden; }
 /* Sidemenyen: ikke valgte punkter som lett glass, ikke grå bokser */
 html[data-theme="dark"] .nav-item:not(.active) {
-  background-color: color-mix(in srgb, var(--primary) 8%, #ffffff0a);
+  background-color: #ffffff0f; color: var(--ink);
   background-image: var(--control-sheen);
   border-color: #ffffff1f;
   box-shadow: inset 0 1px 0 #ffffff1f, 0 3px 10px #00000033;
 }
 /* Tre prikker på kalenderkortene: nøytralt hvitt glass over bildet */
 html[data-theme="dark"] .card-menu > summary { border-color: #ffffff59; box-shadow: inset 0 1px 1px #ffffff4d, 0 3px 10px #00000040; }
+/* Knapper uten farge: svart glass med lys tekst (som filterknappene), ikke grå med lilla tekst */
+html[data-theme="dark"] :is(.button.secondary, .icon-button, .install-card) { color: var(--ink); }
+html[data-theme="dark"] .icon-button:not(:disabled):not([aria-pressed="true"]) { background-color: #ffffff0f; }
+/* Låste valgbokser (velg et tall, poengsamling, enten eller): full styrke, ellers blir tallene grå og utydelige */
+html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice).is-locked:not(.is-picked) { opacity: 1; }

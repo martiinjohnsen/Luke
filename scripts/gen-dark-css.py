@@ -110,7 +110,7 @@ def map_value(value, shadow, text=False, border=False):
             if L < 0.47: nr, ng, nb = from_oklab(0.47, A * 1.4, B * 1.4)
         if text:  # tekst skal alltid være lett å lese mot mørk bakgrunn
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.74: nr, ng, nb = from_oklab(0.74, A, B)
+            if L < 0.8: nr, ng, nb = from_oklab(0.8, A, B)
         return fmt(nr, ng, nb, a)
     return COLOR.sub(sub, value)
 
