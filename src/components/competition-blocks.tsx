@@ -207,7 +207,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   const [opened, open] = useOpened(calendar, door.day, "number");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="number" title="Velg et tall" badge={scoring}>
-      <EntryStart title="Trykk for å starte Velg et tall" onStart={open}>Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</EntryStart>
+      <EntryStart title="Trykk for å starte Velg et tall" onStart={open}>Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang.</EntryStart>
     </Section>
   );
   return (
@@ -706,7 +706,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   const [opened, open] = useOpened(calendar, door.day, "collect");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="collect" title="Poengsamling" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Poengsamling" onStart={open}>Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang. Fordelingen kommer når alle har valgt eller dagen er over.</EntryStart>
+      <EntryStart title="Trykk for å starte Poengsamling" onStart={open}>Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang.</EntryStart>
     </Section>
   );
   return (
@@ -917,7 +917,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const [opened, open] = useOpened(calendar, door.day, "steal");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe. Resultatet kommer så snart dere begge har valgt.</EntryStart>
+      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe.</EntryStart>
     </Section>
   );
   return (
@@ -983,7 +983,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
   const [opened, open] = useOpened(calendar, door.day, "either");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="either" title="Enten eller" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. Når alle har valgt eller dagen er over, får de som valgte <strong>det færrest valgte</strong> alle poengene – de andre får ingenting. Blir det helt likt, får alle halvparten.</EntryStart>
+      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. De som valgte <strong>det færrest valgte</strong>, får alle poengene – de andre får ingenting. Blir det helt likt, får alle halvparten.</EntryStart>
     </Section>
   );
   return (
@@ -1571,7 +1571,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
   const half = Math.round(scoring.max / 2);
   if (!readOnly && chosen === null && !opened) return (
     <Section block="rps" title="Stein, saks, papir" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Stein, saks, papir" onStart={open}>Du møter en annen deltaker, og dere velger stein, saks eller papir uten å vite hva den andre velger. Vinneren får hele potten, og velger dere det samme, får dere halvparten hver. Resultatet kommer så snart dere begge har valgt.</EntryStart>
+      <EntryStart title="Trykk for å starte Stein, saks, papir" onStart={open}>Du møter en annen deltaker, og dere velger stein, saks eller papir uten å vite hva den andre velger. Vinneren får hele potten, og velger dere det samme, får dere halvparten hver.</EntryStart>
     </Section>
   );
   const outcome = result ? (result.partnerChoice === null || result.partnerChoice === chosen ? "draw" : result.points >= scoring.max ? "win" : "loss") : null;
