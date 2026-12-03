@@ -2165,3 +2165,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v248: Del eller stjel har et tredje valg, «Gjett stjel» (hvit knapp under Del og Stjel): stjeler motparten, får man en tredjedel av potten og motparten 0; deler motparten, får man 0 og motparten halvparten; to gjetninger gir 0. Knappen: «Velg å gjette stjel – 33 poeng» (migrering `202612030004_steal_guess`, test `steal_guess.sql`). Cachenavn `luke-shell-2026-12-03-steal-guess-v248`.
 - v249: Stein, saks, papir har et knyttneve-ikon (`fist`) i stedet for saks, i luka og i redigeringen. Cachenavn `luke-shell-2026-12-03-fist-icon-v249`.
 - v250: Del eller stjel: knappen heter «Gjett at motstander stjeler», og setningen om «Gjett stjel» er fjernet fra instruksen. Cachenavn `luke-shell-2026-12-03-guess-label-v250`.
+- v251: Instruksen i del eller stjel: «Gjett at den andre stjeler: stjeler den andre, får du en tredjedel – ellers får du ingenting.» Cachenavn `luke-shell-2026-12-03-guess-rule-v251`.

@@ -918,7 +918,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const [opened, open] = useOpened(calendar, door.day, "steal");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe.</EntryStart>
+      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe. <strong>Gjett at den andre stjeler:</strong> stjeler den andre, får du en tredjedel – ellers får du ingenting.</EntryStart>
     </Section>
   );
   return (
