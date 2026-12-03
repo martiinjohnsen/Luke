@@ -91,7 +91,8 @@ export function speedShare(seconds: number, limit: number): number {
 export function timedPerformance(seconds: number, limit: number) { return 0.2 + 0.8 * speedShare(seconds, limit); }
 /** Quiz og setnings-/ordgåte på tid: man trenger tid til å lese og svare, så de første sekundene (opptil 3, høyst 15 % av fristen) er gratis. Samme som tjeneren. */
 export function quizGrace(limit: number) { return Math.min(3, 0.15 * limit); }
-export function quizTimedPerformance(seconds: number, limit: number) { const grace = quizGrace(limit); return timedPerformance(Math.max(0, seconds - grace), limit - grace); }
+/** Quiz: riktig svar gir alltid minst halvparten; resten etter farten (samme som tjeneren). */
+export function quizTimedPerformance(seconds: number, limit: number) { const grace = quizGrace(limit); return 0.5 + 0.5 * speedShare(Math.max(0, seconds - grace), limit - grace); }
 /** Poeng ut fra ytelse, andel feil og (når flere er ferdige) plassering r (1 = best). */
 export function competitionPoints(scoring: Scoring, performance: number, failShare: number, rank: number | null = null): number {
   if (performance <= 0) return Math.round(-scoring.minus * failShare);

@@ -11276,3 +11276,5 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .team-board.is-result .team-result-slot:not(.is-winner) .team-card .team-head strong { max-width: 100%; }
 .team-board.is-result .team-result-slot:not(.is-winner) .team-card .team-head small { margin: 0; }
 .team-board.is-result .team-result-slot:not(.is-winner) .team-card header { min-width: 0; max-width: 100%; }
+/* «1 ny» holdes på én linje og krymper ikke inn i «Tillat hilsener» */
+.participants-new { white-space: nowrap; flex-shrink: 0; }

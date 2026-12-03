@@ -138,9 +138,10 @@ test("timed quizzes give reading time before speed counts", async () => {
   assert.ok(quizTimedPerformance(4, 10) > 0.9);
   // Halve tiden på en kort frist gir ikke nesten fullt (før: 5,5 av 10 s ga 96).
   const half = quizTimedPerformance(5.5, 10);
-  assert.ok(half > 0.65 && half < 0.85, String(half));
+  assert.ok(half > 0.75 && half < 0.95, String(half));
   assert.ok(quizTimedPerformance(6, 10) > timedPerformance(6, 10));
-  assert.ok(Math.abs(quizTimedPerformance(10, 10) - 0.2) < 1e-9);
+  // Riktig svar gir alltid minst halvparten.
+  assert.ok(Math.abs(quizTimedPerformance(10, 10) - 0.5) < 1e-9);
 });
 
 test("whack gifts get random colours without equal neighbours", async () => {
