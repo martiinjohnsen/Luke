@@ -1007,25 +1007,52 @@ export function hasCompetition(calendar: AdventCalendar, day: number) {
 type ChoicePerson = { id: string; name: string; self: boolean; avatar?: unknown };
 type DayChoice = { block: string; person: ChoicePerson; value: { number?: number; box?: number; choice?: string }; points: number };
 const CHOICE_BLOCKS = ["number", "collect", "either"] as const;
+/** Eksempelsvar i forhåndsvisningen: Eksempel A–E og ditt eget valg på denne enheten, med poengene regnet som for alle andre. */
+function exampleChoices(calendar: AdventCalendar, door: Door): DayChoice[] {
+  const day = door.day, own = entryStateFor(calendar, day).entries;
+  const person = (name: string, self = false): ChoicePerson => ({ id: self ? PREVIEW_SELF : `example-${name}`, name, self });
+  const rows: DayChoice[] = [];
+  if (door.number) {
+    const mine = Number(own.number?.value?.number) || null;
+    const picks = exampleNumberPicks(calendar.id, day), counts = exampleNumberCounts(calendar.id, day, mine), max = entryScoring(door, "number").max;
+    const points = (pick: number) => Math.round(max * numberShare(counts, pick) / 100);
+    if (mine) rows.push({ block: "number", person: person("Du", true), value: { number: mine }, points: points(mine) });
+    picks.forEach((pick, index) => rows.push({ block: "number", person: person(EXAMPLE_NAMES[index]), value: { number: pick }, points: points(pick) }));
+  }
+  if (door.collect) {
+    const values = collectValues(door.collect.boxes), mine = Number(own.collect?.value?.box) || null, scoring = entryScoring(door, "collect");
+    const counts = exampleCollectCounts(calendar.id, day, mine, values);
+    if (mine) rows.push({ block: "collect", person: person("Du", true), value: { box: mine }, points: collectPoints(scoring, counts, mine) });
+    exampleCollectPicks(calendar.id, day, values).forEach((box, index) => rows.push({ block: "collect", person: person(EXAMPLE_NAMES[index]), value: { box }, points: collectPoints(scoring, counts, box) }));
+  }
+  if (door.either) {
+    const mine = (own.either?.value?.choice ?? null) as "a" | "b" | null, counts = exampleEitherCounts(calendar.id, day, mine === "a" || mine === "b" ? mine : null), max = entryScoring(door, "either").max;
+    if (mine === "a" || mine === "b") rows.push({ block: "either", person: person("Du", true), value: { choice: mine }, points: eitherPoints(max, counts, mine) });
+    exampleEitherPicks(calendar.id, day).forEach((choice, index) => rows.push({ block: "either", person: person(EXAMPLE_NAMES[index]), value: { choice }, points: eitherPoints(max, counts, choice) }));
+  }
+  return rows;
+}
 /** Gårsdagens velg et tall, poengsamling og enten eller: hvem som valgte hva, og poengene. */
-function DayChoices({ calendar, door }: { calendar: AdventCalendar; door: Door }) {
+function DayChoices({ calendar, door, preview = false }: { calendar: AdventCalendar; door: Door; preview?: boolean }) {
   const { user } = useAccount();
   const [rows, setRows] = useState<DayChoice[] | null>(null);
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setRows([]); return; }
     let alive = true;
-    void rpcForUser(user.id, "get_luke_day_choices", { p_calendar_id: calendar.id, p_day: door.day }).then(({ data, error }) => { if (alive && !error) setRows((data as DayChoice[] | null) ?? []); });
+    void rpcForUser(user.id, "get_luke_day_choices", { p_calendar_id: calendar.id, p_day: door.day }).then(({ data, error }) => { if (alive) setRows(error ? [] : (data as DayChoice[] | null) ?? []); });
     return () => { alive = false; };
   }, [user?.id, calendar.id, door.day]);
-  if (!rows?.length) return null;
+  // Forhåndsvisning uten ekte svar: eksempeldeltakerne og ditt eget testsvar.
+  const shownRows = rows && !rows.length && preview ? exampleChoices(calendar, door) : rows;
+  if (!shownRows?.length) return null;
   const byName = (a: DayChoice, b: DayChoice) => Number(b.person.self) - Number(a.person.self) || a.person.name.localeCompare(b.person.name, "nb");
   const names = (list: DayChoice[]) => list.slice().sort(byName).map((row, index) => <Fragment key={row.person.id}>{index > 0 && ", "}<span className={row.person.self ? "is-self" : undefined}>{row.person.name}</span></Fragment>);
-  const blocks = CHOICE_BLOCKS.filter((block) => door[block] && rows.some((row) => row.block === block));
+  const blocks = CHOICE_BLOCKS.filter((block) => door[block] && shownRows.some((row) => row.block === block));
   if (!blocks.length) return null;
   return (
     <section className="day-choices" aria-label="Hva alle valgte">
       {blocks.map((block) => {
-        const list = rows.filter((row) => row.block === block);
+        const list = shownRows.filter((row) => row.block === block);
         const keyOf = (row: DayChoice) => String(block === "number" ? row.value.number : block === "collect" ? row.value.box : row.value.choice);
         const groups = [...new Set(list.map(keyOf))];
         const label = (key: string) => block === "number" ? key : block === "collect" ? `${Math.round(entryScoring(door, "collect").max * Number(key) / 100)} p` : key === "a" ? door.either?.a ?? "A" : door.either?.b ?? "B";
@@ -1083,7 +1110,7 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
       <div className="calendar-overview competition-overview yesterday-overview">
         <h3 className="overview-date">Resultatene fra {dateHeading(calendar.year, day).toLowerCase()}</h3>
         {preview && <p className="competition-example-note">Eksempel med tenkte deltakere. Mottakerne ser dette første gang de åpner kalenderen hver dag, med resultatene fra dagen før.</p>}
-        {door && <DayChoices calendar={calendar} door={door} />}
+        {door && <DayChoices calendar={calendar} door={door} preview={preview} />}
         {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" result />}
         <section className="quiz-leaderboard" aria-label="Gårsdagens ledertavle">
           <h3 className="leaderboard-table-title">{all ? "Gårsdagens resultatliste" : "Gårsdagens topp 10"}</h3>
