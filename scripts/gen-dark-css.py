@@ -47,7 +47,7 @@ def from_oklab(L, a, b):
 def flip(r, g, b):
     """Lys flate -> mørk flate, mørk tekst -> lys tekst. Fargetonen beholdes, metningen dempes litt."""
     L, A, B = to_oklab(r, g, b)
-    L2 = 0.19 + (1 - L) * 0.80          # hvit -> 0.19 (mørk lilla-grå), svart -> 0.99
+    L2 = 0.235 + (1 - L) * 0.76         # hvit -> 0.235 (mørk lilla-grå flate), svart -> 0.995
     chroma = 0.85 if L > 0.75 else 0.95  # lyse pastellflater blir litt mindre mettet i mørkt
     A, B = A * chroma, B * chroma
     if L > 0.97 and math.hypot(A, B) < 0.01:  # nesten hvitt: gi flaten appens lilla tone
@@ -85,8 +85,9 @@ def literal(tok):
     return tuple(vals)
 
 TEXT_PROPS = {"color", "-webkit-text-fill-color", "caret-color", "text-decoration-color"}
+BORDER = re.compile(r"^(border|outline|column-rule)")
 
-def map_value(value, shadow, text=False):
+def map_value(value, shadow, text=False, border=False):
     def sub(m):
         r, g, b, a = literal(m.group(0))
         if shadow:
@@ -94,7 +95,17 @@ def map_value(value, shadow, text=False):
             if L > 0.8:   # hvitt glanslys i skygger: nesten borte i mørkt
                 return fmt(1, 1, 1, a * 0.10)
             return fmt(0, 0, 0, min(1, a * 2.2))  # skygger litt tydeligere mot mørk bakgrunn
+        L0 = to_oklab(r, g, b)[0]
+        if not text and not border and L0 > 0.86 and a < 0.999:
+            # Gjennomsiktig hvitt glass -> svakt lyst slør, så flaten løfter seg fra bakgrunnen og temafargen synes.
+            pct = round(max(3.5, a * 13), 1)
+            return f"color-mix(in srgb, var(--veil, #fff) {pct}%, transparent)"
+        if not text and not border and L0 > 0.97 and a >= 0.999 and math.hypot(*to_oklab(r, g, b)[1:]) < 0.02:
+            return "var(--surface, #25202a)"  # helt hvite flater: temastyrt mørk flate
         nr, ng, nb = flip(r, g, b)
+        if border:  # rammer og skillelinjer skal synes
+            L, A, B = to_oklab(nr, ng, nb)
+            if L < 0.42: nr, ng, nb = from_oklab(0.42, A * 1.3, B * 1.3)
         if text:  # tekst skal alltid være lett å lese mot mørk bakgrunn
             L, A, B = to_oklab(nr, ng, nb)
             if L < 0.74: nr, ng, nb = from_oklab(0.74, A, B)
@@ -165,7 +176,7 @@ def convert(css):
             prop = prop.strip(); val = val.strip()
             if not prop or prop in SKIP_PROPS or prop.startswith("--scene"): continue
             if not COLOR.search(val): continue
-            new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS)
+            new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS, bool(BORDER.match(prop)) or (prop.startswith("--") and ("line" in prop or "border" in prop or "edge" in prop)))
             if new != val: decls.append(f"  {prop}: {new};")
         if decls:
             pre = ",\n".join(p for p in (prefix(s) for s in sels) if p)

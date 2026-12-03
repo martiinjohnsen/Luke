@@ -1,19 +1,51 @@
 /* Mørk modus: håndjusteringer oppå den genererte dark-theme.css. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #120e15;
-  --paper: #1b1620;
-  --ink: #ece6f2;
-  --muted: #a39aac;
-  --line: #322a38;
-  --primary: #b9a2d0;
-  --primary-dark: #d6c4e8;
-  --primary-pale: #2a2131;
-  /* Glansen på knapper: et svakt hvitt skjær i stedet for et mørkt */
-  --control-sheen: linear-gradient(165deg, #ffffff0d, transparent 16% 80%, #ffffff08), linear-gradient(135deg, #ffffff0a, transparent);
-  --control-ink: #efe4f7;
-  --control-accent: #7d5f95;
+  --bg: #141017;
+  --paper: #1f1a24;
+  --ink: #f4eff8;
+  --muted: #b8afc2;
+  --line: #463c50;
+  --primary: #c4aedb;
+  --primary-dark: #e2d3f0;
+  --primary-pale: #30273a;
+  /* Knapper: lyst glass med tydelig kant i stedet for mørke flater */
+  --neutral-fill: #ffffff14;
+  --neutral-hover: #ffffff22;
+  --glass: #ffffff10;
+  --glass-border: #ffffff26;
+  --control-sheen: linear-gradient(165deg, #ffffff12, transparent 16% 80%, #ffffff0a), linear-gradient(135deg, #ffffff0d, transparent);
+  --control-shadow: inset 0 1px 0 #ffffff1c, 0 3px 10px #0000004d;
+  --control-ink: #f6edfc;
+  --control-accent: #9a7ab3;
+  --control-edge: #c4aedb70;
+  --choice-fill: color-mix(in srgb, var(--control-accent) 30%, #ffffff10);
+  --choice-hover: color-mix(in srgb, var(--control-accent) 40%, #ffffff14);
+  --choice-pressed: color-mix(in srgb, var(--control-accent) 50%, #ffffff18);
+  --action-fill: color-mix(in srgb, var(--control-accent) 78%, transparent);
+  --action-hover: color-mix(in srgb, var(--control-accent) 88%, transparent);
+  --action-pressed: color-mix(in srgb, var(--control-accent) 95%, transparent);
+  /* Glass (--veil) og hele flater (--surface) i mørk modus; kalenderne gir dem temafargen */
+  --veil: #ffffff;
+  --surface: #25202a;
 }
+/* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
+html[data-theme="dark"] .calendar-palette {
+  --veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
+  --surface: color-mix(in srgb, var(--theme-pale) 70%, #1d191f);
+  --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
+  --paper: color-mix(in srgb, var(--theme-color) 18%, #1b171e);
+  --line: color-mix(in srgb, var(--theme-color) 38%, #2c2630);
+  --primary: var(--theme-color);
+  --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
+  --control-accent: color-mix(in srgb, var(--theme-color) 70%, #2a2230);
+  --control-edge: color-mix(in srgb, var(--theme-color) 55%, transparent);
+  --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
+  --glass-border: color-mix(in srgb, var(--theme-color) 40%, transparent);
+  --neutral-fill: color-mix(in srgb, var(--theme-color) 12%, #ffffff10);
+  background-color: var(--bg);
+}
+html[data-theme="dark"] .button.secondary, html[data-theme="dark"] .icon-button { border-color: color-mix(in srgb, var(--primary) 35%, #ffffff1a); }
 html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
 html[data-theme="dark"] :is(input, textarea, select) { background-color: #1f1925; color: var(--ink); border-color: #3a3142; }
 html[data-theme="dark"] :is(input, textarea)::placeholder { color: #7f758a; }
@@ -24,11 +56,11 @@ html[data-theme="dark"] img { opacity: .96; }
 /* Logoen: lyst «luke» på mørk bakgrunn */
 html[data-theme="dark"] img[src="/brand/luke-lockup-v3.svg"] { content: url("/brand/luke-lockup-v3-dark.svg"); }
 /* Kalendertemaene i mørk modus: lysere temafarge for tekst og kanter, mørk blek flate */
-html[data-theme="dark"] .theme-advent { --theme-color: #c2aed3; --theme-pale: #2b2232; }
-html[data-theme="dark"] .theme-forest { --theme-color: #9ac2af; --theme-pale: #192b23; }
-html[data-theme="dark"] .theme-berry { --theme-color: #e2a4ae; --theme-pale: #381d22; }
-html[data-theme="dark"] .theme-night { --theme-color: #a5b7df; --theme-pale: #1e2638; }
-html[data-theme="dark"] .theme-gingerbread { --theme-color: #dbac8b; --theme-pale: #352111; }
+html[data-theme="dark"] .theme-advent { --theme-color: #cab3dc; --theme-pale: #2f1d3c; }
+html[data-theme="dark"] .theme-forest { --theme-color: #9dcab4; --theme-pale: #052e1f; }
+html[data-theme="dark"] .theme-berry { --theme-color: #eca9b3; --theme-pale: #44121f; }
+html[data-theme="dark"] .theme-night { --theme-color: #aabdea; --theme-pale: #182445; }
+html[data-theme="dark"] .theme-gingerbread { --theme-color: #e5b28c; --theme-pale: #401a00; }
 /* Toppkortet «Små luker, store gleder» er allerede mørkt i lys modus: behold det mørkt, bare litt dypere */
 html[data-theme="dark"] .library-hero {
   background: radial-gradient(ellipse at 10% 0, #6e5885, transparent 70%), linear-gradient(120deg, #4f3c60, #33263f);
