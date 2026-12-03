@@ -918,7 +918,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const [opened, open] = useOpened(calendar, door.day, "steal");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe. <strong>Gjett stjel:</strong> stjeler den andre, får du en tredjedel og den andre ingenting – deler den andre, får den andre halvparten og du ingenting.</EntryStart>
+      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe.</EntryStart>
     </Section>
   );
   return (
@@ -937,7 +937,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
             <div className="steal-choices" role="radiogroup" aria-label="Del eller stjel">
               <button type="button" role="radio" aria-checked={choice === "share"} className={`steal-choice is-share${choice === "share" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("share")}>Del</button>
               <button type="button" role="radio" aria-checked={choice === "steal"} className={`steal-choice is-steal${choice === "steal" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("steal")}>Stjel</button>
-              <button type="button" role="radio" aria-checked={choice === "guess"} className={`steal-choice is-share is-guess${choice === "guess" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("guess")}>Gjett stjel</button>
+              <button type="button" role="radio" aria-checked={choice === "guess"} className={`steal-choice is-share is-guess${choice === "guess" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("guess")}>Gjett at motstander stjeler</button>
             </div>
             <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
               if (choice === null) return;
