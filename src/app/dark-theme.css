@@ -2183,3 +2183,9 @@ html[data-theme="dark"] .icon-button.invitation-remove:hover:not(:disabled) {
 html[data-theme="dark"] .share-link-row {
   background: color-mix(in srgb, var(--veil, #fff) 13.2%, transparent);
 }
+html[data-theme="dark"] .list-tools .search-field {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--veil, #fff) 12.0%, transparent), color-mix(in srgb, var(--veil, #fff) 8%, transparent));
+}
+html[data-theme="dark"] .list-tools .sort-control > select {
+  background: color-mix(in srgb, var(--veil, #fff) 9.0%, transparent);
+}

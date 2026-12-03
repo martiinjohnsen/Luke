@@ -9,6 +9,7 @@ import {Icon} from './icons';
 import {AvatarFigure} from './avatar';
 import {PersonFilters} from './person-filters';
 import {useGreetings} from './greetings-provider';
+import {ListTools,matchesSearch,type ListSort} from './list-tools';
 import {askConfirm} from '@/lib/confirm';
 import {greetingsForCalendar} from '@/lib/greetings';
 import {MediaImage,AudioPlayer} from './media';
@@ -57,6 +58,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   const [filter,setFilter]=useState("all"),[dayFilter,setDayFilter]=useState("all");
   const [expanded,setExpanded]=useState(false),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
   const [open,setOpen]=useState<Set<string>>(new Set());
+  const [search,setSearch]=useState(""),[sort,setSort]=useState<ListSort>("recent");
   useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setExpanded(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
   const people=data?.participants ?? [];
   const items=greetingsForCalendar(greetings.items,calendar.id);
@@ -74,7 +76,8 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
     (activeFilter==="collaborators" && p.role==="collaborator") ||
     (activeFilter==="recipients" && p.role!=="collaborator"))
     .filter(p=>dayFilter==="all" || greetingsOf(p.id).length>0)
-    .sort((a,b)=>latest(b.id)-latest(a.id) || a.name.localeCompare(b.name,"nb"));
+    .filter(p=>matchesSearch(search,p.name,"email" in p ? p.email : null))
+    .sort((a,b)=>(sort==="recent" ? latest(b.id)-latest(a.id) : 0) || a.name.localeCompare(b.name,"nb"));
   const unreadTotal=items.filter(item=>item.revision>item.seenRevision).length;
   function toggle(id:string) {
     const next=new Set(open);
@@ -110,7 +113,8 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
       {!data && !error ? <p role="status">Henter personer …</p> : !people.length && !previewPerson.length ? <p className="field-help">Samarbeidspartnere og mottakere vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
         <PersonFilters people={[{id:'collaborators',name:'Samarbeidspartnere',count:collaboratorCount},{id:'recipients',name:'Mottakere',count:recipientCount},...people]} value={activeFilter} onChange={setFilter} label="Velg personer med kalenderen" total={people.length}/>
         {days.length>0 && <PersonFilters people={days} value={dayFilter} total={items.length} onChange={setDayFilter} label="Velg dato for hilsenene"/>}
-        {!visiblePeople.length && <p className="field-help">{dayFilter!=="all" ? 'Ingen hilsener denne dagen.' : activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
+        <ListTools search={search} onSearch={setSearch} sort={sort} onSort={setSort} label="Søk etter personer" first="recent"/>
+        {!visiblePeople.length && <p className="field-help">{search.trim() ? 'Ingen treff.' : dayFilter!=="all" ? 'Ingen hilsener denne dagen.' : activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
         <ul className="participant-list participant-grid">
           {visiblePeople.flatMap(p=>{
             const list=greetingsOf(p.id),isNew=list.some(item=>item.revision>item.seenRevision),shown=open.has(p.id) && list.length>0;

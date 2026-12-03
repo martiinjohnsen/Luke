@@ -1,0 +1,38 @@
+"use client";
+import { Icon } from "./icons";
+
+export type ListSort = "name" | "recent";
+
+/** Søkefelt og sortering (Navn A–Å / Sist endret) over en liste med personer. */
+export function ListTools({ search, onSearch, sort, onSort, label, first = "name" }: {
+  search: string;
+  onSearch: (value: string) => void;
+  sort: ListSort;
+  onSort: (value: ListSort) => void;
+  label: string;
+  first?: ListSort;
+}) {
+  const options: { value: ListSort; label: string }[] = [{ value: "name", label: "Navn A–Å" }, { value: "recent", label: "Sist endret" }];
+  if (first === "recent") options.reverse();
+  return (
+    <div className="list-tools">
+      <div className="search-field">
+        <Icon name="search" size={16} />
+        <input type="search" aria-label={label} placeholder={label} value={search} autoComplete="off" spellCheck={false} onChange={(event) => onSearch(event.target.value)} />
+        {search && <button type="button" className="icon-button" aria-label="Tøm søk" onClick={() => onSearch("")}><Icon name="close" size={14} /></button>}
+      </div>
+      <div className="sort-control">
+        <select aria-label="Sorter" value={sort} onChange={(event) => onSort(event.target.value as ListSort)}>
+          {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+        </select>
+        <Icon name="chevron" size={15} />
+      </div>
+    </div>
+  );
+}
+
+/** Treff på navn (og e-post), uten forskjell på store og små bokstaver. */
+export function matchesSearch(search: string, ...fields: (string | null | undefined)[]) {
+  const query = search.trim().toLocaleLowerCase("nb");
+  return !query || fields.some((field) => field?.toLocaleLowerCase("nb").includes(query));
+}

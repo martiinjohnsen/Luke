@@ -12,6 +12,7 @@ import { Dialog } from "./dialog";
 import { EXAMPLE_NAMES, exampleCollectCounts, exampleCollectPicks, exampleEitherCounts, exampleEitherPicks, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
+import { ListTools, matchesSearch, type ListSort } from "./list-tools";
 import { DoorQuizPlayer, competitionKinds, competitionNames, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
 
 type Summary = ReturnType<typeof quizSummary>;
@@ -645,52 +646,90 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
 
 /** Eierens dag-for-dag: én boks per person per dato, med svarene når man åpner den. */
 function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; people: readonly Participant[]; available: number }) {
-  const [selection, setSelection] = useState<{ day: number; id: string } | null>(null);
   // Dagene starter lukket; trykk på en dag for å se lagkampen og alle deltakerne.
   const [openDays, setOpenDays] = useState<Set<number>>(new Set());
   const toggleDay = (day: number) => setOpenDays((previous) => { const next = new Set(previous); if (next.has(day)) next.delete(day); else next.add(day); return next; });
-  const days = competitionDays(calendar);
   return (
     <section className="owner-days" aria-label="Svar dag for dag">
       <h3>Svar dag for dag</h3>
-      <div className="group-quiz-days">{days.map((item) => {
-        const { day, door, label } = item;
-        const locked = day > available;
-        const person = people.find((entry) => entry.id === selection?.id && selection?.day === day);
-        const personScores = (p: Participant) => dayScoresFor(calendar, item, ownerAnswers(calendar, p), entryStateFor(calendar, day, p.entries ?? []), p.scores ?? []);
-        const personStatus = (p: Participant) => dayStatus(item, personScores(p), p.summary.days.find((entry) => entry.day === day)?.answered ?? 0);
-        return (
-          <section key={day} className={`group-quiz-day${openDays.has(day) ? " is-open" : ""}`}>
-            <button type="button" className="group-quiz-day-toggle" aria-expanded={openDays.has(day)} disabled={locked} onClick={() => toggleDay(day)}>
-              <span className="quiz-day-number">{day}</span>
-              <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
-              {!locked && <Icon name="chevron" size={16} />}
-            </button>
-            {openDays.has(day) && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
-            {openDays.has(day) && people.length > 0 && (
-              <div className="owner-day-people">
-                {people.slice().sort((a, b) => a.name.localeCompare(b.name, "nb")).map((entry) => {
-                  const status = personStatus(entry);
-                  const pressed = selection?.day === day && selection.id === entry.id;
-                  return (
-                    <button key={entry.id} type="button" aria-pressed={pressed} disabled={locked} onClick={() => setSelection(pressed ? null : { day, id: entry.id })}>
-                      <AvatarFigure className="owner-day-avatar" value={entry.avatar} seed={entry.name} />
-                      <span><strong>{entry.name}</strong><small>{locked ? "Ikke åpnet" : status.started ? `${status.points} poeng` : "Ikke besvart"}</small></span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            {openDays.has(day) && person && (
-              <div className="owner-day-detail" aria-label={`Svar fra ${person.name} ${day}. desember`}>
-                <h4>{person.name} · {day}. desember</h4>
-                <DayDetail item={item} calendar={calendar} answers={ownerAnswers(calendar, person)} state={entryStateFor(calendar, day, person.entries ?? [])} scores={personScores(person)} />
-              </div>
-            )}
-            {openDays.has(day) && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
-          </section>
-        );
-      })}</div>
+      <div className="group-quiz-days">{competitionDays(calendar).map((item) => (
+        <OwnerDay key={item.day} item={item} calendar={calendar} people={people} locked={item.day > available} open={openDays.has(item.day)} onToggle={() => toggleDay(item.day)} />
+      ))}</div>
+    </section>
+  );
+}
+
+type OwnerLive = { live: { user: string; block: "steal" | "rps" | "either"; points: number; partner?: string | null; partnerChoice?: string | null }[]; last: Record<string, string> };
+/** Eieren: resultatene som venter på alle (del eller stjel, stein, saks, papir, enten eller) regnet som om dagen var over nå, og siste innsending per person. */
+function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
+  const { user } = useAccount();
+  const [data, setData] = useState<OwnerLive | null>(null);
+  useEffect(() => {
+    if (!enabled || !user) return;
+    let alive = true;
+    const load = () => void rpcForUser(user.id, "get_luke_owner_live", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error && data) setData(data as OwnerLive); });
+    load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 45000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [enabled, user?.id, calendar.id, day]);
+  return data;
+}
+
+function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: DayItem; calendar: AdventCalendar; people: readonly Participant[]; locked: boolean; open: boolean; onToggle: () => void }) {
+  const { day, door } = item;
+  const [selected, setSelected] = useState<string | null>(null);
+  const [search, setSearch] = useState(""), [sort, setSort] = useState<ListSort>("name");
+  const live = useOwnerLive(calendar, day, open && !locked);
+  // Eieren ser alt som om dagen var avgjort: løpende poeng, uten «kan endre seg».
+  const personScores = (p: Participant): DayScores => {
+    const scores = dayScoresFor(calendar, item, ownerAnswers(calendar, p), entryStateFor(calendar, day, p.entries ?? []), p.scores ?? []);
+    const result: DayScores = Object.fromEntries(Object.entries(scores).map(([block, score]) => [block, score && { ...score, provisional: false }]));
+    for (const row of live?.live ?? []) if (row.user === p.id) result[row.block] = { ...result[row.block], points: row.points, done: true, provisional: false };
+    return result;
+  };
+  const personState = (p: Participant): EntryState => {
+    const state = entryStateFor(calendar, day, p.entries ?? []);
+    const duel = (block: "steal" | "rps") => { const row = live?.live.find((entry) => entry.user === p.id && entry.block === block); return row ? { partner: row.partner ?? null, partnerChoice: row.partnerChoice ?? null } : undefined; };
+    const picks = people.map((entry) => entry.entries?.find((value) => value.day === day && value.block === "either")?.value as { choice?: string } | undefined);
+    const either = door.either ? { a: picks.filter((pick) => pick?.choice === "a").length, b: picks.filter((pick) => pick?.choice === "b").length } : undefined;
+    return { ...state, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps") }, ...(either ? { either } : {}) };
+  };
+  const personStatus = (p: Participant) => dayStatus(item, personScores(p), p.summary.days.find((entry) => entry.day === day)?.answered ?? 0);
+  const lastAt = (p: Participant) => Date.parse(live?.last[p.id] ?? "") || 0;
+  const shown = people.filter((p) => matchesSearch(search, p.name, p.email))
+    .sort((a, b) => (sort === "recent" ? lastAt(b) - lastAt(a) : 0) || a.name.localeCompare(b.name, "nb"));
+  const person = people.find((entry) => entry.id === selected);
+  return (
+    <section className={`group-quiz-day${open ? " is-open" : ""}`}>
+      <button type="button" className="group-quiz-day-toggle" aria-expanded={open} disabled={locked} onClick={onToggle}>
+        <span className="quiz-day-number">{day}</span>
+        <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
+        {!locked && <Icon name="chevron" size={16} />}
+      </button>
+      {open && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
+      {open && people.length > 0 && <>
+        <ListTools search={search} onSearch={setSearch} sort={sort} onSort={setSort} label="Søk etter personer" />
+        {!shown.length && <p className="field-help">Ingen treff.</p>}
+        <div className="owner-day-people">
+          {shown.map((entry) => {
+            const status = personStatus(entry);
+            const pressed = selected === entry.id;
+            return (
+              <button key={entry.id} type="button" aria-pressed={pressed} disabled={locked} onClick={() => setSelected(pressed ? null : entry.id)}>
+                <AvatarFigure className="owner-day-avatar" value={entry.avatar} seed={entry.name} />
+                <span><strong>{entry.name}</strong><small>{locked ? "Ikke åpnet" : status.started ? `${status.points} poeng` : "Ikke besvart"}</small></span>
+              </button>
+            );
+          })}
+        </div>
+      </>}
+      {open && person && (
+        <div className="owner-day-detail" aria-label={`Svar fra ${person.name} ${day}. desember`}>
+          <h4>{person.name} · {day}. desember</h4>
+          <DayDetail item={item} calendar={calendar} answers={ownerAnswers(calendar, person)} state={personState(person)} scores={personScores(person)} />
+        </div>
+      )}
+      {open && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
     </section>
   );
 }

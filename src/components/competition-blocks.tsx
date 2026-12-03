@@ -25,7 +25,9 @@ import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
-export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
+export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
+  /** Eieren i «Svar dag for dag»: partner og partnerens valg slik det står nå (som om dagen var over). */
+  live?: Partial<Record<"steal" | "rps", { partner: string | null; partnerChoice: string | null }>> };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number };
 const sessionKey = (calendarId: string, day: number, block: string) => `luke:game:${calendarId}:${day}:${block}`;
@@ -912,7 +914,9 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
   const chosen = (mine?.value.choice ?? server?.choice ?? null) as StealChoice | null;
   // I oversikten (bare visning) vises valget og poengene; partnerens valg vises bare i luka.
-  const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
+  const live = readOnly ? given?.live?.steal : undefined;
+  const result = live && chosen ? { partner: live.partner ? { name: live.partner } : null, partnerChoice: live.partnerChoice as StealChoice | null, points: score?.points ?? 0 }
+    : readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
   const verb = (value: StealChoice) => value === "share" ? "dele" : value === "steal" ? "stjele" : "gjette stjel";
   const stake = (value: StealChoice) => value === "steal" ? scoring.max : value === "guess" ? Math.round(scoring.max / 3) : Math.round(scoring.max / 2);
   const [opened, open] = useOpened(calendar, door.day, "steal");
@@ -950,7 +954,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
         {chosen !== null && (
           result ? (
             <div className={`quiz-result-message ${result.points > 0 ? "is-right" : "is-wrong"}`} role="status">
-              <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}. {result.partner?.name ?? "Partneren"} valgte å {verb(result.partnerChoice)}.</p>
+              <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}. {result.partnerChoice ? `${result.partner?.name ?? "Partneren"} valgte å ${verb(result.partnerChoice)}.` : "Ingen partner har valgt ennå."}</p>
               <ScoreLine score={score ?? { points: result.points, done: true }} />
               {!remote && !readOnly && <p className="score-note">I forhåndsvisningen ser du resultatet med en gang. Mottakerne får det når begge har valgt.</p>}
             </div>
@@ -1568,7 +1572,9 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
   const exampleChoice = RPS_CHOICES[Math.floor(exampleRandom(calendar.id, "rps-choice", door.day) * 3)];
   const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
   const chosen = (mine?.value.choice ?? server?.choice ?? null) as RpsChoice | null;
-  const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: rpsPoints(scoring.max, chosen, exampleChoice) } : undefined;
+  const live = readOnly ? given?.live?.rps : undefined;
+  const result = live && chosen ? { partner: live.partner ? { name: live.partner } : null, partnerChoice: live.partnerChoice as RpsChoice | null, points: score?.points ?? 0 }
+    : readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: rpsPoints(scoring.max, chosen, exampleChoice) } : undefined;
   const [opened, open] = useOpened(calendar, door.day, "rps");
   const half = Math.round(scoring.max / 2);
   if (!readOnly && chosen === null && !opened) return (
@@ -1610,11 +1616,11 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
           result ? (
             <div className={`quiz-result-message ${outcome === "loss" ? "is-wrong" : "is-right"}`} role="status">
               <div className="rps-duel" aria-hidden="true">
-                <span><SantaHand choice={chosen} /><small>Du</small></span>
+                <span><SantaHand choice={chosen} /><small>{readOnly ? "Valgte" : "Du"}</small></span>
                 <b>mot</b>
                 <span>{result.partnerChoice ? <SantaHand choice={result.partnerChoice} flipped /> : <span className="rps-empty">?</span>}<small>{result.partner?.name ?? "Ingen"}</small></span>
               </div>
-              <p className="quiz-result-status">{outcome === "win" ? "Du vant!" : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander – dere deler potten." : "Uavgjort – dere deler potten." : "Du tapte."} Du valgte {rpsNames[chosen]}{result.partnerChoice ? `, ${result.partner?.name ?? "motstanderen"} valgte ${rpsNames[result.partnerChoice]}` : ""}.</p>
+              <p className="quiz-result-status">{readOnly ? (outcome === "win" ? "Vant." : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander har valgt ennå." : "Uavgjort." : "Tapte.") : outcome === "win" ? "Du vant!" : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander – dere deler potten." : "Uavgjort – dere deler potten." : "Du tapte."} {readOnly ? "Valgte" : "Du valgte"} {rpsNames[chosen]}{result.partnerChoice ? `, ${result.partner?.name ?? "motstanderen"} valgte ${rpsNames[result.partnerChoice]}` : ""}.</p>
               <ScoreLine score={score ?? { points: result.points, done: true }} />
               {!remote && !readOnly && <p className="score-note">I forhåndsvisningen ser du resultatet med en gang. Mottakerne får det når begge har valgt.</p>}
             </div>
