@@ -11280,10 +11280,12 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .participants-new { white-space: nowrap; flex-shrink: 0; }
 /* Del eller stjel: «Gjett stjel» er hvit som «Del» og ligger under de to andre over hele bredden */
 .steal-choice.is-guess { grid-column: 1 / -1; min-height: 44px; font-size: 15px; }
-/* Emojier i talebobla: samme størrelse og bredde, men høyere boble (mer luft over og under) */
-.podium-bubble.is-emoji .podium-bubble-text { padding-top: 13px; padding-bottom: 11px; }
-.podium-bubble.is-emoji.is-shout .podium-bubble-text { padding-top: 17px; padding-bottom: 15px; }
+/* Emojier i talebobla: samme emojistørrelse, høyere boble, og bredden økes like mye så formen forblir avlang */
+.podium-bubble.is-emoji .podium-bubble-text { padding: 13px 26px 11px; }
+.podium-bubble.is-emoji.is-thought .podium-bubble-text { padding: 15px 32px 13px; }
+.podium-bubble.is-emoji.is-shout .podium-bubble-text { padding: 17px 31px 15px; }
 @media (max-width: 600px) {
-  .podium-bubble.is-emoji .podium-bubble-text { padding-top: 11px; padding-bottom: 9px; }
-  .podium-bubble.is-emoji.is-shout .podium-bubble-text { padding-top: 15px; padding-bottom: 13px; }
+  .podium-bubble.is-emoji .podium-bubble-text { padding: 11px 21px 9px; }
+  .podium-bubble.is-emoji.is-thought .podium-bubble-text { padding: 13px 26px 11px; }
+  .podium-bubble.is-emoji.is-shout .podium-bubble-text { padding: 15px 25px 13px; }
 }
