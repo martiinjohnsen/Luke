@@ -41,7 +41,7 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
   useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(dirty || busy || audioBusy || saving) event.preventDefault();};window.addEventListener("beforeunload",warn);return ()=>window.removeEventListener("beforeunload",warn);},[dirty,busy,audioBusy,saving]);
   async function image(file?:File) {
     if(!file) return;const attempt=++uploadToken.current;setBusy(true);setError("");
-    try {const compressed=await compressImage(file);const source=await uploadMedia(await(await fetch(compressed)).blob(),{userId,calendarId,day,scope:preview ? "door" : "reply"});if(alive.current && uploadToken.current===attempt) setDraft(previous=>({...previous,image:source}));}
+    try {const compressed=await compressImage(file,true);const source=await uploadMedia(await(await fetch(compressed)).blob(),{userId,calendarId,day,scope:preview ? "door" : "reply"});if(alive.current && uploadToken.current===attempt) setDraft(previous=>({...previous,image:source}));}
     catch(error){if(alive.current && uploadToken.current===attempt) setError(authMessage(error));}
     finally{if(alive.current && uploadToken.current===attempt) setBusy(false);}
   }

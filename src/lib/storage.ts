@@ -103,7 +103,8 @@ export async function downloadJson(value: unknown, filename: string): Promise<vo
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export async function compressImage(file: File): Promise<string> {
+/** `light`: hilsener og kommentarer lagres litt mindre (900 px, litt lavere kvalitet). Konkurransebilder (memory, puslespill) beholder full kvalitet. */
+export async function compressImage(file: File, light = false): Promise<string> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
     throw new Error("Velg et bilde i JPG-, PNG- eller WebP-format.");
   if (file.size > 20000000) throw new Error("Bildet må være mindre enn 20 MB.");
@@ -112,7 +113,7 @@ export async function compressImage(file: File): Promise<string> {
     const image = new Image();
     image.src = url;
     await image.decode();
-    const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+    const scale = Math.min(1, (light ? 900 : 1200) / Math.max(image.width, image.height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(image.width * scale));
     canvas.height = Math.max(1, Math.round(image.height * scale));
@@ -121,7 +122,7 @@ export async function compressImage(file: File): Promise<string> {
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const result = canvas.toDataURL("image/jpeg", 0.78);
+    const result = canvas.toDataURL("image/jpeg", light ? 0.7 : 0.78);
     if (result.length > 800000)
       throw new Error("Bildet er for detaljert. Prøv et mindre bilde.");
     return result;

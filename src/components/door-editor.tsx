@@ -251,12 +251,12 @@ export function DoorEditor({
     setError("");
   }
   /** Laster opp et bilde til en konkurranse (memorykort eller puslespill) og legger det inn med patch. */
-  async function uploadCompetitionImage(file:File|undefined,patch:(image:string,previous:Door)=>Partial<Door>,square=false) {
+  async function uploadCompetitionImage(file:File|undefined,patch:(image:string,previous:Door)=>Partial<Door>,square=false,light=false) {
     if(!file) return;
     const token=++uploadToken.current;setUploading(true);setError("");
     try {
       if(!user) throw new Error("Logg inn før du legger til bilder.");
-      let compressed=await compressImage(file);
+      let compressed=await compressImage(file,light);
       if(square) compressed=await squareImage(compressed);
       await store.syncNow();
       const image=await uploadMedia(await (await fetch(compressed)).blob(),{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"});
@@ -294,7 +294,7 @@ export function DoorEditor({
     const token=++uploadToken.current;setUploading(true);setError("");
     try {
       if(!user) throw new Error("Logg inn før du legger til bilder.");
-      const compressed=await compressImage(file);
+      const compressed=await compressImage(file,true);
       await store.syncNow();
       const image=await uploadMedia(await (await fetch(compressed)).blob(),{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"});
       if(alive.current && token===uploadToken.current) setDraft(previous=>patchDoorBlock(previous,id,{questions:(blockDoor(previous,id).questions ?? []).map((question,i)=>i===index ? {...question,explanationImage:image} : question)}));
@@ -497,7 +497,7 @@ export function DoorEditor({
           <p className="field-help competition-intro">Mottakerne velger et tall fra 1 til 5. Jo flere som velger det samme tallet, jo færre poeng får de – det lønner seg å være alene om tallet sitt. Fordelingen og poengene vises når alle har valgt eller dagen er over.</p>
           <label>Overskrift<input maxLength={300} value={draft.number?.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : draft.number?.prompt ?? ""} placeholder="Velg et tall!" onChange={event=>change({number:{...draft.number,prompt:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"number")} onChange={({max})=>change({number:{prompt:draft.number?.prompt ?? "",maxScore:max}})}/>
-          <CommentEditor question={draft.number ?? {}} onChange={patch=>change({number:{...draft.number!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({number:{...previous.number!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("number")}/>
+          <CommentEditor question={draft.number ?? {}} onChange={patch=>change({number:{...draft.number!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({number:{...previous.number!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("number")}/>
         </div>;
       case "challenge":
         return <div className="competition-editor" {...validationAttributes(issues,"challenge")}>
@@ -506,12 +506,12 @@ export function DoorEditor({
           <FieldError issues={issues} field="challenge" />
           <label>Beskrivelse<span className="optional">Valgfritt</span><AutoTextarea rows={3} maxLength={3000} value={draft.challenge?.body ?? ""} placeholder="Forklar reglene, og hva de skal sende inn." onChange={event=>change({challenge:{...draft.challenge,title:draft.challenge?.title ?? "",body:event.target.value}})}/></label>
           <ScoreFields withMinus={false} {...entryScoring(draft,"challenge")} onChange={({max})=>change({challenge:{title:draft.challenge?.title ?? "",body:draft.challenge?.body ?? "",maxScore:max}})}/>
-          <CommentEditor question={draft.challenge ?? {}} onChange={patch=>change({challenge:{...draft.challenge!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({challenge:{...previous.challenge!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("challenge")}/>
+          <CommentEditor question={draft.challenge ?? {}} onChange={patch=>change({challenge:{...draft.challenge!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({challenge:{...previous.challenge!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("challenge")}/>
         </div>;
       case "memory":
         return <>
           <MemoryEditor value={draft.memory!} uploading={uploading} onChange={memory=>change({memory})} onUpload={(file,pair)=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,cards:previous.memory!.cards.map((card,index)=>index===pair ? image : card)}}),true)}/>
-          <CommentEditor question={draft.memory ?? {}} onChange={patch=>change({memory:{...draft.memory!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("memory")}/>
+          <CommentEditor question={draft.memory ?? {}} onChange={patch=>change({memory:{...draft.memory!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({memory:{...previous.memory!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("memory")}/>
         </>;
       case "collect":
         return <div className="competition-editor">
@@ -525,7 +525,7 @@ export function DoorEditor({
             <p className="field-help collect-values">Boksene: {collectValues(draft.collect?.boxes).map(value=>Math.round(entryScoring(draft,"collect").max*value/100)).join(" · ")} p</p>
           </div>
           <ScoreFields withMinus={false} {...entryScoring(draft,"collect")} onChange={({max})=>change({collect:{...draft.collect,maxScore:max}})}/>
-          <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("collect")}/>
+          <CommentEditor question={draft.collect ?? {}} onChange={patch=>change({collect:{...draft.collect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({collect:{...previous.collect!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("collect")}/>
         </div>;
       case "either":
         return <div className="competition-editor" {...validationAttributes(issues,"either")}>
@@ -537,31 +537,31 @@ export function DoorEditor({
           </div>
           <FieldError issues={issues} field="either" />
           <ScoreFields withMinus={false} {...entryScoring(draft,"either")} onChange={({max})=>change({either:{...draft.either!,maxScore:max}})}/>
-          <CommentEditor question={draft.either ?? {}} onChange={patch=>change({either:{...draft.either!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({either:{...previous.either!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("either")}/>
+          <CommentEditor question={draft.either ?? {}} onChange={patch=>change({either:{...draft.either!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({either:{...previous.either!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("either")}/>
         </div>;
       case "steal":
         return <div className="competition-editor">
           <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over, pares man med en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
-          <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("steal")}/>
+          <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("steal")}/>
         </div>;
       case "rps":
         return <div className="competition-editor">
           <p className="field-help competition-intro">Hver mottaker møter en tilfeldig annen og velger stein, saks eller papir uten å vite hva den andre velger. Vinneren får hele potten, taperen ingenting, og velger begge det samme, får de halvparten hver. Resultatet kommer så snart begge har valgt. Er det et oddetall, eller svarer ikke motstanderen før dagen er over, møter man en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"rps")} onChange={({max})=>change({rps:{...draft.rps,maxScore:max}})}/>
-          <CommentEditor question={draft.rps ?? {}} onChange={patch=>change({rps:{...draft.rps!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({rps:{...previous.rps!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("rps")}/>
+          <CommentEditor question={draft.rps ?? {}} onChange={patch=>change({rps:{...draft.rps!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({rps:{...previous.rps!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("rps")}/>
         </div>;
       case "luck":
         return <div className="competition-editor">
           <p className="field-help competition-intro">Mottakeren starter med 0 poeng og snur ett kort om gangen. Gull gir flere poeng, rødt betyr at alt er tapt. Sjansen blir mindre for hver runde, og man kan stikke av med gevinsten når som helst. Klarer man alle fem rundene, får man maks poeng.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"luck")} onChange={({max})=>change({luck:{...draft.luck,maxScore:max}})}/>
-          <CommentEditor question={draft.luck ?? {}} onChange={patch=>change({luck:{...draft.luck!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({luck:{...previous.luck!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("luck")}/>
+          <CommentEditor question={draft.luck ?? {}} onChange={patch=>change({luck:{...draft.luck!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({luck:{...previous.luck!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("luck")}/>
         </div>;
       case "shell":
         return <div className="competition-editor">
           <p className="field-help competition-intro">Mottakeren starter med 0 poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner man den, øker poengene; bommer man, er alt tapt. Man kan stikke av med gevinsten når som helst, og klarer man alle fem rundene, får man maks poeng.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"shell")} onChange={({max})=>change({shell:{...draft.shell,maxScore:max}})}/>
-          <CommentEditor question={draft.shell ?? {}} onChange={patch=>change({shell:{...draft.shell!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({shell:{...previous.shell!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("shell")}/>
+          <CommentEditor question={draft.shell ?? {}} onChange={patch=>change({shell:{...draft.shell!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({shell:{...previous.shell!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("shell")}/>
         </div>;
       case "reaction":
         return <div className="competition-editor reaction-editor">
@@ -587,7 +587,7 @@ export function DoorEditor({
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={(event) => { void uploadCompetitionImage(event.target.files?.[0],(image,previous)=>({reaction:{...previous.reaction!,target:image}}),true); event.target.value = ""; }} />
             </label>
           </div>
-          <CommentEditor question={draft.reaction ?? {}} onChange={patch=>change({reaction:{...draft.reaction!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({reaction:{...previous.reaction!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("reaction")}/>
+          <CommentEditor question={draft.reaction ?? {}} onChange={patch=>change({reaction:{...draft.reaction!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({reaction:{...previous.reaction!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("reaction")}/>
         </div>;
       case "whack":
         return <div className="competition-editor whack-editor">
@@ -605,7 +605,7 @@ export function DoorEditor({
             </label>
           </div>
           <ScoreFields {...entryScoring(draft,"whack")} minusLabel="Minuspoeng per alv" minusMax={10} onChange={({max,minus})=>change({whack:{...draft.whack!,maxScore:max,minusScore:minus}})}/>
-          <CommentEditor question={draft.whack ?? {}} onChange={patch=>change({whack:{...draft.whack!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({whack:{...previous.whack!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("whack")}/>
+          <CommentEditor question={draft.whack ?? {}} onChange={patch=>change({whack:{...draft.whack!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({whack:{...previous.whack!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("whack")}/>
         </div>;
       case "spot":
         return <div className="competition-editor spot-editor" {...validationAttributes(issues,"spot")}>
@@ -616,7 +616,7 @@ export function DoorEditor({
             <label>Tidsfrist<TimeLimitInput value={draft.spot?.timeLimit ?? 10} onChange={timeLimit=>change({spot:{...draft.spot!,timeLimit:Math.min(600,timeLimit)}})}/></label>
           </div>
           <ScoreFields minusLabel="Minuspoeng ved tiden ute" {...entryScoring(draft,"spot")} onChange={({max,minus})=>change({spot:{...draft.spot!,maxScore:max,minusScore:minus}})}/>
-          <CommentEditor question={draft.spot ?? {}} onChange={patch=>change({spot:{...draft.spot!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({spot:{...previous.spot!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("spot")}/>
+          <CommentEditor question={draft.spot ?? {}} onChange={patch=>change({spot:{...draft.spot!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({spot:{...previous.spot!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("spot")}/>
         </div>;
       case "puzzle":
         return <div className="competition-editor" {...validationAttributes(issues,"puzzle")}>
@@ -633,7 +633,7 @@ export function DoorEditor({
             <label>Tidsfrist<TimeLimitInput value={draft.puzzle?.timeLimit ?? 120} onChange={timeLimit=>change({puzzle:{...draft.puzzle!,timeLimit:Math.max(10,timeLimit)}})}/></label>
           </div>
           <ScoreFields minusLabel="Minuspoeng ved tiden ute" {...entryScoring(draft,"puzzle")} onChange={({max,minus})=>change({puzzle:{...draft.puzzle!,maxScore:max,minusScore:minus}})}/>
-          <CommentEditor question={draft.puzzle ?? {}} onChange={patch=>change({puzzle:{...draft.puzzle!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({puzzle:{...previous.puzzle!,explanationImage:image}}))} uploading={uploading} audioInput={commentAudio("puzzle")}/>
+          <CommentEditor question={draft.puzzle ?? {}} onChange={patch=>change({puzzle:{...draft.puzzle!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({puzzle:{...previous.puzzle!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("puzzle")}/>
         </div>;
       case "map":
         return <MapEditor value={draft.map ?? {query:"",url:""}} issues={issues} onChange={map=>change({map})}/>;
