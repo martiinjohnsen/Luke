@@ -43,7 +43,7 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Koppelek", rps: "Stein, saks, papir" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "scissors" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
@@ -207,7 +207,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given }: { door:
   const [opened, open] = useOpened(calendar, door.day, "number");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="number" title="Velg et tall" badge={scoring}>
-      <EntryStart title="Trykk for å starte Velg et tall" onStart={open}>Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>. Du kan bare velge én gang.</EntryStart>
+      <EntryStart title="Trykk for å starte Velg et tall" onStart={open}>Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>.</EntryStart>
     </Section>
   );
   return (
@@ -362,7 +362,7 @@ function GameStart({ block, limit, onStart, busy, error, scoring, loading = fals
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
-    : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute – jo flere, jo flere poeng.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
+    : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
     <div className="timed-quiz timed-quiz-start">
@@ -706,7 +706,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
   const [opened, open] = useOpened(calendar, door.day, "collect");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="collect" title="Poengsamling" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Poengsamling" onStart={open}>Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar. Du kan bare velge én gang.</EntryStart>
+      <EntryStart title="Trykk for å starte Poengsamling" onStart={open}>Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar.</EntryStart>
     </Section>
   );
   return (
@@ -848,7 +848,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
           <Icon name="tap" size={34} />
           <strong>{phase === "starting" ? "Starter …" : "Trykk for å starte Reaksjonstid"}</strong>
           <span className="reaction-target" aria-label="Figuren du skal trykke på"><ReactionFigure card={reaction.target} size={52} /><span>Trykk på denne figuren</span></span>
-          <span className="timed-quiz-warning">Feltet blir helt blankt. Etter noen sekunder dukker det opp figurer – trykk på figuren over så fort du kan. Tiden måles fra figurene vises til du trykker, og du har bare ett forsøk.</span>
+          <span className="timed-quiz-warning">Feltet blir helt blankt. Etter noen sekunder dukker det opp figurer – trykk på figuren over så fort du kan. Tiden måles fra figurene vises til du trykker.</span>
         </button>
         {failure && <p className="form-error" role="alert">{failure}</p>}
       </div>
@@ -983,7 +983,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given }: { door:
   const [opened, open] = useOpened(calendar, door.day, "either");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="either" title="Enten eller" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. De som valgte <strong>det færrest valgte</strong>, får alle poengene – de andre får ingenting. Blir det helt likt, får alle halvparten.</EntryStart>
+      <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. De som valgte <strong>det færrest valgte</strong>, får alle poengene – de andre får ingenting.</EntryStart>
     </Section>
   );
   return (
@@ -1264,7 +1264,7 @@ function useGamble(calendar: AdventCalendar, door: Door, block: GambleKind, read
   return { ...entries, game, loaded, busy, failure, scoring, act, entry, score: entryScore(entries.state, block) };
 }
 
-const gambleStartText: Record<GambleKind, string> = { luck: "Trykk for å starte Prøv lykken", shell: "Trykk for å starte koppeleken" };
+const gambleStartText: Record<GambleKind, string> = { luck: "Trykk for å starte Prøv lykken", shell: "Trykk for å starte Følg koppen" };
 function GambleHeader({ block, round }: { block: GambleKind; round: number | null }) {
   return (
     <header className="timed-quiz-header">
@@ -1468,8 +1468,8 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
   if (!gamble.loaded || (game && game.status !== "playing")) return <Section block={block} title={title}><p className="field-help" role="status">Laster …</p></Section>;
   if (!game) {
     const text = block === "luck"
-      ? "Du starter med 0 poeng. Snu ett kort om gangen: gull gir flere poeng, rødt betyr at du taper alt. Sjansen blir mindre for hver runde. Stikk av med gevinsten når du vil – klarer du alle fem rundene, får du maks poeng."
-      : "Du starter med 0 poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner du den, øker poengene; bommer du, taper du alt. Stikk av med gevinsten når du vil – klarer du alle fem rundene, får du maks poeng.";
+      ? "Du starter med 0 poeng. Snu ett kort om gangen: gull gir flere poeng, rødt betyr at du taper alt. Sjansen blir mindre for hver runde. Stikk av med gevinsten når du vil."
+      : "Du starter med 0 poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner du den, øker poengene; bommer du, taper du alt. Stikk av med gevinsten når du vil.";
     return (
       <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}>
         <div className="timed-quiz timed-quiz-start">

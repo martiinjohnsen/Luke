@@ -171,7 +171,7 @@ export const blockNames: Record<DoorBlockKind, string> = {
   whack: "Treff nissen",
   spot: "Finn forskjellen",
   luck: "Prøv lykken",
-  shell: "Koppelek",
+  shell: "Følg koppen",
   rps: "Stein, saks, papir",
   effect: "Åpningseffekt",
 };
