@@ -2167,3 +2167,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v250: Del eller stjel: knappen heter «Gjett at motstander stjeler», og setningen om «Gjett stjel» er fjernet fra instruksen. Cachenavn `luke-shell-2026-12-03-guess-label-v250`.
 - v251: Instruksen i del eller stjel: «Gjett at den andre stjeler: stjeler den andre, får du en tredjedel – ellers får du ingenting.» Cachenavn `luke-shell-2026-12-03-guess-rule-v251`.
 - v252: Emojier i talebobla på pallen er litt mindre (24 px, mobil 20 px) med litt mer luft rundt. Cachenavn `luke-shell-2026-12-03-emoji-bubble-v252`.
+- v253: Talebobla med emoji er i stedet høyere (mer luft over og under); emojistørrelse og bredde som før v252. Cachenavn `luke-shell-2026-12-03-tall-bubble-v253`.
