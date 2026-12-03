@@ -5,7 +5,7 @@ import { collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare,
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryIcons, entryNames, entryScore, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryIcons, entryNames, entryScore, type EntryInfo, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, dayPoints, openClockText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
@@ -1045,37 +1045,33 @@ function DayChoices({ calendar, door, preview = false }: { calendar: AdventCalen
   // Forhåndsvisning uten ekte svar: eksempeldeltakerne og ditt eget testsvar.
   const shownRows = rows && !rows.length && preview ? exampleChoices(calendar, door) : rows;
   if (!shownRows?.length) return null;
-  const byName = (a: DayChoice, b: DayChoice) => Number(b.person.self) - Number(a.person.self) || a.person.name.localeCompare(b.person.name, "nb");
-  const names = (list: DayChoice[]) => list.slice().sort(byName).map((row, index) => <Fragment key={row.person.id}>{index > 0 && ", "}<span className={row.person.self ? "is-self" : undefined}>{row.person.name}</span></Fragment>);
   const blocks = CHOICE_BLOCKS.filter((block) => door[block] && shownRows.some((row) => row.block === block));
   if (!blocks.length) return null;
+  // Samme boks som i luka: alles valg som fordeling, ditt eget valg markert, grønt eller rødt etter hvordan det gikk.
+  const given = choiceState(shownRows);
   return (
     <section className="day-choices" aria-label="Hva alle valgte">
       {blocks.map((block) => {
-        const list = shownRows.filter((row) => row.block === block);
-        const keyOf = (row: DayChoice) => String(block === "number" ? row.value.number : block === "collect" ? row.value.box : row.value.choice);
-        const groups = [...new Set(list.map(keyOf))];
-        const label = (key: string) => block === "number" ? key : block === "collect" ? `${Math.round(entryScoring(door, "collect").max * Number(key) / 100)} p` : key === "a" ? door.either?.a ?? "A" : door.either?.b ?? "B";
-        const order = (key: string) => block === "collect" ? -Number(key) : block === "number" ? Number(key) : key === "a" ? 0 : 1;
-        const items = groups.sort((a, b) => order(a) - order(b)).map((key) => {
-          const members = list.filter((row) => keyOf(row) === key);
-          return { key, label: label(key), detail: `${members.length} valgte`, people: names(members), points: members[0]?.points ?? 0, self: members.some((row) => row.person.self) };
-        });
-        return (
-          <div key={block} className="day-choice-block">
-            <h4><Icon name={entryIcons[block]} size={15} />{entryNames[block]}</h4>
-            <ul>{items.map((item) => (
-              <li key={item.key} className={item.self ? "is-self" : undefined}>
-                <strong className="day-choice-label">{item.label}</strong>
-                <span className="day-choice-people"><small>{item.detail}</small><span>{item.people}</span></span>
-                <span className={`day-choice-points${item.points <= 0 ? " is-low" : ""}`}>{item.points} p</span>
-              </li>
-            ))}</ul>
-          </div>
-        );
+        const Block = block === "number" ? NumberBlock : block === "collect" ? CollectBlock : EitherBlock;
+        return <Block key={block} door={door} calendar={calendar} readOnly result given={given} />;
       })}
     </section>
   );
+}
+/** Radene som en svartilstand for boksene: eget valg og poeng, og hvor mange som valgte hva. */
+function choiceState(rows: DayChoice[]): EntryState {
+  const state: EntryState = { entries: {}, numbers: {}, boxes: {}, either: {}, scores: {} };
+  for (const row of rows) {
+    const block = row.block as (typeof CHOICE_BLOCKS)[number];
+    const key = String(block === "number" ? row.value.number : block === "collect" ? row.value.box : row.value.choice);
+    const counts = block === "number" ? state.numbers! : block === "collect" ? state.boxes! : state.either!;
+    counts[key] = (counts[key] ?? 0) + 1;
+    if (row.person.self) {
+      state.entries[block] = { value: row.value as EntryInfo["value"], points: row.points };
+      state.scores![block] = { points: row.points, done: true };
+    }
+  }
+  return state;
 }
 
 /**
