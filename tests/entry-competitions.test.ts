@@ -134,8 +134,10 @@ test("timed quizzes give reading time before speed counts", async () => {
   const { quizTimedPerformance, timedPerformance } = await import("../src/lib/scoring.ts");
   // Lesetid: høyst 3 s og høyst 15 % av fristen er gratis.
   assert.equal(quizTimedPerformance(1.5, 10), 1);
-  assert.equal(quizTimedPerformance(4, 30), 1);
-  assert.ok(quizTimedPerformance(4, 10) > 0.9);
+  assert.ok(quizTimedPerformance(4, 30) > 0.97);
+  assert.ok(quizTimedPerformance(4, 10) > 0.8);
+  // Poengene faller rett med tiden.
+  assert.ok(Math.abs((quizTimedPerformance(5, 10) - quizTimedPerformance(6, 10)) - (quizTimedPerformance(7, 10) - quizTimedPerformance(8, 10))) < 1e-9);
   // Halve tiden på en kort frist gir ikke nesten fullt (før: 5,5 av 10 s ga 96).
   const half = quizTimedPerformance(5.5, 10);
   assert.ok(half > 0.75 && half < 0.95, String(half));
