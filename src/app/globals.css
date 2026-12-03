@@ -11293,12 +11293,12 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Søk og sortering over personlister (Personer, Svar dag for dag): under kategoriboksene, sortering til høyre. */
 .list-tools { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .owner-day-people + .list-tools, .group-quiz-day .list-tools { margin-top: 10px; }
-.list-tools .search-field { flex: 1; max-width: none; height: 40px; min-height: 40px; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 11px; background: linear-gradient(135deg, #ffffff80, #ffffff40); }
-.list-tools .search-field > input { margin: 0; padding: 0; height: 100%; min-height: 0; border: 0 !important; border-radius: 0; background: transparent; box-shadow: none; outline: 0; font-size: 12px; line-height: normal; -webkit-appearance: none; appearance: none; }
+.list-tools .search-field { flex: 1; max-width: none; height: 40px; min-height: 40px; box-sizing: border-box; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 0 11px; background: linear-gradient(135deg, #ffffff80, #ffffff40); }
+.list-tools .search-field > input { margin: 0 !important; padding: 0 !important; height: 100% !important; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; outline: 0; font-size: 12px; line-height: normal; -webkit-appearance: none; appearance: none; }
 .list-tools .search-field > input::-webkit-search-cancel-button { display: none; }
 .list-tools .search-field > .icon-button { margin: 0; width: 25px; height: 25px; }
 .list-tools .sort-control { width: 138px; }
-.list-tools .sort-control > select { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 40px; min-height: 40px; margin: 0; padding: 0 32px 0 12px; font-size: 12px; line-height: normal; color: var(--ink); background: #ffffff60; border: 1px solid var(--line); border-radius: 12px; }
+.list-tools .sort-control > select { appearance: none; -webkit-appearance: none; width: 100%; min-width: 0; height: 40px; min-height: 40px; box-sizing: border-box; margin: 0; padding: 0 32px 0 12px; font-size: 12px; line-height: normal; color: var(--ink); background: #ffffff60; border: 1px solid var(--line); border-radius: 12px; }
 .list-tools .sort-control > svg { right: 11px; }
 .owner-day-people:first-child { margin-top: 0; }
 .list-tools + .owner-day-people, .list-tools + .field-help + .owner-day-people { margin-top: 0; }
