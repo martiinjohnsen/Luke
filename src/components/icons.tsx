@@ -4,6 +4,7 @@ export type IconName =
   | "flag"
   | "pair"
   | "scissors"
+  | "fist"
   | "bird"
   | "coins"
   | "bolt"
@@ -210,6 +211,7 @@ const paths: Record<IconName, React.ReactNode> = {
   cloud: <path d="M6 18a5 5 0 0 1-1-10 7 7 0 0 1 13-1 5.5 5.5 0 0 1 0 11H6Z" />,
   fork: <><path d="M12 2.5v2M12 9v2.5M12 16v5.5"/><path d="M12 4.5h6.2l2.3 2.25-2.3 2.25H12Z"/><path d="M12 11.5H5.8l-2.3 2.25 2.3 2.25H12Z"/><path d="M9 21.5h6"/></>,
   flag: <><path d="M5 21V4"/><path d="M5 4.5h12l-2.5 4 2.5 4H5"/></>,
+  fist: <><path d="M7 16V10a1.5 1.5 0 0 1 3 0a1.5 1.5 0 0 1 3 0a1.5 1.5 0 0 1 3 0a1.5 1.5 0 0 1 3 0v6a3 3 0 0 1-3 3h-6a3 3 0 0 1-3-3Z"/><path d="M10 10v3M13 10v3M16 10v3"/><path d="M7 12.5H5.8a1.6 1.6 0 0 0 0 3.2H9"/><path d="M10 21.5h6"/></>,
   scissors: <><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><path d="M14.8 14.8 20 20"/></>,
   pair: <><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M13.6 14.6c.7-.4 1.5-.6 2.4-.6 3.1 0 5.5 2.3 5.5 5.5"/></>,
   coins: <><ellipse cx="9" cy="6" rx="5.5" ry="2.4"/><path d="M3.5 6v3.6c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V6"/><path d="M3.5 9.6v3.6c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15.5" cy="14.2" rx="5" ry="2.2"/><path d="M10.5 14.2v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4"/></>,

@@ -106,7 +106,7 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   whack: "mallet",
   luck: "clover",
   shell: "cup",
-  rps: "scissors",
+  rps: "fist",
   spot: "spot",
   effect: "sparkles",
 };
