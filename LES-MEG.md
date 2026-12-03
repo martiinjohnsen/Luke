@@ -2181,3 +2181,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v264: «Gårsdagens resultater» viser bare velg et tall, poengsamling og enten eller (ikke del eller stjel eller stein, saks, papir; `get_luke_day_choices` returnerer dem fortsatt, men de vises ikke). Cachenavn `luke-shell-2026-12-03-choices-trim-v264`.
 - v265: Ingen tom seksjon i «Gårsdagens resultater» når dagen ikke hadde velg et tall, poengsamling eller enten eller. Cachenavn `luke-shell-2026-12-03-choices-empty-v265`.
 - v266: «Svar dag for dag»: personene (søk, sortering, personbokser og svarene) står øverst, lagkampen under. Cachenavn `luke-shell-2026-12-03-teams-below-v266`.
+- v267: Poengsamling i smale flater (container query på `.collect-boxes` under 420 px): antallet og «valgte» på hver sin linje, mindre tall, mindre luft; eierens svarboks har mindre polstring på mobil. Cachenavn `luke-shell-2026-12-03-collect-narrow-v267`.

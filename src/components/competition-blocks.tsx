@@ -723,7 +723,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given }: { door
               <button key={box} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
                 className={`collect-box${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${boxes && count > 1 ? " is-shared" : ""}`} onClick={() => setChoice(box)}>
                 <strong>{worth(box)}<span className="collect-p">p</span></strong>
-                {boxes && <small>{count === 0 ? "–" : count === 1 ? "1 valgte" : `${count} valgte`}</small>}
+                {boxes && <small>{count === 0 ? "–" : <><b>{count}</b> <span>valgte</span></>}</small>}
               </button>
             );
           })}
