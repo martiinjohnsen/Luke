@@ -1021,6 +1021,7 @@ function DayChoices({ calendar, door }: { calendar: AdventCalendar; door: Door }
   const byName = (a: DayChoice, b: DayChoice) => Number(b.person.self) - Number(a.person.self) || a.person.name.localeCompare(b.person.name, "nb");
   const names = (list: DayChoice[]) => list.slice().sort(byName).map((row, index) => <Fragment key={row.person.id}>{index > 0 && ", "}<span className={row.person.self ? "is-self" : undefined}>{row.person.name}</span></Fragment>);
   const blocks = CHOICE_BLOCKS.filter((block) => door[block] && rows.some((row) => row.block === block));
+  if (!blocks.length) return null;
   return (
     <section className="day-choices" aria-label="Hva alle valgte">
       {blocks.map((block) => {
