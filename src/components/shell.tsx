@@ -13,6 +13,7 @@ import { NewCalendar, startNew } from "./new-calendar";
 import { StartConfirmHost } from "./start-confirm";
 import { ConfirmHost } from "./confirm-host";
 import { JoinAvatarHost } from "./join-avatar";
+import { ThemeHost } from "./theme-settings";
 import { gettingStarted } from "@/lib/getting-started";
 import { navigationScroll, type NavigationScroll } from "@/lib/mobile-navigation";
 const links: { href: string; name: string; mobile: string; icon: IconName }[] =
@@ -232,6 +233,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <StartConfirmHost />
       <ConfirmHost />
       <JoinAvatarHost />
+      <ThemeHost />
       {help && (
         <Dialog title={gettingStarted.title} onClose={() => setHelp(false)}>
           <div className="help-content">

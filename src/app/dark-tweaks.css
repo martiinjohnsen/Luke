@@ -1,0 +1,48 @@
+/* Mørk modus: håndjusteringer oppå den genererte dark-theme.css. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #120e15;
+  --paper: #1b1620;
+  --ink: #ece6f2;
+  --muted: #a39aac;
+  --line: #322a38;
+  --primary: #b9a2d0;
+  --primary-dark: #d6c4e8;
+  --primary-pale: #2a2131;
+  /* Glansen på knapper: et svakt hvitt skjær i stedet for et mørkt */
+  --control-sheen: linear-gradient(165deg, #ffffff0d, transparent 16% 80%, #ffffff08), linear-gradient(135deg, #ffffff0a, transparent);
+  --control-ink: #efe4f7;
+  --control-accent: #7d5f95;
+}
+html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="dark"] :is(input, textarea, select) { background-color: #1f1925; color: var(--ink); border-color: #3a3142; }
+html[data-theme="dark"] :is(input, textarea)::placeholder { color: #7f758a; }
+html[data-theme="dark"] img { opacity: .96; }
+/* Valget under Konto */
+.theme-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.theme-choice > button { min-height: 42px; }
+/* Logoen: lyst «luke» på mørk bakgrunn */
+html[data-theme="dark"] img[src="/brand/luke-lockup-v3.svg"] { content: url("/brand/luke-lockup-v3-dark.svg"); }
+/* Kalendertemaene i mørk modus: lysere temafarge for tekst og kanter, mørk blek flate */
+html[data-theme="dark"] .theme-advent { --theme-color: #c2aed3; --theme-pale: #2b2232; }
+html[data-theme="dark"] .theme-forest { --theme-color: #9ac2af; --theme-pale: #192b23; }
+html[data-theme="dark"] .theme-berry { --theme-color: #e2a4ae; --theme-pale: #381d22; }
+html[data-theme="dark"] .theme-night { --theme-color: #a5b7df; --theme-pale: #1e2638; }
+html[data-theme="dark"] .theme-gingerbread { --theme-color: #dbac8b; --theme-pale: #352111; }
+/* Toppkortet «Små luker, store gleder» er allerede mørkt i lys modus: behold det mørkt, bare litt dypere */
+html[data-theme="dark"] .library-hero {
+  background: radial-gradient(ellipse at 10% 0, #6e5885, transparent 70%), linear-gradient(120deg, #4f3c60, #33263f);
+  border-color: #826b9440;
+  box-shadow: inset 0 1px 0 #ffffff1a, 0 12px 35px #00000040;
+}
+html[data-theme="dark"] .library-hero .hero-copy h2 { color: #fff7ef; }
+html[data-theme="dark"] .library-hero .hero-copy > p, html[data-theme="dark"] .library-hero .hero-copy > p.hero-tagline { color: #eadff0; }
+/* Aktiv fane i bunnmenyen og hovedknapper: lys tekst */
+html[data-theme="dark"] .bottom-nav > a.active, html[data-theme="dark"] .bottom-nav > a.active * { color: #f3eaf9; }
+html[data-theme="dark"] .bottom-nav > a:not(.active) { color: #b3a8bd; }
+html[data-theme="dark"] .library-hero .button.primary {
+  --action-fill: color-mix(in srgb, #baa0cd var(--glass-action-fill), transparent);
+  --action-hover: color-mix(in srgb, #b194c7 var(--glass-action-fill), transparent);
+  --action-pressed: color-mix(in srgb, #a98abf var(--glass-action-fill), transparent);
+  --control-ink: #2c1d38; color: #2c1d38;
+}

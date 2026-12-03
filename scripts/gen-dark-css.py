@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Lager src/app/dark-theme.css fra src/app/globals.css.
+
+Mørk modus: hver regel i globals.css som bruker en farge, får en tilsvarende regel under
+html[data-theme="dark"] der fargen er "snudd" i lysstyrke (OKLab), med samme fargetone.
+Lyst blir mørkt og mørk tekst blir lys. Skygger beholdes (hvite glanslys dempes kraftig).
+Illustrasjoner (scener, avatarer, spillfigurer) og fill/stroke på SVG røres ikke.
+
+Kjør på nytt etter endringer i globals.css:  python3 scripts/gen-dark-css.py
+Håndjusteringer ligger i src/app/dark-tweaks.css (lastes etter denne filen).
+"""
+import math, re, sys, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "src/app/globals.css"
+OUT = ROOT / "src/app/dark-theme.css"
+DARK = 'html[data-theme="dark"]'
+
+SKIP_SELECTOR = re.compile(r"avatar|scene|artwork|snowflake|santa|whack-gift|reindeer|confetti|firework|luke-lockup|brand-mark|logo", re.I)
+SKIP_PROPS = {"fill", "stroke", "stop-color", "flood-color", "lighting-color"}
+SHADOW_PROPS = {"box-shadow", "text-shadow", "filter", "-webkit-filter"}
+
+# ---------- farger ----------
+def srgb_to_lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+def lin_to_srgb(c):
+    c = max(0.0, min(1.0, c))
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+def to_oklab(r, g, b):
+    r, g, b = srgb_to_lin(r), srgb_to_lin(g), srgb_to_lin(b)
+    l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b
+    m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b
+    s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b
+    l, m, s = l ** (1 / 3), m ** (1 / 3), s ** (1 / 3)
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s)
+def from_oklab(L, a, b):
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s
+    g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s
+    bb = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
+    return lin_to_srgb(r), lin_to_srgb(g), lin_to_srgb(bb)
+
+def flip(r, g, b):
+    """Lys flate -> mørk flate, mørk tekst -> lys tekst. Fargetonen beholdes, metningen dempes litt."""
+    L, A, B = to_oklab(r, g, b)
+    L2 = 0.19 + (1 - L) * 0.80          # hvit -> 0.19 (mørk lilla-grå), svart -> 0.99
+    chroma = 0.85 if L > 0.75 else 0.95  # lyse pastellflater blir litt mindre mettet i mørkt
+    A, B = A * chroma, B * chroma
+    if L > 0.97 and math.hypot(A, B) < 0.01:  # nesten hvitt: gi flaten appens lilla tone
+        A, B = A + 0.012, B - 0.014
+    return from_oklab(L2, A, B)
+
+def parse_hex(h):
+    h = h[1:]
+    if len(h) in (3, 4):
+        h = "".join(ch * 2 for ch in h)
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    a = int(h[6:8], 16) / 255 if len(h) == 8 else 1.0
+    return r, g, b, a
+
+def fmt(r, g, b, a):
+    to = lambda v: max(0, min(255, round(v * 255)))
+    if a >= 0.999:
+        return "#%02x%02x%02x" % (to(r), to(g), to(b))
+    return "#%02x%02x%02x%02x" % (to(r), to(g), to(b), to(a))
+
+COLOR = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b|rgba?\([^()]*\)|\bwhite\b|\bblack\b")
+
+def literal(tok):
+    t = tok.lower()
+    if t == "white": return 1, 1, 1, 1
+    if t == "black": return 0, 0, 0, 1
+    if t.startswith("#"): return parse_hex(t)
+    nums = re.findall(r"[-\d.]+%?", t)
+    vals = []
+    for i, n in enumerate(nums[:4]):
+        if n.endswith("%"): v = float(n[:-1]) / 100
+        else: v = float(n) / (255 if i < 3 else 1)
+        vals.append(v)
+    while len(vals) < 4: vals.append(1.0)
+    return tuple(vals)
+
+TEXT_PROPS = {"color", "-webkit-text-fill-color", "caret-color", "text-decoration-color"}
+
+def map_value(value, shadow, text=False):
+    def sub(m):
+        r, g, b, a = literal(m.group(0))
+        if shadow:
+            L = to_oklab(r, g, b)[0]
+            if L > 0.8:   # hvitt glanslys i skygger: nesten borte i mørkt
+                return fmt(1, 1, 1, a * 0.10)
+            return fmt(0, 0, 0, min(1, a * 2.2))  # skygger litt tydeligere mot mørk bakgrunn
+        nr, ng, nb = flip(r, g, b)
+        if text:  # tekst skal alltid være lett å lese mot mørk bakgrunn
+            L, A, B = to_oklab(nr, ng, nb)
+            if L < 0.74: nr, ng, nb = from_oklab(0.74, A, B)
+        return fmt(nr, ng, nb, a)
+    return COLOR.sub(sub, value)
+
+# ---------- css ----------
+def strip_comments(css):
+    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+
+def split_top(s, sep):
+    out, depth, cur, quote = [], 0, [], None
+    for ch in s:
+        if quote:
+            cur.append(ch)
+            if ch == quote: quote = None
+            continue
+        if ch in "\"'": quote = ch
+        elif ch == "(": depth += 1
+        elif ch == ")": depth -= 1
+        if ch == sep and depth == 0:
+            out.append("".join(cur)); cur = []
+        else:
+            cur.append(ch)
+    out.append("".join(cur))
+    return out
+
+def prefix(sel):
+    sel = sel.strip()
+    if not sel: return None
+    if sel.startswith(":root"): return DARK + sel[5:]
+    if re.match(r"html\b", sel): return DARK + sel[4:]
+    return DARK + " " + sel
+
+def blocks(css):
+    """Gir (prelude, body) for hvert blokknivå."""
+    i, n = 0, len(css)
+    while i < n:
+        j = css.find("{", i)
+        if j < 0: return
+        prelude = css[i:j].strip()
+        # Setninger uten blokk (f.eks. @import ...;) foran selektoren hoppes over.
+        if ";" in prelude and not prelude.startswith(("@media", "@supports", "@container", "@layer")):
+            prelude = prelude.rsplit(";", 1)[1].strip()
+        depth, k = 1, j + 1
+        while k < n and depth:
+            if css[k] == "{": depth += 1
+            elif css[k] == "}": depth -= 1
+            k += 1
+        yield prelude, css[j + 1:k - 1]
+        i = k
+
+def convert(css):
+    out = []
+    for prelude, body in blocks(css):
+        if prelude.startswith("@"):
+            if re.match(r"@(media|supports|container|layer)", prelude):
+                inner = convert(body)
+                if inner.strip(): out.append(f"{prelude} {{\n{inner}}}\n")
+            continue  # @keyframes, @font-face, @import osv.
+        sels = [s for s in split_top(prelude, ",") if s.strip()]
+        if not sels or all(SKIP_SELECTOR.search(s) for s in sels): continue
+        sels = [s for s in sels if not SKIP_SELECTOR.search(s)]
+        decls = []
+        for d in split_top(body, ";"):
+            if ":" not in d: continue
+            prop, val = d.split(":", 1)
+            prop = prop.strip(); val = val.strip()
+            if not prop or prop in SKIP_PROPS or prop.startswith("--scene"): continue
+            if not COLOR.search(val): continue
+            new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS)
+            if new != val: decls.append(f"  {prop}: {new};")
+        if decls:
+            pre = ",\n".join(p for p in (prefix(s) for s in sels) if p)
+            out.append(pre + " {\n" + "\n".join(decls) + "\n}\n")
+    return "".join(out)
+
+def main():
+    css = strip_comments(SRC.read_text())
+    body = convert(css)
+    OUT.write_text("/* Generert av scripts/gen-dark-css.py fra globals.css. Ikke rediger for hånd. */\n" + body)
+    print(f"{OUT.relative_to(ROOT)}: {body.count('{')} regler, {len(body)//1024} kB")
+
+if __name__ == "__main__":
+    main()

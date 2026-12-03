@@ -5,7 +5,10 @@ import { Shell } from "@/components/shell";
 import { AccountProvider } from "@/components/account-provider";
 import { GlassProvider } from "@/components/glass-provider";
 import { GreetingsProvider } from "@/components/greetings-provider";
+import { themeBootScript } from "@/lib/theme";
 import "./globals.css";
+import "./dark-theme.css";
+import "./dark-tweaks.css";
 export const metadata: Metadata = {
   title: {
     default: "Luke · Små luker, store gleder",
@@ -38,7 +41,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="nb">
+    <html lang="nb" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
       <body>
         <PwaProvider>
           <AccountProvider>
