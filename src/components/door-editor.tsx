@@ -541,7 +541,7 @@ export function DoorEditor({
         </div>;
       case "steal":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over, pares man med en annen som har svart.</p>
+          <p className="field-help competition-intro">Hver mottaker pares med en tilfeldig annen og velger «Del» eller «Stjel» uten å vite hva den andre velger. Begge deler: de får halvparten hver. Én stjeler og den andre deler: den som stjeler, får alt. Begge stjeler: ingen får noe. «Gjett stjel»: stjeler den andre, får man en tredjedel og den andre ingenting; deler den andre, får den andre halvparten. Resultatet kommer så snart begge i paret har valgt. Er det et oddetall, eller svarer ikke partneren før dagen er over, pares man med en annen som har svart.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"steal")} onChange={({max})=>change({steal:{...draft.steal,maxScore:max}})}/>
           <CommentEditor question={draft.steal ?? {}} onChange={patch=>change({steal:{...draft.steal!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({steal:{...previous.steal!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("steal")}/>
         </div>;

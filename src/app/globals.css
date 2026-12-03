@@ -11278,3 +11278,5 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .team-board.is-result .team-result-slot:not(.is-winner) .team-card header { min-width: 0; max-width: 100%; }
 /* «1 ny» holdes på én linje og krymper ikke inn i «Tillat hilsener» */
 .participants-new { white-space: nowrap; flex-shrink: 0; }
+/* Del eller stjel: «Gjett stjel» er hvit som «Del» og ligger under de to andre over hele bredden */
+.steal-choice.is-guess { grid-column: 1 / -1; min-height: 44px; font-size: 15px; }

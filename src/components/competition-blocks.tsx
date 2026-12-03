@@ -15,7 +15,7 @@ import { AudioInput } from "./audio-input";
 import { MemorySymbolArt } from "./memory-symbols";
 import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
-import { eitherPoints, rpsPoints, stealPoints, type RpsChoice, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring } from "@/lib/scoring";
+import { eitherPoints, rpsPoints, stealPoints, type RpsChoice, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring, type StealChoice } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
 import { centerCompetition, confirmStart } from "@/lib/center-competition";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
@@ -24,7 +24,7 @@ import { localGamble, type GambleAction, type GambleGame, type GambleKind, type 
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number };
@@ -878,7 +878,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
 
 /* ---------------- Del eller stjel ---------------- */
 type StealCard = { name: string; avatar?: Avatar | null };
-type StealState = { partner: StealCard | null; choice: "share" | "steal" | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: "share" | "steal"; points: number } };
+type StealState = { partner: StealCard | null; choice: StealChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: StealChoice; points: number } };
 /** Partner og resultat fra tjeneren (mottakere), hentet på nytt jevnlig. */
 function useStealState(calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown) {
   return useDuelState<StealState>("get_luke_steal", calendar, day, enabled, trigger);
@@ -904,20 +904,21 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const server = useStealState(calendar, door.day, remote, mine?.value.choice ?? null);
   const scoring = entryScoring(door, "steal");
   const score = entryScore(state, "steal");
-  const [choice, setChoice] = useState<"share" | "steal" | null>(null);
+  const [choice, setChoice] = useState<StealChoice | null>(null);
   const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
   // Forhåndsvisning: partneren er en av eksempeldeltakerne, og resultatet vises med en gang.
   const exampleName = EXAMPLE_NAMES[Math.floor(exampleRandom(calendar.id, "steal-partner", door.day) * EXAMPLE_NAMES.length)];
   const exampleChoice: "share" | "steal" = exampleRandom(calendar.id, "steal-choice", door.day) < 0.35 ? "steal" : "share";
   const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
-  const chosen = (mine?.value.choice ?? server?.choice ?? null) as "share" | "steal" | null;
+  const chosen = (mine?.value.choice ?? server?.choice ?? null) as StealChoice | null;
   // I oversikten (bare visning) vises valget og poengene; partnerens valg vises bare i luka.
   const result = readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
-  const verb = (value: "share" | "steal") => value === "share" ? "dele" : "stjele";
+  const verb = (value: StealChoice) => value === "share" ? "dele" : value === "steal" ? "stjele" : "gjette stjel";
+  const stake = (value: StealChoice) => value === "steal" ? scoring.max : value === "guess" ? Math.round(scoring.max / 3) : Math.round(scoring.max / 2);
   const [opened, open] = useOpened(calendar, door.day, "steal");
   if (!readOnly && chosen === null && !opened) return (
     <Section block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
-      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe.</EntryStart>
+      <EntryStart title="Trykk for å starte Del eller stjel" onStart={open}>Du er paret med en annen deltaker, og dere velger hver for dere uten å vite hva den andre velger. <strong>Begge deler:</strong> dere deler summen. <strong>Du stjeler og den andre deler:</strong> du får hele summen. <strong>Begge stjeler:</strong> ingen får noe. <strong>Gjett stjel:</strong> stjeler den andre, får du en tredjedel og den andre ingenting – deler den andre, får den andre halvparten og du ingenting.</EntryStart>
     </Section>
   );
   return (
@@ -936,12 +937,13 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
             <div className="steal-choices" role="radiogroup" aria-label="Del eller stjel">
               <button type="button" role="radio" aria-checked={choice === "share"} className={`steal-choice is-share${choice === "share" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("share")}>Del</button>
               <button type="button" role="radio" aria-checked={choice === "steal"} className={`steal-choice is-steal${choice === "steal" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("steal")}>Stjel</button>
+              <button type="button" role="radio" aria-checked={choice === "guess"} className={`steal-choice is-share is-guess${choice === "guess" ? " is-picked" : ""}`} disabled={sending} onClick={() => setChoice("guess")}>Gjett stjel</button>
             </div>
             <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
               if (choice === null) return;
               setSending(true); setFailure("");
               try { await submit("steal", { choice }, { points: remote ? 0 : stealPoints(scoring.max, choice, exampleChoice) }); } catch (error) { setFailure(authMessage(error)); } finally { setSending(false); }
-            }}>{sending ? "Sender …" : choice === null ? "Velg del eller stjel" : `Velg å ${verb(choice)} ${choice === "steal" ? scoring.max : Math.round(scoring.max / 2)}\u00a0poeng`}<Icon name="arrow" size={15} /></button>
+            }}>{sending ? "Sender …" : choice === null ? "Velg del eller stjel" : `Velg å ${verb(choice)} – ${stake(choice)}\u00a0poeng`}<Icon name="arrow" size={15} /></button>
           </>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}

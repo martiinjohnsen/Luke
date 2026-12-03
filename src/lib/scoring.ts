@@ -66,8 +66,12 @@ export function rpsPoints(max: number, mine: RpsChoice, other: RpsChoice | null)
   if (other === null || other === mine) return Math.round(max / 2);
   return (mine === "rock" && other === "scissors") || (mine === "scissors" && other === "paper") || (mine === "paper" && other === "rock") ? max : 0;
 }
-export function stealPoints(max: number, mine: "share" | "steal", other: "share" | "steal") {
-  return mine === "share" && other === "share" ? Math.round(max / 2) : mine === "steal" && other === "share" ? max : 0;
+/** Del eller stjel. «Gjett stjel»: riktig gjetning gir en tredjedel av potten; den som deler mot en gjetning, får halvparten. Samme som tjeneren. */
+export type StealChoice = "share" | "steal" | "guess";
+export function stealPoints(max: number, mine: StealChoice, other: StealChoice) {
+  if (mine === "share") return other === "steal" ? 0 : Math.round(max / 2);
+  if (mine === "steal") return other === "share" ? max : 0;
+  return other === "steal" ? Math.round(max / 3) : 0;
 }
 /** Reaksjonstid: 170 ms eller raskere gir full fart, 750 ms eller tregere gir bunnen (0,2). Samme som tjeneren. */
 export function reactionPerformance(ms: number) { return 0.2 + 0.8 * Math.min(1, Math.max(0, (0.75 - ms / 1000) / 0.58)); }
