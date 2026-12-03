@@ -1,11 +1,11 @@
 "use client";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
-import { collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores, type RpsChoice } from "@/lib/scoring";
+import { collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryIcons, entryNames, entryScore, rpsNames, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryIcons, entryNames, entryScore, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, dayPoints, openClockText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
@@ -1005,9 +1005,9 @@ export function hasCompetition(calendar: AdventCalendar, day: number) {
 }
 
 type ChoicePerson = { id: string; name: string; self: boolean; avatar?: unknown };
-type DayChoice = { block: "number" | "collect" | "either" | "steal" | "rps"; person: ChoicePerson; value: { number?: number; box?: number; choice?: string }; partner: ChoicePerson | null; partnerChoice: string | null; points: number };
-const CHOICE_BLOCKS = ["number", "collect", "either", "steal", "rps"] as const;
-/** Gårsdagens konkurranser som ventet på alle: hvem som valgte hva, og poengene. */
+type DayChoice = { block: string; person: ChoicePerson; value: { number?: number; box?: number; choice?: string }; points: number };
+const CHOICE_BLOCKS = ["number", "collect", "either"] as const;
+/** Gårsdagens velg et tall, poengsamling og enten eller: hvem som valgte hva, og poengene. */
 function DayChoices({ calendar, door }: { calendar: AdventCalendar; door: Door }) {
   const { user } = useAccount();
   const [rows, setRows] = useState<DayChoice[] | null>(null);
@@ -1020,34 +1020,26 @@ function DayChoices({ calendar, door }: { calendar: AdventCalendar; door: Door }
   if (!rows?.length) return null;
   const byName = (a: DayChoice, b: DayChoice) => Number(b.person.self) - Number(a.person.self) || a.person.name.localeCompare(b.person.name, "nb");
   const names = (list: DayChoice[]) => list.slice().sort(byName).map((row, index) => <Fragment key={row.person.id}>{index > 0 && ", "}<span className={row.person.self ? "is-self" : undefined}>{row.person.name}</span></Fragment>);
-  const stealVerb: Record<string, string> = { share: "delte", steal: "stjal", guess: "gjettet stjel" };
   const blocks = CHOICE_BLOCKS.filter((block) => door[block] && rows.some((row) => row.block === block));
   return (
     <section className="day-choices" aria-label="Hva alle valgte">
       {blocks.map((block) => {
         const list = rows.filter((row) => row.block === block);
-        let items: { key: string; label: string; detail: string; people: React.ReactNode; points: number; self: boolean }[];
-        if (block === "steal" || block === "rps") {
-          const verb = (choice: string | null) => !choice ? "" : block === "steal" ? stealVerb[choice] ?? choice : rpsNames[choice as RpsChoice] ?? choice;
-          items = list.slice().sort(byName).map((row) => ({ key: row.person.id, self: row.person.self, label: row.person.name, points: row.points,
-            detail: `${block === "steal" ? verb(row.value.choice ?? null).replace(/^./, (c) => c.toUpperCase()) : `Valgte ${verb(row.value.choice ?? null)}`}${row.partner ? ` · mot ${row.partner.name}${row.partnerChoice ? ` (${verb(row.partnerChoice)})` : ""}` : ""}`, people: null }));
-        } else {
-          const keyOf = (row: DayChoice) => String(block === "number" ? row.value.number : block === "collect" ? row.value.box : row.value.choice);
-          const groups = [...new Set(list.map(keyOf))];
-          const label = (key: string) => block === "number" ? key : block === "collect" ? `${Math.round(entryScoring(door, "collect").max * Number(key) / 100)} p` : key === "a" ? door.either?.a ?? "A" : door.either?.b ?? "B";
-          const order = (key: string) => block === "collect" ? -Number(key) : block === "number" ? Number(key) : key === "a" ? 0 : 1;
-          items = groups.sort((a, b) => order(a) - order(b)).map((key) => {
-            const members = list.filter((row) => keyOf(row) === key);
-            return { key, label: label(key), detail: `${members.length} valgte`, people: names(members), points: members[0]?.points ?? 0, self: members.some((row) => row.person.self) };
-          });
-        }
+        const keyOf = (row: DayChoice) => String(block === "number" ? row.value.number : block === "collect" ? row.value.box : row.value.choice);
+        const groups = [...new Set(list.map(keyOf))];
+        const label = (key: string) => block === "number" ? key : block === "collect" ? `${Math.round(entryScoring(door, "collect").max * Number(key) / 100)} p` : key === "a" ? door.either?.a ?? "A" : door.either?.b ?? "B";
+        const order = (key: string) => block === "collect" ? -Number(key) : block === "number" ? Number(key) : key === "a" ? 0 : 1;
+        const items = groups.sort((a, b) => order(a) - order(b)).map((key) => {
+          const members = list.filter((row) => keyOf(row) === key);
+          return { key, label: label(key), detail: `${members.length} valgte`, people: names(members), points: members[0]?.points ?? 0, self: members.some((row) => row.person.self) };
+        });
         return (
           <div key={block} className="day-choice-block">
             <h4><Icon name={entryIcons[block]} size={15} />{entryNames[block]}</h4>
             <ul>{items.map((item) => (
               <li key={item.key} className={item.self ? "is-self" : undefined}>
                 <strong className="day-choice-label">{item.label}</strong>
-                <span className="day-choice-people"><small>{item.detail}</small>{item.people && <span>{item.people}</span>}</span>
+                <span className="day-choice-people"><small>{item.detail}</small><span>{item.people}</span></span>
                 <span className={`day-choice-points${item.points <= 0 ? " is-low" : ""}`}>{item.points} p</span>
               </li>
             ))}</ul>
