@@ -46,7 +46,7 @@ export function ThemeSettings() {
     <section className="settings-card theme-settings" aria-labelledby={`${id}-title`}>
       <div className="settings-card-heading"><span className="soft-icon"><Icon name="moon" size={24} /></span><div><h2 id={`${id}-title`}>Utseende</h2><p>Lyst, mørkt eller automatisk etter innstillingen på enheten.</p></div></div>
       <div className="theme-choice" role="radiogroup" aria-label="Utseende">
-        {OPTIONS.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className={`glass-choice${value === option.value ? " is-active" : ""}`} aria-pressed={value === option.value} onClick={() => choose(option.value)}>{option.label}</button>)}
+        {OPTIONS.map(option => <button key={option.value} type="button" role="radio" aria-checked={value === option.value} className="button secondary theme-choice-option" aria-pressed={value === option.value} onClick={() => choose(option.value)}>{option.label}</button>)}
       </div>
     </section>
   );
