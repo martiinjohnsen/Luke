@@ -195,7 +195,7 @@ html[data-theme="dark"] .count-badge {
   color: #b6a2c1;
 }
 html[data-theme="dark"] .calendar-card {
-  background: color-mix(in srgb, var(--veil, #fff) 18.9%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 79%, transparent);
   box-shadow: 0 3px 9px #00000007;
 }
 html[data-theme="dark"] .calendar-card:hover {
@@ -212,10 +212,10 @@ html[data-theme="dark"] .cover-caption {
 }
 html[data-theme="dark"] .card-state {
   border: 1px solid #5f576675;
-  background: color-mix(in srgb, var(--veil, #fff) 17.3%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 72%, transparent);
 }
 html[data-theme="dark"] .card-menu > div {
-  background: color-mix(in srgb, var(--veil, #fff) 22.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 94%, transparent);
   border: 1px solid #5f5766;
   box-shadow: 0 6px 30px #0000006a;
 }
@@ -258,7 +258,7 @@ html[data-theme="dark"] .new-calendar-card:hover {
 html[data-theme="dark"] .new-plus {
   color: #b8a0c6;
   border: 1px solid #5f5766cc;
-  background: color-mix(in srgb, var(--veil, #fff) 14.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 60%, transparent);
 }
 html[data-theme="dark"] .new-calendar-card h3 {
   color: #b7a1c3;
@@ -277,7 +277,7 @@ html[data-theme="dark"] .idea-mini {
 }
 html[data-theme="dark"] .idea-mini:hover {
   border-color: #65536f;
-  background: color-mix(in srgb, var(--veil, #fff) 16.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 69%, transparent);
 }
 html[data-theme="dark"] .idea-mini p {
   color: #b2a5b9;
@@ -306,7 +306,7 @@ html[data-theme="dark"] .gentle-note {
 }
 html[data-theme="dark"] .search-field {
   color: #b3a5bc;
-  background: color-mix(in srgb, var(--veil, #fff) 14.9%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 62%, transparent);
 }
 html[data-theme="dark"] .search-field:focus-within {
   border-color: #6c4a82;
@@ -354,7 +354,7 @@ html[data-theme="dark"] select,
 html[data-theme="dark"] textarea {
   border: 1px solid #605667;
   color: #b4a4ba;
-  background: color-mix(in srgb, var(--veil, #fff) 15.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 66%, transparent);
   box-shadow: inset 0 1px 3px #00000007;
 }
 html[data-theme="dark"] input::placeholder,
@@ -380,7 +380,7 @@ html[data-theme="dark"] .form-error {
 }
 html[data-theme="dark"] .dialog {
   border: 1px solid #5f5766eb;
-  background: color-mix(in srgb, var(--veil, #fff) 23.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 96%, transparent);
   box-shadow: inset 0 1px 0 #ffffff1a,
     0 24px 100px #0000006a;
 }
@@ -391,7 +391,7 @@ html[data-theme="dark"] .dialog-intro {
   color: #b4a4be;
 }
 html[data-theme="dark"] .sticky-actions {
-  background: color-mix(in srgb, var(--veil, #fff) 22.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 94%, transparent);
 }
 html[data-theme="dark"] .step-label > span {
   color: #b2a5bc;
@@ -413,7 +413,7 @@ html[data-theme="dark"] .theme-option.selected {
 }
 html[data-theme="dark"] .info-box {
   border: 1px solid #605667;
-  background: color-mix(in srgb, var(--veil, #fff) 15.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 65%, transparent);
 }
 html[data-theme="dark"] .info-box strong {
   color: #b8a1c2;
@@ -444,7 +444,7 @@ html[data-theme="dark"] .back-link {
 }
 html[data-theme="dark"] .example-notice {
   border: 1px solid #615669;
-  background: color-mix(in srgb, var(--veil, #fff) 15.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 65%, transparent);
   color: #b7a1c7;
 }
 html[data-theme="dark"] .editor-tabs button {
@@ -461,7 +461,7 @@ html[data-theme="dark"] .editor-door {
   box-shadow: inset 0 1px 0 #ffffff11;
 }
 html[data-theme="dark"] .editor-door:hover {
-  background: color-mix(in srgb, var(--veil, #fff) 14.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 60%, transparent);
   border-color: #694e7b;
   box-shadow: inset 0 1px 0 #ffffff1a,
     0 5px 15px #00000018;
@@ -498,7 +498,7 @@ html[data-theme="dark"] .summary-progress {
   color: #b8a1c2;
 }
 html[data-theme="dark"] .summary-tip {
-  background: color-mix(in srgb, var(--veil, #fff) 15.3%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 64%, transparent);
   color: #b9a0c9;
   border-top: 1px solid #625569;
 }
@@ -539,7 +539,7 @@ html[data-theme="dark"] .date-tile {
 html[data-theme="dark"] .pill {
   color: #b7a2c1;
   border: 1px solid #63556a;
-  background: color-mix(in srgb, var(--veil, #fff) 16.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 70%, transparent);
 }
 html[data-theme="dark"] .pill.complete {
   color: #a2b192;
@@ -558,7 +558,7 @@ html[data-theme="dark"] .image-upload > img {
 }
 html[data-theme="dark"] .upload-drop {
   border: 1px dashed #695072;
-  background: color-mix(in srgb, var(--veil, #fff) 16.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 69%, transparent);
   color: #bd9ccf;
 }
 html[data-theme="dark"] .upload-drop strong {
@@ -578,11 +578,11 @@ html[data-theme="dark"] .save-hint {
 }
 html[data-theme="dark"] .discard-notice {
   border: 1px solid #6b5167;
-  background: color-mix(in srgb, var(--veil, #fff) 23.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 96%, transparent);
   box-shadow: 0 -5px 25px #00000046;
 }
 html[data-theme="dark"] .settings-card {
-  background: color-mix(in srgb, var(--veil, #fff) 15.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 66%, transparent);
 }
 html[data-theme="dark"] .settings-card-heading p {
   color: #b6a2c2;
@@ -606,7 +606,7 @@ html[data-theme="dark"] .switch-label:has(input:focus-visible) .switch {
   outline: 3px solid #684c82;
 }
 html[data-theme="dark"] .local-storage-info {
-  background: color-mix(in srgb, var(--veil, #fff) 16.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 67%, transparent);
   border: 1px solid #615666;
 }
 html[data-theme="dark"] .local-storage-info strong {
@@ -617,7 +617,7 @@ html[data-theme="dark"] .local-storage-info p {
 }
 html[data-theme="dark"] .account-card {
   border: 1px solid #63546c;
-  background: color-mix(in srgb, var(--veil, #fff) 15.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 66%, transparent);
 }
 html[data-theme="dark"] .account-mark {
   color: #bc9dcf;
@@ -658,7 +658,7 @@ html[data-theme="dark"] .loading-star {
 html[data-theme="dark"] .toast {
   border: 1px solid #5f5766bf;
   color: #b8a0c8;
-  background: color-mix(in srgb, var(--veil, #fff) 22.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 92%, transparent);
   box-shadow: inset 0 1px 0 #ffffff1a,
     0 5px 35px #00000039;
 }
@@ -693,7 +693,7 @@ html[data-theme="dark"] .recipient-door {
     0 3px 14px #0000000d;
 }
 html[data-theme="dark"] .recipient-door:hover {
-  background: color-mix(in srgb, var(--veil, #fff) 16.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 70%, transparent);
   box-shadow: inset 0 1px 0 #ffffff1a,
     0 7px 25px #00000023;
 }
@@ -738,7 +738,7 @@ html[data-theme="dark"] .quiz-answer:hover:not(:disabled) {
   border-color: #6b4c7c;
 }
 html[data-theme="dark"] .quiz-answer.correct {
-  background: color-mix(in srgb, var(--veil, #fff) 16.3%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 68%, transparent);
   color: #a5b18d;
   border-color: #556043;
 }
@@ -769,7 +769,7 @@ html[data-theme="dark"] .summary-tip {
 }
 @media (max-width: 760px) {
 html[data-theme="dark"] .topbar {
-  background: color-mix(in srgb, var(--veil, #fff) 18.9%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 79%, transparent);
 }
 html[data-theme="dark"] .bottom-nav {
   background-color: color-mix(in srgb, var(--surface, #25202a) var(--glass-nav-fill), transparent);
@@ -797,11 +797,11 @@ html[data-theme="dark"] .quiz-builder-intro p:not(.eyebrow) {
   color: #b8a1c6;
 }
 html[data-theme="dark"] .question-card {
-  background: color-mix(in srgb, var(--veil, #fff) 14.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 60%, transparent);
 }
 html[data-theme="dark"] .question-number {
   border: 1px solid #5f5766;
-  background: color-mix(in srgb, var(--veil, #fff) 14.9%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 62%, transparent);
   color: #bd9cd1;
 }
 html[data-theme="dark"] .question-card-heading > h3 {
@@ -832,14 +832,14 @@ html[data-theme="dark"] .recipient-quiz-card {
   border: 1px solid #5f5766de;
 }
 html[data-theme="dark"] .recipient-quiz-card:hover {
-  background: color-mix(in srgb, var(--veil, #fff) 17.5%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 73%, transparent);
 }
 html[data-theme="dark"] .quiz-card-icon {
   background: color-mix(in srgb, var(--theme-color) 11%, var(--surface, #25202a));
   border: 1px solid #5f5766;
 }
 html[data-theme="dark"] .quiz-card-play {
-  background: color-mix(in srgb, var(--veil, #fff) 15.2%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 63%, transparent);
   border: 1px solid #5f5766;
 }
 html[data-theme="dark"] .door-transition {
@@ -937,7 +937,7 @@ html[data-theme="dark"] .quiz-answer.incorrect {
 }
 html[data-theme="dark"] .quiz-attach {
   border: 1px solid #62556b;
-  background: color-mix(in srgb, var(--veil, #fff) 14.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 60%, transparent);
 }
 html[data-theme="dark"] .quiz-attach strong {
   color: #bc9dcf;
@@ -965,7 +965,7 @@ html[data-theme="dark"] .button.danger {
   border-color: #9c576833;
 }
 html[data-theme="dark"] .sidebar {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--veil, #fff) 8.7%, transparent), color-mix(in srgb, var(--veil, #fff) 17.3%, transparent));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--veil, #fff) 8.7%, transparent), color-mix(in srgb, var(--surface, #25202a) 72%, transparent));
 }
 html[data-theme="dark"] .topbar {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
@@ -992,7 +992,7 @@ html[data-theme="dark"] .calendar-card {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
 }
 html[data-theme="dark"] .card-state {
-  background: color-mix(in srgb, var(--veil, #fff) 17.5%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 73%, transparent);
   color: #b5a3c0;
 }
 html[data-theme="dark"] .card-recipient {
@@ -1004,7 +1004,7 @@ html[data-theme="dark"] .progress-label {
 }
 html[data-theme="dark"] .gift-idea {
   border: 1px solid #62556c55;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--veil, #fff) 15.1%, transparent), color-mix(in srgb, var(--veil, #fff) 8%, transparent));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--surface, #25202a) 63%, transparent), color-mix(in srgb, var(--veil, #fff) 8%, transparent));
 }
 html[data-theme="dark"] .gift-idea p {
   color: #b4a3c0;
@@ -1018,7 +1018,7 @@ html[data-theme="dark"] .idea-category {
   color: #ba9fc8;
 }
 html[data-theme="dark"] .calendar-settings-panel > .dialog-actions {
-  background: color-mix(in srgb, var(--veil, #fff) 18.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 77%, transparent);
   border: 1px solid #5f576688;
 }
 html[data-theme="dark"] .calendar-settings-button[aria-pressed="true"] {
@@ -1170,12 +1170,12 @@ html[data-theme="dark"] .door-quiz-question .quiz-answer {
   color: #b7a1c5;
 }
 html[data-theme="dark"] .quiz-answer.correct {
-  background: color-mix(in srgb, var(--veil, #fff) 15.2%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 63%, transparent);
   color: #8fb698;
   border-color: #42644b;
 }
 html[data-theme="dark"] .quiz-answer.incorrect {
-  background: color-mix(in srgb, var(--veil, #fff) 15.2%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 63%, transparent);
   color: #d596a9;
   border-color: #724e60;
 }
@@ -1213,7 +1213,7 @@ html[data-theme="dark"] .opening-light > svg {
   filter: drop-shadow(0 0 20px #ffffff1a);
 }
 html[data-theme="dark"] .dialog-header {
-  background: color-mix(in srgb, var(--veil, #fff) 20.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 85%, transparent);
 }
 html[data-theme="dark"] .calendar-palette {
   --primary-dark: color-mix(in srgb, var(--theme-color) 76%, #cccbd1);
@@ -1257,10 +1257,10 @@ html[data-theme="dark"] .dialog.calendar-palette {
   background: color-mix(in srgb, var(--theme-pale) 38%, var(--surface, #25202a));
 }
 html[data-theme="dark"] .calendar-palette .dialog-header {
-  background: color-mix(in srgb, var(--theme-pale) 45%, color-mix(in srgb, var(--veil, #fff) 19.6%, transparent));
+  background: color-mix(in srgb, var(--theme-pale) 45%, color-mix(in srgb, var(--surface, #25202a) 82%, transparent));
 }
 html[data-theme="dark"] .calendar-palette .sticky-actions {
-  background: color-mix(in srgb, var(--theme-pale) 50%, color-mix(in srgb, var(--veil, #fff) 20.4%, transparent));
+  background: color-mix(in srgb, var(--theme-pale) 50%, color-mix(in srgb, var(--surface, #25202a) 85%, transparent));
 }
 html[data-theme="dark"] .appearance-preview {
   border: 1px solid #5f576690;
@@ -1309,7 +1309,7 @@ html[data-theme="dark"] .quiz-day-number {
 html[data-theme="dark"] .calendar-palette .gift-card-reveal {
   background: linear-gradient(
     140deg,
-    color-mix(in srgb, var(--theme-color) 10%, color-mix(in srgb, var(--veil, #fff) 15.1%, transparent)),
+    color-mix(in srgb, var(--theme-color) 10%, color-mix(in srgb, var(--surface, #25202a) 63%, transparent)),
     color-mix(in srgb, var(--theme-pale) 70%, color-mix(in srgb, var(--veil, #fff) 12.8%, transparent))
   );
   border-color: #5f5766a0;
@@ -1373,7 +1373,7 @@ html[data-theme="dark"] .calendar-palette progress::-webkit-progress-bar {
   background: color-mix(in srgb, var(--theme-color) 12%, color-mix(in srgb, var(--veil, #fff) 11.2%, transparent));
 }
 html[data-theme="dark"] .calendar-palette .calendar-settings-panel > .dialog-actions {
-  background: color-mix(in srgb, var(--theme-pale) 60%, color-mix(in srgb, var(--veil, #fff) 16.8%, transparent));
+  background: color-mix(in srgb, var(--theme-pale) 60%, color-mix(in srgb, var(--surface, #25202a) 70%, transparent));
 }
 html[data-theme="dark"] .summary-content-grid .summary-stat {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
@@ -1430,10 +1430,10 @@ html[data-theme="dark"] .legacy-share-note {
   color: #b6a0cb;
 }
 html[data-theme="dark"] .account-benefits {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--veil, #fff) 19.2%, transparent), color-mix(in srgb, var(--veil, #fff) 14.4%, transparent));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--surface, #25202a) 80%, transparent), color-mix(in srgb, var(--surface, #25202a) 60%, transparent));
 }
 html[data-theme="dark"] .google-login {
-  background-color: color-mix(in srgb, var(--veil, #fff) 15.3%, transparent);
+  background-color: color-mix(in srgb, var(--surface, #25202a) 64%, transparent);
 }
 html[data-theme="dark"] .walkthrough-screen {
   border: 1px solid #605667;
@@ -1447,7 +1447,7 @@ html[data-theme="dark"] .example-screen {
 }
 html[data-theme="dark"] .example-toolbar {
   border-bottom: 1px solid #5f5764;
-  background: color-mix(in srgb, var(--veil, #fff) 20.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 85%, transparent);
 }
 html[data-theme="dark"] .example-share {
   background: #312b35;
@@ -1501,7 +1501,7 @@ html[data-theme="dark"] .example-doors > span {
   border: 1px solid #635568;
   box-shadow: inset 0 1px 0 #ffffff1a, 0 2px 5px #0000000f;
   color: #bb9dcd;
-  background: color-mix(in srgb, var(--veil, #fff) 16.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 70%, transparent);
 }
 html[data-theme="dark"] .example-doors > span::before {
   border: 1px solid #605764;
@@ -1517,7 +1517,7 @@ html[data-theme="dark"] .collection-filters > button[aria-pressed="true"] {
   border-color: #655271;
 }
 html[data-theme="dark"] .collection-item {
-  background: color-mix(in srgb, var(--veil, #fff) 16.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 70%, transparent);
 }
 html[data-theme="dark"] [data-validation-field][aria-invalid="true"] {
   border: 1.5px dashed #b04b5f;
@@ -1527,7 +1527,7 @@ html[data-theme="dark"] .field-error {
   color: #f08798;
 }
 html[data-theme="dark"] .block-door-editor > .discard-notice {
-  background: color-mix(in srgb, var(--veil, #fff) 23.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 96%, transparent);
 }
 html[data-theme="dark"] .example-login-mark {
   background: #302a35;
@@ -1650,7 +1650,7 @@ html[data-theme="dark"] .group-quiz-day {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
 }
 html[data-theme="dark"] .group-quiz-people button {
-  background: color-mix(in srgb, var(--veil, #fff) 14.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 60%, transparent);
 }
 html[data-theme="dark"] .quiz-leaderboard li {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
@@ -1659,7 +1659,7 @@ html[data-theme="dark"] .person-filters .filter-count {
   background: #5f496c24;
 }
 html[data-theme="dark"] .share-plan {
-  background: linear-gradient(145deg,color-mix(in srgb, var(--veil, #fff) 15.6%, transparent),color-mix(in srgb, var(--veil, #fff) 8%, transparent));
+  background: linear-gradient(145deg,color-mix(in srgb, var(--surface, #25202a) 65%, transparent),color-mix(in srgb, var(--veil, #fff) 8%, transparent));
 }
 html[data-theme="dark"] .participants-toggle,
 html[data-theme="dark"] .greeting-inbox-toggle {
@@ -1702,7 +1702,7 @@ html[data-theme="dark"] .sticky-preview-close:hover {
 }
 html[data-theme="dark"] .quiz-order-item.is-lifted {
   box-shadow: 0 10px 24px #00000054;
-  background: color-mix(in srgb, var(--theme-color, var(--primary)) 10%, color-mix(in srgb, var(--veil, #fff) 16.6%, transparent));
+  background: color-mix(in srgb, var(--theme-color, var(--primary)) 10%, color-mix(in srgb, var(--surface, #25202a) 69%, transparent));
 }
 html[data-theme="dark"] .quiz-order-item.is-correct {
   color: #8fb698;
@@ -1732,7 +1732,7 @@ html[data-theme="dark"] .award-badge {
   color: #c6a670;
 }
 html[data-theme="dark"] .owner-day-people > button {
-  background: color-mix(in srgb, var(--veil, #fff) 15.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 63%, transparent);
 }
 html[data-theme="dark"] .owner-day-people > button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--primary) 10%, var(--surface, #25202a));
@@ -1759,7 +1759,7 @@ html[data-theme="dark"] .timed-quiz-tap:hover:not(:disabled) {
   background: color-mix(in srgb, var(--theme-color, var(--primary)) 18%, var(--surface, #25202a));
 }
 html[data-theme="dark"] .timed-quiz-limit {
-  background: color-mix(in srgb, var(--veil, #fff) 18.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 75%, transparent);
 }
 html[data-theme="dark"] .timed-quiz-clock {
   background: color-mix(in srgb, var(--theme-color, var(--primary)) 14%, var(--surface, #25202a));
@@ -1776,7 +1776,7 @@ html[data-theme="dark"] .own-results-stats dd svg {
 }
 html[data-theme="dark"] .sentence-word.is-lifted {
   box-shadow: 0 10px 24px #00000054;
-  background: color-mix(in srgb, var(--theme-color, var(--primary)) 10%, color-mix(in srgb, var(--veil, #fff) 16.6%, transparent));
+  background: color-mix(in srgb, var(--theme-color, var(--primary)) 10%, color-mix(in srgb, var(--surface, #25202a) 69%, transparent));
 }
 html[data-theme="dark"] .sentence-word.is-correct {
   color: #8fb698;
@@ -1820,7 +1820,7 @@ html[data-theme="dark"] .challenge-ranking {
   background: color-mix(in srgb, var(--veil, #fff) 12.0%, transparent);
 }
 html[data-theme="dark"] .challenge-submission {
-  background: color-mix(in srgb, var(--veil, #fff) 14.4%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 60%, transparent);
 }
 html[data-theme="dark"] .memory-back {
   background: linear-gradient(150deg, color-mix(in srgb, var(--card) 82%, var(--surface, #25202a)), var(--card));
@@ -1857,13 +1857,13 @@ html[data-theme="dark"] .puzzle-tile.is-ghost {
   box-shadow: 0 0 0 2px #ffffff1a, 0 14px 30px #000000bb;
 }
 html[data-theme="dark"] .score-badge {
-  background: color-mix(in srgb, var(--veil, #fff) 22.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 94%, transparent);
 }
 html[data-theme="dark"] .score-badge small {
   color: #f08798;
 }
 html[data-theme="dark"] .quiz-block-score {
-  background: color-mix(in srgb, var(--theme-color, var(--primary)) 8%, color-mix(in srgb, var(--veil, #fff) 15.1%, transparent));
+  background: color-mix(in srgb, var(--theme-color, var(--primary)) 8%, color-mix(in srgb, var(--surface, #25202a) 63%, transparent));
 }
 html[data-theme="dark"] .share-edit-note strong {
   color: #f08798;
@@ -1975,7 +1975,7 @@ html[data-theme="dark"] .quiz-author-comment {
 }
 html[data-theme="dark"] .answer-comment-editor::before,
 html[data-theme="dark"] .quiz-author-comment::before {
-  background: color-mix(in srgb, var(--veil, #fff) 15.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 65%, transparent);
 }
 html[data-theme="dark"] .answer-comment-editor::after,
 html[data-theme="dark"] .quiz-author-comment::after {
@@ -2000,7 +2000,7 @@ html[data-theme="dark"] .quiz-author-comment > p {
 }
 html[data-theme="dark"] .score-input {
   border: 1px solid #605667;
-  background: color-mix(in srgb, var(--veil, #fff) 15.8%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 66%, transparent);
   color: #b4a4ba;
 }
 html[data-theme="dark"] .score-input:focus-within {
@@ -2008,7 +2008,7 @@ html[data-theme="dark"] .score-input:focus-within {
   box-shadow: 0 0 0 3px #00000030;
 }
 html[data-theme="dark"] .whack-board {
-  background: linear-gradient(color-mix(in srgb, var(--veil, #fff) 17.0%, transparent), color-mix(in srgb, var(--theme-color, var(--primary)) 8%, var(--surface, #25202a)));
+  background: linear-gradient(color-mix(in srgb, var(--surface, #25202a) 71%, transparent), color-mix(in srgb, var(--theme-color, var(--primary)) 8%, var(--surface, #25202a)));
 }
 html[data-theme="dark"] .whack-burst {
   background: #71987b;
@@ -2111,7 +2111,7 @@ html[data-theme="dark"] .rps-choice.is-picked {
   background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 12%, var(--surface, #25202a));
 }
 html[data-theme="dark"] .greeting-row {
-  background: color-mix(in srgb, var(--veil, #fff) 15.1%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 63%, transparent);
 }
 html[data-theme="dark"] .greeting-row.is-new {
   background: color-mix(in srgb, var(--primary) 8%, var(--surface, #25202a));
@@ -2133,7 +2133,7 @@ html[data-theme="dark"] .participants-new {
   color: #aea8b4 !important;
 }
 html[data-theme="dark"] .participant-greeting {
-  background: color-mix(in srgb, var(--veil, #fff) 16.6%, transparent);
+  background: color-mix(in srgb, var(--surface, #25202a) 69%, transparent);
 }
 html[data-theme="dark"] .participant-greeting.is-new {
   background: color-mix(in srgb, var(--primary) 12%, var(--surface, #25202a));

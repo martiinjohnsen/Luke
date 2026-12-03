@@ -3,8 +3,8 @@ html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #110d14;
   --paper: #221c28;
-  --surface: #261f2d;
-  --veil: #ffffff;
+  --surface: #281f31;
+  --veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
   --ink: #f7f2fb;
   --muted: #c2b8cc;
   --line: #4d4257;
@@ -49,6 +49,7 @@ html[data-theme="dark"] .calendar-palette {
   --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
   --paper: color-mix(in srgb, var(--theme-color) 18%, #1b171e);
   --primary: var(--theme-color);
+  --primary-dark: color-mix(in srgb, var(--theme-color) 80%, #ffffff);
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
   --control-accent: color-mix(in srgb, var(--theme-color) 66%, #3b3042);
   --control-edge: color-mix(in srgb, var(--theme-color) 65%, #ffffff30);
@@ -63,7 +64,7 @@ html[data-theme="dark"] .calendar-palette {
 }
 html[data-theme="dark"] .button.secondary, html[data-theme="dark"] .icon-button { border-color: color-mix(in srgb, var(--primary) 35%, #ffffff1a); }
 html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
-html[data-theme="dark"] :is(input, textarea, select) { background-color: #1f1925; color: var(--ink); border-color: #3a3142; }
+html[data-theme="dark"] :is(input, textarea, select) { color: var(--ink); }
 html[data-theme="dark"] :is(input, textarea)::placeholder { color: #7f758a; }
 html[data-theme="dark"] img { opacity: .96; }
 /* Valget under Konto */
@@ -122,3 +123,22 @@ html[data-theme="dark"] .recipient-door {
 html[data-theme="dark"] .recipient-door.opened, html[data-theme="dark"] .recipient-door.is-opened { background-color: color-mix(in srgb, var(--veil) 20%, transparent); }
 html[data-theme="dark"] .editor-door { border-color: color-mix(in srgb, var(--primary) 40%, #ffffff1a); background-color: color-mix(in srgb, var(--veil) 9%, transparent); }
 html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--veil) 14%, transparent); border-color: color-mix(in srgb, var(--primary) 55%, #ffffff1a); }
+
+/* Fokus- og markeringsrammer følger temafargen (ikke fast lilla) */
+html[data-theme="dark"] :is(button, a, summary, input, select, textarea, [tabindex]):focus-visible { outline-color: color-mix(in srgb, var(--primary) 85%, transparent) !important; }
+/* Pallen: ingen boks bak figurene; boblen er hvit, så teksten i den er mørk */
+html[data-theme="dark"] .quiz-podium-place, html[data-theme="dark"] .quiz-podium-place.podium-1 { background: transparent; border-color: transparent; }
+html[data-theme="dark"] .podium-bubble-text { color: #3a2c47; }
+/* Lagkortene: ingen striper bak navnene */
+html[data-theme="dark"] .team-names li { background: transparent; }
+/* Kalenderbildet: pynt (vind, stjerneskudd) klippes ved kanten, ellers synes den som grå former mot mørk bakgrunn */
+html[data-theme="dark"] .recipient-illustration, html[data-theme="dark"] .recipient-illustration .artwork { overflow: hidden; }
+/* Sidemenyen: ikke valgte punkter som lett glass, ikke grå bokser */
+html[data-theme="dark"] .nav-item:not(.active) {
+  background-color: color-mix(in srgb, var(--primary) 8%, #ffffff0a);
+  background-image: var(--control-sheen);
+  border-color: #ffffff1f;
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 3px 10px #00000033;
+}
+/* Tre prikker på kalenderkortene: nøytralt hvitt glass over bildet */
+html[data-theme="dark"] .card-menu > summary { border-color: #ffffff59; box-shadow: inset 0 1px 1px #ffffff4d, 0 3px 10px #00000040; }
