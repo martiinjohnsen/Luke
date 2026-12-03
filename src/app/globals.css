@@ -11280,3 +11280,10 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .participants-new { white-space: nowrap; flex-shrink: 0; }
 /* Del eller stjel: «Gjett stjel» er hvit som «Del» og ligger under de to andre over hele bredden */
 .steal-choice.is-guess { grid-column: 1 / -1; min-height: 44px; font-size: 15px; }
+/* Emojier i talebobla: litt mindre emoji og litt mer luft rundt, så de ikke treffer kanten */
+.podium-bubble.is-emoji .podium-bubble-text { font-size: 24px; padding: 10px 18px 8px; }
+.podium-bubble.is-emoji.is-shout .podium-bubble-text { padding: 14px 22px 12px; }
+@media (max-width: 600px) {
+  .podium-bubble.is-emoji .podium-bubble-text { font-size: 20px; padding: 9px 16px 7px; }
+  .podium-bubble.is-emoji.is-shout .podium-bubble-text { padding: 13px 20px 11px; }
+}
