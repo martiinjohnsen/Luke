@@ -32,12 +32,11 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
   const formId=useId();
   const initial=()=>({body:record?.body ?? "",image:record?.image ?? null,audio:record?.audio ?? null});
   const [draft,setDraft]=useState(initial),[revision,setRevision]=useState(record?.revision ?? 0),[busy,setBusy]=useState(false),[audioBusy,setAudioBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
-  const [audioAdded,setAudioAdded]=useState(!!record?.audio);
   const baseline=useRef(JSON.stringify(initial())),alive=useRef(true),uploadToken=useRef(0);
   const dirty=JSON.stringify(draft)!==baseline.current;
   const changedElsewhere=!!record && record.revision!==revision;
   useEffect(()=>{alive.current=true;return ()=>{alive.current=false;uploadToken.current++;};},[]);
-  function reload() {const next=initial();setDraft(next);setAudioAdded(!!next.audio);baseline.current=JSON.stringify(next);setRevision(record?.revision ?? 0);setError("");}
+  function reload() {const next=initial();setDraft(next);baseline.current=JSON.stringify(next);setRevision(record?.revision ?? 0);setError("");}
   useEffect(()=>{if(!dirty && !busy && !audioBusy && changedElsewhere) reload();},[record?.revision,dirty,busy,audioBusy]);
   useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(dirty || busy || audioBusy || saving) event.preventDefault();};window.addEventListener("beforeunload",warn);return ()=>window.removeEventListener("beforeunload",warn);},[dirty,busy,audioBusy,saving]);
   async function image(file?:File) {
@@ -57,14 +56,11 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
   }}>
     <label>Din hilsen<textarea rows={3} maxLength={3000} placeholder="Tusen takk for dagens luke …" value={draft.body} onChange={event=>setDraft({...draft,body:event.target.value})}/></label>
     {draft.image && <div className="greeting-image"><MediaImage src={draft.image} alt="Bildet i hilsenen din"/><button type="button" className="icon-button" aria-label="Fjern bildet" disabled={blocked} onClick={()=>setDraft({...draft,image:null})}><Icon name="trash" size={16}/></button></div>}
+    {/* «Bilde» og «Spill inn» ved siden av hverandre; opptaket starter rett fra knappen. */}
     <div className="greeting-attachment-actions">
-      <label className="button secondary small-button"><Icon name="image" size={16}/>{busy ? "Lagrer bildet …" : draft.image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={event=>{void image(event.target.files?.[0]);event.target.value="";}}/></label>
-      {!audioAdded && !draft.audio && <button type="button" className="button secondary small-button" disabled={blocked} onClick={()=>setAudioAdded(true)}><Icon name="mic" size={16}/>Legg til lyd</button>}
+      <AudioInput inline before={<label className="button secondary small-button"><Icon name="image" size={16}/>{busy ? "Lagrer bildet …" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={event=>{void image(event.target.files?.[0]);event.target.value="";}}/></label>}
+        value={draft.audio ?? undefined} context={{userId,calendarId,day,scope:preview ? "door" : "reply"}} disabled={busy || saving} onBusyChange={setAudioBusy} onChange={audio=>setDraft(previous=>({...previous,audio:audio || null}))}/>
     </div>
-    {(audioAdded || draft.audio) && <section className="content-block greeting-audio" data-block="audio" aria-label="Lydhilsen">
-      <header className="content-block-header"><h3>Lydhilsen</h3><button type="button" className="block-remove" aria-label="Fjern lydhilsen" disabled={blocked} onClick={()=>{setAudioAdded(false);setDraft(previous=>({...previous,audio:null}));}}><Icon name="trash" size={16}/><span>Fjern</span></button></header>
-      <div className="content-block-body"><AudioInput value={draft.audio ?? undefined} context={{userId,calendarId,day,scope:preview ? "door" : "reply"}} disabled={busy || saving} onBusyChange={setAudioBusy} onChange={audio=>setDraft(previous=>({...previous,audio:audio || null}))}/></div>
-    </section>}
     {changedElsewhere && <div className="form-error" role="alert">Hilsenen er endret på en annen enhet. Utkastet ditt er beholdt.<button type="button" className="button secondary small-button" onClick={reload}>Hent nyeste hilsen</button></div>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </form></Dialog>;

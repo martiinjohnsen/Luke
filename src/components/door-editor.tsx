@@ -239,7 +239,7 @@ export function DoorEditor({
   function commentAudio(id:DoorBlockId):AudioInputRender|undefined {
     if(!user) return undefined;
     const task=`${id}-comment` as DoorBlockId;
-    return (value,onChange)=><AudioInput value={value} context={{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"}} onChange={source=>onChange(source)} onBusyChange={busy=>blockBusy(task,busy)} disabled={uploading || (audioBusy && !audioTasks.current.has(task))} beforeUpload={store.syncNow} />;
+    return (value,onChange,before)=><AudioInput inline before={before} value={value} context={{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"}} onChange={source=>onChange(source)} onBusyChange={busy=>blockBusy(task,busy)} disabled={uploading || (audioBusy && !audioTasks.current.has(task))} beforeUpload={store.syncNow} />;
   }
   function blockBusy(id:DoorBlockId,busy:boolean) {if(busy) audioTasks.current.add(id);else audioTasks.current.delete(id);setAudioBusy(audioTasks.current.size>0);}
   function remove(block: DoorBlockId) {

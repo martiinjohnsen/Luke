@@ -46,7 +46,7 @@ export function ScoreInput({ value, onChange, label, max = 100 }: { value: numbe
     </span>
   );
 }
-export type AudioInputRender = (value: string | undefined, onChange: (source: string | undefined) => void) => ReactNode;
+export type AudioInputRender = (value: string | undefined, onChange: (source: string | undefined) => void, before?: ReactNode) => ReactNode;
 export function blankQuestion(
   type: "choice" | "text" | "order" = "choice",
 ): QuizQuestion {
@@ -471,10 +471,12 @@ export function CommentEditor({ question, onChange, onImage, uploading = false, 
         />
       </label>
       {question.explanationImage && <div className="quiz-comment-image"><MediaImage src={question.explanationImage} alt="Bilde til kommentaren"/><button type="button" className="button secondary small-button" onClick={() => onChange({ explanationImage: undefined })}>Fjern bilde</button></div>}
-      <div className="answer-comment-media">
-        {onImage && <label className="button secondary small-button quiz-comment-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : question.explanationImage ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(event.target.files?.[0]);event.target.value="";}}/></label>}
-      </div>
-      {audioInput && <div className="answer-comment-audio">{audioInput(question.explanationAudio, (source) => onChange({ explanationAudio: source || undefined }))}</div>}
+      {(() => {
+        // «Bilde» og «Spill inn» ved siden av hverandre, som i hilsenen.
+        const imageButton = onImage && <label className="button secondary small-button quiz-comment-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(event.target.files?.[0]);event.target.value="";}}/></label>;
+        return audioInput ? <div className="answer-comment-audio">{audioInput(question.explanationAudio, (source) => onChange({ explanationAudio: source || undefined }), imageButton)}</div>
+          : imageButton && <div className="answer-comment-media">{imageButton}</div>;
+      })()}
     </div>
   );
 }

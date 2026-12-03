@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState , type ReactNode } from "react";
 import { MAX_AUDIO_SECONDS } from "@/lib/media-reference";
 import { uploadMedia, type MediaContext } from "@/lib/cloud/media";
 import { authMessage } from "@/lib/cloud/client";
@@ -7,7 +7,10 @@ import { AudioPlayer } from "./media";
 import { Icon } from "./icons";
 
 type PendingAudio = { blob: Blob; url: string };
-export function AudioInput({ value, context, onChange, onBusyChange, beforeUpload, disabled=false }: {
+export function AudioInput({ value, context, onChange, onBusyChange, beforeUpload, disabled=false, inline=false, before }: {
+  /** Kompakt: «Spill inn» ved siden av knappen i `before` (f.eks. «Bilde»), uten filvalg og hjelpetekst. */
+  inline?: boolean;
+  before?: ReactNode;
   value?: string;
   context: MediaContext;
   onChange: (source: string) => void;
@@ -150,25 +153,26 @@ export function AudioInput({ value, context, onChange, onBusyChange, beforeUploa
       {pendingUrl ? <AudioPlayer src={pendingUrl} label="Lydhilsenen din · ikke lagret ennå" />
         : value && <AudioPlayer src={value} compact />}
       <div className="audio-input-actions">
+        {!recording && before}
         {recording ? <>
           <span className="recording-time" role="timer"><i />{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>
           <button type="button" className="button primary small-button" onClick={() => stop()}><Icon name="check" size={16} />Stopp opptak</button>
           <button type="button" className="button secondary small-button" onClick={() => stop(true)}>Avbryt opptak</button>
         </> : <>
           <button type="button" className="button secondary small-button" disabled={disabled || busy || !!pendingUrl} onClick={() => void start()}>
-            <Icon name="mic" size={16} />{busy ? "Lagrer lyd …" : value ? "Spill inn på nytt" : "Spill inn hilsen"}
+            <Icon name="mic" size={16} />{busy ? "Lagrer lyd …" : inline ? value ? "Spill inn på nytt" : "Spill inn" : value ? "Spill inn på nytt" : "Spill inn hilsen"}
           </button>
-          <label className="button secondary small-button"><Icon name="upload" size={16}/>Velg lydfil
+          {!inline && <label className="button secondary small-button"><Icon name="upload" size={16}/>Velg lydfil
             <input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" disabled={disabled || busy || !!pendingUrl} onChange={event => {
               const file = event.target.files?.[0];
               if (file) void upload(file);
               event.target.value = "";
             }} />
-          </label>
+          </label>}
           {value && <button type="button" className="button secondary small-button" disabled={disabled || busy} onClick={() => onChange("")}>Fjern lyd</button>}
         </>}
       </div>
-      <p className="field-help">Opptak opptil 3 minutter. Lydfiler opptil 8 MB.</p>
+      {!inline && <p className="field-help">Opptak opptil 3 minutter. Lydfiler opptil 8 MB.</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {pendingUrl && !busy && <div className="audio-pending">
         <p className="field-help">Lydhilsenen beholdes her mens boksen er åpen. Prøv igjen, eller lagre lydfilen før du lukker.</p>

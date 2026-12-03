@@ -11266,3 +11266,13 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .share-purchases > .share-order.share-order-link > .share-order-actions .button { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
   .share-purchases > .share-order.share-order-link > .share-order-actions .icon-button.invitation-remove { flex: 0 0 38px; height: auto; min-height: 38px; }
 }
+/* Hilsen og kommentar: «Bilde» og «Spill inn» på samme linje */
+.audio-input-actions > .button { display: inline-flex; align-items: center; gap: 6px; }
+.greeting-attachment-actions > .audio-input { flex: 1 1 100%; display: grid; gap: 8px; }
+.answer-comment-audio .audio-input { display: grid; gap: 8px; }
+.answer-comment-audio .audio-input-actions .button { width: auto; }
+/* Gårsdagens lag: «Ditt lag» under lagnavnet i de små kortene, så det ikke flyter ut over nabokortet */
+.team-board.is-result .team-result-slot:not(.is-winner) .team-card .team-head { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 100%; min-width: 0; }
+.team-board.is-result .team-result-slot:not(.is-winner) .team-card .team-head strong { max-width: 100%; }
+.team-board.is-result .team-result-slot:not(.is-winner) .team-card .team-head small { margin: 0; }
+.team-board.is-result .team-result-slot:not(.is-winner) .team-card header { min-width: 0; max-width: 100%; }
