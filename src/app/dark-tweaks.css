@@ -1,33 +1,46 @@
 /* Mørk modus: håndjusteringer oppå den genererte dark-theme.css. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141017;
-  --paper: #1f1a24;
-  --ink: #f4eff8;
-  --muted: #b8afc2;
-  --line: #463c50;
-  --primary: #c4aedb;
-  --primary-dark: #e2d3f0;
-  --primary-pale: #30273a;
-  /* Knapper: lyst glass med tydelig kant i stedet for mørke flater */
-  --neutral-fill: #ffffff14;
-  --neutral-hover: #ffffff22;
-  --glass: #ffffff10;
-  --glass-border: #ffffff26;
-  --control-sheen: linear-gradient(165deg, #ffffff12, transparent 16% 80%, #ffffff0a), linear-gradient(135deg, #ffffff0d, transparent);
-  --control-shadow: inset 0 1px 0 #ffffff1c, 0 3px 10px #0000004d;
-  --control-ink: #f6edfc;
-  --control-accent: #9a7ab3;
-  --control-edge: #c4aedb70;
-  --choice-fill: color-mix(in srgb, var(--control-accent) 30%, #ffffff10);
-  --choice-hover: color-mix(in srgb, var(--control-accent) 40%, #ffffff14);
-  --choice-pressed: color-mix(in srgb, var(--control-accent) 50%, #ffffff18);
-  --action-fill: color-mix(in srgb, var(--control-accent) 78%, transparent);
-  --action-hover: color-mix(in srgb, var(--control-accent) 88%, transparent);
-  --action-pressed: color-mix(in srgb, var(--control-accent) 95%, transparent);
-  /* Glass (--veil) og hele flater (--surface) i mørk modus; kalenderne gir dem temafargen */
+  --bg: #110d14;
+  --paper: #221c28;
+  --surface: #261f2d;
   --veil: #ffffff;
-  --surface: #25202a;
+  --ink: #f7f2fb;
+  --muted: #c2b8cc;
+  --line: #4d4257;
+  --primary: #cdb6e3;
+  --primary-dark: #e9dcf5;
+  --primary-pale: #33293d;
+  --control-ink: #fbf5ff;
+  --control-accent: #a17fbd;
+  /* Glass: farget, gjennomsiktig fylling + glanslys i overkant + glansgradient + myk skygge (som i lys modus) */
+  --control-edge: color-mix(in srgb, var(--control-accent) 70%, #ffffff30);
+  --control-sheen: linear-gradient(165deg, #ffffff2e, transparent 18% 78%, #ffffff17), linear-gradient(135deg, #ffffff24, #ffffff05 55%, transparent);
+  --control-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #00000040, 0 4px 16px #00000059;
+  --neutral-fill: color-mix(in srgb, var(--primary) 9%, #ffffff12);
+  --neutral-hover: color-mix(in srgb, var(--primary) 14%, #ffffff1a);
+  --glass: #ffffff12;
+  --glass-border: #ffffff2b;
+  --glass-shadow: inset 0 1px 0 #ffffff26, 0 6px 20px #00000059;
+  --action-tint: var(--control-accent);
+  --action-fill: color-mix(in srgb, var(--control-accent) 72%, transparent);
+  --action-hover: color-mix(in srgb, var(--control-accent) 84%, transparent);
+  --action-pressed: color-mix(in srgb, var(--control-accent) 94%, transparent);
+  --choice-fill: color-mix(in srgb, var(--control-accent) 34%, #ffffff12);
+  --choice-hover: color-mix(in srgb, var(--control-accent) 44%, #ffffff16);
+  --choice-pressed: color-mix(in srgb, var(--control-accent) 54%, #ffffff1a);
+}
+/* Stemning: svake fargeglød i bakgrunnen i stedet for flat svart */
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse 70% 45% at 12% -8%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 100% 0%, color-mix(in srgb, #8a6fb0 12%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+/* Kort og bokser: et svakt lys i overkant gir dybde */
+html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card, .content-block, .dialog, .share-order, .invitation-list > li, .participant-card) {
+  box-shadow: inset 0 1px 0 #ffffff14, 0 6px 22px #00000040;
 }
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
@@ -35,15 +48,18 @@ html[data-theme="dark"] .calendar-palette {
   --surface: color-mix(in srgb, var(--theme-pale) 70%, #1d191f);
   --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
   --paper: color-mix(in srgb, var(--theme-color) 18%, #1b171e);
-  --line: color-mix(in srgb, var(--theme-color) 38%, #2c2630);
   --primary: var(--theme-color);
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
-  --control-accent: color-mix(in srgb, var(--theme-color) 70%, #2a2230);
-  --control-edge: color-mix(in srgb, var(--theme-color) 55%, transparent);
+  --control-accent: color-mix(in srgb, var(--theme-color) 66%, #3b3042);
+  --control-edge: color-mix(in srgb, var(--theme-color) 65%, #ffffff30);
+  --line: color-mix(in srgb, var(--theme-color) 45%, #2f2933);
   --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
   --glass-border: color-mix(in srgb, var(--theme-color) 40%, transparent);
   --neutral-fill: color-mix(in srgb, var(--theme-color) 12%, #ffffff10);
-  background-color: var(--bg);
+  background:
+    radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 12%, transparent), transparent 70%),
+    var(--bg);
 }
 html[data-theme="dark"] .button.secondary, html[data-theme="dark"] .icon-button { border-color: color-mix(in srgb, var(--primary) 35%, #ffffff1a); }
 html[data-theme="dark"] body { background: var(--bg); color: var(--ink); }
