@@ -713,7 +713,6 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: Da
         <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
         {!locked && <Icon name="chevron" size={16} />}
       </button>
-      {open && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
       {open && people.length > 0 && <>
         <ListTools search={search} onSearch={setSearch} sort={sort} onSort={setSort} label="Søk etter personer" />
         {!shown.length && <p className="field-help">Ingen treff.</p>}
@@ -736,6 +735,7 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: Da
           <DayDetail item={item} calendar={calendar} answers={ownerAnswers(calendar, person)} state={personState(person)} scores={personScores(person)} />
         </div>
       )}
+      {open && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
       {open && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
     </section>
   );
