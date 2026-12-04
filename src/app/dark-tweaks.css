@@ -385,7 +385,14 @@ html:not([data-theme="dark"]) .answer-comment-editor :is(.button, label.button) 
 html[data-theme="dark"] .door-transition { background: color-mix(in srgb, var(--theme-pale) 55%, #0b0a0d); }
 html[data-theme="dark"] .opening-glow { background: radial-gradient(ellipse at center, #fff8e94a 0, transparent 60%); }
 /* Svak undertone av kalenderfargen øverst i vinduene og i lukene (som i lys modus), ellers svart */
-html[data-theme="dark"] .calendar-palette .dialog-header { background: color-mix(in srgb, var(--theme-color) 5%, #151417); }
+/* Vinduene: helt svart innhold (ugjennomsiktig, så ingenting bak skinner gjennom), og overskriftsfeltet øverst
+   har en svak tone av kalenderfargen (appens lilla utenfor kalenderne), som i lys modus. */
+html[data-theme="dark"] .dialog { background: var(--surface) !important; }
+html[data-theme="dark"] .dialog-header { background: color-mix(in srgb, var(--primary) 7%, var(--surface)) !important; }
+html[data-theme="dark"] .calendar-palette .dialog-header { background: color-mix(in srgb, var(--theme-color) 9%, var(--surface)) !important; }
+html[data-theme="dark"] .dialog-footer { background: var(--surface) !important; }
+/* «Én person / Flere»: den valgte delen har en tone av kalenderfargen, som i lys modus */
+html[data-theme="dark"] .calendar-palette .competition-mode > button[aria-pressed="true"] { background-color: color-mix(in srgb, var(--theme-color) 32%, transparent) !important; }
 html[data-theme="dark"] .recipient-door { background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 5%, #121114) !important; }
 html[data-theme="dark"] .recipient-door.opened, html[data-theme="dark"] .recipient-door.is-opened { background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 9%, #121114) !important; }
 /* Brede glassknapper (Konkurranseoversikt, Personer): dempet, ikke grå */
