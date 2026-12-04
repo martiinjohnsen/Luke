@@ -210,7 +210,7 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 7%, #ffffff0f); --g-edge: color-mix(in srgb, var(--theme-color) 30%, #ffffff26); }
 /* Knapper som gjør noe */
 /* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
-html :where(.button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.invitation-remove):not(.participant-remove)) {
+html :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove)) {
   background-color: var(--g-fill) !important; background-image: var(--control-sheen) !important;
   border-color: var(--g-edge) !important; box-shadow: var(--g-shadow) !important;
 }

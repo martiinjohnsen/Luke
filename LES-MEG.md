@@ -2207,3 +2207,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v290: Mørk modus: brytere har lys knott, lysere spor og tydelig ramme; på er lilla (#a283bb) eller kalenderfargen. Cachenavn `luke-shell-2026-12-04-switches-v290`.
 - v291: Lys modus: glassknappene er gjennomsiktige i stedet for grå/fargede (fylling 26 % hvit med svak tone, skarp lys kant `inset 0 0 0 1px`, indre glød, myk skygge), som macOS-kontroller. Mørk modus uendret. Cachenavn `luke-shell-2026-12-04-clear-glass-v291`.
 - v292: Lys modus: glassknappene enda lysere, klar hvit flate (`--g-fill: #ffffffbf`) som er lysere enn kortet bak, uten fargetone. Cachenavn `luke-shell-2026-12-04-clear-glass-v292`.
+- v293: Profilbildet oppe til høyre (`.topbar .avatar`) følger glassknappene (samme kant og skygge); den hvite ringen i mørk modus er borte. Cachenavn `luke-shell-2026-12-04-avatar-ring-v293`.
