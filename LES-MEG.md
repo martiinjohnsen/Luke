@@ -2214,3 +2214,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v297: Mørk modus: hilsenene under Personer har nøytral mørk flate (#ffffff0b) i stedet for lilla `--surface`, som de hvite boksene i lys modus. Cachenavn `luke-shell-2026-12-04-greeting-bodies-v297`.
 - v298: Lys modus: knappene som gjør noe er litt mer glass oppå det opprinnelige (lys innerkant, svak bunnkant, litt tydeligere skygge og kant i temafargen). Cachenavn `luke-shell-2026-12-04-more-glass-v298`.
 - v299: Mørk modus: lukene hos mottakeren er nesten som vanlige bokser (door-veil 7 %, åpnet 13 %, ingen glansgradient, bare svakt lys i overkant og svakere kant). Cachenavn `luke-shell-2026-12-04-calm-doors-v299`.
+- v300: Lys modus: tilbake fra v298 (ekstra kant og skygge fjernet); knappene som gjør noe har det opprinnelige glasset med en smule mørkere flate (`--neutral-fill` blandet med 5 % #5a4469). Cachenavn `luke-shell-2026-12-04-light-tint-v300`.
