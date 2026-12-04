@@ -40,7 +40,9 @@ html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card
 }
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
-  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 62%, transparent);
+  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 74%, transparent);
+  --muted: color-mix(in srgb, var(--theme-color) 45%, #e9e4ee);
+  --ink: color-mix(in srgb, var(--theme-color) 18%, #fbf9fc);
   --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
   --surface: color-mix(in srgb, var(--theme-pale) 66%, #29252c);
   --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
@@ -50,9 +52,9 @@ html[data-theme="dark"] .calendar-palette {
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
   --control-accent: color-mix(in srgb, var(--theme-color) 66%, #3b3042);
   --control-edge: color-mix(in srgb, var(--theme-color) 65%, #ffffff30);
-  --line: color-mix(in srgb, var(--theme-color) 45%, #2f2933);
+  --line: color-mix(in srgb, var(--theme-color) 55%, #3a343e);
   --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
-  --glass-border: color-mix(in srgb, var(--theme-color) 40%, transparent);
+  --glass-border: color-mix(in srgb, var(--theme-color) 52%, transparent);
   --neutral-fill: color-mix(in srgb, var(--theme-color) 4%, #ffffff0d);
   background:
     radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 20%, transparent), transparent 70%),
@@ -69,12 +71,22 @@ html[data-theme="dark"] img { opacity: .96; }
 .theme-choice > button { min-height: 42px; }
 /* Logoen: lyst «luke» på mørk bakgrunn */
 html[data-theme="dark"] img[src="/brand/luke-lockup-v3.svg"] { content: url("/brand/luke-lockup-v3-dark.svg"); }
-/* Kalendertemaene i mørk modus: lysere temafarge for tekst og kanter, mørk blek flate */
-html[data-theme="dark"] .theme-advent { --theme-color: #cab3dc; --theme-pale: #2f1d3c; }
-html[data-theme="dark"] .theme-forest { --theme-color: #9dcab4; --theme-pale: #052e1f; }
-html[data-theme="dark"] .theme-berry { --theme-color: #eca9b3; --theme-pale: #44121f; }
-html[data-theme="dark"] .theme-night { --theme-color: #aabdea; --theme-pale: #182445; }
-html[data-theme="dark"] .theme-gingerbread { --theme-color: #e5b28c; --theme-pale: #401a00; }
+/* Kalendertemaene i mørk modus (alle 15): klar, lys temafarge for tekst og kanter, mørk farget flate */
+html[data-theme="dark"] .theme-advent { --theme-color: #d5c2e4; --theme-pale: #2b2231; }
+html[data-theme="dark"] .theme-forest { --theme-color: #b0d4c3; --theme-pale: #1a2b23; }
+html[data-theme="dark"] .theme-berry { --theme-color: #f2b9c2; --theme-pale: #371e23; }
+html[data-theme="dark"] .theme-night { --theme-color: #bacaf0; --theme-pale: #1f2636; }
+html[data-theme="dark"] .theme-gingerbread { --theme-color: #ecc1a2; --theme-pale: #342214; }
+html[data-theme="dark"] .theme-ice { --theme-color: #b0cfe9; --theme-pale: #1a2833; }
+html[data-theme="dark"] .theme-rose { --theme-color: #ebbad1; --theme-pale: #341f29; }
+html[data-theme="dark"] .theme-champagne { --theme-color: #ddc7a3; --theme-pale: #2f2514; }
+html[data-theme="dark"] .theme-aurora { --theme-color: #a6d4d8; --theme-pale: #152b2c; }
+html[data-theme="dark"] .theme-mulled { --theme-color: #f0bac6; --theme-pale: #361f24; }
+html[data-theme="dark"] .theme-peach { --theme-color: #efbeac; --theme-pale: #362019; }
+html[data-theme="dark"] .theme-cocoa { --theme-color: #e4c3b0; --theme-pale: #31231b; }
+html[data-theme="dark"] .theme-sage { --theme-color: #b7d3bb; --theme-pale: #1e2a20; }
+html[data-theme="dark"] .theme-lavender { --theme-color: #cdc3f1; --theme-pale: #282337; }
+html[data-theme="dark"] .theme-graphite { --theme-color: #bbcbe9; --theme-pale: #202733; }
 /* Toppkortet «Små luker, store gleder» er allerede mørkt i lys modus: behold det mørkt, bare litt dypere */
 html[data-theme="dark"] .library-hero {
   background: radial-gradient(ellipse at 10% 0, #6e5885, transparent 70%), linear-gradient(120deg, #4f3c60, #33263f);
@@ -114,10 +126,10 @@ html[data-theme="dark"] :is(
 }
 /* Lukene i kalenderen og i redigeringen: tydelig flate og ramme i temafargen */
 html[data-theme="dark"] .recipient-door {
-  background-color: color-mix(in srgb, var(--door-veil) 11%, transparent);
-  border-color: color-mix(in srgb, var(--primary) 45%, #ffffff1a);
+  background-color: color-mix(in srgb, var(--door-veil) 14%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 58%, #ffffff1a);
 }
-html[data-theme="dark"] .recipient-door.opened, html[data-theme="dark"] .recipient-door.is-opened { background-color: color-mix(in srgb, var(--door-veil) 20%, transparent); }
+html[data-theme="dark"] .recipient-door.opened, html[data-theme="dark"] .recipient-door.is-opened { background-color: color-mix(in srgb, var(--door-veil) 24%, transparent); }
 html[data-theme="dark"] .editor-door { border-color: color-mix(in srgb, var(--primary) 40%, #ffffff1a); background-color: color-mix(in srgb, var(--door-veil) 9%, transparent); }
 html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--door-veil) 14%, transparent); border-color: color-mix(in srgb, var(--primary) 55%, #ffffff1a); }
 
@@ -165,3 +177,7 @@ html[data-theme="dark"] .competition-mode > button[aria-pressed="true"] { backgr
 /* Tekster som har fast lilla farge i lys modus, følger kalenderen i mørk modus */
 html[data-theme="dark"] .calendar-palette :is(.quiz-play-option, .answer-letter, .answer-text, .switch-label, .recipient-grid-intro, .recipient-grid-intro > span) { color: color-mix(in srgb, var(--theme-color) 55%, #ffffff); }
 html[data-theme="dark"] .calendar-palette :is(.switch, .answer-letter) { border-color: color-mix(in srgb, var(--theme-color) 35%, transparent); }
+/* Søkefeltene: selve tekstfeltet uten egen flate (ellers synes en boks inne i feltet) */
+html[data-theme="dark"] .search-field > input { background: transparent !important; box-shadow: none !important; }
+/* Uskarphet bak knappene trengs ikke på mørk bakgrunn, og ga en synlig strek i knappene */
+html[data-theme="dark"] :is(.button.secondary, .theme-choice > button, .search-field) { -webkit-backdrop-filter: none; backdrop-filter: none; }
