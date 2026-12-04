@@ -347,3 +347,14 @@ html[data-theme="dark"] .gamble-choice.is-go:not(:disabled) { color: #fff !impor
 .button.danger:not(:disabled) { background-image: var(--control-sheen); box-shadow: var(--control-shadow); }
 html[data-theme="dark"] .button.danger:not(:disabled) { color: #ffd9de; border-color: #e57a8873; background-color: #b4505f59; }
 html[data-theme="dark"] .button.danger:not(:disabled):hover { background-color: #b4505f80; }
+/* Følg koppen og Prøv lykken: tydelig glass (glans ovenfra, lys kant øverst, skygge), lys og mørk */
+.gamble-choice:not(:disabled) {
+  background-image: linear-gradient(180deg, #ffffff40, #ffffff0a 48%, transparent 52%, #0000000d), var(--control-sheen) !important;
+  box-shadow: inset 0 1px 1px #ffffffa6, inset 0 -1px 2px #00000026, 0 6px 18px #2a183a2e !important;
+}
+html[data-theme="dark"] .gamble-choice:not(:disabled) { box-shadow: inset 0 1px 1px #ffffff66, inset 0 -1px 2px #00000059, 0 6px 18px #00000066 !important; }
+/* Quiz i mørk modus: tydeligere svarbokser og tekst */
+html[data-theme="dark"] .quiz-play-option:not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff1c !important; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 62%, #ffffff40) !important; }
+html[data-theme="dark"] :is(.quiz-play-option, .quiz-play-option .answer-text) { color: #f6f1f9 !important; }
+html[data-theme="dark"] .quiz-play-question > h4 { color: #fff; }
+html[data-theme="dark"] .quiz-instruction { color: color-mix(in srgb, var(--theme-color, var(--primary)) 35%, #e9e4ee); }
