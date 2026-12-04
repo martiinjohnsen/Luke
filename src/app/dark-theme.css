@@ -81,7 +81,7 @@ html[data-theme="dark"] .nav-item.active {
   border-color: var(--box-edge, #ffffff0a);
 }
 html[data-theme="dark"] .nav-count {
-  background: #211c25;
+  background: #463650;
 }
 html[data-theme="dark"] .install-card {
   border-color: var(--box-edge, #ffffff0a);
@@ -196,7 +196,7 @@ html[data-theme="dark"] .dashboard-stats p > span {
   color: #e5d8ee;
 }
 html[data-theme="dark"] .count-badge {
-  background: #1e191f;
+  background: #443849;
   color: #ead5f5;
 }
 html[data-theme="dark"] .calendar-card {
@@ -467,7 +467,7 @@ html[data-theme="dark"] .editor-tabs button {
   color: #e8d6f4;
 }
 html[data-theme="dark"] .progress-pill {
-  background: #1e1921;
+  background: #45374d;
   color: #edd2ff;
 }
 html[data-theme="dark"] .editor-door {
@@ -566,7 +566,7 @@ html[data-theme="dark"] .pill {
 }
 html[data-theme="dark"] .pill.complete {
   color: #d5e4c5;
-  background: #161914;
+  background: #384031;
   border-color: var(--box-edge, #ffffff0a);
 }
 html[data-theme="dark"] .kind-picker button {
@@ -1746,7 +1746,7 @@ html[data-theme="dark"] :is(.bottom-nav, .topbar, .recipient-topbar, .preview-co
   box-shadow: inset 0 1px 1px #ffffff07, inset 0 -1px 1px #00000028;
 }
 html[data-theme="dark"] .add-block-count {
-  background: #523e5e24;
+  background: #473453d9;
 }
 html[data-theme="dark"] .library-hero .hero-copy > p.hero-tagline {
   color: #e7ddc7;
@@ -1779,7 +1779,7 @@ html[data-theme="dark"] .quiz-leaderboard li {
   background: var(--lift, #1f1d23);
 }
 html[data-theme="dark"] .person-filters .filter-count {
-  background: #533d5f24;
+  background: #483453d9;
 }
 html[data-theme="dark"] .share-plan {
   background: linear-gradient(145deg,color-mix(in srgb, var(--surface, #17151a) 65%, transparent),var(--lift, #1f1d23));
@@ -1861,7 +1861,7 @@ html[data-theme="dark"] .order-edit-box > .order-edit-remove {
   border-color: var(--box-edge, #ffffff0a);
 }
 html[data-theme="dark"] .award-badge {
-  background: color-mix(in srgb, #372200 35%, var(--surface, #25202a));
+  background: color-mix(in srgb, #6c2500 35%, var(--surface, #25202a));
   color: #fad9a2 !important;
 }
 html[data-theme="dark"] .own-results-stats > div {
@@ -1876,7 +1876,7 @@ html[data-theme="dark"] .competition-mode {
   border-color: var(--box-edge, #ffffff0a);
 }
 html[data-theme="dark"] .award-badge {
-  background: color-mix(in srgb, #372200 35%, var(--surface, #25202a));
+  background: color-mix(in srgb, #6c2500 35%, var(--surface, #25202a));
   color: #fad9a2;
 }
 html[data-theme="dark"] .owner-day-people > button {

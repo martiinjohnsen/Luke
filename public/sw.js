@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-04-podium-metal-v320";
+const CACHE = "luke-shell-2026-12-04-badges-medals-v321";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

@@ -98,9 +98,18 @@ def full_box_border(prop, val):
     L, A, B = to_oklab(r, g, b)
     return L > 0.8 and math.hypot(A, B) < 0.05
 
-def map_value(value, shadow, text=False, border=False):
+# Små merkelapper (tall-bobler, piller, merker): lyse pastellfarger blir en synlig, farget boble, ikke nesten svart.
+SMALL_SELECTOR = re.compile(r"(?<!ac)count|pill|badge|chip|\btag\b|-tag\b|bubble|\.dot\b|-dot\b", re.I)
+
+def map_value(value, shadow, text=False, border=False, small=False):
     def sub(m):
         r, g, b, a = literal(m.group(0))
+        if small and not shadow and not text and not border:
+            L, A, B = to_oklab(r, g, b)
+            if math.hypot(A, B) > 0.012 and ((a >= 0.999 and L > 0.8) or (a < 0.3 and L > 0.6)):
+                k = 2.2 if L > 0.8 else 0.9
+                nr, ng, nb = from_oklab(0.36, A * k, B * k)
+                return fmt(nr, ng, nb, 1 if a >= 0.999 else 0.85)
         if shadow:
             L = to_oklab(r, g, b)[0]
             if L > 0.8:   # hvitt glanslys i skygger: nesten borte i mørkt
@@ -202,7 +211,8 @@ def convert(css):
                 # litt lysere flate i stedet (som Instagram), ikke med en lys strek rundt. Skillelinjer (én side) beholdes.
                 decls.append("  border-color: var(--box-edge, #ffffff0a);")
                 continue
-            new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS, bool(BORDER.match(prop)) or (prop.startswith("--") and ("line" in prop or "border" in prop or "edge" in prop)))
+            small = prop.startswith("background") and any(SMALL_SELECTOR.search(x) for x in sels)
+            new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS, bool(BORDER.match(prop)) or (prop.startswith("--") and ("line" in prop or "border" in prop or "edge" in prop)), small)
             if new != val: decls.append(f"  {prop}: {new};")
         if decls:
             pre = ",\n".join(p for p in (prefix(s) for s in sels) if p)

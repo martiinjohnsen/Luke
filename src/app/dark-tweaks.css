@@ -439,7 +439,7 @@ html[data-theme="dark"] .podium-2 .podium-step { background: linear-gradient(180
 html[data-theme="dark"] .podium-3 .podium-step { background: linear-gradient(180deg, color-mix(in srgb, #c48a64 44%, #1f1e23), color-mix(in srgb, #c48a64 26%, #1f1e23)); }
 html[data-theme="dark"] .podium-step :is(.podium-medal, strong, small) { color: #fff; }
 /* Skrivefelt, nedtrekk og søkefelt: tydelig ramme */
-html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea, select, .search-field):not(.search-field > input) { border-color: #ffffff2b !important; }
+html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea, select, .search-field):not(.search-field > input) { border-color: #ffffff1c !important; }
 html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea, select):focus { border-color: color-mix(in srgb, var(--primary) 70%, transparent) !important; }
 /* Bokser inni kort (f.eks. «Din avatar»): tydeligere ramme */
 html[data-theme="dark"] .account-avatar-action { border-color: #ffffff17; background: var(--lift); }
@@ -457,23 +457,11 @@ html[data-theme="dark"] .with-snow::before, html[data-theme="dark"] .with-snow::
 html[data-theme="dark"] .opening-light { background: radial-gradient(ellipse, color-mix(in srgb, var(--theme-color) 22%, #3a3428), #1c1a1d); }
 html[data-theme="dark"] .opening-light > span { color: #f3e6c8; filter: drop-shadow(0 0 12px #f3e6c866); }
 
-/* ===== Lysere grunnfarge og tydeligere nivåer (v319) =====
-   Bakgrunnen er litt lysere mørkegrå. Kort og vinduer (--surface) og bokser inni dem (--lift) løftes like mye,
-   og avstanden mellom nivåene er litt større, så boksene skiller seg tydeligere ut. */
-html[data-theme="dark"] { --bg: #1c1b20; --paper: #222127; --surface: #27262c; --lift: #33323a; }
-html[data-theme="dark"] .calendar-palette {
-  --bg: color-mix(in srgb, var(--theme-color) 3%, #1b1a1f); --paper: color-mix(in srgb, var(--theme-color) 2%, #222126);
-  --surface: color-mix(in srgb, var(--theme-color) 3%, #26252b); --lift: color-mix(in srgb, var(--theme-color) 5%, #323138);
-}
+/* Bokser inni kort og vinduer (v319) */
 /* Bokser inni kort og vinduer: --lift, ikke nesten samme flate som kortet */
 html[data-theme="dark"] :is(.team-card, .participant-greeting-body) { background: var(--lift); }
 html[data-theme="dark"] :is(.rps-choice, .spot-card):not(.is-picked):not(.is-impostor) { background: var(--lift); }
 html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked) { background-color: var(--lift); }
-/* Lukene følger den lysere grunnfargen */
-html[data-theme="dark"] .recipient-door { background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 7%, #2c2b31) !important; }
-html[data-theme="dark"] :is(.recipient-door.opened, .recipient-door.is-opened) { background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 22%, #2f2e34) !important; }
-html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--primary) 7%, #2c2b31) !important; }
-html[data-theme="dark"] .opening-frame { background: #29272c; }
 
 /* Pallen i lys modus: metallisk gull, sølv og bronse med en myk gradient (som i mørk modus), uten strek rundt */
 html:not([data-theme="dark"]) .podium-step { border-color: transparent; box-shadow: inset 0 2px 0 #ffffffb3, inset 0 -2px 6px #0000000f, 0 8px 22px #39254014; }
@@ -484,3 +472,28 @@ html:not([data-theme="dark"]) .podium-1 .podium-step :is(.podium-medal, strong, 
 html:not([data-theme="dark"]) .podium-2 .podium-step :is(.podium-medal, strong, small) { color: #454c59; }
 html:not([data-theme="dark"]) .podium-3 .podium-step :is(.podium-medal, strong, small) { color: #6e3f22; }
 html:not([data-theme="dark"]) .podium-step > span:not(.podium-medal) { color: #3a2c3fb3; }
+
+/* ===== v321 ===== */
+/* Valg som ikke er markert (matte): litt lysere, så de synes bedre */
+html[data-theme="dark"], html[data-theme="dark"] .calendar-palette { --m-fill: #ffffff10; --m-edge: #ffffff0a; }
+/* «24 av 24 klare» og andre piller i kalenderne: synlig boble i kalenderfargen */
+html[data-theme="dark"] .calendar-palette :is(.progress-pill, .pill) { background: color-mix(in srgb, var(--theme-color) 32%, var(--lift)); color: #f4eef8; }
+/* Glidebryteren for gjennomsiktighet: lys knott som synes */
+html[data-theme="dark"] .glass-slider::-webkit-slider-thumb { background: #eadff3; border-color: #ffffff80; box-shadow: 0 1px 6px #00000080; }
+html[data-theme="dark"] .glass-slider::-moz-range-thumb { background: #eadff3; border-color: #ffffff80; box-shadow: 0 1px 6px #00000080; }
+html[data-theme="dark"] .audio-timeline::-webkit-slider-thumb { background: #eadff3; border-color: transparent; }
+html[data-theme="dark"] .audio-timeline::-moz-range-thumb { background: #eadff3; border-color: transparent; }
+/* Medaljefargene overalt (tabell, lag, gårsdagens resultater): samme metallfarger som pallen */
+:root {
+  --gold-fill: #f6e3a8; --gold-line: #dcb85c; --gold-ink: #6b4c0c;
+  --silver-fill: #e6e9ee; --silver-line: #b3bac6; --silver-ink: #454c59;
+  --bronze-fill: #f1cfb3; --bronze-line: #cf9a74; --bronze-ink: #6e3f22;
+}
+html[data-theme="dark"] {
+  --gold-fill: color-mix(in srgb, #e4c06c 38%, #1f1e23); --gold-line: #e4c06c; --gold-ink: #f3d896;
+  --silver-fill: color-mix(in srgb, #c6ccd6 32%, #1f1e23); --silver-line: #c6ccd6; --silver-ink: #e6e9ef;
+  --bronze-fill: color-mix(in srgb, #cf9a74 36%, #1f1e23); --bronze-line: #cf9a74; --bronze-ink: #efc6a9;
+}
+/* Bildet i forsideboksen på mobil: runde hjørner som faktisk klipper bildet (Safari ignorerte avrundingen) */
+.hero-scene { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
+@media (max-width: 460px) { .library-hero .hero-scene { clip-path: inset(0 round 60% 0 20px 0); border-radius: 60% 0 20px 0; } }
