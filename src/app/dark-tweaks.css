@@ -508,3 +508,5 @@ html[data-theme="dark"] .team-prize { --medal-fill: color-mix(in srgb, #ffffff 9
 .order-edit-box:not(.is-lifted) { background-color: var(--m-fill); background-image: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-theme="dark"] .order-edit-box:not(.is-lifted) { background-color: #ffffff05; border-color: #ffffff1c; }
 html[data-theme="dark"] .order-edit-box:focus-within { border-color: color-mix(in srgb, var(--primary) 70%, transparent); }
+/* Markert tekst (mørk, v326): tydelig lilla markering, som i lys modus, ikke nesten svart */
+html[data-theme="dark"] ::selection { background: #8a68a8b3; color: #fff; }
