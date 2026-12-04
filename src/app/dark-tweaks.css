@@ -189,27 +189,52 @@ html[data-theme="dark"] .participants-new { background: var(--primary); color: #
 /* Uskarphet bak kort og luker gir ingenting på mørk bakgrunn, men lager blinkende grå striper i Chrome (øverst i lukene) */
 html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .button, .install-card, .nav-item, .icon-button, .settings-card, .content-block, .calendar-card, .recipient-overview-card) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 
-/* ===== Glass og matt (lys og mørk modus likt) =====
-   Glass: alt man trykker på for at noe skal skje (kryss, søppelbøtte, «Se hilsen», «Til redigering», «Start på nytt» …) og det som er valgt.
-   Matt: valg som ikke er valgt (faner, filtre, navn, datoer) og det som ikke kan trykkes. */
-html:not([data-theme="dark"]) :is(.button.secondary, .icon-button, .install-card, .participant-greeting:not(.is-empty), .card-menu > summary):not(:disabled):not([aria-pressed="true"]) {
-  box-shadow: var(--control-shadow), 0 2px 8px #49305e14;
+/* ===== Glass og matt: ett felles system for lys og mørk modus =====
+   Glass  = knapper som gjør noe når man trykker (kryss, søppelbøtte, «Logg ut», «Rediger avatar», «Se hilsen» …) og det som er valgt.
+   Matt   = valg som ikke er valgt (faner, filtre, avatarer, svaralternativer …) og det som ikke kan trykkes.
+   Valgt  = glass i temafargen med tynn ramme (1 px). */
+:root {
+  --g-fill: color-mix(in srgb, color-mix(in srgb, var(--primary) 12%, #ffffff) 40%, transparent);
+  --g-edge: color-mix(in srgb, var(--primary) 26%, #ffffffd0);
+  --g-shadow: inset 0 1px 1px #ffffffd9, inset 0 -1px 1px #69487d1f, 0 3px 12px #49305e1c;
+  --m-fill: #ffffffa3;
+  --m-edge: var(--line);
 }
-html:not([data-theme="dark"]) :is(.button.secondary, .icon-button, .install-card, .participant-greeting:not(.is-empty):not(.is-new)):not(:disabled):not([aria-pressed="true"]):not(.invitation-remove):not(.participant-remove) {
-  background-color: color-mix(in srgb, var(--primary) 6%, var(--neutral-fill));
-  border-color: color-mix(in srgb, var(--primary) 24%, #ffffffa0);
+html[data-theme="dark"] {
+  --g-fill: #ffffff12;
+  --g-edge: #ffffff2e;
+  --g-shadow: inset 0 1px 0 #ffffff29, inset 0 -1px 1px #00000047, 0 4px 14px #0000005c;
+  --m-fill: #ffffff0b;
 }
-:is(.icon-button.invitation-remove, .icon-button.participant-remove):not(:disabled) { background-image: var(--control-sheen); }
-.participant-greeting:not(.is-empty) { background-image: var(--control-sheen); }
-html[data-theme="dark"] .participant-greeting:not(.is-empty):not(.is-new) { background-color: #ffffff0f; box-shadow: inset 0 1px 0 #ffffff1f, 0 3px 10px #00000040; }
+html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 7%, #ffffff0f); --g-edge: color-mix(in srgb, var(--theme-color) 30%, #ffffff26); }
+/* Knapper som gjør noe */
+/* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
+html :where(.button.secondary, .icon-button, .install-card, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.invitation-remove):not(.participant-remove)) {
+  background-color: var(--g-fill) !important; background-image: var(--control-sheen) !important;
+  border-color: var(--g-edge) !important; box-shadow: var(--g-shadow) !important;
+}
+html :is(.icon-button.invitation-remove, .icon-button.participant-remove, .participant-greeting.is-new):not(:disabled) { background-image: var(--control-sheen) !important; box-shadow: var(--g-shadow) !important; }
 .card-menu > summary { border-color: transparent !important; }
-:is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice)
-  > :is(button, .button):not(.active):not(.selected):not([aria-pressed="true"]) {
+/* Valg: ikke valgt = matt */
+html :is(
+  :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice, .preview-options, .scene-toggles) > :is(button, .button, label),
+  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .quiz-play-option, .teams-toggle > button
+):not(.active):not(.selected):not(.is-selected):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-correct):not(.is-incorrect) {
+  background-color: var(--m-fill) !important; background-image: none !important; box-shadow: none !important; border-color: var(--m-edge) !important;
+}
+html :is(.number-choice, .collect-box, .either-choice, .steal-choice, .rps-choice, .gamble-choice, .theme-option, .color-option, .house-option, .sky-option, .avatar-color-choice):not(.is-picked):not(.selected):not(.is-selected):not([aria-pressed="true"]) {
   background-image: none !important; box-shadow: none !important;
 }
-html:not([data-theme="dark"]) :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice)
-  > :is(button, .button):not(.active):not(.selected):not([aria-pressed="true"]) { background-color: #ffffff9e; }
-html[data-theme="dark"] :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice)
-  > :is(button, .button):not(.active):not(.selected):not([aria-pressed="true"]) { background-color: #ffffff0d; }
+/* Valgt = glass med tynn ramme */
+html :is(
+  :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice, .preview-options, .scene-toggles, .teams-toggle) > :is(button, .button, label),
+  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .nav-item, .competition-mode > button
+):is(.active, .selected, .is-selected, [aria-pressed="true"], [aria-checked="true"]) {
+  background-color: var(--choice-fill) !important; background-image: var(--control-sheen) !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 55%, #ffffff80) !important; box-shadow: var(--g-shadow) !important;
+}
+html :is(.quiz-play-option.is-selected:not(.is-correct):not(.is-incorrect), .number-choice.is-picked, .collect-box.is-picked, .either-choice.is-picked, .theme-option.selected, .color-option.selected, .house-option.selected, .sky-option.selected, .avatar-color-choice.selected) {
+  background-image: var(--control-sheen) !important; box-shadow: var(--g-shadow) !important;
+}
 /* Ny hilsen: samme markering på selve hilsenen som var ny da den ble åpnet */
 .participant-greeting-body.is-new { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface, #fff)); padding: 11px 13px; }
