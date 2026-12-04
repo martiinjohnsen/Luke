@@ -513,3 +513,5 @@ html[data-theme="dark"] ::selection { background: #8a68a8b3; color: #fff; }
 /* «Tillat hilsener»: bare selve bryteren skrur av og på; teksten gjør ingenting (v328) */
 .greeting-inbox-switch { cursor: default; }
 .greeting-inbox-switch .switch-label { cursor: pointer; }
+/* Tallboblene (filtre, «Legg til ting», menyen): tydelig lilla/kalenderfarge med lys tekst (mørk, v329) */
+html[data-theme="dark"] :is(.person-filters .filter-count, .add-block-count, .nav-count, .count-badge) { background: color-mix(in srgb, var(--control-accent) 62%, transparent) !important; color: #fff !important; }
