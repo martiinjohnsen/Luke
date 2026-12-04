@@ -502,3 +502,5 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .competition-overview .competition-awards > div { background: color-mix(in srgb, #e4c06c 20%, var(--surface)); border-color: transparent; }
 html[data-theme="dark"] .award-badge { background: color-mix(in srgb, #e4c06c 34%, var(--lift)) !important; color: #f6dc9c !important; }
 html[data-theme="dark"] .award-badge svg { color: #f6dc9c; }
+/* Poengboksene på lagkortene (+15 p osv.): litt lysere enn kortet, ikke mørkere (v324) */
+html[data-theme="dark"] .team-prize { --medal-fill: color-mix(in srgb, #ffffff 9%, var(--lift)); border-color: transparent; }
