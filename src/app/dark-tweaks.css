@@ -194,9 +194,9 @@ html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .butto
    Matt   = valg som ikke er valgt (faner, filtre, avatarer, svaralternativer …) og det som ikke kan trykkes.
    Valgt  = glass i temafargen med tynn ramme (1 px). */
 :root {
-  --g-fill: color-mix(in srgb, color-mix(in srgb, var(--primary) 12%, #ffffff) 40%, transparent);
-  --g-edge: color-mix(in srgb, var(--primary) 26%, #ffffffd0);
-  --g-shadow: inset 0 1px 1px #ffffffd9, inset 0 -1px 1px #69487d1f, 0 3px 12px #49305e1c;
+  --g-fill: color-mix(in srgb, color-mix(in srgb, var(--primary) 24%, #ffffff) 66%, transparent);
+  --g-edge: color-mix(in srgb, var(--primary) 34%, #ffffff);
+  --g-shadow: inset 0 1px 1px #ffffff, inset 0 -1px 2px #69487d2e, 0 4px 14px #49305e29;
   --m-fill: #ffffffa3;
   --m-edge: var(--line);
 }
@@ -209,11 +209,11 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 7%, #ffffff0f); --g-edge: color-mix(in srgb, var(--theme-color) 30%, #ffffff26); }
 /* Knapper som gjør noe */
 /* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
-html :where(.button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.invitation-remove):not(.participant-remove)) {
+html :where(.button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.invitation-remove):not(.participant-remove)) {
   background-color: var(--g-fill) !important; background-image: var(--control-sheen) !important;
   border-color: var(--g-edge) !important; box-shadow: var(--g-shadow) !important;
 }
-html :is(.icon-button.invitation-remove, .icon-button.participant-remove, .participant-greeting.is-new):not(:disabled) { background-image: var(--control-sheen) !important; box-shadow: var(--g-shadow) !important; }
+html :is(.icon-button.invitation-remove, .icon-button.participant-remove, .block-remove, .participant-greeting.is-new):not(:disabled) { background-image: var(--control-sheen) !important; box-shadow: var(--g-shadow) !important; }
 .card-menu > summary { border-color: transparent !important; }
 /* Valg: ikke valgt = matt */
 html :is(
@@ -240,3 +240,23 @@ html :is(.quiz-play-option.is-selected:not(.is-correct):not(.is-incorrect), .num
 }
 /* Ny hilsen: samme markering på selve hilsenen som var ny da den ble åpnet */
 .participant-greeting-body.is-new { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface, #fff)); padding: 11px 13px; }
+
+/* Kommentarlappene i mørk modus: lysere lapp, tydelig tekst, mørk skygge (ikke glød) */
+html[data-theme="dark"] :is(.quiz-author-comment, .answer-comment-editor) {
+  --note: color-mix(in oklch, var(--note-tone) 42%, #2a2530);
+  filter: drop-shadow(0 4px 6px #00000080);
+}
+html[data-theme="dark"] :is(.quiz-author-comment, .answer-comment-editor)::before { background: color-mix(in srgb, #ffffff 30%, transparent); box-shadow: none; }
+html[data-theme="dark"] :is(.quiz-author-comment, .answer-comment-editor)::after { background: linear-gradient(315deg, transparent 0 50%, color-mix(in oklch, var(--note-tone) 62%, #2a2530) 50%); }
+html[data-theme="dark"] .quiz-author-comment > strong, html[data-theme="dark"] .answer-comment-editor > label { color: color-mix(in srgb, var(--note-tone) 35%, #ffffff); }
+html[data-theme="dark"] .quiz-author-comment > p { color: #fbf8fd; }
+/* Riktig og feil: tydeligere grønt og rødt i mørk modus */
+html[data-theme="dark"] :is(.quiz-play-option, .quiz-order-item, .sentence-word).is-correct { background-color: #2f7a5233 !important; border-color: #74d9a2 !important; }
+html[data-theme="dark"] :is(.quiz-play-option, .quiz-order-item, .sentence-word).is-incorrect { background-color: #8a2f4033 !important; border-color: #ff8fa0 !important; }
+html[data-theme="dark"] .quiz-play-option.is-correct svg { color: #74d9a2; }
+html[data-theme="dark"] :is(.quiz-result-message.is-right .quiz-result-status, .is-right .score-points) { color: #7fe3ab; }
+html[data-theme="dark"] :is(.quiz-result-message.is-wrong .quiz-result-status, .is-wrong .score-points) { color: #ff98a8; }
+/* Lukene i mørk modus: mer farge og svak glass, nærmere lys modus */
+html[data-theme="dark"] .editor-door { background-color: color-mix(in srgb, var(--door-veil) 16%, transparent); background-image: var(--control-sheen) !important; box-shadow: inset 0 1px 0 #ffffff1f, 0 4px 14px #00000047; }
+html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--door-veil) 22%, transparent); }
+html[data-theme="dark"] .recipient-door { background-image: var(--control-sheen) !important; box-shadow: inset 0 1px 0 #ffffff1f, 0 4px 14px #00000047 !important; }
