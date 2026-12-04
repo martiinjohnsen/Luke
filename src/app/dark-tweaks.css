@@ -218,7 +218,8 @@ html :is(.icon-button.invitation-remove, .icon-button.participant-remove, .parti
 /* Valg: ikke valgt = matt */
 html :is(
   :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice, .scene-toggles) > :is(button, .button, label),
-  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .quiz-play-option, .teams-toggle > button
+  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .quiz-play-option, .teams-toggle > button,
+  .owner-day-people > button, .sharing-kind > button, .memory-symbol, .memory-pair
 ):not(.active):not(.selected):not(.is-selected):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-correct):not(.is-incorrect) {
   background-color: var(--m-fill) !important; background-image: none !important; box-shadow: none !important; border-color: var(--m-edge) !important;
 }
@@ -228,7 +229,8 @@ html :is(.number-choice, .collect-box, .either-choice, .steal-choice, .rps-choic
 /* Valgt = glass med tynn ramme */
 html :is(
   :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice, .scene-toggles, .teams-toggle) > :is(button, .button, label),
-  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .nav-item, .competition-mode > button
+  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .nav-item, .competition-mode > button,
+  .owner-day-people > button, .sharing-kind > button, .memory-symbol, .memory-pair
 ):is(.active, .selected, .is-selected, [aria-pressed="true"], [aria-checked="true"]) {
   background-color: var(--choice-fill) !important; background-image: var(--control-sheen) !important;
   border: 1px solid color-mix(in srgb, var(--primary) 55%, #ffffff80) !important; box-shadow: var(--g-shadow) !important;
