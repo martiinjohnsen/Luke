@@ -44,9 +44,9 @@ html[data-theme="dark"] .calendar-palette {
   --muted: color-mix(in srgb, var(--theme-color) 25%, #e6e2ea);
   --ink: color-mix(in srgb, var(--theme-color) 18%, #fbf9fc);
   --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
-  --surface: color-mix(in srgb, var(--theme-pale) 16%, #17151a);
+  --surface: color-mix(in srgb, var(--theme-pale) 6%, #18171a);
   --bg: color-mix(in srgb, var(--theme-pale) 24%, #0b0a0d);
-  --paper: color-mix(in srgb, var(--theme-color) 4%, #131116);
+  --paper: color-mix(in srgb, var(--theme-color) 2%, #141316);
   --primary: var(--theme-color);
   --primary-dark: color-mix(in srgb, var(--theme-color) 80%, #ffffff);
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
@@ -379,3 +379,8 @@ html[data-theme="dark"] .recipient-quiz-card { border-color: color-mix(in srgb, 
 html[data-theme="dark"] .podium-1 .podium-step { background: var(--gold-fill); border-color: var(--gold-line); }
 html[data-theme="dark"] .podium-2 .podium-step { background: var(--silver-fill); border-color: var(--silver-line); }
 html[data-theme="dark"] .podium-3 .podium-step { background: var(--bronze-fill); border-color: var(--bronze-line); }
+/* Kommentarlappen i redigeringen (lys): «Bilde» og «Spill inn» tydelige på den grå lappen */
+html:not([data-theme="dark"]) .answer-comment-editor :is(.button, label.button) { background-color: #ffffffd9 !important; color: var(--primary-dark) !important; opacity: 1 !important; border-color: color-mix(in srgb, var(--note-tone, #756383) 30%, transparent) !important; }
+/* Når en luke åpnes (mørk): mørk bakgrunn og dempet lys, ikke en lys blits */
+html[data-theme="dark"] .door-transition { background: color-mix(in srgb, var(--theme-pale) 55%, #0b0a0d); }
+html[data-theme="dark"] .opening-glow { background: radial-gradient(ellipse at center, #fff8e94a 0, transparent 60%); }
