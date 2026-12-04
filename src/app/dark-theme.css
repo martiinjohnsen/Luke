@@ -658,9 +658,6 @@ html[data-theme="dark"] .import-list small {
 html[data-theme="dark"] .loading-screen {
   color: #ccb2dc;
 }
-html[data-theme="dark"] .loading-star {
-  color: #ccb2df;
-}
 html[data-theme="dark"] .toast {
   border: 1px solid #5f5766bf;
   color: #cbb3dc;
@@ -847,54 +844,6 @@ html[data-theme="dark"] .quiz-card-icon {
 html[data-theme="dark"] .quiz-card-play {
   background: color-mix(in srgb, var(--surface, #25202a) 63%, transparent);
   border: 1px solid #5f5766;
-}
-html[data-theme="dark"] .door-transition {
-  background: color-mix(in srgb, var(--theme-pale) 80%, #262329);
-}
-html[data-theme="dark"] .opening-glow {
-  background: radial-gradient(ellipse at center, #252118 0, transparent 65%);
-}
-html[data-theme="dark"] .opening-frame {
-  border: 8px solid color-mix(in srgb, var(--theme-color) 75%, #5f5766);
-  box-shadow: 0 20px 80px #0000004f,
-    inset 0 1px 0 #ffffff1a;
-  background: #262211;
-}
-html[data-theme="dark"] .opening-panel {
-  background: linear-gradient(
-    140deg,
-    color-mix(in srgb, var(--theme-color) 75%, var(--surface, #25202a)),
-    var(--theme-color)
-  );
-  border: 1px solid #5f576650;
-}
-html[data-theme="dark"] .opening-panel::before {
-  border: 1px solid #5f576633;
-}
-html[data-theme="dark"] .opening-left > span {
-  color: #c3bdb0;
-  text-shadow: 0 1px 8px #ffffff04;
-}
-html[data-theme="dark"] .opening-panel > i {
-  background: #443315;
-  box-shadow: 0 1px 6px #0000003e;
-}
-html[data-theme="dark"] .opening-light {
-  background: radial-gradient(ellipse, var(--surface, #25202a), #43361a);
-}
-html[data-theme="dark"] .opening-light > span {
-  color: #c1bbc7;
-  filter: drop-shadow(0 0 20px #ffffff1a);
-}
-html[data-theme="dark"] .opening-caption {
-  color: #c7bda8;
-}
-html[data-theme="dark"] .celebration.effect-snow > span {
-  background: var(--surface, #25202a);
-  box-shadow: 0 0 3px 1px #000000bb;
-}
-html[data-theme="dark"] .celebration.effect-sparkles > span {
-  filter: drop-shadow(0 0 5px #ffffff1a);
 }
 html[data-theme="dark"] .page-heading > div > p:last-child,
 html[data-theme="dark"] .section-heading p:not(.eyebrow),
@@ -1151,9 +1100,6 @@ html[data-theme="dark"] .recipient-door.locked {
   color: color-mix(in srgb, var(--theme-color) 85%, #c4b9ca);
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
 }
-html[data-theme="dark"] .recipient-door > .door-chain {
-  background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
-}
 html[data-theme="dark"] .chain-line {
   border: 2px solid #645470;
   background: repeating-linear-gradient(90deg, #2c282f 0 8px, #645470 8px 11px);
@@ -1164,13 +1110,6 @@ html[data-theme="dark"] .chain-lock {
   background: #2d2730;
   color: #cfb1dd;
   box-shadow: 0 3px 10px #0000004f;
-}
-html[data-theme="dark"] .with-snow::before,
-html[data-theme="dark"] .with-snow::after {
-  background: var(--surface, #25202a);
-  box-shadow: 20px 70px 0 #ffffff0e,
-    -30px 120px 0 #ffffff0c,
-    50px 220px 0 #ffffff0c;
 }
 html[data-theme="dark"] .recipient-quiz-card {
   background: linear-gradient(130deg, color-mix(in srgb, var(--veil, #fff) 13.0%, transparent), color-mix(in srgb, var(--veil, #fff) 8%, transparent));
@@ -1227,14 +1166,6 @@ html[data-theme="dark"] .gift-card-reveal {
 html[data-theme="dark"] .gift-code {
   background: color-mix(in srgb, var(--veil, #fff) 9.0%, transparent);
   border: 1px dashed #69537966;
-}
-html[data-theme="dark"] .opening-number {
-  color: #c6bdab;
-  text-shadow: 0 1px 9px #0000006a;
-}
-html[data-theme="dark"] .opening-light > svg {
-  color: #c4bdab;
-  filter: drop-shadow(0 0 20px #ffffff1a);
 }
 html[data-theme="dark"] .dialog-header {
   background: color-mix(in srgb, var(--surface, #25202a) 85%, transparent);
@@ -1488,13 +1419,6 @@ html[data-theme="dark"] .calendar-palette .calendar-settings-panel > .dialog-act
 }
 html[data-theme="dark"] .summary-content-grid .summary-stat {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
-}
-html[data-theme="dark"] .recipient-door > .door-chain {
-  --chain-metal: color-mix(in srgb, var(--theme-color) 85%, #aa9fad);
-  --chain-shine: color-mix(in srgb, var(--theme-pale) 70%, var(--surface, #25202a));
-}
-html[data-theme="dark"] .recipient-door > .door-chain > .door-chain-graphic {
-  filter: drop-shadow(0 3px 2px #00000058);
 }
 html[data-theme="dark"] .new-calendar-dialog {
   background: linear-gradient(145deg, #2d2731, var(--surface, #25202a) 65%);
@@ -2007,9 +1931,6 @@ html[data-theme="dark"] .dialog-header {
 html[data-theme="dark"] .score-points.is-low {
   color: #ff99aa;
 }
-html[data-theme="dark"] .podium-bubble-float {
-  filter: drop-shadow(0 3px 5px #00000028);
-}
 html[data-theme="dark"] .podium-reaction {
   background: color-mix(in srgb, var(--veil, #fff) 12.5%, transparent);
 }
@@ -2138,13 +2059,6 @@ html[data-theme="dark"] .score-input:focus-within {
 html[data-theme="dark"] .whack-board {
   background: linear-gradient(color-mix(in srgb, var(--surface, #25202a) 71%, transparent), color-mix(in srgb, var(--theme-color, var(--primary)) 8%, var(--surface, #25202a)));
 }
-html[data-theme="dark"] .whack-burst {
-  background: #71987b;
-  color: #c1bbc7;
-}
-html[data-theme="dark"] .whack-cell.is-elf .whack-burst {
-  background: #bf5d66;
-}
 html[data-theme="dark"] .spot-card {
   background: var(--surface, #25202a);
 }
@@ -2182,24 +2096,12 @@ html[data-theme="dark"] .gamble-choice.is-go {
   color: color-mix(in srgb, var(--tone) 60%, #cfc4d9);
   background-color: color-mix(in srgb, var(--tone) 20%, var(--surface, #25202a));
 }
-html[data-theme="dark"] .luck-card-back,
-html[data-theme="dark"] .luck-card-face {
+html[data-theme="dark"] .luck-card-back {
   box-shadow: 0 3px 8px #00000065;
 }
 html[data-theme="dark"] .luck-card-back {
   background: repeating-linear-gradient(45deg, var(--card) 0 6px, color-mix(in srgb, var(--card) 86%, var(--surface, #25202a)) 6px 12px);
   border: 3px solid #63575f;
-}
-html[data-theme="dark"] .luck-card-face {
-  border: 3px solid #63575f;
-}
-html[data-theme="dark"] .luck-card.is-gold .luck-card-face {
-  background: linear-gradient(150deg, #412e00, #694500);
-  color: #d8b88b;
-}
-html[data-theme="dark"] .luck-card.is-red .luck-card-face {
-  background: linear-gradient(150deg, #a73e4b, #bf5d66);
-  color: #c1bbc7;
 }
 html[data-theme="dark"] {
   --gold-fill: color-mix(in srgb, #563c00 34%, var(--surface, #25202a));

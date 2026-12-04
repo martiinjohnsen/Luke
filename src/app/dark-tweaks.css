@@ -326,3 +326,24 @@ html[data-theme="dark"] :is(.rps-choice, .spot-card):not(.is-picked):not(.is-imp
 html[data-theme="dark"] :is(.memory-back, .luck-card-back) { --card: color-mix(in srgb, var(--theme-color, var(--primary)) 52%, #1c1820); border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff33); }
 /* Start, Spill videre, Stikk av: glass også i lys modus */
 html:not([data-theme="dark"]) .gamble-choice { box-shadow: var(--glass-shadow), var(--control-shadow); }
+
+/* ===== Runde 2 i konkurransene (4. des. kveld) ===== */
+/* Quiz i mørk modus: alternativene skiller seg tydelig ut, og bokstavboksene A–D synes */
+html[data-theme="dark"] .quiz-play-option:not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff14 !important; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, #ffffff33) !important; }
+html[data-theme="dark"] .answer-letter { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 60%, #ffffff40) !important; background: #ffffff12; color: #fff; }
+/* Setningsgåte: ordene har tydelig ramme */
+html[data-theme="dark"] .sentence-word:not(.is-lifted):not(.is-picked):not(.is-correct):not(.is-incorrect) { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, #ffffff33); background-color: #ffffff12; }
+/* Reaksjonstid: litt tykkere ramme rundt brettet og rutene */
+html[data-theme="dark"] .reaction-board { border-width: 2px; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff33); }
+html[data-theme="dark"] .reaction-figure { border-width: 1.5px; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 35%, #ffffff2e); }
+/* Følg koppen og Prøv lykken: «Start første runde» og «Spill videre» er handlingsknapper (glass i handlingsfargen), «Stikk av» er vanlig glassknapp. Lys og mørk. */
+.gamble-choice.is-go:not(:disabled) {
+  color: var(--control-ink) !important; background-color: var(--action-fill) !important; background-image: var(--control-sheen) !important;
+  border-color: var(--control-edge) !important; box-shadow: var(--control-shadow) !important;
+}
+.gamble-choice.is-stop:not(:disabled) { background-image: var(--control-sheen) !important; box-shadow: var(--glass-shadow), var(--control-shadow) !important; }
+html[data-theme="dark"] .gamble-choice.is-go:not(:disabled) { color: #fff !important; }
+/* «Forkast endringer» (rød knapp): glass og lesbar tekst */
+.button.danger:not(:disabled) { background-image: var(--control-sheen); box-shadow: var(--control-shadow); }
+html[data-theme="dark"] .button.danger:not(:disabled) { color: #ffd9de; border-color: #e57a8873; background-color: #b4505f59; }
+html[data-theme="dark"] .button.danger:not(:disabled):hover { background-color: #b4505f80; }

@@ -16,7 +16,8 @@ SRC = ROOT / "src/app/globals.css"
 OUT = ROOT / "src/app/dark-theme.css"
 DARK = 'html[data-theme="dark"]'
 
-SKIP_SELECTOR = re.compile(r"avatar|scene|artwork|snowflake|santa|whack-gift|reindeer|confetti|firework|luke-lockup|brand-mark|logo", re.I)
+# Animasjoner og effekter beholder fargene fra lys modus (åpningseffekter, feiring, gnister, lykkekortenes forside m.m.).
+SKIP_SELECTOR = re.compile(r"avatar|scene|artwork|snowflake|santa|whack-gift|whack-burst|reindeer|confetti|firework|luke-lockup|brand-mark|logo|opening-|door-chain|door-transition|celebration|effect-sparkles|sparkle|loading-star|luck-card-face|luck-card\.is-|podium-bubble|with-snow", re.I)
 SKIP_PROPS = {"fill", "stroke", "stop-color", "flood-color", "lighting-color"}
 SHADOW_PROPS = {"box-shadow", "text-shadow", "filter", "-webkit-filter"}
 

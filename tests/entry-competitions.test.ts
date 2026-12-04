@@ -196,9 +196,9 @@ test("luck and shell: ladder from a third to max, valid blocks, server-like loca
   const won = localGamble("shell", shell, "pick", right);
   assert.ok(won.outcome!.win && won.game!.round === 1 && won.game!.swaps === null && won.game!.ball !== null);
   assert.equal(localGamble("shell", shell, "pick", (right + 1) % 3).game!.status, "lost");
-  // Gull-sjansen: alltid i første runde, deretter 6 av 8, 3 av 4, 2 av 4, 1 av 4.
+  // Gull-sjansen: alltid i første runde, deretter 7 av 8, 3 av 4, 2 av 4, 1 av 4.
   const edge = (round: number, value: number) => localGamble("luck", { round, status: "playing", ball: null, swaps: null }, "pick", undefined, () => value).outcome!.win;
-  assert.deepEqual([edge(0, 0.87), edge(0, 0.88), edge(1, 0.74), edge(1, 0.76), edge(3, 0.49), edge(3, 0.51), edge(4, 0.24), edge(4, 0.26)], [true, true, true, false, true, false, true, false]);
+  assert.deepEqual([edge(0, 0.87), edge(0, 0.88), edge(1, 0.87), edge(1, 0.88), edge(3, 0.49), edge(3, 0.51), edge(4, 0.24), edge(4, 0.26)], [true, true, true, false, true, false, true, false]);
 });
 
 test("collect: 2–20 boxes, distinct values, rounded to 5 above 10 boxes", async () => {
