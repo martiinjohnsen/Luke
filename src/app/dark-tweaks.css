@@ -169,9 +169,9 @@ html[data-theme="dark"] .button.secondary:not([aria-pressed="true"]):not(:hover)
 html[data-theme="dark"] .quiz-card-icon { border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
 html[data-theme="dark"] .recipient-overview-card { border-color: color-mix(in srgb, var(--primary) 22%, transparent); }
 html[data-theme="dark"] .calendar-palette .own-results-stats dd svg { color: var(--primary); }
-/* «Én person / Flere»: matt, som i lys modus (svak lysere flate på valgt del, uten glass) */
-html[data-theme="dark"] .competition-mode { background-image: none; background-color: #ffffff0d; box-shadow: none; }
-html[data-theme="dark"] .competition-mode > button[aria-pressed="true"] { background: #ffffff1f; color: var(--ink); box-shadow: none; outline: none; }
+/* «Én person / Flere»: valgt del er glass, både i lys og mørk modus */
+.competition-mode > button[aria-pressed="true"] { background-color: var(--choice-fill); background-image: var(--control-sheen); box-shadow: var(--control-shadow); color: var(--control-ink); }
+html[data-theme="dark"] .competition-mode > button[aria-pressed="true"] { color: #fff; outline: none; }
 /* Tekster som har fast lilla farge i lys modus, følger kalenderen i mørk modus */
 html[data-theme="dark"] .calendar-palette :is(.quiz-play-option, .answer-letter, .answer-text, .switch-label, .recipient-grid-intro, .recipient-grid-intro > span) { color: color-mix(in srgb, var(--theme-color) 55%, #ffffff); }
 html[data-theme="dark"] .calendar-palette :is(.switch, .answer-letter) { border-color: color-mix(in srgb, var(--theme-color) 35%, transparent); }
@@ -179,16 +179,11 @@ html[data-theme="dark"] .calendar-palette :is(.switch, .answer-letter) { border-
 html[data-theme="dark"] .search-field > input { background: transparent !important; box-shadow: none !important; }
 /* Uskarphet bak knappene trengs ikke på mørk bakgrunn, og ga en synlig strek i knappene */
 html[data-theme="dark"] :is(.button.secondary, .theme-choice > button, .search-field) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-/* Glass bare på handlingsknapper og det som er valgt. Vanlige knapper, ikke valgte faner og valgbokser er flate, som tallboksene
-   («5 tekster»): svak flate og ramme, uten glanslys og skygge. */
-html[data-theme="dark"] :is(
-  .button.secondary, .icon-button, .install-card, .topbar .avatar, .theme-choice > button, .glass-choice,
-  :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs) > button,
-  .number-choice, .collect-box, .either-choice, .quiz-play-option
-):not([aria-pressed="true"]):not(.active):not(.selected):not(.is-selected):not(.is-picked):not(.is-correct):not(.is-incorrect) {
-  background-image: none !important; box-shadow: none !important;
-}
-html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice, .quiz-play-option):not(.is-picked):not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff0d; }
+/* Glass på alt man kan trykke på (lys og mørk). Matt bare på det som ikke kan trykkes: låste valgbokser (f.eks. i «Gårsdagens resultater»)
+   og låste quizalternativer. */
+:is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked),
+.quiz-play-option:has(input:disabled):not(.is-selected):not(.is-correct):not(.is-incorrect) { background-image: none !important; box-shadow: none !important; }
+html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked) { background-color: #ffffff0d; }
 /* «2 nye» ved Personer: lys merkelapp med mørk tekst */
 html[data-theme="dark"] .participants-new { background: var(--primary); color: #1d1622 !important; -webkit-text-fill-color: #1d1622; }
 /* Uskarphet bak kort og luker gir ingenting på mørk bakgrunn, men lager blinkende grå striper i Chrome (øverst i lukene) */
