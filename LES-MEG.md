@@ -2239,3 +2239,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v322: Bildet i forsideboksen på mobil har samme slags hjørne som på PC: et rundt hjørne (44 px) øverst til venstre i stedet for en ellipse. Cachenavn `luke-shell-2026-12-04-hero-corner-v322`.
 - v323: Utmerkelsene i mørk modus: kortene under «Alle utmerkelser» har en varm, gyllen flate uten lys ramme (som i lys modus), og merkene ved navnene i ledertavla er en tydelig gyllen boble. Cachenavn `luke-shell-2026-12-04-awards-v323`.
 - v324: Poengboksene på lagkortene (+15 p osv.) er litt lysere enn kortet i mørk modus, ikke mørkere. Cachenavn `luke-shell-2026-12-04-team-prize-v324`.
+- v325: Alternativene i «Riktig rekkefølge» i redigeringen er matte skrivefelt (uten glanslys og skygge) i begge modusene, med samme ramme som de andre feltene i mørk modus. Pil-, kryss- og dra-knappene er fortsatt glass. Cachenavn `luke-shell-2026-12-04-order-edit-v325`.

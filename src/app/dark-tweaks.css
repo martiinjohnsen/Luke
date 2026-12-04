@@ -504,3 +504,7 @@ html[data-theme="dark"] .award-badge { background: color-mix(in srgb, #e4c06c 34
 html[data-theme="dark"] .award-badge svg { color: #f6dc9c; }
 /* Poengboksene på lagkortene (+15 p osv.): litt lysere enn kortet, ikke mørkere (v324) */
 html[data-theme="dark"] .team-prize { --medal-fill: color-mix(in srgb, #ffffff 9%, var(--lift)); border-color: transparent; }
+/* Alternativene i «Riktig rekkefølge» (redigering): skrivefelt, ikke glassknapp. Matte som de andre feltene (v325) */
+.order-edit-box:not(.is-lifted) { background-color: var(--m-fill); background-image: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="dark"] .order-edit-box:not(.is-lifted) { background-color: #ffffff05; border-color: #ffffff1c; }
+html[data-theme="dark"] .order-edit-box:focus-within { border-color: color-mix(in srgb, var(--primary) 70%, transparent); }
