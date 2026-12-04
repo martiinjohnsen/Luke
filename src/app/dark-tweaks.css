@@ -456,3 +456,21 @@ html[data-theme="dark"] .opening-panel { background: linear-gradient(140deg, col
 html[data-theme="dark"] .with-snow::before, html[data-theme="dark"] .with-snow::after { display: none; }
 html[data-theme="dark"] .opening-light { background: radial-gradient(ellipse, color-mix(in srgb, var(--theme-color) 22%, #3a3428), #1c1a1d); }
 html[data-theme="dark"] .opening-light > span { color: #f3e6c8; filter: drop-shadow(0 0 12px #f3e6c866); }
+
+/* ===== Lysere grunnfarge og tydeligere nivåer (v319) =====
+   Bakgrunnen er litt lysere mørkegrå. Kort og vinduer (--surface) og bokser inni dem (--lift) løftes like mye,
+   og avstanden mellom nivåene er litt større, så boksene skiller seg tydeligere ut. */
+html[data-theme="dark"] { --bg: #1c1b20; --paper: #222127; --surface: #27262c; --lift: #33323a; }
+html[data-theme="dark"] .calendar-palette {
+  --bg: color-mix(in srgb, var(--theme-color) 3%, #1b1a1f); --paper: color-mix(in srgb, var(--theme-color) 2%, #222126);
+  --surface: color-mix(in srgb, var(--theme-color) 3%, #26252b); --lift: color-mix(in srgb, var(--theme-color) 5%, #323138);
+}
+/* Bokser inni kort og vinduer: --lift, ikke nesten samme flate som kortet */
+html[data-theme="dark"] :is(.team-card, .participant-greeting-body) { background: var(--lift); }
+html[data-theme="dark"] :is(.rps-choice, .spot-card):not(.is-picked):not(.is-impostor) { background: var(--lift); }
+html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked) { background-color: var(--lift); }
+/* Lukene følger den lysere grunnfargen */
+html[data-theme="dark"] .recipient-door { background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 7%, #2c2b31) !important; }
+html[data-theme="dark"] :is(.recipient-door.opened, .recipient-door.is-opened) { background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 22%, #2f2e34) !important; }
+html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--primary) 7%, #2c2b31) !important; }
+html[data-theme="dark"] .opening-frame { background: #29272c; }
