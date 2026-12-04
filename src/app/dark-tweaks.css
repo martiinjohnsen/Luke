@@ -99,11 +99,12 @@ html[data-theme="dark"] .library-hero .hero-copy > p, html[data-theme="dark"] .l
 html[data-theme="dark"] .bottom-nav > a.active, html[data-theme="dark"] .bottom-nav > a.active * { color: #f3eaf9; }
 html[data-theme="dark"] .bottom-nav > a:not(.active) { color: #b3a8bd; }
 html[data-theme="dark"] .library-hero .button.primary {
-  --action-fill: color-mix(in srgb, #baa0cd var(--glass-action-fill), transparent);
-  --action-hover: color-mix(in srgb, #b194c7 var(--glass-action-fill), transparent);
-  --action-pressed: color-mix(in srgb, #a98abf var(--glass-action-fill), transparent);
-  --control-ink: #2c1d38; color: #2c1d38;
+  --action-fill: color-mix(in srgb, #9a7bb4 var(--glass-action-fill), transparent);
+  --action-hover: color-mix(in srgb, #a586bf var(--glass-action-fill), transparent);
+  --action-pressed: color-mix(in srgb, #8c6ea6 var(--glass-action-fill), transparent);
+  --control-ink: #fff; color: #fff;
 }
+html[data-theme="dark"] .library-hero .button.primary * { color: #fff; }
 /* Markeringsknapper (faner, filtre, valg): den valgte lyser tydelig opp, de andre har synlig ramme */
 html[data-theme="dark"] :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice) > button {
   border-color: #ffffff2e; background-color: #ffffff0f; color: var(--ink);

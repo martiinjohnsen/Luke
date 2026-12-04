@@ -2196,3 +2196,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v279: Mørk modus: ingen `backdrop-filter` på luker, kort, knapper og tallbokser (ga blinkende grå stripe øverst i den første lukeraden i Chrome). «X nye» ved Personer: mørk tekst med `!important` (den genererte regelen hadde `!important`). Cachenavn `luke-shell-2026-12-04-no-blur-v279`.
 - v280: Tre prikker på kalenderkortene (`.card-menu > summary`): nøytral hvit ramme i stedet for lilla `--control-edge`. Cachenavn `luke-shell-2026-12-04-card-menu-v280`.
 - v281: Mørk modus: «Én person / Flere» er matt som i lys modus (ingen glans; valgt del er en svak lysere flate). Martin kaller knapper og bokser uten glasseffekt «matt». Cachenavn `luke-shell-2026-12-04-matt-toggle-v281`.
+- v282: Mørk modus: «Opprett kalender» i toppkortet på Mine kalendere har hvit tekst på litt mørkere lilla glass. Cachenavn `luke-shell-2026-12-04-hero-white-v282`.
