@@ -281,3 +281,7 @@ html[data-theme="dark"] .participant-greeting-body.is-new { background: color-mi
 html[data-theme="dark"] .participant-greeting-body .audio-player { background: #ffffff08; border-color: #ffffff26; }
 /* Brede knapper (Konkurranseoversikt, Personer): ingen uskarphet bak, ellers tegner Chrome en mørk stripe i dem */
 :is(.participants-toggle, .greeting-inbox-toggle, .group-quiz-day-toggle) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* Konkurranse- og kalenderoversikt-kortene: ingen uskarphet bak og myk overgang ved peker over (blinket før) */
+.recipient-quiz-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; will-change: transform; }
+.recipient-quiz-card:hover { background: linear-gradient(130deg, #ffffffc4, #ffffff70); }
+html[data-theme="dark"] .recipient-quiz-card:hover { background: color-mix(in srgb, var(--veil) 16%, transparent); }
