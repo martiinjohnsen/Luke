@@ -159,9 +159,10 @@ html[data-theme="dark"], html[data-theme="dark"] .calendar-palette {
   --action-fill: color-mix(in srgb, var(--control-accent) var(--glass-action-fill), transparent);
   --action-hover: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 88%, #ffffff) var(--glass-action-fill), transparent);
   --action-pressed: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 80%, #ffffff) var(--glass-action-fill), transparent);
-  --choice-fill: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 62%, #ffffff) var(--glass-choice-fill), transparent);
-  --choice-hover: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 56%, #ffffff) var(--glass-choice-fill), transparent);
-  --choice-pressed: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 50%, #ffffff) var(--glass-choice-fill), transparent);
+  /* Valgt fane: tydelig farge (kalenderens eller appens lilla), ikke grålig */
+  --choice-fill: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 86%, #ffffff) calc(var(--glass-choice-fill) * 1.35), transparent);
+  --choice-hover: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 80%, #ffffff) calc(var(--glass-choice-fill) * 1.35), transparent);
+  --choice-pressed: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 74%, #ffffff) calc(var(--glass-choice-fill) * 1.35), transparent);
 }
 /* Vanlige knapper forblir svarte selv om kortene er lysere */
 html[data-theme="dark"] .button.secondary:not([aria-pressed="true"]):not(:hover) { background-color: #ffffff0f; }
@@ -314,3 +315,14 @@ html[data-theme="dark"] :is(.block-remove, .icon-button.participant-remove, .ico
 :is(.block-remove, .icon-button.participant-remove, .icon-button.invitation-remove, .icon-button.member-remove) svg { color: currentColor; stroke: currentColor; }
 /* «Svar dag for dag»: selve dagkortet er knappen; innholdet har ingen egen flate (ellers en rute inni kortet) */
 html .group-quiz-day-toggle { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+
+/* ===== Konkurransene i mørk modus: tydelige bokser og mørkere kort ===== */
+/* Valgboksene og kortene får en tydelig ramme i kalenderfargen, så de står fram som bokser */
+html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice, .rps-choice, .spot-card, .quiz-play-option, .gamble-ladder li):not(.is-picked):not(.is-selected):not(.is-correct):not(.is-incorrect):not(.is-impostor):not(.is-passed):not(.is-next) {
+  border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 40%, #ffffff26) !important;
+}
+html[data-theme="dark"] :is(.rps-choice, .spot-card):not(.is-picked):not(.is-impostor) { background: #ffffff0d; }
+/* Baksiden av memory- og lykkekortene: kalenderfargen er lys i mørk modus, så kortene ble nesten hvite. Mørkere tone. */
+html[data-theme="dark"] :is(.memory-back, .luck-card-back) { --card: color-mix(in srgb, var(--theme-color, var(--primary)) 52%, #1c1820); border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff33); }
+/* Start, Spill videre, Stikk av: glass også i lys modus */
+html:not([data-theme="dark"]) .gamble-choice { box-shadow: var(--glass-shadow), var(--control-shadow); }
