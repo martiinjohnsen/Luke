@@ -8,8 +8,8 @@ html[data-theme="dark"] {
   --veil: #ffffffd9;
   --door-veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
   --ink: #f7f2fb;
-  --muted: #ddd5e6;
-  --line: #615470;
+  --muted: #e6dfee;
+  --line: #6e6280;
   --primary: #cdb6e3;
   --primary-dark: #e9dcf5;
   --primary-pale: #33293d;
@@ -29,8 +29,8 @@ html[data-theme="dark"] {
 /* Stemning: svake fargeglød i bakgrunnen i stedet for flat svart */
 html[data-theme="dark"] body {
   background:
-    radial-gradient(ellipse 70% 45% at 12% -8%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 100% 0%, color-mix(in srgb, #8a6fb0 12%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 12% -8%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 100% 0%, color-mix(in srgb, #8a6fb0 6%, transparent), transparent 70%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -41,24 +41,24 @@ html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
   --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 88%, transparent);
-  --muted: color-mix(in srgb, var(--theme-color) 40%, #f1edf4);
+  --muted: color-mix(in srgb, var(--theme-color) 32%, #f6f3f8);
   --ink: color-mix(in srgb, var(--theme-color) 18%, #fbf9fc);
   --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
-  --surface: color-mix(in srgb, var(--theme-pale) 62%, #36313a);
-  --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
-  --paper: color-mix(in srgb, var(--theme-color) 18%, #1b171e);
+  --surface: color-mix(in srgb, var(--theme-pale) 34%, #2c2930);
+  --bg: color-mix(in srgb, var(--theme-pale) 28%, #0e0c10);
+  --paper: color-mix(in srgb, var(--theme-color) 8%, #1c1a1f);
   --primary: var(--theme-color);
   --primary-dark: color-mix(in srgb, var(--theme-color) 80%, #ffffff);
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
   --control-accent: color-mix(in srgb, var(--theme-color) 66%, #3b3042);
   --control-edge: color-mix(in srgb, var(--theme-color) 65%, #ffffff30);
-  --line: color-mix(in srgb, var(--theme-color) 58%, #4a444f);
+  --line: color-mix(in srgb, var(--theme-color) 60%, #5a5460);
   --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
   --glass-border: color-mix(in srgb, var(--theme-color) 62%, transparent);
   --neutral-fill: color-mix(in srgb, var(--theme-color) 5%, #ffffff17);
   background:
-    radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 20%, transparent), transparent 70%),
-    radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 12%, transparent), transparent 70%),
+    radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 5%, transparent), transparent 70%),
     var(--bg);
 }
 html[data-theme="dark"] .button.secondary, html[data-theme="dark"] .icon-button { border-color: color-mix(in srgb, var(--primary) 35%, #ffffff1a); }
@@ -201,10 +201,10 @@ html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .butto
   --m-edge: var(--line);
 }
 html[data-theme="dark"] {
-  --g-fill: #ffffff1c;
-  --g-edge: #ffffff40;
+  --g-fill: #ffffff22;
+  --g-edge: #ffffff4d;
   --g-shadow: inset 0 1px 0 #ffffff29, inset 0 -1px 1px #00000047, 0 4px 14px #0000005c;
-  --m-fill: #ffffff12;
+  --m-fill: #ffffff1a;
 }
 html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 8%, #ffffff19); --g-edge: color-mix(in srgb, var(--theme-color) 38%, #ffffff33); }
 /* Knapper som gjør noe */

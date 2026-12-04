@@ -101,17 +101,17 @@ def map_value(value, shadow, text=False, border=False):
             # Gjennomsiktig hvitt glass -> svakt lyst slør, så flaten løfter seg fra bakgrunnen og temafargen synes.
             if a >= 0.6:  # nesten dekkende hvite flater (dialoger, paneler): mørk flate med samme dekning
                 return f"color-mix(in srgb, var(--surface, #25202a) {round(a * 100)}%, transparent)"
-            pct = round(max(8, a * 24), 1)
+            pct = round(max(13, a * 40), 1)  # lysere bokser: den mørke bakgrunnen tåler det
             return f"color-mix(in srgb, var(--veil, #fff) {pct}%, transparent)"
         if not text and not border and L0 > 0.97 and a >= 0.999 and math.hypot(*to_oklab(r, g, b)[1:]) < 0.02:
             return "var(--surface, #25202a)"  # helt hvite flater: temastyrt mørk flate
         nr, ng, nb = flip(r, g, b)
         if border:  # rammer og skillelinjer skal synes
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.53: nr, ng, nb = from_oklab(0.53, A * 1.4, B * 1.4)
+            if L < 0.6: nr, ng, nb = from_oklab(0.6, A * 1.4, B * 1.4)
         if text:  # tekst skal alltid være lett å lese mot mørk bakgrunn
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.84: nr, ng, nb = from_oklab(0.84, A, B)
+            if L < 0.88: nr, ng, nb = from_oklab(0.88, A, B)
         return fmt(nr, ng, nb, a)
     return COLOR.sub(sub, value)
 
