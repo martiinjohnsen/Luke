@@ -29,7 +29,7 @@ export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numb
   /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
   closed?: boolean;
   /** Eieren i «Svar dag for dag»: partner og partnerens valg slik det står nå (som om dagen var over). */
-  live?: Partial<Record<"steal" | "rps", { partner: string | null; partnerChoice: string | null }>> };
+  live?: Partial<Record<"steal" | "rps", { partner: string | null; partnerChoice: string | null; waiting?: boolean }>> };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
 type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number };
 const sessionKey = (calendarId: string, day: number, block: string) => `luke:game:${calendarId}:${day}:${block}`;
@@ -931,7 +931,8 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
   const chosen = (mine?.value.choice ?? server?.choice ?? null) as StealChoice | null;
   // I oversikten (bare visning) vises valget og poengene; partnerens valg vises bare i luka.
   const live = readOnly ? given?.live?.steal : undefined;
-  const result = live && chosen ? { partner: live.partner ? { name: live.partner } : null, partnerChoice: live.partnerChoice as StealChoice | null, points: score?.points ?? 0 }
+  // Partneren har ikke valgt ennå: ingen resultat (reservepartneren brukes først når dagen er over).
+  const result = live && chosen && !live.waiting ? { partner: live.partner ? { name: live.partner } : null, partnerChoice: live.partnerChoice as StealChoice | null, points: score?.points ?? 0 }
     : readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: stealPoints(scoring.max, chosen, exampleChoice) } : undefined;
   const verb = (value: StealChoice) => value === "share" ? "dele" : value === "steal" ? "stjele" : "gjette stjel";
   const stake = (value: StealChoice) => value === "steal" ? scoring.max : value === "guess" ? Math.round(scoring.max / 3) : Math.round(scoring.max / 2);
@@ -977,7 +978,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
           ) : (
             <div className="quiz-result-message" role="status">
               <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}.</p>
-              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart partneren din har valgt eller dagen er over.</p>}
+              {live?.waiting ? <p className="score-note">Mot {live.partner ?? "en partner"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart partneren din har valgt eller dagen er over.</p>}
             </div>
           )
         )}
@@ -1596,7 +1597,8 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
   const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
   const chosen = (mine?.value.choice ?? server?.choice ?? null) as RpsChoice | null;
   const live = readOnly ? given?.live?.rps : undefined;
-  const result = live && chosen ? { partner: live.partner ? { name: live.partner } : null, partnerChoice: live.partnerChoice as RpsChoice | null, points: score?.points ?? 0 }
+  // Partneren har ikke valgt ennå: ingen resultat (reservepartneren brukes først når dagen er over).
+  const result = live && chosen && !live.waiting ? { partner: live.partner ? { name: live.partner } : null, partnerChoice: live.partnerChoice as RpsChoice | null, points: score?.points ?? 0 }
     : readOnly ? undefined : remote ? server?.result : chosen ? { partner: { name: exampleName }, partnerChoice: exampleChoice, points: rpsPoints(scoring.max, chosen, exampleChoice) } : undefined;
   const [opened, open] = useOpened(calendar, door.day, "rps");
   const half = Math.round(scoring.max / 2);
@@ -1651,7 +1653,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
             <div className="quiz-result-message" role="status">
               <div className="rps-duel is-single" aria-hidden="true"><span><SantaHand choice={chosen} /></span></div>
               <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} {rpsNames[chosen]}.</p>
-              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart motstanderen din har valgt eller dagen er over. Seier gir {scoring.max} poeng, uavgjort {half}.</p>}
+              {live?.waiting ? <p className="score-note">Mot {live.partner ?? "en partner"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart motstanderen din har valgt eller dagen er over. Seier gir {scoring.max} poeng, uavgjort {half}.</p>}
             </div>
           )
         )}

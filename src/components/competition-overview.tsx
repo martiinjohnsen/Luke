@@ -660,7 +660,7 @@ function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; 
   );
 }
 
-type OwnerLive = { live: { user: string; block: "steal" | "rps" | "either"; points: number; partner?: string | null; partnerChoice?: string | null }[]; last: Record<string, string> };
+type OwnerLive = { live: { user: string; block: "steal" | "rps" | "either"; points: number | null; waiting?: boolean; partner?: string | null; partnerChoice?: string | null }[]; last: Record<string, string> };
 /** Eieren: resultatene som venter på alle (del eller stjel, stein, saks, papir, enten eller) regnet som om dagen var over nå, og siste innsending per person. */
 function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
   const { user } = useAccount();
@@ -685,12 +685,13 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: Da
   const personScores = (p: Participant): DayScores => {
     const scores = dayScoresFor(calendar, item, ownerAnswers(calendar, p), entryStateFor(calendar, day, p.entries ?? []), p.scores ?? []);
     const result: DayScores = Object.fromEntries(Object.entries(scores).map(([block, score]) => [block, score && { ...score, provisional: false }]));
-    for (const row of live?.live ?? []) if (row.user === p.id) result[row.block] = { ...result[row.block], points: row.points, done: true, provisional: false };
+    // Venter på partneren (har ikke valgt ennå): ingen poeng ennå.
+    for (const row of live?.live ?? []) if (row.user === p.id) result[row.block] = { ...result[row.block], points: row.points ?? 0, done: true, provisional: row.points === null };
     return result;
   };
   const personState = (p: Participant): EntryState => {
     const state = entryStateFor(calendar, day, p.entries ?? []);
-    const duel = (block: "steal" | "rps") => { const row = live?.live.find((entry) => entry.user === p.id && entry.block === block); return row ? { partner: row.partner ?? null, partnerChoice: row.partnerChoice ?? null } : undefined; };
+    const duel = (block: "steal" | "rps") => { const row = live?.live.find((entry) => entry.user === p.id && entry.block === block); return row ? { partner: row.partner ?? null, partnerChoice: row.partnerChoice ?? null, waiting: !!row.waiting } : undefined; };
     const picks = people.map((entry) => entry.entries?.find((value) => value.day === day && value.block === "either")?.value as { choice?: string } | undefined);
     const either = door.either ? { a: picks.filter((pick) => pick?.choice === "a").length, b: picks.filter((pick) => pick?.choice === "b").length } : undefined;
     // Fordelingen i «Velg et tall» og «Poengsamling» slik den står nå (eieren ser alles valg).
