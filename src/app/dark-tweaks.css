@@ -257,6 +257,8 @@ html[data-theme="dark"] .quiz-play-option.is-correct svg { color: #74d9a2; }
 html[data-theme="dark"] :is(.quiz-result-message.is-right .quiz-result-status, .is-right .score-points) { color: #7fe3ab; }
 html[data-theme="dark"] :is(.quiz-result-message.is-wrong .quiz-result-status, .is-wrong .score-points) { color: #ff98a8; }
 /* Lukene i mørk modus: mer farge og svak glass, nærmere lys modus */
-html[data-theme="dark"] .editor-door { background-color: color-mix(in srgb, var(--door-veil) 16%, transparent); background-image: var(--control-sheen) !important; box-shadow: inset 0 1px 0 #ffffff1f, 0 4px 14px #00000047; }
-html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--door-veil) 22%, transparent); }
+/* Ikke utfylte luker: matte og dempet (stiplet ramme), som i lys modus. Utfylte: farge og svak glans. */
+html[data-theme="dark"] .editor-door:not(.filled) { background-color: color-mix(in srgb, var(--door-veil) 4%, transparent) !important; background-image: none !important; box-shadow: none !important; border-color: color-mix(in srgb, var(--primary) 30%, #ffffff14) !important; }
+html[data-theme="dark"] .editor-door:not(.filled) :is(strong, span, small) { opacity: .62; }
+html[data-theme="dark"] .editor-door.filled { background-color: color-mix(in srgb, var(--door-veil) 22%, transparent); background-image: var(--control-sheen) !important; box-shadow: inset 0 1px 0 #ffffff1f, 0 4px 14px #00000047; }
 html[data-theme="dark"] .recipient-door { background-image: var(--control-sheen) !important; box-shadow: inset 0 1px 0 #ffffff1f, 0 4px 14px #00000047 !important; }
