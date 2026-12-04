@@ -497,3 +497,8 @@ html[data-theme="dark"] {
 /* Bildet i forsideboksen på mobil: runde hjørner som faktisk klipper bildet (Safari ignorerte avrundingen) */
 .hero-scene { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
 @media (max-width: 460px) { .library-hero .hero-scene { clip-path: inset(0 round 44px 0 20px 0); border-radius: 44px 0 20px 0; } }
+
+/* Utmerkelser (mørk, v323): varm gyllen flate uten lys ramme (som i lys modus), og tydelige merker i tabellen */
+html[data-theme="dark"] .competition-overview .competition-awards > div { background: color-mix(in srgb, #e4c06c 20%, var(--surface)); border-color: transparent; }
+html[data-theme="dark"] .award-badge { background: color-mix(in srgb, #e4c06c 34%, var(--lift)) !important; color: #f6dc9c !important; }
+html[data-theme="dark"] .award-badge svg { color: #f6dc9c; }
