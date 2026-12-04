@@ -401,6 +401,8 @@ html[data-theme="dark"] .wizard-art > span {
 }
 html[data-theme="dark"] .theme-option {
   border: 1px solid #5f576680;
+  background-color: var(--neutral-fill);
+  background-image: var(--control-sheen);
   color: #cab4d7;
 }
 html[data-theme="dark"] .theme-option > span {
@@ -408,6 +410,7 @@ html[data-theme="dark"] .theme-option > span {
   box-shadow: inset 0 1px 0 #ffffff08;
 }
 html[data-theme="dark"] .theme-option.selected {
+  color: var(--primary-dark);
   background: #2c2630;
   border-color: #665174;
 }
@@ -959,6 +962,24 @@ html[data-theme="dark"] .filter-tabs button:focus-visible,
 html[data-theme="dark"] .kind-picker button:focus-visible {
   outline: 2px solid #896d98;
 }
+html[data-theme="dark"] .button.secondary,
+html[data-theme="dark"] .icon-button,
+html[data-theme="dark"] .install-card,
+html[data-theme="dark"] .theme-option,
+html[data-theme="dark"] .appearance-card,
+html[data-theme="dark"] .template-choice > button,
+html[data-theme="dark"] .filter-tabs > button,
+html[data-theme="dark"] .editor-tabs > button,
+html[data-theme="dark"] .kind-picker > button,
+html[data-theme="dark"] .color-option,
+html[data-theme="dark"] .house-option,
+html[data-theme="dark"] .sky-option,
+html[data-theme="dark"] .effect-options > button,
+html[data-theme="dark"] .question-type-switch > button,
+html[data-theme="dark"] .collection-filters > button {
+  background-color: var(--neutral-fill);
+  background-image: var(--control-sheen);
+}
 html[data-theme="dark"] .button.danger {
   color: #f0a5b8;
   background: #55333a54;
@@ -1222,6 +1243,7 @@ html[data-theme="dark"] .calendar-palette {
   --line: color-mix(in srgb, var(--theme-color) 17%, #5f576680);
   --paper: color-mix(in srgb, var(--theme-pale) 35%, var(--surface, #25202a));
   --glass-border: color-mix(in srgb, var(--theme-color) 18%, #5f576650);
+  color: var(--ink);
 }
 html[data-theme="dark"] .app-frame.calendar-palette {
   background: radial-gradient(
@@ -1233,9 +1255,57 @@ html[data-theme="dark"] .app-frame.calendar-palette {
 }
 html[data-theme="dark"] .calendar-palette .topbar {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .calendar-palette
+  :is(
+    h1,
+    h2,
+    h3,
+    h4,
+    .back-link,
+    .breadcrumb strong,
+    .page-heading p,
+    .field-help,
+    .optional,
+    .save-status,
+    .card-bottom,
+    .progress-label,
+    .summary-content,
+    .calendar-content-counts,
+    .door-type,
+    .door-top,
+    .door-reveal > h2,
+    .reveal-sender,
+    .reveal-body,
+    .step-label > span
+  ) {
+  color: var(--primary-dark);
+}
+html[data-theme="dark"] .calendar-palette
+  :is(
+    .field-help,
+    .optional,
+    .page-heading p,
+    .save-status,
+    .calendar-content-counts,
+    .section-heading p,
+    .breadcrumb strong,
+    .summary-content
+  ) {
+  color: var(--muted);
+}
+html[data-theme="dark"] .calendar-palette :is(.button.secondary, .icon-button, .text-link) {
+  color: var(--primary-dark);
+  border-color: var(--glass-border);
+}
+html[data-theme="dark"] .calendar-palette .filter-tabs > button {
+  color: var(--muted);
+  border-color: var(--glass-border);
 }
 html[data-theme="dark"] .calendar-palette :is(.progress-pill, .pill) {
   background: color-mix(in srgb, var(--theme-color) 12%, color-mix(in srgb, var(--veil, #fff) 12.0%, transparent));
+  color: var(--primary-dark);
   border-color: color-mix(in srgb, var(--theme-color) 30%, #5f576670);
 }
 html[data-theme="dark"] .calendar-palette
@@ -1244,10 +1314,22 @@ html[data-theme="dark"] .calendar-palette
     textarea,
     select
   ) {
+  color: var(--primary-dark);
+  border-color: var(--line);
   background: color-mix(in srgb, var(--veil, #fff) 9.5%, transparent);
+}
+html[data-theme="dark"] .calendar-palette :is(input, textarea, select):focus {
+  border-color: var(--theme-color);
 }
 html[data-theme="dark"] .calendar-palette :is(input, textarea)::placeholder {
   color: color-mix(in srgb, var(--theme-color) 60%, #c2bac7);
+}
+html[data-theme="dark"] .calendar-palette :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--theme-color);
+}
+html[data-theme="dark"] .calendar-palette
+  :is(button, a, input, textarea, select, summary):focus-visible {
+  outline-color: var(--theme-color);
 }
 html[data-theme="dark"] .calendar-palette :is(.dialog, .settings-card, .editor-summary) {
   background: color-mix(in srgb, var(--theme-pale) 38%, var(--surface, #25202a));
@@ -1258,9 +1340,23 @@ html[data-theme="dark"] .dialog.calendar-palette {
 }
 html[data-theme="dark"] .calendar-palette .dialog-header {
   background: color-mix(in srgb, var(--theme-pale) 45%, color-mix(in srgb, var(--surface, #25202a) 82%, transparent));
+  border-color: var(--line);
 }
 html[data-theme="dark"] .calendar-palette .sticky-actions {
   background: color-mix(in srgb, var(--theme-pale) 50%, color-mix(in srgb, var(--surface, #25202a) 85%, transparent));
+  border-color: var(--line);
+}
+html[data-theme="dark"] .calendar-palette progress {
+  accent-color: var(--theme-color);
+}
+html[data-theme="dark"] .calendar-palette progress::-webkit-progress-value {
+  background: var(--theme-color);
+}
+html[data-theme="dark"] .calendar-palette progress::-moz-progress-bar {
+  background: var(--theme-color);
+}
+html[data-theme="dark"] .calendar-palette input:checked + .switch {
+  background: var(--theme-color);
 }
 html[data-theme="dark"] .appearance-preview {
   border: 1px solid #5f576690;
@@ -1313,11 +1409,19 @@ html[data-theme="dark"] .calendar-palette .gift-card-reveal {
     color-mix(in srgb, var(--theme-pale) 70%, color-mix(in srgb, var(--veil, #fff) 12.8%, transparent))
   );
   border-color: #5f5766a0;
+  color: var(--primary-dark);
+}
+html[data-theme="dark"] .calendar-palette .gift-code {
+  border-color: var(--glass-border);
+  color: var(--primary-dark);
 }
 html[data-theme="dark"] .calendar-palette .video-consent {
+  color: var(--primary-dark);
   background: color-mix(in srgb, var(--theme-color) 8%, color-mix(in srgb, var(--veil, #fff) 9.0%, transparent));
+  border-color: var(--line);
 }
 html[data-theme="dark"] .calendar-palette .empty-door-message {
+  color: var(--muted);
   background: color-mix(in srgb, var(--theme-color) 8%, color-mix(in srgb, var(--veil, #fff) 9.0%, transparent));
 }
 html[data-theme="dark"] .quiz-play-question {
@@ -1368,12 +1472,16 @@ html[data-theme="dark"] .inspiration-page .uniform-idea-card {
 html[data-theme="dark"] .uniform-idea-card .idea-copy > p {
   color: #c6b7d2;
 }
+html[data-theme="dark"] .calendar-palette .page-heading > div > p:last-child {
+  color: var(--muted);
+}
 html[data-theme="dark"] .calendar-palette progress,
 html[data-theme="dark"] .calendar-palette progress::-webkit-progress-bar {
   background: color-mix(in srgb, var(--theme-color) 12%, color-mix(in srgb, var(--veil, #fff) 11.2%, transparent));
 }
 html[data-theme="dark"] .calendar-palette .calendar-settings-panel > .dialog-actions {
   background: color-mix(in srgb, var(--theme-pale) 60%, color-mix(in srgb, var(--surface, #25202a) 70%, transparent));
+  border-color: var(--line);
 }
 html[data-theme="dark"] .summary-content-grid .summary-stat {
   background: color-mix(in srgb, var(--veil, #fff) 8%, transparent);
@@ -1565,6 +1673,23 @@ html[data-theme="dark"] .recipient-view.calendar-palette {
   --choice-fill: color-mix(in srgb, color-mix(in srgb, var(--control-accent) var(--glass-choice-tint), var(--surface, #25202a)) var(--glass-choice-fill), transparent);
   --choice-hover: color-mix(in srgb, color-mix(in srgb, var(--control-accent) var(--glass-choice-hover-tint), var(--surface, #25202a)) var(--glass-choice-fill), transparent);
   --choice-pressed: color-mix(in srgb, color-mix(in srgb, var(--control-accent) var(--glass-choice-pressed-tint), var(--surface, #25202a)) var(--glass-choice-fill), transparent);
+}
+html[data-theme="dark"] .nav-item.active,
+html[data-theme="dark"] .glass-choice,
+html[data-theme="dark"] :is(.filter-tabs, .editor-tabs) > button.active,
+html[data-theme="dark"] :is(.kind-picker, .effect-options, .question-type-switch) > button.selected,
+html[data-theme="dark"] :is(.color-option, .house-option, .sky-option, .theme-option, .appearance-card).selected,
+html[data-theme="dark"] .template-choice > button.selected,
+html[data-theme="dark"] .account-tabs .selected,
+html[data-theme="dark"] .overview-sections > button[aria-pressed="true"],
+html[data-theme="dark"] .collection-filters > button[aria-pressed="true"],
+html[data-theme="dark"] .calendar-settings-button[aria-pressed="true"],
+html[data-theme="dark"] .quiz-play-option.is-selected:not(.is-correct):not(.is-incorrect) {
+  color: var(--control-ink);
+  background-color: var(--choice-fill);
+  background-image: var(--control-sheen);
+  border-color: var(--control-edge);
+  box-shadow: var(--control-shadow);
 }
 html[data-theme="dark"] .library-hero .button.primary {
   --action-fill: color-mix(in srgb, #5b456b var(--glass-action-fill), transparent);
@@ -2188,4 +2313,9 @@ html[data-theme="dark"] .list-tools .search-field {
 }
 html[data-theme="dark"] .list-tools .sort-control > select {
   background: color-mix(in srgb, var(--veil, #fff) 9.0%, transparent);
+}
+html[data-theme="dark"] .theme-choice > button[aria-pressed="true"] {
+  background-color: var(--choice-fill);
+  border-color: var(--control-edge);
+  color: var(--control-ink);
 }

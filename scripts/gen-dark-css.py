@@ -171,13 +171,19 @@ def convert(css):
         sels = [s for s in split_top(prelude, ",") if s.strip()]
         if not sels or all(SKIP_SELECTOR.search(s) for s in sels): continue
         sels = [s for s in sels if not SKIP_SELECTOR.search(s)]
+        palette_sel = any(re.search(r"calendar-palette|\.theme-|recipient-view", x) for x in sels)
         decls = []
         for d in split_top(body, ";"):
             if ":" not in d: continue
             prop, val = d.split(":", 1)
             prop = prop.strip(); val = val.strip()
             if not prop or prop in SKIP_PROPS or prop.startswith("--scene"): continue
-            if not COLOR.search(val): continue
+            if not COLOR.search(val):
+                # Kalenderens farger (temafargen) i lys modus: gjentas i mørk modus, ellers vinner en generert fast farge
+                # fra en generell regel (f.eks. lilla fremdriftsstrek i en grønn kalender). Variablene er satt for mørk modus.
+                if palette_sel and "var(" in val and (prop in TEXT_PROPS or prop.startswith(("background", "border", "outline", "accent-color", "box-shadow"))):
+                    decls.append(f"  {prop}: {val};")
+                continue
             new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS, bool(BORDER.match(prop)) or (prop.startswith("--") and ("line" in prop or "border" in prop or "edge" in prop)))
             if new != val: decls.append(f"  {prop}: {new};")
         if decls:

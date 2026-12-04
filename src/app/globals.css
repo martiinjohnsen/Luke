@@ -11324,3 +11324,6 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .collect-box > small > span { font-size: 9px; }
 }
 @media (max-width: 640px) { .owner-day-detail { padding: 10px; } }
+
+/* Utseende (Lys/Mørk/Automatisk): det valgte synes, som en valgt fane */
+.theme-choice > button[aria-pressed="true"] { background-color: var(--choice-fill); border-color: var(--control-edge); color: var(--control-ink); font-weight: 650; }

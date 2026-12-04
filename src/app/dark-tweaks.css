@@ -2,10 +2,10 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #110d14;
-  --paper: #221c28;
-  --surface: #281f31;
+  --paper: #261f2d;
+  --surface: #2d2436;
   /* Glassflater (knapper, kort): svakt hvitt slør, så de blir svarte som filterknappene, ikke grå. */
-  --veil: #ffffff59;
+  --veil: #ffffffa6;
   --door-veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
   --ink: #f7f2fb;
   --muted: #cfc6d8;
@@ -25,12 +25,6 @@ html[data-theme="dark"] {
   --glass-border: #ffffff2b;
   --glass-shadow: inset 0 1px 0 #ffffff26, 0 6px 20px #00000059;
   --action-tint: var(--control-accent);
-  --action-fill: color-mix(in srgb, var(--control-accent) 72%, transparent);
-  --action-hover: color-mix(in srgb, var(--control-accent) 84%, transparent);
-  --action-pressed: color-mix(in srgb, var(--control-accent) 94%, transparent);
-  --choice-fill: color-mix(in srgb, var(--control-accent) 34%, #ffffff12);
-  --choice-hover: color-mix(in srgb, var(--control-accent) 44%, #ffffff16);
-  --choice-pressed: color-mix(in srgb, var(--control-accent) 54%, #ffffff1a);
 }
 /* Stemning: svake fargeglød i bakgrunnen i stedet for flat svart */
 html[data-theme="dark"] body {
@@ -46,9 +40,9 @@ html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card
 }
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
-  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 35%, transparent);
+  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 62%, transparent);
   --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
-  --surface: color-mix(in srgb, var(--theme-pale) 70%, #1d191f);
+  --surface: color-mix(in srgb, var(--theme-pale) 66%, #29252c);
   --bg: color-mix(in srgb, var(--theme-pale) 55%, #0d0b0f);
   --paper: color-mix(in srgb, var(--theme-color) 18%, #1b171e);
   --primary: var(--theme-color);
@@ -114,7 +108,7 @@ html[data-theme="dark"] :is(
   .quiz-play-option.is-selected:not(.is-correct):not(.is-incorrect)
 ) {
   color: #fff;
-  background-color: color-mix(in srgb, var(--control-accent) 70%, transparent);
+  background-color: var(--choice-fill);
   border-color: color-mix(in srgb, var(--primary) 75%, #ffffff40);
   box-shadow: inset 0 1px 1px #ffffff55, 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent), 0 4px 16px #00000059;
 }
@@ -150,3 +144,21 @@ html[data-theme="dark"] :is(.button.secondary, .icon-button, .install-card) { co
 html[data-theme="dark"] .icon-button:not(:disabled):not([aria-pressed="true"]) { background-color: #ffffff0f; }
 /* Låste valgbokser (velg et tall, poengsamling, enten eller): full styrke, ellers blir tallene grå og utydelige */
 html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice).is-locked:not(.is-picked) { opacity: 1; }
+/* Handlingsknapper og valgte faner følger glidebryteren for gjennomsiktighet (som i lys modus).
+   Handlingsknappen er mettet temafarge; valgt fane er lysere og blekere, så de skiller seg litt. Også inne i kalenderne. */
+html[data-theme="dark"], html[data-theme="dark"] .calendar-palette {
+  --action-fill: color-mix(in srgb, var(--control-accent) var(--glass-action-fill), transparent);
+  --action-hover: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 88%, #ffffff) var(--glass-action-fill), transparent);
+  --action-pressed: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 80%, #ffffff) var(--glass-action-fill), transparent);
+  --choice-fill: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 62%, #ffffff) var(--glass-choice-fill), transparent);
+  --choice-hover: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 56%, #ffffff) var(--glass-choice-fill), transparent);
+  --choice-pressed: color-mix(in srgb, color-mix(in srgb, var(--control-accent) 50%, #ffffff) var(--glass-choice-fill), transparent);
+}
+/* Vanlige knapper forblir svarte selv om kortene er lysere */
+html[data-theme="dark"] .button.secondary:not([aria-pressed="true"]):not(:hover) { background-color: #ffffff0f; }
+/* Ikonboksene på forsiden og ikonene i resultatene følger kalenderen */
+html[data-theme="dark"] .quiz-card-icon { border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
+html[data-theme="dark"] .recipient-overview-card { border-color: color-mix(in srgb, var(--primary) 22%, transparent); }
+html[data-theme="dark"] .calendar-palette .own-results-stats dd svg { color: var(--primary); }
+/* «Én person / Flere»: valgt del som en valgt fane, uten ring */
+html[data-theme="dark"] .competition-mode > button[aria-pressed="true"] { background: var(--choice-fill); color: #fff; box-shadow: inset 0 1px 0 #ffffff26; outline: none; }
