@@ -194,9 +194,10 @@ html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .butto
    Matt   = valg som ikke er valgt (faner, filtre, avatarer, svaralternativer …) og det som ikke kan trykkes.
    Valgt  = glass i temafargen med tynn ramme (1 px). */
 :root {
-  --g-fill: color-mix(in srgb, color-mix(in srgb, var(--primary) 24%, #ffffff) 66%, transparent);
-  --g-edge: color-mix(in srgb, var(--primary) 34%, #ffffff);
-  --g-shadow: inset 0 1px 1px #ffffff, inset 0 -1px 2px #69487d2e, 0 4px 14px #49305e29;
+  /* Lys modus: ekte glass mot hvitt = nesten gjennomsiktig flate, skarp lys kant, indre glød og myk skygge (som macOS-kontroller) */
+  --g-fill: color-mix(in srgb, color-mix(in srgb, var(--primary) 10%, #ffffff) 26%, transparent);
+  --g-edge: color-mix(in srgb, var(--primary) 14%, #cfc6d6b0);
+  --g-shadow: inset 0 1.5px 1px #ffffff, inset 0 -1.5px 2px #49305e1a, inset 0 0 0 1px #ffffffb3, inset 0 0 14px #ffffff99, 0 6px 18px #49305e1f, 0 1px 2px #49305e14;
   --m-fill: #ffffffa3;
   --m-edge: var(--line);
 }
