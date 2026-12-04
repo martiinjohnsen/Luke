@@ -496,4 +496,4 @@ html[data-theme="dark"] {
 }
 /* Bildet i forsideboksen på mobil: runde hjørner som faktisk klipper bildet (Safari ignorerte avrundingen) */
 .hero-scene { isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); }
-@media (max-width: 460px) { .library-hero .hero-scene { clip-path: inset(0 round 60% 0 20px 0); border-radius: 60% 0 20px 0; } }
+@media (max-width: 460px) { .library-hero .hero-scene { clip-path: inset(0 round 44px 0 20px 0); border-radius: 44px 0 20px 0; } }
