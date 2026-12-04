@@ -3,13 +3,13 @@ html[data-theme="dark"] {
   color-scheme: dark;
   --bg: #110d14;
   --paper: #2e2636;
-  --surface: #372d42;
+  --surface: #3c3247;
   /* Glassflater (knapper, kort): svakt hvitt slør, så de blir svarte som filterknappene, ikke grå. */
   --veil: #ffffffd9;
   --door-veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
   --ink: #f7f2fb;
-  --muted: #e6dfee;
-  --line: #6e6280;
+  --muted: #eee8f4;
+  --line: #837695;
   --primary: #cdb6e3;
   --primary-dark: #e9dcf5;
   --primary-pale: #33293d;
@@ -19,10 +19,10 @@ html[data-theme="dark"] {
   --control-edge: color-mix(in srgb, var(--control-accent) 70%, #ffffff30);
   --control-sheen: linear-gradient(165deg, #ffffff2e, transparent 18% 78%, #ffffff17), linear-gradient(135deg, #ffffff24, #ffffff05 55%, transparent);
   --control-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #00000040, 0 4px 16px #00000059;
-  --neutral-fill: #ffffff17;
-  --neutral-hover: #ffffff24;
-  --glass: #ffffff1a;
-  --glass-border: #ffffff3d;
+  --neutral-fill: #ffffff22;
+  --neutral-hover: #ffffff30;
+  --glass: #ffffff24;
+  --glass-border: #ffffff52;
   --glass-shadow: inset 0 1px 0 #ffffff26, 0 6px 20px #00000059;
   --action-tint: var(--control-accent);
 }
@@ -41,10 +41,10 @@ html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
   --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 88%, transparent);
-  --muted: color-mix(in srgb, var(--theme-color) 32%, #f6f3f8);
+  --muted: color-mix(in srgb, var(--theme-color) 25%, #faf8fb);
   --ink: color-mix(in srgb, var(--theme-color) 18%, #fbf9fc);
   --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
-  --surface: color-mix(in srgb, var(--theme-pale) 34%, #2c2930);
+  --surface: color-mix(in srgb, var(--theme-pale) 34%, #322e36);
   --bg: color-mix(in srgb, var(--theme-pale) 28%, #0e0c10);
   --paper: color-mix(in srgb, var(--theme-color) 8%, #1c1a1f);
   --primary: var(--theme-color);
@@ -52,10 +52,10 @@ html[data-theme="dark"] .calendar-palette {
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
   --control-accent: color-mix(in srgb, var(--theme-color) 66%, #3b3042);
   --control-edge: color-mix(in srgb, var(--theme-color) 65%, #ffffff30);
-  --line: color-mix(in srgb, var(--theme-color) 60%, #5a5460);
+  --line: color-mix(in srgb, var(--theme-color) 62%, #6c6672);
   --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
-  --glass-border: color-mix(in srgb, var(--theme-color) 62%, transparent);
-  --neutral-fill: color-mix(in srgb, var(--theme-color) 5%, #ffffff17);
+  --glass-border: color-mix(in srgb, var(--theme-color) 72%, transparent);
+  --neutral-fill: color-mix(in srgb, var(--theme-color) 6%, #ffffff22);
   background:
     radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 9%, transparent), transparent 70%),
     radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 5%, transparent), transparent 70%),
@@ -201,12 +201,12 @@ html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .butto
   --m-edge: var(--line);
 }
 html[data-theme="dark"] {
-  --g-fill: #ffffff22;
-  --g-edge: #ffffff4d;
+  --g-fill: #ffffff2b;
+  --g-edge: #ffffff5e;
   --g-shadow: inset 0 1px 0 #ffffff29, inset 0 -1px 1px #00000047, 0 4px 14px #0000005c;
-  --m-fill: #ffffff1a;
+  --m-fill: #ffffff22;
 }
-html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 8%, #ffffff19); --g-edge: color-mix(in srgb, var(--theme-color) 38%, #ffffff33); }
+html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 9%, #ffffff24); --g-edge: color-mix(in srgb, var(--theme-color) 45%, #ffffff47); }
 /* Knapper som gjør noe */
 /* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
 /* Lys modus: samme knapper er glass, med appens opprinnelige glassutseende (som «Ny kalender»-knappene i lys før). */
