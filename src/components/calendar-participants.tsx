@@ -58,6 +58,9 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   const [filter,setFilter]=useState("all"),[dayFilter,setDayFilter]=useState("all");
   const [expanded,setExpanded]=useState(false),[removing,setRemoving]=useState<string|null>(null),[failure,setFailure]=useState('');
   const [open,setOpen]=useState<Set<string>>(new Set());
+  // Hilsener som var nye da de ble åpnet: beholder markeringen mens de vises.
+  const [fresh,setFresh]=useState<Set<string>>(new Set());
+  const greetingKey=(item:{userId?:string|null;day:number;previewMode?:string|null;temporary?:boolean})=>`${item.userId ?? ""}:${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`;
   const [search,setSearch]=useState(""),[sort,setSort]=useState<ListSort>("recent");
   useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setExpanded(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
   const people=data?.participants ?? [];
@@ -84,7 +87,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
     if(next.has(id)) next.delete(id); else {
       next.add(id);
       const unread=greetingsOf(id).filter(item=>item.revision>item.seenRevision);
-      if(unread.length) void greetings.read(calendar.id,unread).catch(error=>setFailure(authMessage(error)));
+      if(unread.length) { setFresh(previous=>new Set([...previous,...unread.map(greetingKey)])); void greetings.read(calendar.id,unread).catch(error=>setFailure(authMessage(error))); }
     }
     setOpen(next);
   }
@@ -131,7 +134,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
             if(!shown) return [card];
             // Hilsenen(e) vises under kortet, over hele bredden.
             return [card,<li key={`${p.id}:greetings`} className="participant-greetings">
-              {list.map(item=><article key={`${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`} className="participant-greeting-body">
+              {list.map(item=><article key={`${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`} className={`participant-greeting-body${fresh.has(greetingKey(item)) ? " is-new" : ""}`}>
                 <header><strong>{p.name}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt}>Sendt {sentAt(item.updatedAt)}</time></header>
                 {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${p.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${p.name}`}/>}
               </article>)}

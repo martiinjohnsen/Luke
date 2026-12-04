@@ -147,7 +147,7 @@ html[data-theme="dark"] .recipient-illustration, html[data-theme="dark"] .recipi
 html[data-theme="dark"] .nav-item:not(.active) { background: transparent; border-color: transparent; box-shadow: none; color: var(--ink); }
 html[data-theme="dark"] .nav-item:not(.active):hover { background: #ffffff0f; }
 /* Tre prikker på kalenderkortene: nøytralt hvitt glass over bildet */
-html[data-theme="dark"] .card-menu > summary { border-color: #ffffff59; box-shadow: inset 0 1px 1px #ffffff4d, 0 3px 10px #00000040; }
+html[data-theme="dark"] .card-menu > summary { border-color: transparent; box-shadow: inset 0 1px 1px #ffffff4d, 0 3px 10px #00000040; }
 /* Knapper uten farge: svart glass med lys tekst (som filterknappene), ikke grå med lilla tekst */
 html[data-theme="dark"] :is(.button.secondary, .icon-button, .install-card) { color: var(--ink); }
 html[data-theme="dark"] .icon-button:not(:disabled):not([aria-pressed="true"]) { background-color: #ffffff0f; }
@@ -188,3 +188,28 @@ html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice):is(.is
 html[data-theme="dark"] .participants-new { background: var(--primary); color: #1d1622 !important; -webkit-text-fill-color: #1d1622; }
 /* Uskarphet bak kort og luker gir ingenting på mørk bakgrunn, men lager blinkende grå striper i Chrome (øverst i lukene) */
 html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .button, .install-card, .nav-item, .icon-button, .settings-card, .content-block, .calendar-card, .recipient-overview-card) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ===== Glass og matt (lys og mørk modus likt) =====
+   Glass: alt man trykker på for at noe skal skje (kryss, søppelbøtte, «Se hilsen», «Til redigering», «Start på nytt» …) og det som er valgt.
+   Matt: valg som ikke er valgt (faner, filtre, navn, datoer) og det som ikke kan trykkes. */
+html:not([data-theme="dark"]) :is(.button.secondary, .icon-button, .install-card, .participant-greeting:not(.is-empty), .card-menu > summary):not(:disabled):not([aria-pressed="true"]) {
+  box-shadow: var(--control-shadow), 0 2px 8px #49305e14;
+}
+html:not([data-theme="dark"]) :is(.button.secondary, .icon-button, .install-card, .participant-greeting:not(.is-empty):not(.is-new)):not(:disabled):not([aria-pressed="true"]):not(.invitation-remove):not(.participant-remove) {
+  background-color: color-mix(in srgb, var(--primary) 6%, var(--neutral-fill));
+  border-color: color-mix(in srgb, var(--primary) 24%, #ffffffa0);
+}
+:is(.icon-button.invitation-remove, .icon-button.participant-remove):not(:disabled) { background-image: var(--control-sheen); }
+.participant-greeting:not(.is-empty) { background-image: var(--control-sheen); }
+html[data-theme="dark"] .participant-greeting:not(.is-empty):not(.is-new) { background-color: #ffffff0f; box-shadow: inset 0 1px 0 #ffffff1f, 0 3px 10px #00000040; }
+.card-menu > summary { border-color: transparent !important; }
+:is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice)
+  > :is(button, .button):not(.active):not(.selected):not([aria-pressed="true"]) {
+  background-image: none !important; box-shadow: none !important;
+}
+html:not([data-theme="dark"]) :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice)
+  > :is(button, .button):not(.active):not(.selected):not([aria-pressed="true"]) { background-color: #ffffff9e; }
+html[data-theme="dark"] :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice)
+  > :is(button, .button):not(.active):not(.selected):not([aria-pressed="true"]) { background-color: #ffffff0d; }
+/* Ny hilsen: samme markering på selve hilsenen som var ny da den ble åpnet */
+.participant-greeting-body.is-new { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface, #fff)); padding: 11px 13px; }
