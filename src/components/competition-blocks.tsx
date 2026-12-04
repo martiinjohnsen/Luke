@@ -26,6 +26,8 @@ import { whackPoints } from "@/lib/scoring";
 
 export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
+  /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
+  closed?: boolean;
   /** Eieren i «Svar dag for dag»: partner og partnerens valg slik det står nå (som om dagen var over). */
   live?: Partial<Record<"steal" | "rps", { partner: string | null; partnerChoice: string | null }>> };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
@@ -206,14 +208,15 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
   const score = entryScore(state, "number");
   // Mottakere: resultatet vises når alle har valgt eller dagen er over (forhåndsvisningen viser det med en gang).
   const waiting = calendar.access === "received" && chosen !== null && !!score?.provisional;
+  const closed = calendar.access === "received" && !readOnly && !!state?.closed;
   const [opened, open] = useOpened(calendar, door.day, "number");
-  if (!readOnly && chosen === null && !opened) return (
+  if (!readOnly && !closed && chosen === null && !opened) return (
     <Section block="number" title="Velg et tall" badge={scoring}>
       <EntryStart title="Trykk for å starte Velg et tall" onStart={open}>Velg et tall fra 1 til 5. Jo flere som velger det samme tallet som deg, jo færre poeng får du – <strong>det lønner seg å være alene om tallet ditt</strong>.</EntryStart>
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="number" title="Velg et tall" badge={chosen === null ? scoring : null}>
+    <Section readOnly={readOnly} block="number" title="Velg et tall" badge={chosen === null && !closed ? scoring : null}>
       <div className="number-game">
         {readOnly && <SummaryHeader block="number" points={score?.points} detail={result ? "" : undefined} />}
         {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
@@ -222,7 +225,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
             const picked = (chosen ?? choice) === value;
             const count = numbers?.[String(value)] ?? 0;
             return (
-              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
+              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || closed || sending}
                 className={`number-choice${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}`} onClick={() => setChoice(value)}>
                 <span>{value}</span>
                 {numbers && <small>{total ? Math.round(count / total * 100) : 0} %</small>}
@@ -231,7 +234,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
             );
           })}
         </div>
-        {chosen === null && !readOnly && (
+        {chosen === null && !readOnly && !closed && (
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
             setSending(true); setFailure("");
@@ -239,6 +242,12 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
           }}>{sending ? "Sender …" : choice === null ? "Velg et tall" : `Velg ${choice}`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">{result ? "Du valgte ikke." : "Ikke valgt"}</p>}
+        {closed && chosen === null && (
+          <div className="quiz-result-message is-wrong" role="status">
+            <p className="quiz-result-status">Dagen er over. Du valgte ikke.</p>
+            <ScoreLine score={score ?? { points: 0, done: true }} />
+          </div>
+        )}
         {chosen !== null && (
           <div className={`quiz-result-message${waiting ? "" : result && !(score && score.points > 0) ? " is-wrong" : " is-right"}`} role="status">
             <p className="quiz-result-status">{readOnly && !result ? `Valgte ${chosen}` : `Du valgte ${chosen}`}</p>
@@ -705,14 +714,15 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
   const shared = !waiting && chosen !== null && (boxes?.[String(chosen)] ?? 1) > 1;
   const values = collectValues(door.collect?.boxes);
   const columns = values.length <= 5 ? values.length : values.length <= 10 ? Math.ceil(values.length / 2) : 5;
+  const closed = calendar.access === "received" && !readOnly && !!state?.closed;
   const [opened, open] = useOpened(calendar, door.day, "collect");
-  if (!readOnly && chosen === null && !opened) return (
+  if (!readOnly && !closed && chosen === null && !opened) return (
     <Section block="collect" title="Poengsamling" badge={{ ...scoring, minus: 0 }}>
       <EntryStart title="Trykk for å starte Poengsamling" onStart={open}>Velg én boks. Tallet er poengene du kan få – men <strong>velger noen andre samme boks, får ingen av dere noe</strong>. Velg høyt nok, men helst en boks du tror ingen andre tar.</EntryStart>
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+    <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null && !closed ? { ...scoring, minus: 0 } : null}>
       <div className="number-game collect-game">
         {readOnly && <SummaryHeader block="collect" points={score?.points} detail={result ? "" : undefined} />}
         <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -720,7 +730,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
             const picked = (chosen ?? choice) === box;
             const count = boxes?.[String(box)] ?? 0;
             return (
-              <button key={box} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
+              <button key={box} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || closed || sending}
                 className={`collect-box${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${boxes && count > 1 ? " is-shared" : ""}`} onClick={() => setChoice(box)}>
                 <strong>{worth(box)}<span className="collect-p">p</span></strong>
                 {boxes && <small>{count === 0 ? "–" : <><b>{count}</b> <span>valgte</span></>}</small>}
@@ -728,7 +738,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
             );
           })}
         </div>
-        {chosen === null && !readOnly && (
+        {chosen === null && !readOnly && !closed && (
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
             setSending(true); setFailure("");
@@ -736,6 +746,12 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
           }}>{sending ? "Sender …" : choice === null ? "Velg en boks" : `Velg ${worth(choice)} p`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">{result ? "Du valgte ikke." : "Ikke valgt"}</p>}
+        {closed && chosen === null && (
+          <div className="quiz-result-message is-wrong" role="status">
+            <p className="quiz-result-status">Dagen er over. Du valgte ikke.</p>
+            <ScoreLine score={score ?? { points: 0, done: true }} />
+          </div>
+        )}
         {chosen !== null && (
           <div className={`quiz-result-message${waiting ? "" : shared ? " is-wrong" : " is-right"}`} role="status">
             <p className="quiz-result-status">{shared ? `Noen andre valgte også ${worth(chosen)} p` : readOnly && !result ? `Valgte ${worth(chosen)} p` : `Du valgte ${worth(chosen)} p`}</p>
@@ -986,14 +1002,15 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
   const [sending, setSending] = useState(false), [failure, setFailure] = useState("");
   const label = (value: "a" | "b") => value === "a" ? either.a : either.b;
   const total = counts ? (counts.a ?? 0) + (counts.b ?? 0) : 0;
+  const closed = calendar.access === "received" && !readOnly && !!state?.closed;
   const [opened, open] = useOpened(calendar, door.day, "either");
-  if (!readOnly && chosen === null && !opened) return (
+  if (!readOnly && !closed && chosen === null && !opened) return (
     <Section block="either" title="Enten eller" badge={{ ...scoring, minus: 0 }}>
       <EntryStart title="Trykk for å starte Enten eller" onStart={open}>Velg ett av alternativene. De som valgte <strong>det færrest valgte</strong>, får alle poengene – de andre får ingenting.</EntryStart>
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="either" title="Enten eller" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+    <Section readOnly={readOnly} block="either" title="Enten eller" badge={chosen === null && !closed ? { ...scoring, minus: 0 } : null}>
       <div className="number-game either-game">
         {readOnly && <SummaryHeader block="either" points={score?.points} detail={result ? "" : undefined} />}
         {either.question.trim() && <p className="competition-prompt">{either.question}</p>}
@@ -1002,7 +1019,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
             const picked = (chosen ?? choice) === value;
             const count = counts?.[value] ?? 0;
             return (
-              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || sending}
+              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || closed || sending}
                 className={`either-choice is-${value}${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}`} onClick={() => setChoice(value)}>
                 <span>{label(value)}</span>
                 {counts && <small>{count} valgte · {total ? Math.round(count / total * 100) : 0} %</small>}
@@ -1011,7 +1028,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
             );
           })}
         </div>
-        {chosen === null && !readOnly && (
+        {chosen === null && !readOnly && !closed && (
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
             setSending(true); setFailure("");
@@ -1019,6 +1036,12 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
           }}>{sending ? "Sender …" : choice === null ? "Velg et alternativ" : `Velg «${label(choice)}»`}<Icon name="arrow" size={15} /></button>
         )}
         {readOnly && chosen === null && <p className="quiz-not-answered">{result ? "Du valgte ikke." : "Ikke valgt"}</p>}
+        {closed && chosen === null && (
+          <div className="quiz-result-message is-wrong" role="status">
+            <p className="quiz-result-status">Dagen er over. Du valgte ikke.</p>
+            <ScoreLine score={score ?? { points: 0, done: true }} />
+          </div>
+        )}
         {chosen !== null && (
           <div className={`quiz-result-message${counts ? (score && score.points > 0 ? " is-right" : " is-wrong") : ""}`} role="status">
             <p className="quiz-result-status">{readOnly && !result ? "Valgte" : "Du valgte"} «{label(chosen)}».</p>

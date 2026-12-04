@@ -39,6 +39,8 @@ do $$ declare d_team integer; mate integer; other_avg numeric; own_avg numeric; 
   assert (select points from public.luke_scores('tl-test') where user_id='a8000000-0000-4000-8000-000000000005' and block='teams')=0,'The missing member gets no team prize';
 end $$;
 -- D gjør dagen to år senere: alt godtas, D får poeng med en gang, og ingen andres poeng endres.
+-- Velg et tall og enten eller stenges nå når dagen er over (closed_choices.sql); her testes poengene for sene svar som ble lagret før det.
+do $$ begin if exists(select 1 from pg_trigger where tgname='luke_closed_choice') then execute 'alter table public.luke_entries disable trigger luke_closed_choice'; end if; end $$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a8000000-0000-4000-8000-000000000005',true);
 do $$ begin
