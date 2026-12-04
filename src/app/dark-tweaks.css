@@ -1,15 +1,15 @@
 /* Mørk modus: håndjusteringer oppå den genererte dark-theme.css. */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #110d14;
-  --paper: #2e2636;
-  --surface: #3c3247;
+  --bg: #0e0c11;
+  --paper: #16131a;
+  --surface: #1a171f;
   /* Glassflater (knapper, kort): svakt hvitt slør, så de blir svarte som filterknappene, ikke grå. */
-  --veil: #ffffffd9;
+  --veil: #ffffff8c;
   --door-veil: color-mix(in srgb, #c9a9e6 40%, #ffffff);
   --ink: #f7f2fb;
-  --muted: #eee8f4;
-  --line: #837695;
+  --muted: #d8d1e0;
+  --line: #4d4359;
   --primary: #cdb6e3;
   --primary-dark: #e9dcf5;
   --primary-pale: #33293d;
@@ -19,18 +19,18 @@ html[data-theme="dark"] {
   --control-edge: color-mix(in srgb, var(--control-accent) 70%, #ffffff30);
   --control-sheen: linear-gradient(165deg, #ffffff2e, transparent 18% 78%, #ffffff17), linear-gradient(135deg, #ffffff24, #ffffff05 55%, transparent);
   --control-shadow: inset 0 1px 1px #ffffff52, inset 0 -1px 1px #00000040, 0 4px 16px #00000059;
-  --neutral-fill: #ffffff22;
-  --neutral-hover: #ffffff30;
-  --glass: #ffffff24;
-  --glass-border: #ffffff52;
+  --neutral-fill: #ffffff0d;
+  --neutral-hover: #ffffff17;
+  --glass: #ffffff0d;
+  --glass-border: #ffffff2e;
   --glass-shadow: inset 0 1px 0 #ffffff26, 0 6px 20px #00000059;
   --action-tint: var(--control-accent);
 }
 /* Stemning: svake fargeglød i bakgrunnen i stedet for flat svart */
 html[data-theme="dark"] body {
   background:
-    radial-gradient(ellipse 70% 45% at 12% -8%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 100% 0%, color-mix(in srgb, #8a6fb0 6%, transparent), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 12% -8%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 100% 0%, color-mix(in srgb, #8a6fb0 3%, transparent), transparent 70%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -40,25 +40,25 @@ html[data-theme="dark"] :is(.settings-card, .calendar-card, .recipient-quiz-card
 }
 /* Kalenderne: hele siden får en tydelig tone av kalenderens farge (grønn kalender = grønnlig mørk) */
 html[data-theme="dark"] .calendar-palette {
-  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 88%, transparent);
-  --muted: color-mix(in srgb, var(--theme-color) 25%, #faf8fb);
+  --veil: color-mix(in srgb, color-mix(in srgb, var(--theme-color) 75%, #ffffff) 55%, transparent);
+  --muted: color-mix(in srgb, var(--theme-color) 25%, #e6e2ea);
   --ink: color-mix(in srgb, var(--theme-color) 18%, #fbf9fc);
   --door-veil: color-mix(in srgb, var(--theme-color) 75%, #ffffff);
-  --surface: color-mix(in srgb, var(--theme-pale) 34%, #322e36);
-  --bg: color-mix(in srgb, var(--theme-pale) 28%, #0e0c10);
-  --paper: color-mix(in srgb, var(--theme-color) 8%, #1c1a1f);
+  --surface: color-mix(in srgb, var(--theme-pale) 16%, #17151a);
+  --bg: color-mix(in srgb, var(--theme-pale) 24%, #0b0a0d);
+  --paper: color-mix(in srgb, var(--theme-color) 4%, #131116);
   --primary: var(--theme-color);
   --primary-dark: color-mix(in srgb, var(--theme-color) 80%, #ffffff);
   --primary-pale: color-mix(in srgb, var(--theme-color) 22%, #1b171e);
   --control-accent: color-mix(in srgb, var(--theme-color) 66%, #3b3042);
   --control-edge: color-mix(in srgb, var(--theme-color) 65%, #ffffff30);
-  --line: color-mix(in srgb, var(--theme-color) 62%, #6c6672);
+  --line: color-mix(in srgb, var(--theme-color) 52%, #3b3640);
   --glass: color-mix(in srgb, var(--theme-color) 10%, #ffffff0d);
-  --glass-border: color-mix(in srgb, var(--theme-color) 72%, transparent);
-  --neutral-fill: color-mix(in srgb, var(--theme-color) 6%, #ffffff22);
+  --glass-border: color-mix(in srgb, var(--theme-color) 40%, transparent);
+  --neutral-fill: color-mix(in srgb, var(--theme-color) 4%, #ffffff0b);
   background:
-    radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 9%, transparent), transparent 70%),
-    radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 5%, transparent), transparent 70%),
+    radial-gradient(ellipse 75% 50% at 15% -10%, color-mix(in srgb, var(--theme-color) 6%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 100% 5%, color-mix(in srgb, var(--theme-color) 3%, transparent), transparent 70%),
     var(--bg);
 }
 html[data-theme="dark"] .button.secondary, html[data-theme="dark"] .icon-button { border-color: color-mix(in srgb, var(--primary) 35%, #ffffff1a); }
@@ -184,7 +184,7 @@ html[data-theme="dark"] :is(.button.secondary, .theme-choice > button, .search-f
    og låste quizalternativer. */
 :is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked),
 .quiz-play-option:has(input:disabled):not(.is-selected):not(.is-correct):not(.is-incorrect) { background-image: none !important; box-shadow: none !important; }
-html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked) { background-color: #ffffff0d; }
+html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice):is(.is-locked, :disabled):not(.is-picked) { background-color: #ffffff05; }
 /* «2 nye» ved Personer: lys merkelapp med mørk tekst */
 html[data-theme="dark"] .participants-new { background: var(--primary); color: #1d1622 !important; -webkit-text-fill-color: #1d1622; }
 /* Uskarphet bak kort og luker gir ingenting på mørk bakgrunn, men lager blinkende grå striper i Chrome (øverst i lukene) */
@@ -201,12 +201,12 @@ html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .butto
   --m-edge: var(--line);
 }
 html[data-theme="dark"] {
-  --g-fill: #ffffff2b;
-  --g-edge: #ffffff5e;
+  --g-fill: #ffffff0e;
+  --g-edge: #ffffff33;
   --g-shadow: inset 0 1px 0 #ffffff29, inset 0 -1px 1px #00000047, 0 4px 14px #0000005c;
-  --m-fill: #ffffff22;
+  --m-fill: #ffffff05;
 }
-html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 9%, #ffffff24); --g-edge: color-mix(in srgb, var(--theme-color) 45%, #ffffff47); }
+html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 5%, #ffffff0c); --g-edge: color-mix(in srgb, var(--theme-color) 38%, #ffffff26); }
 /* Knapper som gjør noe */
 /* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
 /* Lys modus: samme knapper er glass, med appens opprinnelige glassutseende (som «Ny kalender»-knappene i lys før). */
@@ -277,7 +277,7 @@ html[data-theme="dark"] .switch::after { background: #f6f1fa; box-shadow: 0 1px 
 html[data-theme="dark"] .switch-label > input:checked + .switch { background: #a283bb; border-color: #ffffff4d; }
 html[data-theme="dark"] .calendar-palette input:checked + .switch { background: color-mix(in srgb, var(--theme-color) 78%, #000); }
 /* Hilsenene under Personer: nøytral mørk flate (hvite i lys modus), ikke lilla */
-html[data-theme="dark"] .participant-greeting-body { background: #ffffff0b; border-color: #ffffff38; }
+html[data-theme="dark"] .participant-greeting-body { background: #ffffff05; border-color: var(--line); }
 html[data-theme="dark"] .participant-greeting-body.is-new { background: color-mix(in srgb, var(--primary) 10%, #ffffff08); border-color: var(--primary); }
 html[data-theme="dark"] .participant-greeting-body .audio-player { background: #ffffff08; border-color: #ffffff26; }
 /* Brede knapper (Konkurranseoversikt, Personer): ingen uskarphet bak, ellers tegner Chrome en mørk stripe i dem */
@@ -321,7 +321,7 @@ html .group-quiz-day-toggle { background: transparent !important; border-color: 
 html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice, .rps-choice, .spot-card, .quiz-play-option, .gamble-ladder li):not(.is-picked):not(.is-selected):not(.is-correct):not(.is-incorrect):not(.is-impostor):not(.is-passed):not(.is-next) {
   border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 40%, #ffffff26) !important;
 }
-html[data-theme="dark"] :is(.rps-choice, .spot-card):not(.is-picked):not(.is-impostor) { background: #ffffff0d; }
+html[data-theme="dark"] :is(.rps-choice, .spot-card):not(.is-picked):not(.is-impostor) { background: #ffffff05; }
 /* Baksiden av memory- og lykkekortene: kalenderfargen er lys i mørk modus, så kortene ble nesten hvite. Mørkere tone. */
 html[data-theme="dark"] :is(.memory-back, .luck-card-back) { --card: color-mix(in srgb, var(--theme-color, var(--primary)) 52%, #1c1820); border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff33); }
 /* Start, Spill videre, Stikk av: glass også i lys modus */
@@ -329,10 +329,10 @@ html:not([data-theme="dark"]) .gamble-choice { box-shadow: var(--glass-shadow), 
 
 /* ===== Runde 2 i konkurransene (4. des. kveld) ===== */
 /* Quiz i mørk modus: alternativene skiller seg tydelig ut, og bokstavboksene A–D synes */
-html[data-theme="dark"] .quiz-play-option:not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff14 !important; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, #ffffff33) !important; }
-html[data-theme="dark"] .answer-letter { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 60%, #ffffff40) !important; background: #ffffff12; color: #fff; }
+html[data-theme="dark"] .quiz-play-option:not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff06 !important; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, #ffffff33) !important; }
+html[data-theme="dark"] .answer-letter { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 60%, #ffffff40) !important; background: transparent; color: #fff; }
 /* Setningsgåte: ordene har tydelig ramme */
-html[data-theme="dark"] .sentence-word:not(.is-lifted):not(.is-picked):not(.is-correct):not(.is-incorrect) { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, #ffffff33); background-color: #ffffff12; }
+html[data-theme="dark"] .sentence-word:not(.is-lifted):not(.is-picked):not(.is-correct):not(.is-incorrect) { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, #ffffff33); background-color: #ffffff06; }
 /* Reaksjonstid: litt tykkere ramme rundt brettet og rutene */
 html[data-theme="dark"] .reaction-board { border-width: 2px; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff33); }
 html[data-theme="dark"] .reaction-figure { border-width: 1.5px; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 35%, #ffffff2e); }
@@ -354,7 +354,28 @@ html[data-theme="dark"] .button.danger:not(:disabled):hover { background-color: 
 }
 html[data-theme="dark"] .gamble-choice:not(:disabled) { box-shadow: inset 0 1px 1px #ffffff66, inset 0 -1px 2px #00000059, 0 6px 18px #00000066 !important; }
 /* Quiz i mørk modus: tydeligere svarbokser og tekst */
-html[data-theme="dark"] .quiz-play-option:not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff1c !important; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 62%, #ffffff40) !important; }
+html[data-theme="dark"] .quiz-play-option:not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff06 !important; border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 62%, #ffffff40) !important; }
 html[data-theme="dark"] :is(.quiz-play-option, .quiz-play-option .answer-text) { color: #f6f1f9 !important; }
 html[data-theme="dark"] .quiz-play-question > h4 { color: #fff; }
 html[data-theme="dark"] .quiz-instruction { color: color-mix(in srgb, var(--theme-color, var(--primary)) 35%, #e9e4ee); }
+
+/* ===== Mørk modus, grunnregel (4. des. kveld): hvitt blir nesten svart, rammene beholder fargen ===== */
+/* Medaljefarger: samme gull/sølv/bronse som i lys modus, som en svak tone på mørk flate */
+html[data-theme="dark"] {
+  --gold-fill: color-mix(in srgb, #e3bf6a 20%, #1a171f); --gold-line: #d8bd86; --gold-ink: #f0d28c;
+  --silver-fill: color-mix(in srgb, #aeb5c2 16%, #1a171f); --silver-line: #c3c8d1; --silver-ink: #dfe3ea;
+  --bronze-fill: color-mix(in srgb, #c48a64 20%, #1a171f); --bronze-line: #d3ad93; --bronze-ink: #eac0a3;
+}
+/* Lagfargene: samme farger som i lys modus, bare lysere så navnene synes */
+html[data-theme="dark"] .team-card.team-0 { --team: #e57a85; } html[data-theme="dark"] .team-card.team-1 { --team: #7fcf98; }
+html[data-theme="dark"] .team-card.team-2 { --team: #e3b95c; } html[data-theme="dark"] .team-card.team-3 { --team: #8fb1ea; }
+html[data-theme="dark"] .team-card { background: #ffffff05; }
+/* Sidepanelet: mørkt, som resten */
+html[data-theme="dark"] .sidebar { background: #ffffff05; }
+/* Lukene og oversiktskortene hos mottakeren: tydelig kalenderfarge på ramme og tall */
+html[data-theme="dark"] .recipient-door { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 80%, transparent) !important; }
+html[data-theme="dark"] .recipient-quiz-card { border-color: color-mix(in srgb, var(--theme-color, var(--primary)) 50%, transparent) !important; }
+/* Pallen: gull, sølv og bronse som i lys modus (den genererte regelen ga alle trinnene samme mørke flate) */
+html[data-theme="dark"] .podium-1 .podium-step { background: var(--gold-fill); border-color: var(--gold-line); }
+html[data-theme="dark"] .podium-2 .podium-step { background: var(--silver-fill); border-color: var(--silver-line); }
+html[data-theme="dark"] .podium-3 .podium-step { background: var(--bronze-fill); border-color: var(--bronze-line); }

@@ -48,11 +48,11 @@ def from_oklab(L, a, b):
 def flip(r, g, b):
     """Lys flate -> mørk flate, mørk tekst -> lys tekst. Fargetonen beholdes, metningen dempes litt."""
     L, A, B = to_oklab(r, g, b)
-    L2 = 0.3 + (1 - L) * 0.7         # hvit -> 0.265 (mørk lilla-grå flate), svart -> 0.995
+    L2 = 0.17 + (1 - L) * 0.83       # hvit -> 0.17 (nesten svart), svart -> 1. Hvitt blir svart, ikke grått.
     chroma = 0.85 if L > 0.75 else 0.95  # lyse pastellflater blir litt mindre mettet i mørkt
     A, B = A * chroma, B * chroma
-    if L > 0.97 and math.hypot(A, B) < 0.01:  # nesten hvitt: gi flaten appens lilla tone
-        A, B = A + 0.012, B - 0.014
+    if L > 0.97 and math.hypot(A, B) < 0.01:  # nesten hvitt: nøytral, nesten svart flate
+        A, B = A + 0.004, B - 0.005
     return from_oklab(L2, A, B)
 
 def parse_hex(h):
@@ -98,20 +98,18 @@ def map_value(value, shadow, text=False, border=False):
             return fmt(0, 0, 0, min(1, a * 2.2))  # skygger litt tydeligere mot mørk bakgrunn
         L0 = to_oklab(r, g, b)[0]
         if not text and not border and L0 > 0.86 and a < 0.999:
-            # Gjennomsiktig hvitt glass -> svakt lyst slør, så flaten løfter seg fra bakgrunnen og temafargen synes.
-            if a >= 0.6:  # nesten dekkende hvite flater (dialoger, paneler): mørk flate med samme dekning
-                return f"color-mix(in srgb, var(--surface, #25202a) {round(a * 100)}%, transparent)"
-            pct = round(max(18, a * 55), 1)  # lysere bokser: den mørke bakgrunnen tåler det
-            return f"color-mix(in srgb, var(--veil, #fff) {pct}%, transparent)"
+            # Gjennomsiktig hvitt (bokser, paneler, glass) -> mørk flate, ikke et lyst slør. Bokser inni bokser
+            # blir da ikke gråere for hvert lag; de skilles med rammene, som i lys modus.
+            return f"color-mix(in srgb, var(--surface, #1b1820) {max(55, round(a * 100))}%, transparent)"
         if not text and not border and L0 > 0.97 and a >= 0.999 and math.hypot(*to_oklab(r, g, b)[1:]) < 0.02:
             return "var(--surface, #25202a)"  # helt hvite flater: temastyrt mørk flate
         nr, ng, nb = flip(r, g, b)
         if border:  # rammer og skillelinjer skal synes
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.66: nr, ng, nb = from_oklab(0.66, A * 1.4, B * 1.4)
+            if L < 0.5: nr, ng, nb = from_oklab(0.5, A * 1.4, B * 1.4)
         if text:  # tekst skal alltid være lett å lese mot mørk bakgrunn
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.92: nr, ng, nb = from_oklab(0.92, A, B)
+            if L < 0.9: nr, ng, nb = from_oklab(0.9, A, B)
         return fmt(nr, ng, nb, a)
     return COLOR.sub(sub, value)
 
