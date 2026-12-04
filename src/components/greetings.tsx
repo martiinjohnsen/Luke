@@ -97,10 +97,10 @@ export function GreetingInbox({calendarId,enabled,onEnabledChange}:{calendarId:s
   return <section className="greeting-inbox" id="hilsener">
     <div className={`greeting-inbox-row${onEnabledChange ? " has-switch" : ""}`}>
       <button type="button" className="button secondary greeting-inbox-toggle" aria-expanded={open} onClick={()=>setOpen(!open)}><Icon name="message" size={18}/><strong>Hilsener tilbake</strong><span>{unread.length ? `${unread.length} nye` : items.length || ""}</span><Icon name="chevron" size={16}/></button>
-      {onEnabledChange && <label className="greeting-inbox-switch" title={enabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
+      {onEnabledChange && <div className="greeting-inbox-switch" title={enabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
         <span className="greeting-inbox-switch-text">{enabled ? "På" : "Av"}</span>
-        <span className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!enabled} onChange={event=>onEnabledChange(event.target.checked)}/><span className="switch"/></span>
-      </label>}
+        <label className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!enabled} onChange={event=>onEnabledChange(event.target.checked)}/><span className="switch"/></label>
+      </div>}
     </div>
     {open && <div className="greeting-inbox-content">
       {days.length>0 && <PersonFilters people={days} value={dayFilter} total={items.length} onChange={id=>{setDayFilter(id);setVisibleCount(30);}} label="Velg dato"/>}

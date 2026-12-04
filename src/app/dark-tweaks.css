@@ -510,3 +510,6 @@ html[data-theme="dark"] .order-edit-box:not(.is-lifted) { background-color: #fff
 html[data-theme="dark"] .order-edit-box:focus-within { border-color: color-mix(in srgb, var(--primary) 70%, transparent); }
 /* Markert tekst (mørk, v326): tydelig lilla markering, som i lys modus, ikke nesten svart */
 html[data-theme="dark"] ::selection { background: #8a68a8b3; color: #fff; }
+/* «Tillat hilsener»: bare selve bryteren skrur av og på; teksten gjør ingenting (v328) */
+.greeting-inbox-switch { cursor: default; }
+.greeting-inbox-switch .switch-label { cursor: pointer; }

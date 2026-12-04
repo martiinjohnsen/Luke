@@ -680,10 +680,16 @@ function SentencePlayer({
       setSending(false);
     }
   }
-  // Godkjennes automatisk når ordene står riktig: lokalt mot fasiten, hos mottakere mot fingeravtrykket fra tjeneren.
+  const drag = useDragReorder({
+    disabled: locked,
+    onMove: (from, to) => { setPicked(null); move(from, to); },
+    // Trykk på to ord etter hverandre for å flytte det første dit det andre står.
+    onTap: (position) => { if (picked === null) setPicked(position); else { move(picked, position); setPicked(null); } },
+  });
+  // Godkjennes automatisk når ordene står riktig og brikken er sluppet (ikke mens man drar over plassen): lokalt mot fasiten, hos mottakere mot fingeravtrykket fra tjeneren.
   const auto = useRef(false);
   useEffect(() => {
-    if (attempt || readOnly || auto.current) return;
+    if (attempt || readOnly || auto.current || drag.dragging) return;
     let alive = true;
     void (async () => {
       let right = false;
@@ -697,13 +703,10 @@ function SentencePlayer({
       if (alive && right && !auto.current) { auto.current = true; void send({ order: [...order] }); }
     })();
     return () => { alive = false; };
-  }, [order.join(","), attempt, readOnly]);
-  const drag = useDragReorder({
-    disabled: locked,
-    onMove: (from, to) => { setPicked(null); move(from, to); },
-    // Trykk på to ord etter hverandre for å flytte det første dit det andre står.
-    onTap: (position) => { if (picked === null) setPicked(position); else { move(picked, position); setPicked(null); } },
-  });
+  }, [order.join(","), attempt, readOnly, drag.dragging]);
+  // Uten fingeravtrykk fra tjeneren kan svaret ikke godkjennes automatisk; da trengs «Send svar».
+  // Feilet innsendingen (f.eks. nett), vises knappen så man kan prøve igjen.
+  const manual = (!!question.remote && !(question as QuizQuestion & { check?: string }).check) || !!error;
   return (
     <form
       className="quiz-play-question sentence-question"
@@ -731,12 +734,13 @@ function SentencePlayer({
       </ol>
       {drag.lifted !== null && drag.ghost(<span className={`sentence-word is-ghost${letters ? " is-letter" : ""}`}>{word(shown[drag.lifted])}</span>)}
       {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
-      {!attempt && !readOnly && (
+      {!attempt && !readOnly && manual && (
         <button className="button primary quiz-submit" type="submit" disabled={sending}>
           {sending ? "Sjekker svaret …" : "Send svar"}
           <Icon name="arrow" size={15} />
         </button>
       )}
+      {!attempt && !readOnly && !manual && sending && <p className="quiz-instruction" role="status">Sjekker svaret …</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {attempt && (
         <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">

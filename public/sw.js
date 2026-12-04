@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-04-timed-one-tap-v327";
+const CACHE = "luke-shell-2026-12-04-drop-to-solve-v328";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

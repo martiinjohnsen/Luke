@@ -106,10 +106,10 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   return <section className="calendar-participants" id="hilsener">
     <div className={`participants-row${onGreetingsChange ? " has-switch" : ""}`}>
       <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer</strong><span>{people.length}</span>{unreadTotal>0 && <span className="participants-new" aria-label={`${unreadTotal} ${unreadTotal===1 ? "ny hilsen" : "nye hilsener"}`}>{unreadTotal} {unreadTotal===1 ? "ny" : "nye"}</span>}<Icon name="chevron" size={16}/></button>
-      {onGreetingsChange && <label className="greeting-inbox-switch" title={greetingsEnabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
+      {onGreetingsChange && <div className="greeting-inbox-switch" title={greetingsEnabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
         <span className="greeting-inbox-switch-text">Tillat hilsener</span>
-        <span className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!greetingsEnabled} onChange={event=>onGreetingsChange(event.target.checked)}/><span className="switch"/></span>
-      </label>}
+        <label className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!greetingsEnabled} onChange={event=>onGreetingsChange(event.target.checked)}/><span className="switch"/></label>
+      </div>}
     </div>
     {expanded && <div className="participants-content">
       {(failure || error || greetings.error) && <p className="form-error" role="alert">{failure || error || greetings.error}<button className="text-link" type="button" onClick={()=>{void refresh();void greetings.refresh();}}>Prøv igjen</button></p>}
