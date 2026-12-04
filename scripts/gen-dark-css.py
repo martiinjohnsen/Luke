@@ -88,6 +88,16 @@ def literal(tok):
 TEXT_PROPS = {"color", "-webkit-text-fill-color", "caret-color", "text-decoration-color"}
 BORDER = re.compile(r"^(border|outline|column-rule)")
 
+def full_box_border(prop, val):
+    """Ramme rundt hele boksen i en nøytral, lys linjefarge (ikke farget markering)."""
+    if prop not in ("border", "border-color") or "none" in val or re.match(r"^0(px)?\b", val.strip()): return False
+    if "var(--line" in val or "var(--glass-border" in val: return True
+    m = COLOR.search(val)
+    if not m: return False
+    r, g, b, a = literal(m.group(0))
+    L, A, B = to_oklab(r, g, b)
+    return L > 0.8 and math.hypot(A, B) < 0.05
+
 def map_value(value, shadow, text=False, border=False):
     def sub(m):
         r, g, b, a = literal(m.group(0))
@@ -98,9 +108,10 @@ def map_value(value, shadow, text=False, border=False):
             return fmt(0, 0, 0, min(1, a * 2.2))  # skygger litt tydeligere mot mørk bakgrunn
         L0 = to_oklab(r, g, b)[0]
         if not text and not border and L0 > 0.86 and a < 0.999:
-            # Gjennomsiktig hvitt (bokser, paneler, glass) -> mørk flate, ikke et lyst slør. Bokser inni bokser
-            # blir da ikke gråere for hvert lag; de skilles med rammene, som i lys modus.
-            return f"color-mix(in srgb, var(--surface, #1b1820) {max(55, round(a * 100))}%, transparent)"
+            # Dekkende hvite paneler (vinduer, kort) -> mørk flate. Halvgjennomsiktige hvite bokser oppå dem -> en litt
+            # lysere fast flate (--lift), så boksene skiller seg ut uten ramme og uten å bli gråere for hvert lag.
+            if a >= 0.6: return f"color-mix(in srgb, var(--surface, #17151a) {round(a * 100)}%, transparent)"
+            return "var(--lift, #1f1d23)"
         if not text and not border and L0 > 0.97 and a >= 0.999 and math.hypot(*to_oklab(r, g, b)[1:]) < 0.02:
             return "var(--surface, #25202a)"  # helt hvite flater: temastyrt mørk flate
         nr, ng, nb = flip(r, g, b)
@@ -177,11 +188,19 @@ def convert(css):
             prop, val = d.split(":", 1)
             prop = prop.strip(); val = val.strip()
             if not prop or prop in SKIP_PROPS or prop.startswith("--scene"): continue
+            if not COLOR.search(val) and full_box_border(prop, val):
+                decls.append("  border-color: var(--box-edge, #ffffff0a);")
+                continue
             if not COLOR.search(val):
                 # Kalenderens farger (temafargen) i lys modus: gjentas i mørk modus, ellers vinner en generert fast farge
                 # fra en generell regel (f.eks. lilla fremdriftsstrek i en grønn kalender). Variablene er satt for mørk modus.
                 if palette_sel and "var(" in val and (prop in TEXT_PROPS or prop.startswith(("background", "border", "outline", "accent-color", "box-shadow"))):
                     decls.append(f"  {prop}: {val};")
+                continue
+            if full_box_border(prop, val):
+                # Rammer rundt hele bokser og knapper: nesten usynlige i mørk modus. Boksene skiller seg ut med en
+                # litt lysere flate i stedet (som Instagram), ikke med en lys strek rundt. Skillelinjer (én side) beholdes.
+                decls.append("  border-color: var(--box-edge, #ffffff0a);")
                 continue
             new = map_value(val, prop in SHADOW_PROPS or (prop.startswith("--") and "shadow" in prop), prop in TEXT_PROPS, bool(BORDER.match(prop)) or (prop.startswith("--") and ("line" in prop or "border" in prop or "edge" in prop)))
             if new != val: decls.append(f"  {prop}: {new};")
