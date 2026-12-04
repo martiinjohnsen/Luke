@@ -419,7 +419,7 @@ function localTeams(people: readonly Participant[], salt: string, day: number, c
   const order = people.slice().sort((a, b) => exampleRandom(salt, day, "team", a.id) - exampleRandom(salt, day, "team", b.id));
   return { count, prizes, ended: false, members: order.map((person, index) => {
     const today = (person.scores ?? []).filter((score) => score.day === day && score.block !== "teams");
-    return { id: person.id, team: index % count, points: dayPoints(person, day), done: today.length > 0 && today.every((score) => score.done), played: today.some((score) => score.done) };
+    return { id: person.id, team: index % count, points: dayPoints(person, day), done: today.some((score) => score.done), played: today.some((score) => score.done) };
   }) };
 }
 function TeamsBoard({ view, people, example, title = "Dagens lag", result = false }: { view: TeamView; people: readonly Participant[]; example?: number; title?: string; /** Avgjort lagkamp: vinneren alene på øverste rad, de andre mindre under. */ result?: boolean }) {
@@ -427,14 +427,15 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
     const members = view.members.filter((member) => member.team === team).map((member) => ({ ...member, person: people.find((person) => person.id === member.id) })).filter((member) => member.person);
     return { team, name: TEAM_NAMES[team], members, sum: members.reduce((sum, member) => sum + member.points, 0) };
   }).map((team, _, all) => {
-    // Den som ikke har gjort dagens konkurranser, teller som snittet av resten av laget (bare for laget, ikke egne poeng).
+    // Den som ikke har gjort noe av dagens konkurranser, teller som snittet av resten av laget (bare for laget, ikke egne poeng).
+    // Den som har gjort noe (men ikke alt), teller med egne poeng.
     // Lag med færre deltakere får en medhjelper med samme snitt. Samme som tjeneren.
     const size = Math.max(...all.map((other) => other.members.length));
     const missing = team.members.length ? size - team.members.length : 0;
-    // Når dagen er over: snittet av dem som gjorde alt. Før det: snittet av dem som har spilt noe i dag (ikke de som står på 0 uten å ha spilt).
+    // Når dagen er over: snittet av dem som gjorde noe i tide. Før det: snittet av dem som har spilt noe i dag (ikke de som står på 0 uten å ha spilt).
     const counted = view.ended ? team.members.filter((member) => member.done !== false) : team.members.filter((member) => member.played !== false && (member.played || member.points !== 0));
     const average = counted.length ? counted.reduce((sum, member) => sum + member.points, 0) / counted.length : 0;
-    // Gjennom dagen teller alle med poengene de har, pluss medhjelpere med snittet; når dagen er over, teller de som manglet også som snittet.
+    // Gjennom dagen teller alle med poengene de har, pluss medhjelpere med snittet; når dagen er over, teller de som ikke gjorde noe også som snittet.
     const total = view.ended ? average * size : team.sum + missing * average;
     return { ...team, helpers: missing, average, total: Math.round(total) };
   // Lagene i plassrekkefølge: lederen til venstre (fire lag: oppe til venstre, oppe til høyre, nede til venstre, nede til høyre).
