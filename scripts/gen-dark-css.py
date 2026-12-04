@@ -48,7 +48,7 @@ def from_oklab(L, a, b):
 def flip(r, g, b):
     """Lys flate -> mørk flate, mørk tekst -> lys tekst. Fargetonen beholdes, metningen dempes litt."""
     L, A, B = to_oklab(r, g, b)
-    L2 = 0.235 + (1 - L) * 0.76         # hvit -> 0.235 (mørk lilla-grå flate), svart -> 0.995
+    L2 = 0.265 + (1 - L) * 0.73         # hvit -> 0.265 (mørk lilla-grå flate), svart -> 0.995
     chroma = 0.85 if L > 0.75 else 0.95  # lyse pastellflater blir litt mindre mettet i mørkt
     A, B = A * chroma, B * chroma
     if L > 0.97 and math.hypot(A, B) < 0.01:  # nesten hvitt: gi flaten appens lilla tone
@@ -108,10 +108,10 @@ def map_value(value, shadow, text=False, border=False):
         nr, ng, nb = flip(r, g, b)
         if border:  # rammer og skillelinjer skal synes
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.47: nr, ng, nb = from_oklab(0.47, A * 1.4, B * 1.4)
+            if L < 0.53: nr, ng, nb = from_oklab(0.53, A * 1.4, B * 1.4)
         if text:  # tekst skal alltid være lett å lese mot mørk bakgrunn
             L, A, B = to_oklab(nr, ng, nb)
-            if L < 0.8: nr, ng, nb = from_oklab(0.8, A, B)
+            if L < 0.84: nr, ng, nb = from_oklab(0.84, A, B)
         return fmt(nr, ng, nb, a)
     return COLOR.sub(sub, value)
 
