@@ -286,7 +286,7 @@ html[data-theme="dark"] .participant-greeting-body .audio-player { background: #
 .recipient-quiz-card:hover { background: linear-gradient(130deg, #ffffffc4, #ffffff70); }
 html[data-theme="dark"] .recipient-quiz-card:hover { background: color-mix(in srgb, var(--veil) 16%, transparent); }
 /* Brede knapper: den skrå glansen (165°) blir en mørk flekk nede til venstre når knappen er så bred. Jevn glans ovenfra i stedet. */
-html :is(.participants-toggle, .greeting-inbox-toggle) { background-image: linear-gradient(180deg, color-mix(in srgb, white var(--glass-reflection), transparent), transparent 60%) !important; }
+html:not([data-theme="dark"]) :is(.participants-toggle, .greeting-inbox-toggle) { background-image: linear-gradient(180deg, color-mix(in srgb, white var(--glass-reflection), transparent), transparent 60%) !important; }
 
 /* ===== Konkurranser i mørk modus: Del/Gjett og Stikk av følger kalenderen (ikke gull), Stjel er tydelig rød ===== */
 html[data-theme="dark"] :is(.steal-choice.is-share, .gamble-choice.is-stop) {
