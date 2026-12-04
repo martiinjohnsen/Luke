@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-04-card-menu-v280";
+const CACHE = "luke-shell-2026-12-04-matt-toggle-v281";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
