@@ -188,4 +188,6 @@ html[data-theme="dark"] :is(
 }
 html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice, .quiz-play-option):not(.is-picked):not(.is-selected):not(.is-correct):not(.is-incorrect) { background-color: #ffffff0d; }
 /* «2 nye» ved Personer: lys merkelapp med mørk tekst */
-html[data-theme="dark"] .participants-new { background: var(--primary); color: #1d1622; }
+html[data-theme="dark"] .participants-new { background: var(--primary); color: #1d1622 !important; -webkit-text-fill-color: #1d1622; }
+/* Uskarphet bak kort og luker gir ingenting på mørk bakgrunn, men lager blinkende grå striper i Chrome (øverst i lukene) */
+html[data-theme="dark"] :is(.editor-door, .recipient-door, .summary-stat, .button, .install-card, .nav-item, .icon-button, .settings-card, .content-block, .calendar-card, .recipient-overview-card) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
