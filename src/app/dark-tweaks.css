@@ -209,14 +209,14 @@ html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--t
 /* Knapper som gjør noe */
 /* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
 /* Lys modus: samme knapper er glass, med appens opprinnelige glassutseende (som «Ny kalender»-knappene i lys før). */
-html:not([data-theme="dark"]) :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove):not(.member-remove)) {
+html:not([data-theme="dark"]) :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove):not(.member-remove)) {
   /* Opprinnelig glass, bare en smule mørkere flate */
   background-color: color-mix(in srgb, var(--neutral-fill), #5a4469 5%) !important; background-image: var(--control-sheen) !important;
   box-shadow: var(--glass-shadow) !important;
   backdrop-filter: blur(var(--glass-blur)) saturate(1.45); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
 }
 /* Mørk modus */
-html[data-theme="dark"] :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove):not(.member-remove)) {
+html[data-theme="dark"] :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove):not(.member-remove)) {
   background-color: var(--g-fill) !important; background-image: var(--control-sheen) !important;
   border-color: var(--g-edge) !important; box-shadow: var(--g-shadow) !important;
 }
@@ -286,7 +286,7 @@ html[data-theme="dark"] .participant-greeting-body .audio-player { background: #
 .recipient-quiz-card:hover { background: linear-gradient(130deg, #ffffffc4, #ffffff70); }
 html[data-theme="dark"] .recipient-quiz-card:hover { background: color-mix(in srgb, var(--veil) 16%, transparent); }
 /* Brede knapper: den skrå glansen (165°) blir en mørk flekk nede til venstre når knappen er så bred. Jevn glans ovenfra i stedet. */
-html :is(.participants-toggle, .greeting-inbox-toggle, .group-quiz-day-toggle) { background-image: linear-gradient(180deg, color-mix(in srgb, white var(--glass-reflection), transparent), transparent 60%) !important; }
+html :is(.participants-toggle, .greeting-inbox-toggle) { background-image: linear-gradient(180deg, color-mix(in srgb, white var(--glass-reflection), transparent), transparent 60%) !important; }
 
 /* ===== Konkurranser i mørk modus: Del/Gjett og Stikk av følger kalenderen (ikke gull), Stjel er tydelig rød ===== */
 html[data-theme="dark"] :is(.steal-choice.is-share, .gamble-choice.is-stop) {
@@ -312,3 +312,5 @@ html[data-theme="dark"] :is(.block-remove, .icon-button.participant-remove, .ico
 }
 html[data-theme="dark"] :is(.block-remove, .icon-button.participant-remove, .icon-button.invitation-remove, .icon-button.member-remove):not(:disabled):hover { background-color: #c9505f52 !important; border-color: #ff9aa8a6 !important; color: #ffc2ca !important; }
 :is(.block-remove, .icon-button.participant-remove, .icon-button.invitation-remove, .icon-button.member-remove) svg { color: currentColor; stroke: currentColor; }
+/* «Svar dag for dag»: selve dagkortet er knappen; innholdet har ingen egen flate (ellers en rute inni kortet) */
+html .group-quiz-day-toggle { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
