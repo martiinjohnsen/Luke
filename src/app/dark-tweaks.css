@@ -279,3 +279,5 @@ html[data-theme="dark"] .calendar-palette input:checked + .switch { background: 
 html[data-theme="dark"] .participant-greeting-body { background: #ffffff0b; border-color: #ffffff38; }
 html[data-theme="dark"] .participant-greeting-body.is-new { background: color-mix(in srgb, var(--primary) 10%, #ffffff08); border-color: var(--primary); }
 html[data-theme="dark"] .participant-greeting-body .audio-player { background: #ffffff08; border-color: #ffffff26; }
+/* Brede knapper (Konkurranseoversikt, Personer): ingen uskarphet bak, ellers tegner Chrome en mørk stripe i dem */
+:is(.participants-toggle, .greeting-inbox-toggle, .group-quiz-day-toggle) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

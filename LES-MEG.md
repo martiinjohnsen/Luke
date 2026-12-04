@@ -2215,3 +2215,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v298: Lys modus: knappene som gjør noe er litt mer glass oppå det opprinnelige (lys innerkant, svak bunnkant, litt tydeligere skygge og kant i temafargen). Cachenavn `luke-shell-2026-12-04-more-glass-v298`.
 - v299: Mørk modus: lukene hos mottakeren er nesten som vanlige bokser (door-veil 7 %, åpnet 13 %, ingen glansgradient, bare svakt lys i overkant og svakere kant). Cachenavn `luke-shell-2026-12-04-calm-doors-v299`.
 - v300: Lys modus: tilbake fra v298 (ekstra kant og skygge fjernet); knappene som gjør noe har det opprinnelige glasset med en smule mørkere flate (`--neutral-fill` blandet med 5 % #5a4469). Cachenavn `luke-shell-2026-12-04-light-tint-v300`.
+- v301: Lys modus: de brede knappene (Konkurranseoversikt, Personer, dagradene) har igjen ingen `backdrop-filter`; glassregelen fra v295 la den på og ga en mørk stripe i knappen. Cachenavn `luke-shell-2026-12-04-wide-noblur-v301`.
