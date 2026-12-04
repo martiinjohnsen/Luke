@@ -292,6 +292,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           sender={calendar.sender}
           readOnly={locked && !answers[questionKey(day, index, question)]}
           timeUp={timedOut}
+          instant
           missed={timedOut ? (question.remote ? missed[String(index)] : question) : undefined}
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
@@ -326,6 +327,7 @@ function QuestionPlayer({
   footer: baseFooter,
   readOnly = false,
   timeUp = false,
+  instant = false,
   missed,
 }: {
   question: QuizQuestion;
@@ -338,6 +340,8 @@ function QuestionPlayer({
   missed?: Note;
   /** Tidsquiz: tiden gikk ut. Det som er skrevet eller valgt, sendes da inn og rettes som vanlig. */
   timeUp?: boolean;
+  /** Tidsquiz: når bare ett svar kan velges, sendes svaret inn med en gang man trykker (ingen «Send svar»). */
+  instant?: boolean;
 }) {
   const footer = readOnly && !attempt && missed ? <><AuthorComment sender={sender} text={missed.explanation?.trim() || undefined} image={missed.explanationImage || undefined} audio={missed.explanationAudio || undefined} />{baseFooter}</> : baseFooter;
   const [selected, setSelected] = useState<number[]>([]),
@@ -346,15 +350,15 @@ function QuestionPlayer({
   const [sending, setSending] = useState(false),
     [error, setError] = useState("");
   const sentOnTimeUp = useRef(false);
-  async function send() {
+  async function send(picked = selected) {
     if (attempt || sending) return;
     setSending(true);
     setError("");
     try {
       if (question.type === "text" && text.trim())
         await onAnswer({ text: text.trim() });
-      else if (question.type !== "text" && selected.length)
-        await onAnswer({ answers: [...selected] });
+      else if (question.type !== "text" && picked.length)
+        await onAnswer({ answers: [...picked] });
     } catch (error) {
       setError(authMessage(error));
     } finally {
@@ -375,7 +379,8 @@ function QuestionPlayer({
     correct = question.remote
       ? (attempt?.result?.correctAnswers ?? [])
       : correctChoices(question),
-    multiple = question.remote ? question.remote.multiple : correct.length > 1 && !anyCorrectApplies(question);
+    multiple = question.remote ? question.remote.multiple : correct.length > 1 && !anyCorrectApplies(question),
+    oneTap = instant && !textQuestion && !multiple;
   const explanation = question.remote
     ? attempt?.result?.explanation
     : question.explanation;
@@ -425,15 +430,16 @@ function QuestionPlayer({
                   name={name}
                   checked={choices.includes(index)}
                   disabled={!!attempt || sending || readOnly}
-                  onChange={(event) =>
+                  onChange={(event) => {
+                    if (oneTap) { setSelected([index]); void send([index]); return; }
                     setSelected((previous) =>
                       multiple
                         ? event.target.checked
                           ? [...previous, index]
                           : previous.filter((value) => value !== index)
                         : [index],
-                    )
-                  }
+                    );
+                  }}
                 />
                 <span className="answer-letter">
                   {String.fromCharCode(65 + index)}
@@ -448,7 +454,8 @@ function QuestionPlayer({
         </>
       )}
       {readOnly && !attempt && <p className="quiz-not-answered">Ikke besvart</p>}
-      {!attempt && !readOnly && (
+      {oneTap && sending && !attempt && <p className="quiz-instruction" role="status">Sjekker svaret …</p>}
+      {!attempt && !readOnly && !oneTap && (
         <button
           className="button primary quiz-submit"
           type="submit"
