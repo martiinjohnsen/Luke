@@ -214,6 +214,9 @@ html[data-theme="dark"] .card-state {
   border: 1px solid #5f576675;
   background: color-mix(in srgb, var(--surface, #25202a) 72%, transparent);
 }
+html[data-theme="dark"] .card-menu > summary {
+  border: 1px solid #5f57668c;
+}
 html[data-theme="dark"] .card-menu > div {
   background: color-mix(in srgb, var(--surface, #25202a) 94%, transparent);
   border: 1px solid #5f5766;

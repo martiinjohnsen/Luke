@@ -863,7 +863,7 @@ textarea:focus-visible {
   color: var(--primary-dark);
   background-color: var(--neutral-fill);
   background-image: var(--control-sheen);
-  border: 1px solid var(--control-edge);
+  border: 1px solid #ffffff8c; /* nøytral, ikke lilla: ligger over kalenderbildet */
   box-shadow: var(--control-shadow);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
