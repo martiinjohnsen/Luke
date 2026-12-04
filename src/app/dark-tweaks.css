@@ -208,7 +208,13 @@ html[data-theme="dark"] {
 html[data-theme="dark"] .calendar-palette { --g-fill: color-mix(in srgb, var(--theme-color) 7%, #ffffff0f); --g-edge: color-mix(in srgb, var(--theme-color) 30%, #ffffff26); }
 /* Knapper som gjør noe */
 /* :where gir lav spesifisitet, så valg-reglene under alltid vinner over denne. */
-/* Bare mørk modus: i lys modus beholder knappene sitt opprinnelige glass. */
+/* Lys modus: samme knapper er glass, med appens opprinnelige glassutseende (som «Ny kalender»-knappene i lys før). */
+html:not([data-theme="dark"]) :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove)) {
+  background-color: var(--neutral-fill) !important; background-image: var(--control-sheen) !important;
+  box-shadow: var(--glass-shadow) !important;
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.45); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+}
+/* Mørk modus */
 html[data-theme="dark"] :where(.topbar .avatar, .button.secondary, .icon-button, .install-card, .group-quiz-day-toggle, .card-menu > div button, .collection-item header > button, .block-grip, .participant-greeting:not(.is-empty):not(.is-new), .card-menu > summary):where(:not(:disabled):not([aria-pressed="true"]):not(.active):not(.is-active):not(.invitation-remove):not(.participant-remove)) {
   background-color: var(--g-fill) !important; background-image: var(--control-sheen) !important;
   border-color: var(--g-edge) !important; box-shadow: var(--g-shadow) !important;
