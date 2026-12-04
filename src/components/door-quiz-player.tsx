@@ -291,6 +291,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           attempt={answers[questionKey(day, index, question)]}
           sender={calendar.sender}
           readOnly={locked && !answers[questionKey(day, index, question)]}
+          timeUp={timedOut}
           missed={timedOut ? (question.remote ? missed[String(index)] : question) : undefined}
           onAnswer={async (response) => {
             const at = startedAt === null ? null : (Date.now() + skew - startedAt) / 1000;
@@ -324,6 +325,7 @@ function QuestionPlayer({
   onAnswer,
   footer: baseFooter,
   readOnly = false,
+  timeUp = false,
   missed,
 }: {
   question: QuizQuestion;
@@ -334,6 +336,8 @@ function QuestionPlayer({
   readOnly?: boolean;
   /** Kommentaren når tiden gikk ut før spørsmålet ble besvart. */
   missed?: Note;
+  /** Tidsquiz: tiden gikk ut. Det som er skrevet eller valgt, sendes da inn og rettes som vanlig. */
+  timeUp?: boolean;
 }) {
   const footer = readOnly && !attempt && missed ? <><AuthorComment sender={sender} text={missed.explanation?.trim() || undefined} image={missed.explanationImage || undefined} audio={missed.explanationAudio || undefined} />{baseFooter}</> : baseFooter;
   const [selected, setSelected] = useState<number[]>([]),
@@ -341,6 +345,28 @@ function QuestionPlayer({
   const name = useId();
   const [sending, setSending] = useState(false),
     [error, setError] = useState("");
+  const sentOnTimeUp = useRef(false);
+  async function send() {
+    if (attempt || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      if (question.type === "text" && text.trim())
+        await onAnswer({ text: text.trim() });
+      else if (question.type !== "text" && selected.length)
+        await onAnswer({ answers: [...selected] });
+    } catch (error) {
+      setError(authMessage(error));
+    } finally {
+      setSending(false);
+    }
+  }
+  useEffect(() => {
+    if (!timeUp || sentOnTimeUp.current || attempt || sending || question.type === "order") return;
+    if (question.type === "text" ? !text.trim() : !selected.length) return;
+    sentOnTimeUp.current = true;
+    void send();
+  }, [timeUp]);
   if (question.type === "order" && question.sentence)
     return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} />;
   if (question.type === "order")
@@ -361,21 +387,9 @@ function QuestionPlayer({
   return (
     <form
       className="quiz-play-question"
-      onSubmit={async (event) => {
+      onSubmit={(event) => {
         event.preventDefault();
-        if (attempt || sending) return;
-        setSending(true);
-        setError("");
-        try {
-          if (textQuestion && text.trim())
-            await onAnswer({ text: text.trim() });
-          else if (!textQuestion && selected.length)
-            await onAnswer({ answers: [...selected] });
-        } catch (error) {
-          setError(authMessage(error));
-        } finally {
-          setSending(false);
-        }
+        void send();
       }}
     >
       <h4>{question.title}</h4>

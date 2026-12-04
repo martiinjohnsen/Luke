@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-04-owner-partner-v276";
+const CACHE = "luke-shell-2026-12-04-timeup-send-v277";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
