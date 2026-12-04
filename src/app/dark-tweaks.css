@@ -273,3 +273,7 @@ html[data-theme="dark"] .switch { background: #4d4555; border-color: #ffffff38; 
 html[data-theme="dark"] .switch::after { background: #f6f1fa; box-shadow: 0 1px 3px #00000073; }
 html[data-theme="dark"] .switch-label > input:checked + .switch { background: #a283bb; border-color: #ffffff4d; }
 html[data-theme="dark"] .calendar-palette input:checked + .switch { background: color-mix(in srgb, var(--theme-color) 78%, #000); }
+/* Hilsenene under Personer: nøytral mørk flate (hvite i lys modus), ikke lilla */
+html[data-theme="dark"] .participant-greeting-body { background: #ffffff0b; border-color: #ffffff38; }
+html[data-theme="dark"] .participant-greeting-body.is-new { background: color-mix(in srgb, var(--primary) 10%, #ffffff08); border-color: var(--primary); }
+html[data-theme="dark"] .participant-greeting-body .audio-player { background: #ffffff08; border-color: #ffffff26; }
