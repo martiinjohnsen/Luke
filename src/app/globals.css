@@ -10686,7 +10686,11 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .whack-board.grid-5 { gap: 2px; padding: 5px; }
 .whack-board.grid-6 .whack-burst, .whack-board.grid-5 .whack-burst, .whack-board.grid-4 .whack-burst { width: 22px; height: 22px; font-size: 14px; }
 /* 6 × 6: samme brett, mindre gaver, men figurene litt større i forhold til gaven så de synes. */
-.whack-board.grid-6 { gap: 1px; padding: 4px; }
+.whack-board.grid-6 { gap: 2px; padding: 4px; }
+/* Hver gave tegnes i sitt eget lag, så figurene som spretter opp ikke får nabogavene til å riste (særlig på 6 × 6 på iPhone). */
+.whack-cell { isolation: isolate; contain: layout; }
+.whack-pop { will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.whack-gift { transform: translateZ(0); }
 .whack-board.grid-6 .whack-window { left: 2%; right: 2%; }
 .whack-board.grid-6 .whack-pop svg { left: 19%; width: 62%; bottom: -14%; }
 .whack-board.grid-6 .whack-gift { left: 4%; right: 4%; width: 92%; }

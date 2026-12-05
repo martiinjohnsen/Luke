@@ -25,9 +25,9 @@ export function whackSchedule(seed: number, slots: number, limit: number): Pop[]
   for (let i = 0; i < total; i++) {
     const p = total > 1 ? i / (total - 1) : 0;
     const localGap = span * (curve(Math.min(1, p + 1 / total)) - curve(p));
-    // Synlig lenge i starten, kortere mot slutten (de siste litt ekstra korte, opptil 15 %).
+    // Synlig lenge i starten, kortere mot slutten (de siste litt ekstra korte, opptil 22 %).
     // Med få gaver blir de kortere synlige, så de alltid får plass (aldri to i samme gave samtidig).
-    let dur = Math.min((slowDur - (slowDur - fastDur) * p) * (1 - 0.15 * p * p), Math.max(0.42, localGap * slots * 0.8));
+    let dur = Math.min((slowDur - (slowDur - fastDur) * p) * (1 - 0.22 * p * p), Math.max(0.42, localGap * slots * 0.8));
     let at = start + span * curve(p) + (random() - 0.5) * localGap * 0.7;
     if (at < start) at = start + random() * 0.2;
     const free = Array.from({ length: slots }, (_, slot) => slot).filter((slot) => busy[slot] < at - 0.15);
