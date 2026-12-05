@@ -2297,3 +2297,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v380: Mørk modus: konkurranseikonene (`.competition-mark`) blandes med hvitt, så de synes uansett kalenderfarge. Cachen `luke-shell-2026-12-05-dark-icons-v380`.
 - v381: Mørk modus for de nye spillene: lysere felt i Trykk (ring og tidsring), lyse tall (poeng, tårntall, kombo), lysere bakgrunn på brettene i Tårn, Rytme og Slå nissen, synlige baner og nedtelling. Cachen `luke-shell-2026-12-05-dark-games-v381`.
 - v382: Mørk modus: standard kalenderfarge `#8a68b2` (mer mettet), poengene underveis i Trykk, Rytme og Slå nissen i hvitt, tidsringen og julekula i ren kalenderfarge. Tårngavene blander inn mindre hvitt (høyst 24 %) i begge moduser. Cachen `luke-shell-2026-12-05-dark-games2-v382`.
+- v383: Tårn: bånd og sløyfe har samme bredde på bitene som faller av og bitene som blir liggende (`Slab.whole` = størrelsen på gaven biten kom fra). Cachen `luke-shell-2026-12-05-tower-ribbon-v383`.

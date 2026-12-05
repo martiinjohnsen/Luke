@@ -88,7 +88,7 @@ function useAutoFinish(game: ReturnType<typeof useTimedGame>, readOnly: boolean,
 
 /* ---------------- Tårn ---------------- */
 /** En gave sett ovenfra på skrå. rx/rz er midten av båndet (gaven den kom fra), så en avkuttet bit beholder båndet der det var. */
-type Slab = { x: number; z: number; w: number; d: number; rx?: number; rz?: number };
+type Slab = { x: number; z: number; w: number; d: number; rx?: number; rz?: number; /** Størrelsen på gaven biten kom fra (bånd og sløyfe like store på alle bitene). */ whole?: number };
 type Falling = { slab: Slab; y: number; born: number; color: string; behind: boolean };
 const TOWER_SPEED = { low: 1.9, medium: 2.5, high: 3.3 } as const;
 const LAYER = 0.24, RANGE = 1.55, UNIT = 92, FALL = 1.2, RIBBON = "#fbf3df";
@@ -102,8 +102,8 @@ function layerColor(index: number) {
 function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className }: { slab: Slab; bottom: number; top: number; color: string; ribbon?: string | null; bow?: boolean; className?: string }) {
   const { x, z, w, d } = slab;
   // Båndet og sløyfa blir mindre når gaven blir smal (ellers stikker de ut).
-  const small = Math.min(w, d), band = Math.min(0.075, small * 0.16), cx = slab.rx ?? x + w / 2, cz = slab.rz ?? z + d / 2;
-  const bowScale = Math.max(0.25, Math.min(1, small / 0.7));
+  const small = Math.min(w, d), whole = slab.whole ?? small, band = Math.min(0.075, whole * 0.16), cx = slab.rx ?? x + w / 2, cz = slab.rz ?? z + d / 2;
+  const bowScale = Math.max(0.25, Math.min(1, whole / 0.7));
   const quad = (points: [number, number, number][]) => points.map(([px, py, pz]) => iso(px, py, pz)).join(" ");
   const shade = (base: string, amount: number) => `color-mix(in srgb, ${base} ${amount}%, #000)`;
   const bx0 = Math.max(x, cx - band), bx1 = Math.min(x + w, cx + band), bz0 = Math.max(z, cz - band), bz1 = Math.min(z + d, cz + band);
@@ -181,19 +181,19 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     if (centered) { delta = 0; setPerfect(now); setCombo((value) => value + 1); } else setCombo(0);
     const y = count * LAYER;
     const placed: Slab = axis === "x" ? { ...base, x: top.x + delta } : { ...base, z: top.z + delta };
-    const rx = placed.x + placed.w / 2, rz = placed.z + placed.d / 2;
+    const rx = placed.x + placed.w / 2, rz = placed.z + placed.d / 2, whole = Math.min(placed.w, placed.d);
     if (Math.abs(delta) >= size) {
       // Bom: gaven faller ned først, så kommer resultatet.
-      setFalling((list) => [...list, { slab: { ...placed, rx, rz }, y, born: now, color, behind: delta < 0 }]);
+      setFalling((list) => [...list, { slab: { ...placed, rx, rz, whole }, y, born: now, color, behind: delta < 0 }]);
       setOver(true); sent.current = true;
       setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0), FALL * 1000);
       return;
     }
     const start = (axis === "x" ? top.x : top.z), lo = Math.max(start, start + delta), hi = Math.min(start + size, start + delta + size);
-    const kept: Slab = axis === "x" ? { ...base, x: lo, w: hi - lo, rx, rz } : { ...base, z: lo, d: hi - lo, rx, rz };
+    const kept: Slab = axis === "x" ? { ...base, x: lo, w: hi - lo, rx, rz, whole } : { ...base, z: lo, d: hi - lo, rx, rz, whole };
     if (delta !== 0) {
       // Biten som stakk utenfor (med båndet der det var). Bak tårnet tegnes den bak, foran tegnes den foran.
-      const cut: Slab = axis === "x" ? { ...base, x: delta > 0 ? hi : start + delta, w: Math.abs(delta), rx, rz } : { ...base, z: delta > 0 ? hi : start + delta, d: Math.abs(delta), rx, rz };
+      const cut: Slab = axis === "x" ? { ...base, x: delta > 0 ? hi : start + delta, w: Math.abs(delta), rx, rz, whole } : { ...base, z: delta > 0 ? hi : start + delta, d: Math.abs(delta), rx, rz, whole };
       setFalling((list) => [...list.filter((item) => now - item.born < FALL * 1000), { slab: cut, y, born: now, color, behind: delta < 0 }]);
     }
     setStack((list) => [...list, kept]);
