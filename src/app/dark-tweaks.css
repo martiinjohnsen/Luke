@@ -539,3 +539,6 @@ html[data-theme="dark"] :is(.quiz-play-option.is-selected:not(.is-correct):not(.
 html[data-theme="dark"] :is(.sentence-word, .quiz-order-item):not(.is-correct):not(.is-incorrect):not(.is-placeholder) { background-image: none !important; box-shadow: none !important; background-color: var(--lift) !important; border-color: #ffffff14 !important; }
 html[data-theme="dark"] .sentence-word.is-picked { border-color: var(--theme-color, var(--primary)) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color, var(--primary)) 35%, transparent) !important; }
 html[data-theme="dark"] :is(.sentence-word, .quiz-order-item).is-lifted { border-color: var(--theme-color, var(--primary)) !important; background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 16%, var(--lift)) !important; }
+/* Streken mellom sidepanelet og toppen: svak, uten lys kant (ingen «tron»-glød). */
+html[data-theme="dark"] .sidebar { border-right-color: var(--box-edge, #ffffff0d); box-shadow: none; }
+html[data-theme="dark"] .topbar { border-bottom-color: var(--box-edge, #ffffff0d); box-shadow: none; }
