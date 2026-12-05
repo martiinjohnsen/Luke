@@ -592,7 +592,7 @@ export function DoorEditor({
         </div>;
       case "tower":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">En kloss glir fram og tilbake over tårnet. Mottakeren trykker for å legge den på; det som stikker utenfor, faller av, og neste kloss blir mindre. Jo høyere tårn, jo flere poeng: den som bygger høyest i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra snittet av de tre dårligste.</p>
+          <p className="field-help competition-intro">En kloss glir fram og tilbake over tårnet. Mottakeren trykker for å legge den på; det som stikker utenfor, faller av, og neste kloss blir mindre. Jo høyere tårn, jo flere poeng: den som bygger høyest i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Fart
               <select value={draft.tower?.speed ?? "medium"} onChange={event=>change({tower:{...draft.tower!,speed:event.target.value as TowerSpeed}})}>
@@ -605,7 +605,7 @@ export function DoorEditor({
         </div>;
       case "punch":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Nissen står midt på skjermen. Mottakeren slår (trykker på) ham så mange ganger som mulig før tiden er ute, og han blir mer og mer forslått. Den som slår flest ganger i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra snittet av de tre dårligste.</p>
+          <p className="field-help competition-intro">Nissen står midt på skjermen. Mottakeren slår (trykker på) ham så mange ganger som mulig før tiden er ute, og han blir mer og mer forslått. Den som slår flest ganger i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Spilletid
               <select value={draft.punch?.timeLimit ?? 10} onChange={event=>change({punch:{...draft.punch!,timeLimit:Number(event.target.value)}})}>

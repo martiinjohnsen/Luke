@@ -45,14 +45,14 @@ insert into public.luke_members(calendar_id,user_id,joined_at) values('ng-test',
 do $$ begin
   assert (select count(distinct grp) from public.luke_bid_groups('ng-test',3))=2 and (select count(distinct grp) from public.luke_bid_groups('ng-test',2))=1,'Groups of two, or everyone together';
 end $$;
--- Tårn med fem resultater: bunnen er snittet av de tre dårligste (10, 12, 14 → 12).
-insert into auth.users(id,email,email_confirmed_at) select ('ab000000-0000-4000-8000-00000000001'||g)::uuid,'ngt'||g||'@example.invalid',now() from generate_series(1,3) g;
-insert into public.luke_members(calendar_id,user_id,joined_at) select 'ng-test',('ab000000-0000-4000-8000-00000000001'||g)::uuid,'2020-11-01' from generate_series(1,3) g;
-insert into public.luke_entries(calendar_id,user_id,day,block,value) select 'ng-test',('ab000000-0000-4000-8000-00000000001'||g)::uuid,1,'tower',jsonb_build_object('count',8+2*g) from generate_series(1,3) g;
+-- Tårn: bunnen er det dårligste resultatet uten ekstremt lave. 2 (ekstremt lavt), 10, 12, 14, 15, 30: bunnen er 10.
+insert into auth.users(id,email,email_confirmed_at) select ('ab000000-0000-4000-8000-00000000001'||g)::uuid,'ngt'||g||'@example.invalid',now() from generate_series(1,4) g;
+insert into public.luke_members(calendar_id,user_id,joined_at) select 'ng-test',('ab000000-0000-4000-8000-00000000001'||g)::uuid,'2020-11-01' from generate_series(1,4) g;
+insert into public.luke_entries(calendar_id,user_id,day,block,value) select 'ng-test',('ab000000-0000-4000-8000-00000000001'||g)::uuid,1,'tower',jsonb_build_object('count',case when g=4 then 2 else 8+2*g end) from generate_series(1,4) g;
 do $$ declare s jsonb; begin
   select jsonb_object_agg(user_id::text,points) into s from public.luke_scores('ng-test',1) where block='tower';
-  assert (s->>'ab000000-0000-4000-8000-000000000002')::integer=100 and (s->>'ab000000-0000-4000-8000-000000000003')::integer=17
-    and (s->>'ab000000-0000-4000-8000-000000000011')::integer=0,'Tower: from the average of the three worst to the best: '||s::text;
+  assert (s->>'ab000000-0000-4000-8000-000000000002')::integer=100 and (s->>'ab000000-0000-4000-8000-000000000003')::integer=25
+    and (s->>'ab000000-0000-4000-8000-000000000011')::integer=0 and (s->>'ab000000-0000-4000-8000-000000000014')::integer=0,'Tower: from the worst (without outliers) to the best: '||s::text;
 end $$;
 rollback;
 select 'More games: tower and punch relative to the best, ring and rhythm relative to the possible, secret bids won by the highest bid' as result;
