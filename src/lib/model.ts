@@ -297,8 +297,8 @@ export const TOWER_SPEEDS = ["low", "medium", "high"] as const;
 export type TowerSpeed = (typeof TOWER_SPEEDS)[number];
 /** Spilletid i Slå nissen, Trykk og Rytme. */
 export const PUNCH_LIMITS = [10, 15, 20, 30] as const;
-export const RING_LIMITS = [20, 30, 45, 60] as const;
-export const RHYTHM_LIMITS = [20, 30, 45, 60] as const;
+export const RING_LIMITS = [10, 15, 20, 25, 30, 45, 60] as const;
+export const RHYTHM_LIMITS = [10, 15, 20, 25, 30, 45, 60] as const;
 /** Trykk: streken starter på 120 grader i sekundet og blir 2,5 % raskere per vending (høyst dobbelt så fort). */
 export function ringSpeed(turns: number) { return 120 * Math.min(2, 1 + 0.025 * turns); }
 /** Trykk: snittavstanden til neste ball, lenger unna jo fortere streken går (80 grader, opptil 120). */
@@ -309,8 +309,8 @@ export function ringPossible(seconds: number) {
   for (let k = 0; k <= 3000; k++) { time += ringDistance(k) / ringSpeed(k); if (time <= Math.max(1, seconds)) count++; else break; }
   return Math.max(1, count);
 }
-/** Rytme: farten øker fra 1,8 til 4,2 rader i sekundet over de første 75 % av tiden. De siste 2,5 sekundene kommer det ingen brikker. */
-export const RHYTHM_END = 2.5;
+/** Rytme: farten øker fra 1,8 til 4,2 rader i sekundet over de første 75 % av tiden. Det siste sekundet kommer det ingen brikker. */
+export const RHYTHM_END = 1;
 export function rhythmProgress(t: number, limit: number) {
   const a = 0.75 * limit, r0 = 1.8, r1 = 4.2;
   if (t < 0) return r0 * t;

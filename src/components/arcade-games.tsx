@@ -12,11 +12,10 @@ import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
 import type { Avatar } from "@/lib/avatar";
 import { ScoreLine } from "./score-parts";
-import { EntryNote, GameFailure, GameStart, Section, entryIcons, entryNames, entryScore, useEntries, useTimedGame, type EntryState, type GameBlock } from "./competition-blocks";
+import { EntryNote, GAME_LEAD, GameCountdown, GameFailure, GameStart, Section, entryIcons, entryNames, entryScore, useEntries, useTimedGame, type EntryState, type GameBlock } from "./competition-blocks";
 
 type Props = { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState };
-/** Nedtelling før spillene på tid starter (sekunder). */
-const LEAD = 3;
+const LEAD = GAME_LEAD;
 
 /** Kjører step hver skjermoppdatering mens spillet går (uten å tegne komponenten på nytt). */
 function useLoop(running: boolean, step: (dt: number) => void) {
@@ -66,11 +65,16 @@ function Header({ block, right }: { block: EntryBlock; right?: React.ReactNode }
 function Clock({ remaining }: { remaining: number }) {
   return <span className={`timed-quiz-clock${remaining <= 5 ? " is-urgent" : ""}`} role="timer" aria-live="off">{Math.ceil(Math.max(0, remaining))} s</span>;
 }
-function Countdown({ value }: { value: number }) {
-  return value > 0 ? <span className="game-countdown" aria-live="polite">{value}</span> : null;
-}
-function Result({ text, score }: { text: string; score: Parameters<typeof ScoreLine>[0]["score"] }) {
-  return <div className="quiz-result-message is-right" role="status"><p className="quiz-result-status">{text}</p><ScoreLine score={score} /></div>;
+const Countdown = GameCountdown;
+/** Resultatet. Når spillet nettopp ble ferdig (brettet forsvant), holdes resultatet i syne i stedet for at siden hopper videre. */
+function Result({ text, score, fresh = false }: { text: string; score: Parameters<typeof ScoreLine>[0]["score"]; fresh?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fresh) return;
+    const box = ref.current?.getBoundingClientRect();
+    if (box && (box.top < 80 || box.bottom > window.innerHeight - 40)) ref.current?.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [fresh]);
+  return <div ref={ref} className="quiz-result-message is-right" role="status"><p className="quiz-result-status">{text}</p><ScoreLine score={score} /></div>;
 }
 /** Starter spillet eller viser «Ikke spilt» i oversikten. Kalles som funksjon, så boksen (Section) blir den samme når spillet starter og kan rulles fram. */
 function notStarted(block: GameBlock, game: ReturnType<typeof useTimedGame>, limit: number, readOnly: boolean) {
@@ -120,8 +124,10 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
-  useEffect(() => { moveStart.current = performance.now(); }, [game.startedAt]);
+  // Nedtelling før klossen begynner å gli.
+  useEffect(() => { moveStart.current = performance.now() + LEAD * 1000; }, [game.startedAt]);
   useFrame(playing || falling.some((item) => performance.now() - item.born < FALL * 1000));
+  const waiting = playing && performance.now() < moveStart.current;
   useGameTouch(playing, board);
   const count = stack.length - 1;
   // Fortsatt etter at luka ble lukket midt i spillet: høyden som var nådd, sendes inn.
@@ -132,12 +138,12 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   }, [game.startedAt, game.session?.moves]);
   const top = stack[stack.length - 1];
   const axis: "x" | "z" = stack.length % 2 === 1 ? "x" : "z";
-  const elapsed = (performance.now() - moveStart.current) / 1000;
+  const elapsed = Math.max(0, (performance.now() - moveStart.current) / 1000);
   const travel = (elapsed * speed) % (4 * RANGE);
   const offset = travel < 2 * RANGE ? -RANGE + travel : 3 * RANGE - travel;
   const moving: Slab = axis === "x" ? { ...top, x: top.x + offset } : { ...top, z: top.z + offset };
   function place() {
-    if (!playing) return;
+    if (!playing || performance.now() < moveStart.current) return;
     let delta = offset;
     const size = axis === "x" ? top.w : top.d;
     const now = performance.now(), color = layerColor(count + 1);
@@ -171,7 +177,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     const drop = 5 * t * t;
     return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} /></g>;
   });
-  const showBoard = !readOnly && (!game.done || stack.length > 1);
+  const showBoard = !readOnly && !game.done;
   return (
     <Section readOnly={readOnly} block="tower" title="Tårn">
       <div className={`timed-quiz${playing ? " is-running" : ""}`}>
@@ -179,8 +185,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
         {showBoard && (
           <div ref={board} className="tower-board" role="button" tabIndex={0} aria-label="Legg klossen på tårnet"
             onPointerDown={(event) => { event.preventDefault(); place(); }} onKeyDown={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); place(); } }}>
-            <svg viewBox="-190 -250 380 420" aria-hidden="true">
-              <text className="tower-count" x="0" y="-150" textAnchor="middle">{count}</text>
+            <svg viewBox="-190 -200 380 350" aria-hidden="true">
+              <text className="tower-count" x="0" y="-118" textAnchor="middle">{count}</text>
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
                 <Box slab={stack[0]} bottom={-4} top={0} color={layerColor(0)} />
@@ -189,10 +195,11 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
                 {fallingGroup(false)}
               </g>
             </svg>
-            {count === 0 && playing && <p className="tower-hint">Trykk for å legge på klossen</p>}
+            {count === 0 && playing && !waiting && <p className="tower-hint">Trykk for å legge på klossen</p>}
+            {waiting && <Countdown value={Math.ceil((moveStart.current - performance.now()) / 1000)} />}
           </div>
         )}
-        {(game.done || readOnly) && <Result text={`${readOnly ? "Bygde" : "Du bygde"} et tårn på ${result} ${result === 1 ? "kloss" : "klosser"}`} score={entryScore(game.state, "tower")} />}
+        {(game.done || readOnly) && <Result fresh={!readOnly && stack.length > 1} text={`${readOnly ? "Bygde" : "Du bygde"} et tårn på ${result} ${result === 1 ? "kloss" : "klosser"}`} score={entryScore(game.state, "tower")} />}
         <EntryNote note={door.tower} sender={calendar.sender} show={!readOnly && !!game.done} />
         <GameFailure game={game} />
       </div>
@@ -203,7 +210,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
 /* ---------------- Slå nissen ---------------- */
 /** Hvor forslått nissen er (0–7), ut fra antall slag og spilletiden. */
 export function punchDamage(hits: number, limit: number) {
-  const steps = [0.6, 1.4, 2.3, 3.3, 4.4, 5.5, 6.6];
+  // Per sekund spilletid: de raskeste klarer 12–14 slag i sekundet, så de siste skadene kommer sent.
+  const steps = [1, 2.4, 4, 5.8, 7.6, 9.4, 11.2];
   return steps.filter((step) => hits >= Math.max(1, Math.round(step * limit))).length;
 }
 /**
@@ -222,9 +230,10 @@ export function BeatenSanta({ damage, hit = false }: { damage: number; hit?: boo
       <circle cx="69" cy="138" r="8.5" fill="#f29b96" opacity=".5" />
       <circle cx="131" cy="138" r="8.5" fill="#f29b96" opacity=".5" />
       <path d="M54 134c-3 30 10 62 46 72 36-10 49-42 46-72-10 13-24 18-46 18s-36-5-46-18Z" fill="#fbf7f0" />
-      <path d={damage >= 4 ? "M52 94C54 62 76 38 104 35c20-2 34 6 44 16l-7 8 9 5-10 7 5 9C130 76 114 82 100 85 82 88 66 91 52 94Z" : "M52 94C54 60 78 36 106 35c24-1 40 11 50 30 3 7 4 16 1 21-9-11-19-16-29-15-26 3-50 14-76 23Z"} fill="#c0392f" />
-      {damage < 4 && <circle cx="158" cy="90" r="10" fill="#fbf7f0" />}
-      <rect x="46" y="84" width="108" height="17" rx="8.5" fill="#fbf7f0" />
+      {/* Lua: rød helt ned til kanten (ingen glipe mot den hvite kanten) */}
+      <path d={damage >= 4 ? "M58 92C59 66 79 46 104 44c17-1 29 5 36 14l-6 6 8 4-7 6 5 7 4 11Z" : "M58 92C59 64 80 45 105 44c21-1 35 10 42 26l3 22Z"} fill="#c0392f" />
+      {damage < 4 && <circle cx="150" cy="74" r="8.5" fill="#fbf7f0" />}
+      <rect x="52" y="85" width="96" height="15" rx="7.5" fill="#fbf7f0" />
       {/* Øyne og bryn */}
       <path d={brows[0]} stroke="#fbf7f0" strokeWidth="5" strokeLinecap="round" fill="none" />
       <path d={brows[1]} stroke="#fbf7f0" strokeWidth="5" strokeLinecap="round" fill="none" />
@@ -335,7 +344,9 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
     const s = state.current;
     // Streken der den er akkurat nå (ikke ved forrige skjermoppdatering), så treffsonen er lik hver gang.
     const line = s.line + s.dir * ringSpeed(s.turns) * Math.min(0.05, Math.max(0, (performance.now() - s.frameAt) / 1000));
-    judge(Math.abs(norm(s.ball - line)) <= RING_HIT);
+    // Ballen foran streken: må nesten være nådd (8 grader). Streken litt forbi: inntil 12 grader.
+    const ahead = norm(s.ball - line) * s.dir;
+    judge(ahead <= 8 && ahead >= -RING_HIT);
   }
   if (!game.done && game.startedAt === null) return notStarted("ring", game, limit, readOnly);
   const s = state.current, t = play();
@@ -345,7 +356,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const done = game.done?.value;
   const playing = game.running && t < limit;
   const share = Math.min(1, Math.max(0, limit - Math.max(0, t)) / limit), inner = 2 * Math.PI * 68;
-  const showBoard = !readOnly && (game.running || (game.done && s.tries > 0));
+  const showBoard = !readOnly && game.running;
   return (
     <Section readOnly={readOnly} block="ring" title="Trykk">
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
@@ -364,7 +375,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
             {game.running && <Countdown value={Math.ceil(-t)} />}
           </div>
         )}
-        {game.done ? <Result text={`${readOnly ? "Traff" : "Du traff"} ${done?.count ?? 0} ${(done?.count ?? 0) === 1 ? "gang" : "ganger"} (mulig: ${ringPossible(limit)})`} score={entryScore(game.state, "ring")} />
+        {game.done ? <Result fresh={!readOnly && s.tries > 0} text={`${readOnly ? "Traff" : "Du traff"} ${done?.count ?? 0} ${(done?.count ?? 0) === 1 ? "gang" : "ganger"} (mulig: ${ringPossible(limit)})`} score={entryScore(game.state, "ring")} />
           : !game.running && <p className="field-help" role="status">Sender …</p>}
         <EntryNote note={door.ring} sender={calendar.sender} show={!readOnly && !!game.done} />
         <GameFailure game={game} />
@@ -476,7 +487,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const held = useMemo(() => [...holds.current.keys()], [version]);
   if (!game.done && game.startedAt === null) return notStarted("rhythm", game, limit, readOnly);
   const holdingLanes = held.map((index) => notes[index].lane);
-  const showBoard = !readOnly && (running || (game.done && judged.current.size > 0));
+  const showBoard = !readOnly && running;
   const remaining = limit - Math.max(0, playTime());
   return (
     <Section readOnly={readOnly} block="rhythm" title="Rytme">
@@ -487,12 +498,13 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
             <svg viewBox={`0 0 300 ${HEIGHT}`} aria-hidden="true">
               <defs><clipPath id={`rhythm-cut-${door.day}`}><rect x="0" y="0" width="300" height={HIT} /></clipPath></defs>
               {[1, 2].map((lane) => <line key={lane} x1={lane * 100} x2={lane * 100} y1="0" y2={HEIGHT} className="rhythm-lane" />)}
-              {LANE_COLORS.map((color, lane) => <rect key={lane} x={lane * 100 + 10} y={HIT - 26} width="80" height="52" rx="26" className={`rhythm-target${pressed.includes(lane) ? " is-pressed" : ""}`} style={{ stroke: color }} />)}
+              {LANE_COLORS.map((color, lane) => <rect key={lane} x={lane * 100 + 10} y={HIT - 26} width="80" height="52" rx="26" className={`rhythm-target${pressed.includes(lane) ? " is-pressed" : ""}${holdingLanes.includes(lane) ? " is-holding" : ""}`} style={{ stroke: color, color }} />)}
               {running && <NoteLayer notes={notes} rows={rows} judged={judged.current} held={held} version={version} layer={layer} />}
               {/* Brikken som holdes inne, spises opp nedenfra i ringen. */}
               {running && <g clipPath={`url(#rhythm-cut-${door.day})`}><g ref={heldLayer}>{held.map((index) => <NoteShape key={index} note={notes[index]} />)}</g></g>}
+              {/* Holder du inne en lang brikke, spruter det hele tiden ut av ringen. */}
               {holdingLanes.map((lane) => <g key={`h${lane}`} className="rhythm-fountain" style={{ color: LANE_COLORS[lane] }}>
-                {Array.from({ length: 8 }, (_, i) => <circle key={i} cx={lane * 100 + 50} cy={HIT} r="4.5" fill="currentColor" style={{ ["--dx" as string]: `${(i - 3.5) * 9}px`, ["--dy" as string]: `${-34 - (i % 3) * 14}px`, animationDelay: `${i * 55}ms` }} />)}
+                {Array.from({ length: 16 }, (_, i) => { const angle = Math.PI * (1.05 + (i % 8) / 7 * 0.9); const reach = 40 + (i % 3) * 16; return <circle key={i} cx={lane * 100 + 50} cy={HIT - 6} r={i % 2 ? 4 : 6} fill="currentColor" style={{ ["--dx" as string]: `${Math.cos(angle) * reach}px`, ["--dy" as string]: `${Math.sin(angle) * reach}px`, animationDelay: `${(i * 37) % 420}ms` }} />; })}
               </g>)}
               {splashes.map((item) => <g key={item.id} className="rhythm-splash" style={{ color: LANE_COLORS[item.lane] }}>
                 {Array.from({ length: 10 }, (_, i) => { const angle = (i / 10) * Math.PI * 2; return <circle key={i} cx={item.lane * 100 + 50} cy={HIT} r="6" fill="currentColor" style={{ ["--dx" as string]: `${Math.cos(angle) * 52}px`, ["--dy" as string]: `${Math.sin(angle) * 34 - 10}px` }} />; })}
@@ -508,7 +520,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
             </div>
           </div>
         )}
-        {game.done ? <Result text={`${readOnly ? "Traff" : "Du traff"} ${game.done.value.count ?? 0} av ${rhythmPossible(limit)} mulige`} score={entryScore(game.state, "rhythm")} />
+        {game.done ? <Result fresh={!readOnly && judged.current.size > 0} text={`${readOnly ? "Traff" : "Du traff"} ${game.done.value.count ?? 0} av ${rhythmPossible(limit)} mulige`} score={entryScore(game.state, "rhythm")} />
           : !game.running && <p className="field-help" role="status">Sender …</p>}
         <EntryNote note={door.rhythm} sender={calendar.sender} show={!readOnly && !!game.done} />
         <GameFailure game={game} />

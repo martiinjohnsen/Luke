@@ -414,6 +414,12 @@ export function minusUnitFor(block: string) { return block === "whack" ? "per al
 export type GameBlock = "memory" | "puzzle" | "whack" | "spot" | "tower" | "punch" | "ring" | "rhythm";
 /** Spill der resultatet er et antall (ikke tid). */
 const COUNTED: string[] = ["whack", "tower", "punch", "ring", "rhythm"];
+/** Nedtelling før spill på tid (sekunder). */
+export const GAME_LEAD = 3;
+/** Stor, tydelig nedtelling midt på spillbrettet. */
+export function GameCountdown({ value }: { value: number }) {
+  return value > 0 ? <span className="game-countdown" aria-live="polite"><span key={value}>{value}</span></span> : null;
+}
 const gameStartText: Record<GameBlock, string> = { memory: "Trykk for å starte memory", puzzle: "Trykk for å starte puslespillet", whack: "Trykk for å starte Treff nissen", spot: "Trykk for å starte Finn forskjellen", tower: "Trykk for å starte Tårn", punch: "Trykk for å starte Slå nissen", ring: "Trykk for å starte Trykk", rhythm: "Trykk for å starte Rytme" };
 function useGameClock(limit: number, running: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -1205,7 +1211,8 @@ export function WhackFigure({ elf }: { elf: boolean }) {
 export function WhackBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
   const whack = door.whack!;
   const limit = whack.timeLimit, slots = whack.grid, columns = Math.round(Math.sqrt(slots));
-  const game = useTimedGame(calendar, door, "whack", limit, readOnly, given);
+  // Nedtelling før nissene kommer.
+  const game = useTimedGame(calendar, door, "whack", limit + GAME_LEAD, readOnly, given);
   const pops = useMemo(() => whackSchedule(game.startedAt ?? 1, slots, limit), [game.startedAt, slots, limit]);
   const colors = useMemo(() => giftColors(game.startedAt ?? 1, slots, columns, giftPalette.length), [game.startedAt, slots, columns]);
   const [hit, setHit] = useState<Map<number, number>>(new Map());
@@ -1213,6 +1220,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   const sent = useRef(false);
   useEffect(() => { setHit(new Map((game.session?.hits ?? []).map((index) => [index, -1]))); sent.current = false; }, [game.startedAt]);
   const elapsed = game.startedAt === null ? 0 : limit - game.remaining;
+  const shown_remaining = Math.min(limit, game.remaining);
   const santas = [...hit.keys()].filter((index) => !pops[index]?.elf).length, elves = hit.size - santas;
   const score = entryScore(game.state, "whack");
   // Tiden er ute: send inn automatisk (også når luka åpnes igjen etter at spillet ble avbrutt).
@@ -1246,8 +1254,8 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   return (
     <Section readOnly={readOnly} block="whack" title="Treff nissen">
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
-        <GameHeader block="whack" running={game.running} remaining={game.remaining} used={null} over={false} />
-        {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
+        <GameHeader block="whack" running={game.running} remaining={shown_remaining} used={null} over={false} />
+        {game.running && <progress className="timed-quiz-progress" max={limit} value={shown_remaining} aria-hidden="true" />}
         {game.done ? (
           <div className="quiz-result-message is-right" role="status">
             <p className="quiz-result-status">{readOnly ? "Traff" : "Du traff"} {result?.hits ?? 0} av {whackCounts(limit).santas} nisser{result?.elves ? ` og ${result.elves} ${result.elves === 1 ? "alv" : "alver"}` : ""}</p>
@@ -1269,6 +1277,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
                   </button>
                 );
               })}
+              <GameCountdown value={Math.ceil(-elapsed)} />
             </div>
             <p className="field-help whack-status"><span>Nisser: <strong>{santas}</strong></span><span>Alver: <strong>{elves}</strong></span></p>
           </>
