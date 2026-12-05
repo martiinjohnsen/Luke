@@ -2300,3 +2300,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v383: Tårn: bånd og sløyfe har samme bredde på bitene som faller av og bitene som blir liggende (`Slab.whole` = størrelsen på gaven biten kom fra). Cachen `luke-shell-2026-12-05-tower-ribbon-v383`.
 - v384: Kombo (x3) spretter fram der den står (tallet ligger i en flyttet gruppe og skaleres rundt sitt eget punkt), ikke inn fra siden. Cachen `luke-shell-2026-12-05-combo-pop-v384`.
 - v385: Ny instruks i Midten (Martins tekst). Cachen `luke-shell-2026-12-05-middle-text-v385`.
+- v386: Mørk modus: boksen rundt konkurranseikonene er nøytral grå (`--lift`), bare ikonet følger kalenderfargen. Cachen `luke-shell-2026-12-05-neutral-marks-v386`.

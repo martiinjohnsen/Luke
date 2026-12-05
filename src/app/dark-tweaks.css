@@ -565,3 +565,5 @@ html[data-theme="dark"] .punch-board { background: linear-gradient(180deg, color
 html[data-theme="dark"] .rhythm-lane, html[data-theme="dark"] .rhythm-row { stroke: #ffffff1c; }
 html[data-theme="dark"] .punch-count { background: #2a292f; color: #fff; }
 html[data-theme="dark"] .game-countdown > span { background: color-mix(in srgb, var(--theme-color) 80%, #ffffff); color: #1d1b21; }
+/* Boksen rundt konkurranseikonene: nøytral (ikke kalenderfargen), bare ikonet har farge. */
+html[data-theme="dark"] .competition-mark { background: var(--lift, #2a292f); border-color: #ffffff0d; }
