@@ -22,8 +22,9 @@ end $$;
 select set_config('request.jwt.claim.sub','ad000000-0000-4000-8000-000000000001',true);
 create temp table op as select public.get_luke_participants('hc-test') p;
 do $$ begin
-  assert (select max((x->>'points')::integer) from op,jsonb_array_elements(p->'participants') q,jsonb_array_elements(q->'scores') x where x->>'block'='challenge')=70,'Owner sees the given points';
+  assert (select coalesce(max((x->>'points')::integer),0) from op,jsonb_array_elements(p->'participants') q,jsonb_array_elements(q->'scores') x where x->>'block'='challenge')=0,'Given points do not count before the day is over, not even for the owner';
+  assert (select count(*) from op,jsonb_array_elements(p->'participants') q,jsonb_array_elements(q->'entries') x where x->>'block'='challenge' and x->>'score'='70')=1,'Owner sees the given score on the entry';
   assert (select count(*) from op,jsonb_array_elements(p->'participants') q,jsonb_array_elements(q->'entries') x where x->>'block'='challenge' and x->>'rank' is not null)=2,'Owner sees the ranks';
 end $$;
 rollback;
-select 'Hidden challenge scores: recipients see no points, ranks or scored flag before the day is over; the owner sees everything' as result;
+select 'Hidden challenge scores: recipients see no points, ranks or scored flag before the day is over; the owner sees them on the entries, but they do not count anywhere until the day is over' as result;
