@@ -344,7 +344,6 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
 const RING_HIT = 12, RING_OVER = 26;
 /** Julekula ligger litt innenfor midten av feltet, så den med hetta ser midtstilt ut. */
 const BAUBLE_R = 100;
-const norm = (angle: number) => ((angle % 360) + 540) % 360 - 180;
 type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
 /** Ny ball: lenger unna jo fortere streken går, aldri helt inntil (snittet er det tjeneren regner med). */
 function nextBall(line: number, dir: 1 | -1, turns: number) { return line + dir * ringDistance(turns) * (0.75 + Math.random() * 0.5); }
@@ -378,7 +377,8 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
     s.frameAt = performance.now();
     if (live()) {
       s.line += s.dir * ringSpeed(s.turns) * dt;
-      if (norm(s.ball - s.line) * s.dir < -RING_OVER) judge(false);
+      // Avstanden måles langs veien treet går (ikke korteste vei rundt ringen), så en kule mer enn en halv runde unna ikke ser ut som passert.
+      if ((s.ball - s.line) * s.dir < -RING_OVER) judge(false);
     }
     const at = (angle: number, radius: number) => [150 + radius * Math.cos((angle * Math.PI) / 180), 150 + radius * Math.sin((angle * Math.PI) / 180)];
     const [bx, by] = at(s.ball, BAUBLE_R);
@@ -397,7 +397,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
     // Streken der den er akkurat nå (ikke ved forrige skjermoppdatering), så treffsonen er lik hver gang.
     const line = s.line + s.dir * ringSpeed(s.turns) * Math.min(0.05, Math.max(0, (performance.now() - s.frameAt) / 1000));
     // Gaven foran streken: må nesten være nådd (8 grader). Streken litt forbi: inntil 12 grader.
-    const ahead = norm(s.ball - line) * s.dir;
+    const ahead = (s.ball - line) * s.dir;
     judge(ahead <= 8 && ahead >= -RING_HIT);
   }
   if (!game.done && game.startedAt === null) return notStarted("ring", game, limit, readOnly);
