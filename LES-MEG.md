@@ -2302,3 +2302,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v385: Ny instruks i Midten (Martins tekst). Cachen `luke-shell-2026-12-05-middle-text-v385`.
 - v386: Mørk modus: boksen rundt konkurranseikonene er nøytral grå (`--lift`), bare ikonet følger kalenderfargen. Cachen `luke-shell-2026-12-05-neutral-marks-v386`.
 - v387: Rytme: kraftigere sprut ved treff (ring som slår ut, 26 dråper i ulike størrelser, knitrende gnister) og tett, kontinuerlig sprut med gnister mens en lang gave holdes. Cachen `luke-shell-2026-12-05-rhythm-splash-v387`.
+- v388: Mørk modus: kombo i Trykk er hvit som poengene. Cachen `luke-shell-2026-12-05-combo-white-v388`.
