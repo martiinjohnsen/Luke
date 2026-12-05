@@ -543,13 +543,12 @@ html[data-theme="dark"] :is(.sentence-word, .quiz-order-item).is-lifted { border
 html[data-theme="dark"] .sidebar { border-right-color: var(--box-edge, #ffffff0d); box-shadow: none; }
 html[data-theme="dark"] .topbar { border-bottom-color: var(--box-edge, #ffffff0d); box-shadow: none; }
 /* Lagkampen: hvert lag i en tydelig boks (som personkortene), med lagfargen øverst. */
-/* Lagfargen som en rett stripe øverst inni boksen (ikke en tykk, buet kant). */
-html[data-theme="dark"] .team-board .team-card, html[data-theme="dark"] .team-card { position: relative; overflow: hidden; background: color-mix(in srgb, #ffffff 8%, var(--surface, #1f1e23)); border: 1px solid #ffffff1a; padding-top: 15px; }
-html[data-theme="dark"] .team-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--team); }
-html[data-theme="dark"] .team-board.is-result .team-card.is-winner { border-color: var(--gold-line); }
+/* Lagkortene: samme oppbygning som i lys modus (tynn kant rundt, lagfargen som toppkant), med litt lysere flate. */
+html[data-theme="dark"] .team-board .team-card, html[data-theme="dark"] .team-card { background: color-mix(in srgb, #ffffff 6%, var(--surface, #1f1e23)); border: 1px solid #ffffff1f; border-top: 4px solid var(--team); }
+html[data-theme="dark"] .team-board.is-result .team-card.is-winner { border-color: var(--gold-line); border-top-color: var(--team); }
 /* Standard kalenderfarge i mørk modus (redigeringen, når ingen kalender er valgt): en lysere lilla som synes mot mørk bakgrunn.
    Kalendertemaene (.theme-*) setter sin egen farge lenger inn og overstyrer denne. */
-html[data-theme="dark"] { --theme-color: #8a68b2; --theme-pale: #2e2735; }
+html[data-theme="dark"] { --theme-color: #7d6a92; --theme-pale: #2b2730; }
 html[data-theme="dark"] .competition-entry .missing-today span { color: var(--primary); }
 /* Konkurranseikonene: lys nok mot mørk bakgrunn, uansett kalenderfarge. */
 html[data-theme="dark"] .competition-mark { color: color-mix(in srgb, var(--theme-color, var(--primary)) 55%, #ffffff); }
@@ -633,3 +632,23 @@ html[data-theme="dark"] .avatar-preview figcaption { background: #00000040; colo
 html[data-theme="dark"] .bid-facts small { color: #ff9aa5; }
 /* Plassendring på ledertavla (↑ 2, ↓ 3): lys nok mot mørk bakgrunn. */
 html[data-theme="dark"] .rank-change, html[data-theme="dark"] .own-results-stats dd > .rank-change { color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff); }
+
+/* ===== Gjennomgang 2 av mørk modus (v410): lys modus er fasit =====
+   Det som ikke har kalenderfarge i lys modus, har det heller ikke i mørk. Bokser skiller seg ut på samme måte som i lys. */
+/* Konkurransene har en tydeligere ramme enn andre bokser (som i lys). */
+html[data-theme="dark"] :is(.timed-quiz, .number-game, .challenge-game, .quiz-play-question:not(.timed-quiz .quiz-play-question)) { border: 1.5px solid #ffffff2e; }
+/* Velg et tall: prosentstolpene og det valgte tallet nøytrale som i lys (grått, mørkere/lysere kant), ikke lilla. */
+html[data-theme="dark"] .number-choice > i { background: #ffffff12; }
+html[data-theme="dark"] :is(.number-choice, .collect-box, .either-choice).is-picked { border: 2px solid #ffffff66 !important; background-color: color-mix(in srgb, #ffffff 10%, var(--lift, #2a292f)) !important; background-image: none !important; box-shadow: none !important; }
+html[data-theme="dark"] :is(.quiz-play-option.is-selected:not(.is-correct):not(.is-incorrect), .rps-choice.is-picked) { border: 2px solid #ffffff66 !important; background-color: color-mix(in srgb, #ffffff 10%, var(--lift, #2a292f)) !important; }
+/* «Innsendt» i utfordringen: nøytral flate som i lys (der kalenderfargen er nesten grå). */
+html[data-theme="dark"] .challenge-entry { background: color-mix(in srgb, #ffffff 6%, var(--lift, #2a292f)); }
+/* Prøv lykken: stigen er gull som i lys modus, ikke kalenderfarge. */
+html[data-theme="dark"] .gamble-ladder li.is-passed { background: #8a6a26; border-color: #c49a3c; color: #fff4d6; }
+html[data-theme="dark"] .gamble-ladder li.is-next { border-color: #c49a3c; color: #e9c46a; box-shadow: none; }
+/* Statusmerket på kalenderkortene: ingen farget flate (som i lys). */
+html[data-theme="dark"] .card-title-row .card-state { background: none !important; }
+/* Hjelpeteksten i quiz: grå som i lys. */
+html[data-theme="dark"] .quiz-instruction { color: var(--muted); }
+/* Lagkampen: avatarstripen uten hvit kant (i lys smelter den hvite kanten inn i den hvite boksen). */
+html[data-theme="dark"] .team-avatar { border-color: var(--surface, #1f1e23); box-shadow: 0 2px 6px #00000040; }

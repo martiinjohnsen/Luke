@@ -63,5 +63,16 @@ do $$ declare s jsonb; begin
   assert (s->>'ab000000-0000-4000-8000-000000000002')::integer=100 and (s->>'ab000000-0000-4000-8000-000000000003')::integer=25
     and (s->>'ab000000-0000-4000-8000-000000000011')::integer=0 and (s->>'ab000000-0000-4000-8000-000000000014')::integer=0,'Tower: from the worst (without outliers) to the best: '||s::text;
 end $$;
+-- Utfordring sendt inn etter at dagen er over: kan sendes, eieren kan gi poeng, og poengene teller.
+update public.luke_calendars set document=jsonb_set(document,'{doors}',(document->'doors')||jsonb_build_array(jsonb_build_object('day',5,'kind','message','title','','body','',
+  'challenge',jsonb_build_object('title','Sen','body','','maxScore',100)))) where id='ng-test';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','ab000000-0000-4000-8000-000000000002',true);
+do $$ begin perform public.submit_luke_entry('ng-test',5,'challenge','{"text":"for sent, men med"}'); end $$;
+reset role;
+update public.luke_entries set score=40 where calendar_id='ng-test' and day=5 and block='challenge' and user_id='ab000000-0000-4000-8000-000000000002';
+do $$ begin
+  assert (select points from public.luke_scores('ng-test',5) where block='challenge' and user_id='ab000000-0000-4000-8000-000000000002')=40,'A late challenge entry counts once the owner gives points';
+end $$;
 rollback;
 select 'More games: tower and punch relative to the best, ring and rhythm relative to the possible, secret bids won by the highest bid' as result;
