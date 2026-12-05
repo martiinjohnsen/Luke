@@ -545,7 +545,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const winnerBid = result ? Math.max(...view!.members.map((member) => member.bid ?? -1)) : null;
   return (
     <Section block="bid" title="Hemmelig bud" badge={{ max: pot, minus: 0 }}>
-      <div className="bid-game">
+      <div className="number-game bid-game">
         <div className="bid-facts">
           <div><span>Potten</span><strong>{pot} p</strong></div>
           <div><span>{hasBid ? "Ditt bud" : "Dine poeng"}</span><strong>{hasBid ? `${placed} p` : `${available} p`}</strong>
