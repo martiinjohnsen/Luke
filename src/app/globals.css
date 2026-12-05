@@ -11433,9 +11433,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 
 /* ---------------- Premie ---------------- */
 .prize-toggle .prize-places { width: 120px; max-width: 120px; }
-.prize-toggle .prize-text { display: grid; gap: 5px; margin: 10px 0 0; font-size: 11px; font-weight: 600; }
-.prize-toggle .prize-text .optional { margin-left: 6px; }
-.prize-toggle .prize-text textarea { font-size: 14px; font-weight: 400; }
+.prize-toggle .prize-text { margin: 12px 0 0; }
 .prize-toggle .content-stack, .prize-toggle > div > .content-stack { margin-top: 10px; }
 .prize-toggle .prize-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .prize-toggle > .form-error, .prize-toggle .field-error { margin: 6px 0 0; }
