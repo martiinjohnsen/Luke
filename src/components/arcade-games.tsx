@@ -120,10 +120,15 @@ function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className
       {alongZ && <polygon points={quad([[x, top, bz0], [x + w, top, bz0], [x + w, top, bz1], [x, top, bz1]])} style={{ fill: ribbon! }} />}
       {/* Sløyfe på toppen (bare når midten av båndet er på denne biten) */}
       {bow && alongX && alongZ && small > 0.08 && <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${bowScale.toFixed(2)})`} style={{ fill: ribbon! }}>
-        <path d="M0 0c-6-10-17-11-17-3 0 6 10 6 17 3Z" />
-        <path d="M0 0c6-10 17-11 17-3 0 6-10 6-17 3Z" />
-        <path d="M0 0c-3 5-8 10-11 12M0 0c3 5 8 10 11 12" stroke={ribbon!} strokeWidth="3" strokeLinecap="round" fill="none" />
-        <circle r="3.6" style={{ fill: shade(ribbon!, 88) }} />
+        {/* Skygge på lokket, haler, løkker med mørk fold inni og blank kant, og knuten */}
+        <ellipse cx="2" cy="4" rx="17" ry="5" fill="#000" opacity=".22" />
+        <path d="M-1 1c-3 6-8 11-12 13l3 1c3-2 7-7 10-13ZM1 1c3 6 8 11 12 13l-3 1c-3-2-7-7-10-13Z" style={{ fill: shade(ribbon!, 80) }} />
+        <path d="M0 0c-6-11-18-12-18-3 0 6 11 6 18 3Z" />
+        <path d="M0 0c6-11 18-12 18-3 0 6-11 6-18 3Z" />
+        <path d="M-1 0c-5-6-11-7-12-3 3 2 8 3 12 3ZM1 0c5-6 11-7 12-3-3 2-8 3-12 3Z" style={{ fill: shade(ribbon!, 72) }} />
+        <path d="M-4-5c-4-3-9-4-11-1M4-5c4-3 9-4 11-1" stroke="#fff" strokeOpacity=".7" strokeWidth="1.2" strokeLinecap="round" fill="none" />
+        <circle r="4" style={{ fill: shade(ribbon!, 86) }} />
+        <circle cx="-1.2" cy="-1.4" r="1.4" fill="#fff" opacity=".7" />
       </g>}
     </g>
   );
@@ -172,7 +177,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     let delta = offset;
     const size = axis === "x" ? top.w : top.d;
     const now = performance.now(), color = layerColor(count + 1);
-    const centered = Math.abs(delta) < 0.028 * size + 0.006;
+    const centered = Math.abs(delta) < 0.033 * size + 0.008;
     if (centered) { delta = 0; setPerfect(now); setCombo((value) => value + 1); } else setCombo(0);
     const y = count * LAYER;
     const placed: Slab = axis === "x" ? { ...base, x: top.x + delta } : { ...base, z: top.z + delta };
