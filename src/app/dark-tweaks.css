@@ -527,3 +527,14 @@ html[data-theme="dark"] .challenge-row.is-new .challenge-card { border: 2px soli
 /* Ny hilsen (mørk): lilla ramme rundt kortet og knappen, som i lys modus */
 html[data-theme="dark"] .participant-card.has-new { border-color: color-mix(in srgb, var(--primary) 60%, transparent) !important; }
 html[data-theme="dark"] .participant-greeting.is-new:not(:disabled) { border: 2px solid var(--primary) !important; background-color: color-mix(in srgb, var(--primary) 14%, var(--lift)) !important; }
+
+/* Valgt svar i konkurransene (mørk, v338): flatt som i lys modus, med tydelig ramme i kalenderfargen, ikke glass */
+html[data-theme="dark"] :is(.quiz-play-option.is-selected:not(.is-correct):not(.is-incorrect), .number-choice.is-picked, .collect-box.is-picked, .either-choice.is-picked, .rps-choice.is-picked) {
+  background-image: none !important; box-shadow: none !important;
+  border: 2px solid var(--theme-color, var(--primary)) !important;
+  background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 16%, var(--lift)) !important;
+}
+/* Ordbrikker og alternativer man drar (setningsgåte, ordgåte, rekkefølge): flate som i lys modus */
+html[data-theme="dark"] :is(.sentence-word, .quiz-order-item):not(.is-correct):not(.is-incorrect):not(.is-placeholder) { background-image: none !important; box-shadow: none !important; background-color: var(--lift) !important; border-color: #ffffff14 !important; }
+html[data-theme="dark"] .sentence-word.is-picked { border-color: var(--theme-color, var(--primary)) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-color, var(--primary)) 35%, transparent) !important; }
+html[data-theme="dark"] :is(.sentence-word, .quiz-order-item).is-lifted { border-color: var(--theme-color, var(--primary)) !important; background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 16%, var(--lift)) !important; }
