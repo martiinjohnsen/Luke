@@ -11432,12 +11432,12 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .puzzle-peek-button:disabled { opacity: 1; cursor: default; }
 
 /* ---------------- Premie ---------------- */
-.prize-toggle .prize-places { width: 120px; max-width: 120px; }
+.prize-toggle .prize-places, .prize-toggle .prize-basis { width: 160px; max-width: 160px; }
 .prize-toggle .prize-text { margin: 12px 0 0; }
 .prize-toggle .content-stack, .prize-toggle > div > .content-stack { margin-top: 10px; }
 .prize-toggle .prize-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .prize-toggle > .form-error, .prize-toggle .field-error { margin: 6px 0 0; }
-@media (max-width: 600px) { .prize-toggle .prize-places { width: 100%; max-width: none; } }
+@media (max-width: 600px) { .prize-toggle .prize-places, .prize-toggle .prize-basis { width: 100%; max-width: none; } }
 .prize-place { margin: -6px 0 12px; text-align: center; font-size: 13px; color: var(--muted); }
 .collection-item > header > button > svg:first-child { margin-right: 4px; }
 
@@ -11484,3 +11484,14 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   85%, 100% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .prize-transition { display: none; } }
+/* Forhåndsvisningen: velg dato */
+.preview-options .preview-date { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 9px; color: inherit; }
+.preview-options .preview-date select { width: auto; min-height: 30px; padding: 4px 26px 4px 10px; font-size: 11px; }
+/* Konkurranseoversikt: hvem mangler i dag */
+.competition-entry .missing-today { position: absolute; top: 50%; right: 52px; transform: translateY(-50%); min-height: 30px; padding: 4px 10px; gap: 6px; font-size: 12px; }
+.competition-entry .missing-today span { font-weight: 700; color: var(--theme-color); }
+.competition-entry.has-switch .participants-toggle { padding-right: 180px; }
+@media (max-width: 600px) { .competition-entry .missing-today { right: 42px; } .competition-entry.has-switch .participants-toggle { padding-right: 150px; } }
+.missing-today-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.missing-today-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.missing-today-list .leaderboard-avatar { width: 28px; height: 28px; }

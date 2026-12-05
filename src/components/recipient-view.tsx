@@ -33,7 +33,7 @@ import { authMessage } from "@/lib/cloud/client";
 import { Dialog } from "./dialog";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { useParticipants } from "./calendar-participants";
-import { CompetitionOverview, YesterdayResults, hasCompetition, yesterdayExampleDay } from "./competition-overview";
+import { CompetitionOverview, YesterdayResults, hasCompetition } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { PrizeDialog, PrizeTransition, markPrizeSeen, unseenPrizes, usePrizes, type WonPrize } from "./prize-reveal";
 import { usePreviewProgress } from "./use-preview-progress";
@@ -70,6 +70,7 @@ export function RecipientView({
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;interaction.current++;};},[]);
   const remote = !!calendar.remote && !owner;
   const [testMode, setTestMode] = useState(owner),
+    [previewDate, setPreviewDate] = useState<number | null>(null),
     [day, setDay] = useState<number | null>(null),
     [now, setNow] = useState(() => new Date()),
     [overviewOpen, setOverviewOpen] = useState(false),
@@ -133,22 +134,19 @@ export function RecipientView({
   const limit =
     owner && testMode
       ? 24
+      : owner && previewDate !== null
+        ? previewDate
       : remote
         ? (calendar.serverAvailableDay ?? 0)
         : availableDay(calendar.year, now);
-  // Gårsdagens resultater: første gang kalenderen åpnes på en ny dag (mottakere, når flere deltar),
-  // og hver gang eieren åpner forhåndsvisningen (eksempel med tenkte deltakere).
+  // Gårsdagens resultater: første gang kalenderen åpnes på en ny dag (mottakere, når flere deltar).
+  // Eieren ser dem (med tenkte deltakere) når en dato velges i forhåndsvisningen.
   const [yesterday, setYesterday] = useState<number | null>(null);
   const yesterdayChecked = useRef(false);
   const competitors = (participants.data?.participants ?? []).filter((person) => person.role !== "collaborator");
   useEffect(() => {
     if (yesterdayChecked.current) return;
-    if (owner) {
-      yesterdayChecked.current = true;
-      const example = yesterdayExampleDay(calendar, availableDay(calendar.year));
-      if (example > 0) setYesterday(example);
-      return;
-    }
+    if (owner) { yesterdayChecked.current = true; return; }
     if (!participants.data || limit < 2) return;
     yesterdayChecked.current = true;
     const day = limit - 1, key = `luke:yesterday:${calendar.id}`;
@@ -157,26 +155,32 @@ export function RecipientView({
     setYesterday(day);
   }, [owner, participants.data, limit, calendar.id]);
   // Premier: vises før gårsdagens resultater første gang kalenderen åpnes etter at du har vunnet.
-  // Eieren ser premien fra eksempeldagen hver gang forhåndsvisningen åpnes, som om eieren vant.
+  // Eieren ser premien fra dagen før når en dato velges i forhåndsvisningen, som om eieren vant.
   const prizeData = usePrizes(calendar.id, remote);
   const [prizeQueue, setPrizeQueue] = useState<WonPrize[]>([]);
   const [prizeOpening, setPrizeOpening] = useState(true);
   const [prizesReady, setPrizesReady] = useState(false);
   useEffect(() => {
     if (prizesReady) return;
-    if (owner) {
-      const example = yesterdayExampleDay(calendar, availableDay(calendar.year));
-      const prize = calendar.doors.find((door) => door.day === example)?.prize;
-      if (prize) setPrizeQueue([{ day: example, rank: 1, places: prize.places, door: prize.door }]);
-      setPrizesReady(true);
-      return;
-    }
-    if (!remote) { setPrizesReady(true); return; }
+    if (owner || !remote) { setPrizesReady(true); return; }
     if (!prizeData.ready || !account.user) return;
     setPrizeQueue(unseenPrizes(account.user.id, calendar.id, prizeData.prizes));
     setPrizesReady(true);
   }, [prizesReady, owner, remote, prizeData.ready, account.user?.id]);
   const prizeOpened = useCallback(() => setPrizeOpening(false), []);
+  /** Forhåndsvisningen: «all» åpner alle luker; ellers ser eieren kalenderen som den dagen (null = i dag), med premien og resultatene fra dagen før. */
+  function choosePreviewDate(value: string) {
+    if (value === "all") { setTestMode(true); return; }
+    const date = value === "today" ? null : Number(value);
+    setTestMode(false);
+    setPreviewDate(date);
+    const before = (date ?? availableDay(calendar.year)) - 1;
+    if (before < 1 || before > 24) return;
+    const prize = calendar.doors.find((door) => door.day === before)?.prize;
+    setPrizeOpening(true);
+    setPrizeQueue(prize ? [{ day: before, rank: 1, places: prize.places, basis: prize.basis, door: prize.door }] : []);
+    setYesterday(hasCompetition(calendar, before) ? before : null);
+  }
   function closePrize() {
     const current = prizeQueue[0];
     if (current && !owner && account.user) markPrizeSeen(account.user.id, calendar.id, current.day);
@@ -328,14 +332,13 @@ export function RecipientView({
             Forhåndsvisning
           </span>
           <div className="preview-options">
-            <label className="switch-label">
-              <input
-                type="checkbox"
-                checked={testMode}
-                onChange={(event) => setTestMode(event.target.checked)}
-              />
-              <span className="switch" />
-              Åpne alle luker
+            <label className="preview-date">
+              <span>Dato</span>
+              <select value={testMode ? "all" : previewDate ?? "today"} onChange={(event) => choosePreviewDate(event.target.value)}>
+                <option value="all">Alle luker åpne</option>
+                <option value="today">I dag</option>
+                {Array.from({ length: 24 }, (_, index) => index + 1).map((date) => <option key={date} value={date}>{date}. desember</option>)}
+              </select>
             </label>
             <label className="switch-label" title="Lagrer dine egne prøvesvar, åpnede luker og prøvehilsener på kontoen.">
               <input
@@ -353,7 +356,7 @@ export function RecipientView({
               onClick={() => { if (savePreviewProgress) setConfirmRestart(true); else restartPreview(); }}
             >Start på nytt</button>
           </div>
-          <p className="preview-note">Bryterne gjelder bare det du ser her i forhåndsvisningen. Mottakerne ser aldri dette – for dem er hver luke låst til datoen den åpner, uansett hva du velger her.</p>
+          <p className="preview-note">Valgene gjelder bare det du ser her i forhåndsvisningen. Velger du en dato, ser du premien og gårsdagens resultater slik de vises den dagen. Mottakerne ser aldri dette – for dem er hver luke låst til datoen den åpner, uansett hva du velger her.</p>
         </div>
       )}
       {confirmRestart && (

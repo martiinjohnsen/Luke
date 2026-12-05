@@ -916,12 +916,18 @@ export function DoorEditor({
               <div className={`teams-toggle prize-toggle${draft.prize ? " is-on" : ""}`} {...validationAttributes(allIssues,"prize")}>
                 <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.prize} onChange={event=>{if(event.target.checked) change({prize:{places:1,door:emptyDoor(draft.day)}});else setDraft(previous=>{const next={...previous};delete next.prize;return next;});}}/><span className="switch"/></span><span><Icon name="gift" size={15}/>Premie</span></label>
                 {draft.prize && (()=>{const prize=draft.prize,prizeDoor=prize.door,issues=prizeIssues(allIssues);return <>
-                  <p className="field-help">Premien går til dem som får flest poeng i luka denne dagen, slik som i «Gårsdagens resultater». Vinnerne får den neste gang de åpner kalenderen etter at dagen er over.</p>
+                  <p className="field-help">{prize.basis==="total" ? "Premien går til dem som leder sammenlagt når dagen er over." : "Premien går til dem som får flest poeng i luka denne dagen, slik som i «Gårsdagens resultater»."} Vinnerne får den neste gang de åpner kalenderen etter at dagen er over.</p>
                   <FieldError issues={allIssues} field="prize" />
                   <div className="quiz-scoring-fields score-fields teams-settings">
                     <label className="score-field"><span className="score-field-label">Hvem får premien</span>
                       <select className="prize-places" value={prize.places} onChange={event=>change({prize:{...prize,places:Number(event.target.value)}})}>
                         {PRIZE_PLACES.map(places=><option key={places} value={places}>{places===1 ? "1. plass" : `Topp ${places}`}</option>)}
+                      </select>
+                    </label>
+                    <label className="score-field"><span className="score-field-label">Etter</span>
+                      <select className="prize-basis" value={prize.basis ?? "day"} onChange={event=>change({prize:{...prize,basis:event.target.value==="total" ? "total" : "day"}})}>
+                        <option value="day">Dagens beste</option>
+                        <option value="total">Sammenlagt beste</option>
                       </select>
                     </label>
                   </div>

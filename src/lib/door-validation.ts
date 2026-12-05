@@ -21,7 +21,7 @@ export function validateDoor(door: Door): DoorIssues {
     const prize=validateDoor(door.prize.door);
     if(prize.body) prize.body="Skriv en tekst eller legg til noe i premien.";
     for(const [key,value] of Object.entries(prize)) issues[`prize/${key}`]=value;
-    if(!ids.some(id=>COMPETITIONS.includes(blockKind(id)))) issues.prize="Legg til en konkurranse i luka, ellers kan ingen vinne premien.";
+    if(door.prize?.basis!=="total" && !ids.some(id=>COMPETITIONS.includes(blockKind(id)))) issues.prize="Legg til en konkurranse i luka, ellers kan ingen vinne premien.";
   }
   return issues;
 }

@@ -56,8 +56,28 @@ do $$ begin assert jsonb_array_length(public.get_luke_prizes('pz-test'))=2,'Day 
 -- Premien beholdes selv om poengene endres senere.
 update public.luke_entries set score=0 where calendar_id='pz-test' and day=1 and user_id='ae000000-0000-4000-8000-000000000002';
 do $$ begin assert jsonb_array_length(public.get_luke_prizes('pz-test'))=2,'Claimed prizes are kept'; end $$;
+-- Sammenlagt beste: dag 3 vinnes av den som leder sammenlagt etter dagen, ikke av dagens beste.
+do $$ begin
+  begin
+    update public.luke_calendars set document=jsonb_set(document,'{doors,0,prize,basis}','"week"') where id='pz-test';
+    raise exception 'should fail';
+  exception when others then assert sqlerrm='Ugyldig premie.','Unknown prize basis is rejected: '||sqlerrm; end;
+end $$;
+update public.luke_calendars set document=jsonb_set(document,'{doors}',(document->'doors')||jsonb_build_array(jsonb_build_object('day',3,'kind','message','title','','body','',
+  'challenge',jsonb_build_object('title','Enda mer','body','','maxScore',100),
+  'prize',jsonb_build_object('places',1,'basis','total','door',jsonb_build_object('day',3,'kind','message','title','','body','Sammenlagt!'))))) where id='pz-test';
+insert into public.luke_entries(calendar_id,user_id,day,block,value,score) values
+  ('pz-test','ae000000-0000-4000-8000-000000000002',3,'challenge','{"text":"f"}',0),
+  ('pz-test','ae000000-0000-4000-8000-000000000004',3,'challenge','{"text":"g"}',60);
+select set_config('request.jwt.claim.sub','ae000000-0000-4000-8000-000000000004',true);
+do $$ begin assert not exists(select 1 from jsonb_array_elements(public.get_luke_prizes('pz-test')) x where (x->>'day')::integer=3),'The best of the day does not win a total prize'; end $$;
+select set_config('request.jwt.claim.sub','ae000000-0000-4000-8000-000000000002',true);
+do $$ declare r jsonb; begin
+  r:=public.get_luke_prizes('pz-test');
+  assert jsonb_array_length(r)=3 and r->2->>'basis'='total' and (r->2->>'rank')::integer=1,'The overall leader wins the total prize: '||r::text;
+end $$;
 -- Medlemmer som ikke deltok, får ingenting.
 select set_config('request.jwt.claim.sub','ae000000-0000-4000-8000-000000000005',true);
 do $$ begin assert public.get_luke_prizes('pz-test')='[]'::jsonb,'Non-players get no prize'; end $$;
 rollback;
-select 'Prizes: hidden from recipients, given to the top places when the day is over, waiting for challenge scores, kept once claimed' as result;
+select 'Prizes: hidden from recipients, given to the top places when the day is over, waiting for challenge scores, kept once claimed, total prizes to the overall leader' as result;

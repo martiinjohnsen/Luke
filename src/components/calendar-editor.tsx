@@ -9,6 +9,8 @@ import { Artwork } from "./artwork";
 import { DoorEditor } from "./door-editor";
 import { ShareDialog } from "./share-dialog";
 import { CalendarDeleteDialog } from "./calendar-delete-dialog";
+import { Dialog } from "./dialog";
+import { AvatarFigure } from "./avatar";
 import { AutoTextarea } from "./auto-textarea";
 import { AppearancePicker } from "./appearance-picker";
 import { OwnerParticipants, useParticipants } from "./calendar-participants";
@@ -57,7 +59,8 @@ export function CalendarEditor({ id }: { id: string }) {
     [editing, setEditing] = useState<number | null>(null),
     [confirmDelete, setConfirmDelete] = useState(false),
     [share, setShare] = useState(false),
-    [competition, setCompetition] = useState(false);
+    [competition, setCompetition] = useState(false),
+    [missingOpen, setMissingOpen] = useState(false);
   const [shareOrder, setShareOrder] = useState<string>();
   useEffect(() => {
     const query = new URL(location.href).searchParams;
@@ -68,6 +71,8 @@ export function CalendarEditor({ id }: { id: string }) {
   }, [id]);
   const participants=useParticipants(id,store.cloud && !!calendar && !isReceived(calendar));
   // Nye innsendinger til dagens utfordring som eieren ikke har sett (vises på «Konkurranseoversikt»).
+  // Hvem mangler i dag: deltakere som ikke har fullført dagens konkurranse.
+  const missing=participants.data?.todayCompetition ? (participants.data.participants ?? []).filter((person) => person.role !== "collaborator" && !person.todayDone) : [];
   const newEntries=unseenChallenges((participants.data?.participants ?? []).filter((person) => person.role !== "collaborator"));
   // Varselet på forsiden (#utfordring-dag-person) eller «N nye»: åpner oversikten på innsendingen når deltakerne er hentet.
   const [focus, setFocus] = useState<EntryFocus | null>(null);
@@ -160,7 +165,14 @@ export function CalendarEditor({ id }: { id: string }) {
     setSettings(false);
     setSettingsDirty(false);
   }
-  function saveDoor(door: Door, nextDay?: number) {
+  async function saveDoor(door: Door, nextDay?: number) {
+    const before = calendar!.doors.find((d) => d.day === door.day);
+    const played = (participants.data?.participants ?? []).filter((person) => person.role !== "collaborator" && (person.scores ?? []).some((score) => score.day === door.day && score.block !== "teams")).length;
+    if (played > 0 && before && competitionSignature(before) !== competitionSignature(door) && !(await askConfirm({
+      title: "Er du sikker?",
+      message: `${played} ${played === 1 ? "person har" : "personer har"} allerede svart på konkurransene i luke ${door.day}. Poengene deres regnes ut på nytt etter endringen.`,
+      confirm: "Lagre",
+    }))) return;
     if (
       !store.update(id, {
         doors: calendar!.doors.map((d) => (d.day === door.day ? door : d)),
@@ -217,14 +229,27 @@ export function CalendarEditor({ id }: { id: string }) {
         </div>
       </div>
       {calendar.access !== "collaborator" && hasCompetitions(calendar) && (
-        <section className="competition-entry">
+        <section className={`competition-entry participants-row${missing.length ? " has-switch" : ""}`}>
           <button type="button" className="button secondary participants-toggle competition-toggle" onClick={(event) => {
             const latest = (event.target as Element).closest(".participants-new") ? latestUnseenChallenge((participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")) : null;
             setFocus(latest); setCompetition(true);
           }}>
             <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong>{newEntries > 0 && <span className="participants-new" aria-label={`${newEntries} ${newEntries === 1 ? "ny innsending" : "nye innsendinger"}`}>{newEntries} {newEntries === 1 ? "ny" : "nye"}</span>}<Icon name="arrow" size={16} />
           </button>
+          {missing.length > 0 && <button type="button" className="button secondary small-button missing-today" aria-label={`${missing.length} mangler i dag`} onClick={() => setMissingOpen(true)}>Mangler i dag<span>{missing.length}</span></button>}
         </section>
+      )}
+      {missingOpen && (
+        <Dialog title="Mangler i dag" onClose={() => setMissingOpen(false)}>
+          <div className="dialog-content missing-today-dialog">
+            <p className="field-help">{missing.length ? `${missing.length} av ${(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator").length} har ikke fullført dagens konkurranse.` : "Alle har fullført dagens konkurranse."}</p>
+            {missing.length > 0 && <ul className="missing-today-list">{missing.map((person) => <li key={person.id}><AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} /><span>{person.name}</span></li>)}</ul>}
+            <div className="dialog-actions">
+              <button type="button" className="button secondary" onClick={() => setMissingOpen(false)}>Lukk</button>
+              <button type="button" className="button primary" disabled title="Kommer snart">Send påminnelse</button>
+            </div>
+          </div>
+        </Dialog>
       )}
       {competition && (
         <CompetitionOverview
@@ -627,4 +652,15 @@ function CalendarSettings({
       </div>
     </form>
   );
+}
+
+/** Det i luka som avgjør poengene (konkurransene, uten forklaringer). Brukes til å varsle før en besvart luke endres. */
+const SCORED = ["questions", "showCalendarQuiz", "quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell"] as const;
+const NOTES = new Set(["explanation", "explanationImage", "explanationAudio", "explanationVideo"]);
+function competitionSignature(door: Door): string {
+  const strip = (value: unknown): unknown => Array.isArray(value) ? value.map(strip)
+    : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([key]) => !NOTES.has(key)).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => [key, strip(item)]))
+    : value;
+  const pick = (d: Door) => SCORED.map((key) => strip(d[key] ?? null));
+  return JSON.stringify([pick(door), Object.entries(door.extra ?? {}).sort(([a], [b]) => a.localeCompare(b)).map(([key, extra]) => [key, extra ? pick(extra) : null])]);
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import type { AdventCalendar, Door, Theme } from "@/lib/model";
+import type { AdventCalendar, Door, PrizeBasis, Theme } from "@/lib/model";
 import { rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { Dialog } from "./dialog";
@@ -8,7 +8,7 @@ import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 
 /** En premie du har vunnet: dagen, plasseringen og innholdet. */
-export type WonPrize = { day: number; rank: number; places: number; door: Door };
+export type WonPrize = { day: number; rank: number; places: number; basis?: PrizeBasis; door: Door };
 
 /** Premiene du har vunnet i kalenderen (hentes fra tjeneren; bare vinnerne får innholdet). */
 export function usePrizes(calendarId: string, enabled: boolean): { ready: boolean; prizes: WonPrize[] } {
@@ -85,8 +85,10 @@ export function PrizeDialog({ prize, calendar, preview = false, onClose }: { pri
       <DoorReveal door={door} calendar={calendar} answers={{}} onAnswer={() => {}}
         heading="Din premie"
         intro={<p className="prize-place">{preview
-          ? `Slik ser ${prize.places === 1 ? "vinneren" : `topp ${prize.places}`} premien fra ${prize.day}. desember.`
-          : `Du kom på ${prize.rank}. plass ${prize.day}. desember.`}</p>}>
+          ? `Slik ser ${prize.places === 1 ? "vinneren" : `topp ${prize.places}`}${prize.basis === "total" ? " sammenlagt" : ""} premien fra ${prize.day}. desember.`
+          : prize.basis === "total"
+            ? `Du lå på ${prize.rank}. plass sammenlagt etter ${prize.day}. desember.`
+            : `Du kom på ${prize.rank}. plass ${prize.day}. desember.`}</p>}>
         <div className="reveal-navigation">
           <button className="button secondary" onClick={onClose}>Tilbake til kalenderen</button>
         </div>
