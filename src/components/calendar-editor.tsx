@@ -12,7 +12,7 @@ import { CalendarDeleteDialog } from "./calendar-delete-dialog";
 import { AutoTextarea } from "./auto-textarea";
 import { AppearancePicker } from "./appearance-picker";
 import { OwnerParticipants, useParticipants } from "./calendar-participants";
-import { CompetitionOverview } from "./competition-overview";
+import { CompetitionOverview, unseenChallenges } from "./competition-overview";
 import {
   completedCount,
   calendarContentSummary,
@@ -66,6 +66,8 @@ export function CalendarEditor({ id }: { id: string }) {
     }
   }, [id]);
   const participants=useParticipants(id,store.cloud && !!calendar && !isReceived(calendar));
+  // Nye innsendinger til dagens utfordring som eieren ikke har sett (vises på «Konkurranseoversikt»).
+  const newEntries=unseenChallenges((participants.data?.participants ?? []).filter((person) => person.role !== "collaborator"));
   if (!store.cloud)
     return (
       <div className="empty-state">
@@ -204,7 +206,7 @@ export function CalendarEditor({ id }: { id: string }) {
       {calendar.access !== "collaborator" && hasCompetitions(calendar) && (
         <section className="competition-entry">
           <button type="button" className="button secondary participants-toggle competition-toggle" onClick={() => setCompetition(true)}>
-            <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong><Icon name="arrow" size={16} />
+            <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong>{newEntries > 0 && <span className="participants-new" aria-label={`${newEntries} ${newEntries === 1 ? "ny innsending" : "nye innsendinger"}`}>{newEntries} {newEntries === 1 ? "ny" : "nye"}</span>}<Icon name="arrow" size={16} />
           </button>
         </section>
       )}
@@ -215,7 +217,8 @@ export function CalendarEditor({ id }: { id: string }) {
           people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
           available={participants.data?.available ?? availableDay(calendar.year)}
           todayCompetition={participants.data?.todayCompetition}
-          onClose={() => setCompetition(false)}
+          onClose={() => { setCompetition(false); void participants.refresh(); }}
+          onChanged={() => void participants.refresh()}
         />
       )}
       <OwnerParticipants

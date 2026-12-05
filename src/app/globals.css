@@ -11327,3 +11327,38 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 
 /* Utseende (Lys/Mørk/Automatisk): det valgte synes, som en valgt fane */
 .theme-choice > button[aria-pressed="true"] { background-color: var(--choice-fill); border-color: var(--control-edge); color: var(--control-ink); font-weight: 650; }
+
+/* Dagens utfordring: vurdering av innsendingene (rangering eller egne poeng). Lukket som standard, som i luke-redigeringen. */
+.challenge-ranking-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.challenge-ranking-head h4 .participants-new { margin-left: 6px; }
+.challenge-hint { margin: 0; }
+.challenge-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.challenge-list.is-dragging { user-select: none; -webkit-user-select: none; }
+.challenge-row { display: flex; align-items: flex-start; gap: 10px; }
+.challenge-row > .quiz-order-place { flex: 0 0 auto; margin-top: 13px; }
+.challenge-card { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: #ffffffb3; }
+.challenge-row.is-placeholder .challenge-card { opacity: .35; border-style: dashed; }
+.challenge-card-head { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 5px 6px 5px 10px; }
+.challenge-card-toggle { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.challenge-card-toggle .owner-day-avatar { flex: 0 0 auto; }
+.challenge-card-name { display: grid; min-width: 0; }
+.challenge-card-name strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.challenge-card-name small { font-size: 11px; color: var(--muted); }
+.challenge-new { flex: 0 0 auto; padding: 1px 8px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 10.5px; font-weight: 700; }
+.challenge-points { flex: 0 0 auto; margin-left: auto; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, #fff); color: var(--primary-dark); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.challenge-card-head .icon-button { width: 30px; height: 30px; flex: 0 0 auto; }
+.challenge-row.is-open .challenge-expand svg { transform: rotate(180deg); }
+.challenge-card-body { display: grid; gap: 10px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+.challenge-card-body p { margin: 0; white-space: pre-wrap; font-size: 14px; }
+.challenge-score { display: grid; gap: 8px; }
+.challenge-score label { display: grid; gap: 5px; font-size: 12px; }
+.challenge-score input { max-width: 140px; }
+.challenge-score-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .challenge-row { gap: 6px; }
+  .challenge-card-head { gap: 3px; padding: 4px 4px 4px 8px; }
+  .challenge-card-toggle { gap: 7px; }
+  .challenge-card-head .icon-button { width: 28px; height: 28px; }
+  .challenge-card-head .quiz-order-handle { width: 22px; }
+  .challenge-card-name small { display: none; }
+}

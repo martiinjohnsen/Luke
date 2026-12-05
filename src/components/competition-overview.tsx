@@ -1,7 +1,7 @@
 "use client";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
-import { collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
+import { challengeRankPoints, collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
@@ -13,6 +13,8 @@ import { EXAMPLE_NAMES, exampleCollectCounts, exampleCollectPicks, exampleEither
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
 import { ListTools, matchesSearch, type ListSort } from "./list-tools";
+import { useDragReorder } from "./drag-reorder";
+import { askConfirm } from "@/lib/confirm";
 import { DoorQuizPlayer, competitionKinds, competitionNames, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
 
 type Summary = ReturnType<typeof quizSummary>;
@@ -258,7 +260,7 @@ function entryBlocksOf(door: Door): EntryBlock[] {
 }
 /** Egne innsendinger for en dag: fra deltakerdata, ellers fra forhåndsvisningen på denne enheten. */
 function entryStateFor(calendar: AdventCalendar, day: number, entries?: readonly ParticipantEntry[]): EntryState {
-  if (entries) return { entries: Object.fromEntries(entries.filter((entry) => entry.day === day).map((entry) => [entry.block, { value: entry.value ?? {}, seconds: entry.seconds, rank: entry.rank, points: entry.points }])) };
+  if (entries) return { entries: Object.fromEntries(entries.filter((entry) => entry.day === day).map((entry) => [entry.block, { value: entry.value ?? {}, seconds: entry.seconds, rank: entry.rank, scored: entry.score != null, points: entry.points }])) };
   try { return JSON.parse(localStorage.getItem(`luke:entries:${calendar.id}:${day}`) ?? "null") ?? { entries: {} }; } catch { return { entries: {} }; }
 }
 type DayItem = ReturnType<typeof competitionDays>[number];
@@ -646,15 +648,18 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
 }
 
 /** Eierens dag-for-dag: én boks per person per dato, med svarene når man åpner den. */
-function OwnerDays({ calendar, people, available }: { calendar: AdventCalendar; people: readonly Participant[]; available: number }) {
+function OwnerDays({ calendar, people, available, onChanged }: { calendar: AdventCalendar; people: readonly Participant[]; available: number; onChanged?: () => void }) {
   // Dagene starter lukket; trykk på en dag for å se lagkampen og alle deltakerne.
   const [openDays, setOpenDays] = useState<Set<number>>(new Set());
+  // Innsendinger som er åpnet her (før deltakerlista er hentet på nytt).
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const onSeen = (ids: string[]) => setSeen((previous) => new Set([...previous, ...ids]));
   const toggleDay = (day: number) => setOpenDays((previous) => { const next = new Set(previous); if (next.has(day)) next.delete(day); else next.add(day); return next; });
   return (
     <section className="owner-days" aria-label="Svar dag for dag">
       <h3>Svar dag for dag</h3>
       <div className="group-quiz-days">{competitionDays(calendar).map((item) => (
-        <OwnerDay key={item.day} item={item} calendar={calendar} people={people} locked={item.day > available} open={openDays.has(item.day)} onToggle={() => toggleDay(item.day)} />
+        <OwnerDay key={item.day} item={item} calendar={calendar} people={people} locked={item.day > available} open={openDays.has(item.day)} onToggle={() => toggleDay(item.day)} seen={seen} onSeen={onSeen} onChanged={onChanged} />
       ))}</div>
     </section>
   );
@@ -676,7 +681,7 @@ function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
   return data;
 }
 
-function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: DayItem; calendar: AdventCalendar; people: readonly Participant[]; locked: boolean; open: boolean; onToggle: () => void }) {
+function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen, onChanged }: { item: DayItem; calendar: AdventCalendar; people: readonly Participant[]; locked: boolean; open: boolean; onToggle: () => void; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void }) {
   const { day, door } = item;
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState(""), [sort, setSort] = useState<ListSort>("name");
@@ -712,7 +717,7 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: Da
     <section className={`group-quiz-day${open ? " is-open" : ""}`}>
       <button type="button" className="group-quiz-day-toggle" aria-expanded={open} disabled={locked} onClick={onToggle}>
         <span className="quiz-day-number">{day}</span>
-        <div><strong>{day}. desember</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
+        <div><strong>{day}. desember{!locked && unseenChallenges(people, day, seen) > 0 && <span className="participants-new">{unseenChallenges(people, day, seen)} {unseenChallenges(people, day, seen) === 1 ? "ny" : "nye"}</span>}</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
         {!locked && <Icon name="chevron" size={16} />}
       </button>
       {open && people.length > 0 && <>
@@ -738,7 +743,7 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle }: { item: Da
         </div>
       )}
       {open && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
-      {open && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} />}
+      {open && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} seen={seen} onSeen={onSeen} onChanged={onChanged} />}
     </section>
   );
 }
@@ -837,7 +842,9 @@ function dateHeading(year: number | undefined, day: number) {
   const weekday = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"][new Date(year ?? new Date().getFullYear(), 11, day).getDay()];
   return `${weekday} ${day}. desember`;
 }
-export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose }: {
+export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose, onChanged }: {
+  /** Eieren har rangert, gitt poeng eller sett innsendinger: hent deltakerne på nytt. */
+  onChanged?: () => void;
   calendar: AdventCalendar;
   people: readonly Participant[];
   available: number;
@@ -901,7 +908,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         {owner ? (
           mode === "group"
-            ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} />
+            ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} onChanged={onChanged} />
             : single
               ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} today={available} streak={single.streak ?? 0} serverCorrect={single.summary.correct} entries={single.entries ?? []} scores={single.scores ?? []} />
               : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
@@ -913,40 +920,176 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   );
 }
 
-/** Eieren rangerer innsendingene til dagens utfordring. */
-function ChallengeRanking({ calendar, day, people }: { calendar: AdventCalendar; day: number; people: readonly Participant[] }) {
+type ChallengeMode = "rank" | "points";
+type ChallengeSort = ListSort | "rank";
+/** Når innsendingen kom (sist endret): «4. des. kl. 09.42». */
+function sentText(value?: string) {
+  if (!value) return "";
+  const date = new Date(value);
+  return `${date.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${date.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}`;
+}
+/** Uleste innsendinger til utfordringen (eieren), per dag eller totalt. */
+export function unseenChallenges(people: readonly Participant[], day?: number, seen?: ReadonlySet<string>) {
+  return people.reduce((sum, person) => sum + (person.entries ?? []).filter((entry) => entry.block === "challenge" && entry.seen === false && (day === undefined || entry.day === day) && !seen?.has(`${person.id}:${entry.day}`)).length, 0);
+}
+/**
+ * Eieren vurderer innsendingene til dagens utfordring. «Rangering»: lista er plasseringen (dra, eller pil opp og ned);
+ * plassen gir poeng fra maks og nedover, og egne poeng kan settes i stedet. «Gi poeng»: ingen plassering, bare egne poeng.
+ */
+function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { calendar: AdventCalendar; day: number; people: readonly Participant[]; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void }) {
   const { user } = useAccount();
-  const submitted = people.map((person) => ({ person, entry: person.entries?.find((entry) => entry.day === day && entry.block === "challenge") })).filter((item) => item.entry);
-  const [ranks, setRanks] = useState<Record<string, number | null>>({});
+  const max = entryScoring(calendar.doors.find((door) => door.day === day) ?? ({ day } as Door), "challenge").max;
+  const submitted = people.map((person) => ({ person, entry: person.entries?.find((entry) => entry.day === day && entry.block === "challenge") })).filter((item): item is { person: Participant; entry: ParticipantEntry } => !!item.entry);
+  const modeKey = `luke:challenge-mode:${calendar.id}:${day}`;
+  const [mode, setModeState] = useState<ChallengeMode>(() => {
+    try { const saved = localStorage.getItem(modeKey); if (saved === "rank" || saved === "points") return saved; } catch {}
+    return submitted.some((item) => item.entry.score != null) && !submitted.some((item) => item.entry.rank) ? "points" : "rank";
+  });
+  // Rekkefølgen: rangerte etter plass, deretter de som ikke er rangert (eldste først).
+  const initialOrder = () => [...submitted].sort((a, b) => (a.entry.rank ?? 1e9) - (b.entry.rank ?? 1e9) || (Date.parse(a.entry.at ?? "") || 0) - (Date.parse(b.entry.at ?? "") || 0)).map((item) => item.person.id);
+  const [order, setOrder] = useState<string[]>(initialOrder);
+  const [ranked, setRanked] = useState(() => submitted.some((item) => item.entry.rank));
+  const [scores, setScores] = useState<Record<string, number | null>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [search, setSearch] = useState(""), [sort, setSort] = useState<ChallengeSort>(mode === "rank" ? "rank" : "recent");
   const [error, setError] = useState("");
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Nye innsendinger som kommer mens lista er åpen, legges til nederst.
+  useEffect(() => {
+    const ids = submitted.map((item) => item.person.id);
+    setOrder((previous) => [...previous.filter((id) => ids.includes(id)), ...ids.filter((id) => !previous.includes(id))]);
+  }, [submitted.map((item) => item.person.id).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => clearTimeout(saveTimer.current), []);
   if (!submitted.length) return <p className="field-help challenge-none">Ingen har sendt inn til utfordringen ennå.</p>;
-  async function rank(id: string, value: number | null) {
-    setRanks((previous) => ({ ...previous, [id]: value })); setError("");
-    if (!user || id.startsWith("example-")) return;
-    const { error } = await rpcForUser(user.id, "rank_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_user: id, p_rank: value });
-    if (error) setError(authMessage(error));
+  const byId = new Map(submitted.map((item) => [item.person.id, item]));
+  const example = (id: string) => id.startsWith("example-") || !user;
+  const scoreOf = (id: string) => (id in scores ? scores[id] : byId.get(id)?.entry.score ?? null);
+  const place = (id: string) => (ranked ? order.indexOf(id) + 1 : 0);
+  const rankPoints = (id: string) => (mode === "rank" && ranked ? challengeRankPoints(max, place(id), order.length) : 0);
+  const pointsOf = (id: string) => scoreOf(id) ?? rankPoints(id);
+  const isNew = (id: string) => byId.get(id)?.entry.seen === false && !seen.has(`${id}:${day}`);
+  function saveOrder(next: string[]) {
+    setRanked(true);
+    clearTimeout(saveTimer.current);
+    if (!user || next.some(example)) return;
+    saveTimer.current = setTimeout(() => {
+      void rpcForUser(user.id, "order_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: next }).then(({ error }) => { if (error) setError(authMessage(error)); else { setError(""); onChanged?.(); } });
+    }, 700);
   }
+  function move(from: number, to: number) {
+    if (to < 0 || to >= order.length || from === to) return;
+    const next = [...order];
+    const [id] = next.splice(from, 1);
+    next.splice(to, 0, id);
+    setOrder(next);
+    saveOrder(next);
+  }
+  async function saveScore(id: string, value: number | null) {
+    setScores((previous) => ({ ...previous, [id]: value }));
+    if (example(id)) return;
+    const { error } = await rpcForUser(user!.id, "score_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_user: id, p_score: value });
+    if (error) setError(authMessage(error)); else { setError(""); onChanged?.(); }
+  }
+  function toggle(id: string) {
+    setOpen((previous) => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+    if (isNew(id)) {
+      onSeen([`${id}:${day}`]);
+      if (!example(id)) void rpcForUser(user!.id, "see_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: [id] }).then(({ error }) => { if (!error) onChanged?.(); });
+    }
+  }
+  async function setMode(next: ChallengeMode) {
+    if (next === mode) return;
+    if (next === "points" && ranked && !(await askConfirm({ title: "Gi poeng i stedet for å rangere?", message: "Plasseringene fjernes. De som ikke får egne poeng, får 0 poeng.", confirm: "Gi poeng" }))) return;
+    if (next === "points" && ranked) {
+      setRanked(false);
+      clearTimeout(saveTimer.current);
+      if (user && !order.some(example)) void rpcForUser(user.id, "order_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: [] }).then(({ error }) => { if (error) setError(authMessage(error)); else onChanged?.(); });
+    }
+    setModeState(next);
+    setSort(next === "rank" ? "rank" : "recent");
+    try { localStorage.setItem(modeKey, next); } catch {}
+  }
+  const filtering = !!search.trim() || (mode === "rank" && sort !== "rank");
+  const shown = order.filter((id) => { const item = byId.get(id); return item && matchesSearch(search, item.person.name, item.person.email); })
+    .sort((a, b) => sort === "name" ? byId.get(a)!.person.name.localeCompare(byId.get(b)!.person.name, "nb")
+      : sort === "recent" ? (Date.parse(byId.get(b)!.entry.at ?? "") || 0) - (Date.parse(byId.get(a)!.entry.at ?? "") || 0) : 0);
+  const canMove = mode === "rank" && !filtering;
+  return <ChallengeList {...{ calendar, day, max, mode, setMode, search, setSearch, sort, setSort, shown, byId, order, ranked, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }} startRanking={() => saveOrder(order)} />;
+}
+
+function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, shown, byId, order, ranked, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error, startRanking }: {
+  calendar: AdventCalendar; day: number; max: number; mode: ChallengeMode; setMode: (mode: ChallengeMode) => void;
+  search: string; setSearch: (value: string) => void; sort: ChallengeSort; setSort: (value: ChallengeSort) => void;
+  shown: string[]; byId: Map<string, { person: Participant; entry: ParticipantEntry }>; order: string[]; ranked: boolean; canMove: boolean;
+  place: (id: string) => number; rankPoints: (id: string) => number; pointsOf: (id: string) => number; scoreOf: (id: string) => number | null; isNew: (id: string) => boolean;
+  open: Set<string>; toggle: (id: string) => void; move: (from: number, to: number) => void;
+  drafts: Record<string, string>; setDrafts: (update: (previous: Record<string, string>) => Record<string, string>) => void;
+  saveScore: (id: string, value: number | null) => Promise<void>; error: string; startRanking: () => void;
+}) {
+  const drag = useDragReorder({ onMove: (from, to) => move(from, to), disabled: !canMove });
+  const fresh = shown.filter(isNew).length;
   return (
     <div className="challenge-ranking">
-      <h4><Icon name="trophy" size={15} />Rangér innsendingene</h4>
-      {submitted.map(({ person, entry }) => {
-        const value = person.id in ranks ? ranks[person.id] : entry!.rank ?? null;
-        return (
-          <div key={person.id} className="challenge-submission">
-            <header>
-              <AvatarFigure className="owner-day-avatar" value={person.avatar} seed={person.name} />
-              <strong>{person.name}</strong>
-              <select aria-label={`Plassering for ${person.name}`} value={value ?? ""} onChange={(event) => void rank(person.id, event.target.value ? Number(event.target.value) : null)}>
-                <option value="">Ingen plass</option>
-                {submitted.map((_, index) => <option key={index} value={index + 1}>{index + 1}. plass</option>)}
-              </select>
-            </header>
-            {entry!.value?.text && <p>{entry!.value.text}</p>}
-            {entry!.value?.image && <MediaImage className="challenge-image" src={entry!.value.image} alt={`Bilde fra ${person.name}`} />}
-            {entry!.value?.audio && <AudioPlayer src={entry!.value.audio} label={`Lyd fra ${person.name}`} compact />}
-          </div>
-        );
-      })}
+      <header className="challenge-ranking-head">
+        <h4><Icon name="trophy" size={15} />Innsendingene{fresh > 0 && <span className="participants-new">{fresh} {fresh === 1 ? "ny" : "nye"}</span>}</h4>
+        <div className="competition-mode" role="group" aria-label="Vurdering">
+          <button type="button" aria-pressed={mode === "rank"} onClick={() => setMode("rank")}>Rangering</button>
+          <button type="button" aria-pressed={mode === "points"} onClick={() => setMode("points")}>Gi poeng</button>
+        </div>
+      </header>
+      <ListTools search={search} onSearch={setSearch} sort={sort as ListSort} onSort={(value) => setSort(value as ChallengeSort)} label="Søk etter personer" first="recent" extra={mode === "rank" ? { value: "rank", label: "Plassering" } : undefined} />
+      {mode === "rank" && !ranked && <p className="field-help challenge-hint">Ikke rangert ennå. Flytt innsendingene i rekkefølge, eller <button type="button" className="text-link" onClick={startRanking}>bruk denne rekkefølgen</button>.</p>}
+      {mode === "rank" && ranked && !canMove && <p className="field-help challenge-hint">Velg «Plassering» og tøm søket for å flytte.</p>}
+      {!shown.length && <p className="field-help">Ingen treff.</p>}
+      <ol ref={(element) => { drag.container.current = element; }} className={`challenge-list${drag.dragging ? " is-dragging" : ""}`}>
+        {shown.map((id, position) => {
+          const { person, entry } = byId.get(id)!;
+          const index = order.indexOf(id);
+          const expanded = open.has(id);
+          const own = scoreOf(id);
+          const pill = mode === "points" ? (own === null ? "–" : `${own} p`) : ranked || own !== null ? `${pointsOf(id)} p` : "–";
+          return (
+            <li key={id} data-drag-item className={`challenge-row${expanded ? " is-open" : ""}${drag.lifted === position ? " is-placeholder" : ""}`}>
+              {mode === "rank" && <span className="quiz-order-place">{ranked ? place(id) : "·"}</span>}
+              <div className="challenge-card">
+                <div className="challenge-card-head">
+                  <button type="button" className="challenge-card-toggle" aria-expanded={expanded} onClick={() => toggle(id)}>
+                    <AvatarFigure className="owner-day-avatar" value={person.avatar} seed={person.name} />
+                    <span className="challenge-card-name"><strong>{person.name}</strong><small>{sentText(entry.at)}</small></span>
+                    {isNew(id) && <span className="challenge-new" aria-label="Ikke sett">Ny</span>}
+                    <span className="challenge-points">{pill}</span>
+                  </button>
+                  {mode === "rank" && <span className="quiz-order-controls">
+                    <button type="button" className="icon-button" aria-label={`Flytt ${person.name} opp`} disabled={!canMove || index === 0} onClick={() => move(index, index - 1)}><Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} /></button>
+                    <button type="button" className="icon-button" aria-label={`Flytt ${person.name} ned`} disabled={!canMove || index === order.length - 1} onClick={() => move(index, index + 1)}><Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} /></button>
+                  </span>}
+                  <button type="button" className="icon-button challenge-expand" aria-label={expanded ? "Lukk" : "Åpne"} onClick={() => toggle(id)}><Icon name="chevron" size={15} /></button>
+                  {mode === "rank" && <span className="quiz-order-handle" aria-hidden="true" {...(canMove ? drag.handlers(index) : {})}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>}
+                </div>
+                {expanded && (
+                  <div className="challenge-card-body">
+                    {entry.value?.text && <p>{entry.value.text}</p>}
+                    {entry.value?.image && <MediaImage className="challenge-image" src={entry.value.image} alt={`Bilde fra ${person.name}`} />}
+                    {entry.value?.audio && <AudioPlayer src={entry.value.audio} label={`Lyd fra ${person.name}`} compact />}
+                    <form className="challenge-score" onSubmit={(event) => { event.preventDefault(); const raw = (drafts[id] ?? "").trim(); void saveScore(id, raw === "" ? null : Math.max(0, Math.min(max, Math.round(Number(raw))))); setDrafts((previous) => { const next = { ...previous }; delete next[id]; return next; }); }}>
+                      {mode === "rank" && <span className="field-help">{ranked ? `${place(id)}. plass gir ${rankPoints(id)} poeng.` : "Ikke rangert."}</span>}
+                      <label>{mode === "rank" ? "Egne poeng" : "Poeng"}<span className="optional">0–{max}</span>
+                        <input type="number" inputMode="numeric" min={0} max={max} step={1} placeholder={mode === "rank" && ranked ? String(rankPoints(id)) : "–"} value={drafts[id] ?? (own === null ? "" : String(own))} onChange={(event) => setDrafts((previous) => ({ ...previous, [id]: event.target.value }))} />
+                      </label>
+                      <div className="challenge-score-actions">
+                        <button type="submit" className="button primary small-button">Lagre poeng</button>
+                        {own !== null && <button type="button" className="button secondary small-button" onClick={() => { void saveScore(id, null); setDrafts((previous) => { const next = { ...previous }; delete next[id]; return next; }); }}>{mode === "rank" ? "Bruk plasseringen" : "Fjern poeng"}</button>}
+                      </div>
+                    </form>
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {drag.lifted !== null && drag.ghost(<div className="challenge-row is-ghost"><div className="challenge-card"><div className="challenge-card-head"><span className="challenge-card-name"><strong>{byId.get(shown[drag.lifted])?.person.name}</strong></span></div></div></div>)}
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   );

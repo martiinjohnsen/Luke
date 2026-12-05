@@ -7,7 +7,11 @@ import { AudioPlayer } from "./media";
 import { Icon } from "./icons";
 
 type PendingAudio = { blob: Blob; url: string };
-export function AudioInput({ value, context, onChange, onBusyChange, beforeUpload, disabled=false, inline=false, before }: {
+export function AudioInput({ value, context, onChange, onBusyChange, beforeUpload, disabled=false, inline=false, before, local=false, recordLabel="Spill inn hilsen" }: {
+  /** Forhåndsvisning: lyden lastes ikke opp, men brukes direkte fra enheten. */
+  local?: boolean;
+  /** Teksten på opptaksknappen (ikke kompakt). */
+  recordLabel?: string;
   /** Kompakt: «Spill inn» ved siden av knappen i `before` (f.eks. «Bilde»), uten filvalg og hjelpetekst. */
   inline?: boolean;
   before?: ReactNode;
@@ -75,7 +79,7 @@ export function AudioInput({ value, context, onChange, onBusyChange, beforeUploa
     setError("");
     try {
       await callbacks.current.beforeUpload?.();
-      const source = await uploadMedia(blob, context);
+      const source = local ? URL.createObjectURL(blob) : await uploadMedia(blob, context);
       if (alive.current && attempt === token.current) {
         callbacks.current.onChange(source);
         clearPending();
@@ -160,7 +164,7 @@ export function AudioInput({ value, context, onChange, onBusyChange, beforeUploa
           <button type="button" className="button secondary small-button" onClick={() => stop(true)}>Avbryt opptak</button>
         </> : <>
           <button type="button" className="button secondary small-button" disabled={disabled || busy || !!pendingUrl} onClick={() => void start()}>
-            <Icon name="mic" size={16} />{busy ? "Lagrer lyd …" : inline ? value ? "Spill inn på nytt" : "Spill inn" : value ? "Spill inn på nytt" : "Spill inn hilsen"}
+            <Icon name="mic" size={16} />{busy ? "Lagrer lyd …" : inline ? value ? "Spill inn på nytt" : "Spill inn" : value ? "Spill inn på nytt" : recordLabel}
           </button>
           {!inline && <label className="button secondary small-button"><Icon name="upload" size={16}/>Velg lydfil
             <input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" disabled={disabled || busy || !!pendingUrl} onChange={event => {

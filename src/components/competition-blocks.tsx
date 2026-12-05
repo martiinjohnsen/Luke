@@ -24,7 +24,7 @@ import { localGamble, type GambleAction, type GambleGame, type GambleKind, type 
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
   /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
   closed?: boolean;
@@ -283,13 +283,13 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
   const [opened, open] = useOpened(calendar, door.day, "challenge");
   if (!readOnly && !mine && !opened) return (
     <Section block="challenge" title="Utfordring" badge={entryScoring(door, "challenge")}>
-      <EntryStart title="Trykk for å se dagens utfordring" onStart={open}>Svar med tekst, bilde og/eller lyd. {calendar.sender || "Avsenderen"} rangerer innsendingene – jo bedre plass, jo flere poeng.</EntryStart>
+      <EntryStart title="Trykk for å se dagens utfordring" onStart={open}>Svar med tekst, bilde og/eller lyd. {calendar.sender || "Avsenderen"} vurderer innsendingene og gir poeng.</EntryStart>
     </Section>
   );
   return (
     <Section readOnly={readOnly} block="challenge" title="Utfordring" badge={mine ? null : entryScoring(door, "challenge")}>
       <div className="challenge-game">
-        {readOnly && <SummaryHeader block="challenge" detail={mine?.rank ? `Plass ${mine.rank} · ${entryScore(state, "challenge")?.points ?? 0} poeng` : "Ikke rangert ennå"} />}
+        {readOnly && <SummaryHeader block="challenge" detail={mine?.rank ? `Plass ${mine.rank} · ${entryScore(state, "challenge")?.points ?? 0} poeng` : mine?.scored ? `${entryScore(state, "challenge")?.points ?? 0} poeng` : "Ikke vurdert ennå"} />}
         {door.challenge?.title && <p className="competition-prompt">{door.challenge.title}</p>}
         {door.challenge?.body && <p className="challenge-body">{door.challenge.body}</p>}
         {mine && !editing && (
@@ -298,7 +298,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             {mine.value.text && <p>{mine.value.text}</p>}
             {mine.value.image && <MediaImage className="challenge-image" src={mine.value.image} alt="Innsendt bilde" />}
             {mine.value.audio && <AudioPlayer src={mine.value.audio} label="Innsendt lyd" compact />}
-            {mine.rank ? <><p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p>{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke rangert ennå." : `${calendar.sender || "Avsender"} rangerer innsendingene.`}</p>}
+            {mine.rank || mine.scored ? <>{mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="challenge-rank"><Icon name="trophy" size={15} />Poeng fra {calendar.sender || "avsender"}</p>}{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke vurdert ennå." : `${calendar.sender || "Avsender"} vurderer innsendingene.`}</p>}
           </div>
         )}
         <EntryNote note={door.challenge} sender={calendar.sender} show={!readOnly && !!mine} />
@@ -316,14 +316,8 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             </label>
             {image && <div className="quiz-comment-image"><MediaImage src={image} alt="Bildet du sender inn" /><button type="button" className="button secondary small-button" onClick={() => setImage("")}>Fjern bilde</button></div>}
             <label className="button secondary small-button challenge-upload"><Icon name="image" size={15} />{image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ""; }} /></label>
-            {remote && user ? (
-              <AudioInput value={audio || undefined} context={{ userId: user.id, calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy} />
-            ) : (
-              <>
-                {audio && <div className="challenge-audio-preview"><AudioPlayer src={audio} label="Lyden din" compact /><button type="button" className="button secondary small-button" onClick={() => setAudio("")}>Fjern lyd</button></div>}
-                <label className="button secondary small-button challenge-upload"><Icon name="mic" size={15} />{audio ? "Bytt lydfil" : "Legg til lydfil"}<input type="file" accept="audio/*" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) setAudio(URL.createObjectURL(file)); event.target.value = ""; }} /></label>
-              </>
-            )}
+            {/* Spill inn rett i nettleseren, eller velg en lydfil. I forhåndsvisningen lastes lyden ikke opp. */}
+            <AudioInput value={audio || undefined} local={!(remote && user)} recordLabel="Spill inn lyd" context={{ userId: user?.id ?? "", calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy} />
             <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio)}>{busy ? "Sender …" : "Send inn"}<Icon name="arrow" size={15} /></button>
           </form>
         )}

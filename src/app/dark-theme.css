@@ -2396,3 +2396,13 @@ html[data-theme="dark"] .theme-choice > button[aria-pressed="true"] {
   border-color: var(--control-edge);
   color: var(--control-ink);
 }
+html[data-theme="dark"] .challenge-card {
+  border-color: var(--box-edge, #ffffff0a);
+  background: color-mix(in srgb, var(--surface, #17151a) 70%, transparent);
+}
+html[data-theme="dark"] .challenge-new {
+  color: #dfdde1;
+}
+html[data-theme="dark"] .challenge-points {
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface, #25202a));
+}

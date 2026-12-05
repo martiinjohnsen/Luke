@@ -146,3 +146,9 @@ export function localQuizScore(day: number, items: readonly Item[], answers: Qui
 export function scoreLabel(scoring: Scoring, withMinus: boolean): { max: string; minus: string | null } {
   return { max: `Opptil ${scoring.max} poeng`, minus: withMinus && scoring.minus > 0 ? `−${scoring.minus} ved feil` : null };
 }
+
+/** Dagens utfordring: poengene en plassering gir (1. plass maks, sist 10 %, større sprang i toppen). Samme som på tjeneren. */
+export function challengeRankPoints(max: number, rank: number, ranked: number): number {
+  if (ranked <= 1) return max;
+  return Math.round(max * (0.1 + 0.9 * Math.pow((ranked - rank) / (ranked - 1), 1.5)));
+}
