@@ -570,7 +570,7 @@ html[data-theme="dark"] .competition-mark { background: var(--lift, #2a292f); bo
 /* Kombo i Trykk: samme farge som poengene (hvit). */
 html[data-theme="dark"] .ring-board .game-combo { fill: #fff; }
 /* Hemmelig bud og Midten: boksene øverst er nøytrale (ikke lilla kant). */
-html[data-theme="dark"] .bid-facts > div { background: var(--lift, #2a292f); border-color: #ffffff0d; }
+html[data-theme="dark"] .bid-facts > div { background: color-mix(in srgb, #ffffff 9%, var(--surface, #1f1e23)); border-color: #ffffff1c; box-shadow: 0 2px 10px #0000004d; }
 /* Tårn: tallet og kombo i hvitt (som poengene i de andre spillene). */
 html[data-theme="dark"] .tower-board :is(.tower-count, .game-combo) { fill: #fff; }
 html[data-theme="dark"] .rhythm-board .game-combo { fill: #fff; }
