@@ -53,7 +53,7 @@ export function entryScoring(door: Door, block: EntryBlock): Scoring {
   return { max: clampScore(settings?.maxScore, DEFAULT_MAX_SCORE), minus: hasMinus(block) ? clampScore(settings?.minusScore, 0) : 0 };
 }
 /** Kan man få minuspoeng i denne konkurransen? (Ikke i «Velg et tall», «Dagens utfordring» og «Poengsamling».) */
-export function hasMinus(block: string) { return !["number", "challenge", "collect", "steal", "either", "luck", "shell", "rps"].includes(block); }
+export function hasMinus(block: string) { return !["number", "challenge", "collect", "steal", "either", "luck", "shell", "rps", "tower", "punch", "ring", "rhythm", "bid"].includes(block); }
 /** Enten eller: færrest valgte gir alt, flest gir 0, likt gir halvparten. */
 export function eitherPoints(max: number, counts: { a: number; b: number }, mine: "a" | "b") {
   const own = counts[mine], other = counts[mine === "a" ? "b" : "a"];
@@ -152,3 +152,6 @@ export function challengeRankPoints(max: number, rank: number, ranked: number): 
   if (ranked <= 1) return max;
   return Math.round(max * (0.1 + 0.9 * Math.pow((ranked - rank) / (ranked - 1), 1.5)));
 }
+
+/** Tårn og slå nissen: andel av det beste resultatet (den beste får maks). Trykk og rytme: andel av det som var mulig. Samme som tjeneren. */
+export function relativePoints(max: number, count: number, best: number) { return Math.round(max * Math.min(1, count / Math.max(1, best))); }

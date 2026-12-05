@@ -58,6 +58,11 @@ export type IconName =
   | "puzzle"
   | "mallet"
   | "bell"
+  | "stack"
+  | "glove"
+  | "orbit"
+  | "note"
+  | "gavel"
   | "spot"
   | "letters"
   | "clover"
@@ -218,6 +223,11 @@ const paths: Record<IconName, React.ReactNode> = {
   scissors: <><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><path d="M14.8 14.8 20 20"/></>,
   pair: <><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M13.6 14.6c.7-.4 1.5-.6 2.4-.6 3.1 0 5.5 2.3 5.5 5.5"/></>,
   coins: <><ellipse cx="9" cy="6" rx="5.5" ry="2.4"/><path d="M3.5 6v3.6c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V6"/><path d="M3.5 9.6v3.6c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15.5" cy="14.2" rx="5" ry="2.2"/><path d="M10.5 14.2v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4"/></>,
+  stack: <><path d="M5 17.5 12 21l7-3.5-7-3.5Z"/><path d="M5 12.5 12 16l7-3.5-7-3.5Z"/><path d="M8 7.5 12 9.5l4-2-4-2Z"/></>,
+  glove: <><path d="M7 11V7.5A3.5 3.5 0 0 1 10.5 4H14a4 4 0 0 1 4 4v5a5 5 0 0 1-5 5h-2.5A3.5 3.5 0 0 1 7 14.5Z"/><path d="M7 12H5.5a1.5 1.5 0 0 0 0 3H7"/><path d="M9 18.5V21h7v-3"/><path d="M11 8h4"/></>,
+  orbit: <><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4" strokeWidth="2.6"/><circle cx="17.3" cy="17.3" r="1.6" fill="currentColor"/></>,
+  note: <><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></>,
+  gavel: <><path d="m13.5 4.5 6 6"/><path d="m11 7 6 6"/><path d="M12 6 18 12" strokeWidth="4"/><path d="m14 9-9.5 9.5"/><path d="M4 21h9"/></>,
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></>,
   mallet: <g transform="rotate(-28 12 12)"><rect x="4.5" y="3.5" width="15" height="6.5" rx="2"/><path d="M9.5 3.5v6.5M14.5 3.5v6.5"/><path d="M12 10v11"/></g>,
   spot: <><rect x="2.5" y="4.5" width="8.5" height="15" rx="2"/><rect x="13" y="4.5" width="8.5" height="15" rx="2"/><circle cx="17.25" cy="9.5" r="1.7"/><circle cx="6.75" cy="9.5" r="1.7"/><path d="M15.2 15h4.1M4.7 15h4.1"/></>,

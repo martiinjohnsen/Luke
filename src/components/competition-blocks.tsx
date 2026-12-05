@@ -27,7 +27,7 @@ import { localGamble, type GambleAction, type GambleGame, type GambleKind, type 
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; video?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; video?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number; count?: number; tries?: number; bid?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
   /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
   closed?: boolean;
@@ -52,8 +52,8 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir" };
-export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "fist" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir", tower: "Tårn", punch: "Slå nissen", ring: "Trykk", rhythm: "Rytme", bid: "Hemmelig bud" };
+export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "fist", tower: "stack", punch: "glove", ring: "orbit", rhythm: "note", bid: "gavel" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
   const server = state?.scores?.[block];
@@ -75,7 +75,7 @@ export function localNumberPoints(scoring: Scoring, numbers: Record<string, numb
 }
 
 /** Innsendinger for én luke: fra tjeneren for mottakere, ellers lagret på denne enheten (forhåndsvisning). */
-function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, given?: EntryState) {
+export function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, given?: EntryState) {
   const { user } = useAccount();
   // Bare mottakere lagrer på tjeneren; eier og samarbeidspartnere ser forhåndsvisning (lagres på enheten).
   const remote = calendar.access === "received" && !readOnly;
@@ -153,7 +153,7 @@ function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, gi
   return { state, error, submit, start, remote, user, replace: setState };
 }
 
-function Section({ block, children, title, readOnly = false, badge }: { block: EntryBlock; title: string; children: React.ReactNode; readOnly?: boolean; badge?: Scoring | null }) {
+export function Section({ block, children, title, readOnly = false, badge }: { block: EntryBlock; title: string; children: React.ReactNode; readOnly?: boolean; badge?: Scoring | null }) {
   const minusUnit = minusUnitFor(block);
   return (
     <section className={`competition-block competition-${block}${readOnly ? " is-summary" : ""}`}>
@@ -178,7 +178,7 @@ function SummaryHeader({ block, points, detail }: { block: EntryBlock; points?: 
 }
 
 /** Avsenderens «Kommentar til besvarelsen», vist i luka etter gjennomføring (ikke i oversikten). */
-function EntryNote({ note, sender, show }: { note?: AuthorNote; sender: string; show: boolean }) {
+export function EntryNote({ note, sender, show }: { note?: AuthorNote; sender: string; show: boolean }) {
   if (!show || !note) return null;
   return <AuthorComment sender={sender} text={note.explanation?.trim() || undefined} image={note.explanationImage || undefined} audio={note.explanationAudio || undefined} video={note.explanationVideo || undefined} />;
 }
@@ -411,8 +411,10 @@ function EntryStart({ title, children, onStart }: { title: string; children: Rea
 
 /** Når gis minuspoengene? Memory, puslespill og Finn forskjellen: bare når tiden går ut. */
 export function minusUnitFor(block: string) { return block === "whack" ? "per alv" : ["memory", "puzzle", "spot"].includes(block) ? "ved tiden ute" : "ved feil"; }
-type GameBlock = "memory" | "puzzle" | "whack" | "spot";
-const gameStartText: Record<GameBlock, string> = { memory: "Trykk for å starte memory", puzzle: "Trykk for å starte puslespillet", whack: "Trykk for å starte Treff nissen", spot: "Trykk for å starte Finn forskjellen" };
+export type GameBlock = "memory" | "puzzle" | "whack" | "spot" | "tower" | "punch" | "ring" | "rhythm";
+/** Spill der resultatet er et antall (ikke tid). */
+const COUNTED: string[] = ["whack", "tower", "punch", "ring", "rhythm"];
+const gameStartText: Record<GameBlock, string> = { memory: "Trykk for å starte memory", puzzle: "Trykk for å starte puslespillet", whack: "Trykk for å starte Treff nissen", spot: "Trykk for å starte Finn forskjellen", tower: "Trykk for å starte Tårn", punch: "Trykk for å starte Slå nissen", ring: "Trykk for å starte Trykk", rhythm: "Trykk for å starte Rytme" };
 function useGameClock(limit: number, running: boolean) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -422,10 +424,14 @@ function useGameClock(limit: number, running: boolean) {
   }, [running]);
   return now;
 }
-function GameStart({ block, limit, onStart, busy, error, scoring, loading = false, centered = false }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring; loading?: boolean; /** Spillet ruller selv fram (puslespillet ved stokkingen). */ centered?: boolean }) {
+export function GameStart({ block, limit, onStart, busy, error, scoring, loading = false, centered = false }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring; loading?: boolean; /** Spillet ruller selv fram (puslespillet ved stokkingen). */ centered?: boolean }) {
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Bildet stokkes først, og tiden starter når bitene er stokket. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
+    : block === "tower" ? "En kloss glir fram og tilbake. Trykk hvor som helst for å legge den på tårnet. Det som stikker utenfor, faller av – bomm helt, og spillet er over. Du kan vente så lenge du vil før du trykker. Jo høyere tårn, jo flere poeng."
+    : block === "punch" ? "Slå nissen (trykk på ham) så mange ganger du klarer før tiden er ute. Jo flere slag, jo flere poeng."
+    : block === "ring" ? "Trykk når streken er over ballen. Da snur streken, og en ny ball dukker opp. For tidlig eller for sent gir ikke poeng. Streken går litt fortere for hver gang. Klar flest mulig før tiden er ute."
+    : block === "rhythm" ? "Brikker faller ned i tre baner. Trykk på banen når brikken er i ringen nederst. Lange brikker med pil må holdes inne til hele brikken har gått gjennom ringen. Det går fortere og fortere."
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
@@ -433,14 +439,14 @@ function GameStart({ block, limit, onStart, busy, error, scoring, loading = fals
       <button type="button" className="timed-quiz-tap" disabled={busy || loading} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); if (!centered) centerCompetition(block); }}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : loading ? "Laster bildene …" : gameStartText[block]}</strong>
-        <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "whack" ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
+        <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "tower" ? "Ingen tidsfrist" : <>{COUNTED.includes(block) ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</>}</span>
         <span className="timed-quiz-warning">{warning}</span>
       </button>
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   );
 }
-function GameHeader({ block, running, remaining, used, over }: { block: GameBlock; running: boolean; remaining: number; used: number | null; over: boolean }) {
+export function GameHeader({ block, running, remaining, used, over }: { block: GameBlock; running: boolean; remaining: number; used: number | null; over: boolean }) {
   return (
     <header className="timed-quiz-header">
       <strong><Icon name={entryIcons[block]} size={16} />{entryNames[block]}</strong>
@@ -463,7 +469,7 @@ function shuffled(count: number, seed: number) {
   return values;
 }
 
-function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, limit: number, readOnly: boolean, given?: EntryState) {
+export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, limit: number, readOnly: boolean, given?: EntryState) {
   const entries = useEntries(calendar, door.day, readOnly, given);
   const done = entries.state?.entries[block];
   const key = sessionKey(calendar.id, door.day, block);
@@ -519,12 +525,12 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
     const raw = Math.max(0, (Date.now() + skew - startedAt) / 1000);
     const seconds = Math.round(Math.min(limit, raw + penalty) * 1000) / 1000;
     // Telefonens tid (uten straffesekunder) sendes med, så ventetid på nettet ikke teller.
-    if (entries.remote && block !== "whack") value = { ...value, clientSeconds: Math.round(raw * 1000) / 1000 };
-    if (block !== "whack") setFrozen(Math.min(limit, raw));
+    if (entries.remote && !COUNTED.includes(block)) value = { ...value, clientSeconds: Math.round(raw * 1000) / 1000 };
+    if (!COUNTED.includes(block)) setFrozen(Math.min(limit, raw));
     // Kom ikke resultatet fram (travelt nett eller database), kan det sendes på nytt med nøyaktig samme tid.
     const send = async () => {
       setFailure("");
-      try { await entries.submit(block, value, { seconds: block === "whack" ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); resend.current = null; }
+      try { await entries.submit(block, value, { seconds: COUNTED.includes(block) ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); resend.current = null; }
       catch (error) { setFailure(authMessage(error)); }
     };
     resend.current = send;
@@ -538,7 +544,7 @@ function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, li
   return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, retry: () => resend.current?.() };
 }
 /** Feilmelding når resultatet ikke kom fram, med «Send på nytt» (samme tid). */
-function GameFailure({ game }: { game: { failure: string; retry: () => unknown; done?: unknown } }) {
+export function GameFailure({ game }: { game: { failure: string; retry: () => unknown; done?: unknown } }) {
   if (!game.failure) return null;
   return (
     <div className="game-failure" role="alert">

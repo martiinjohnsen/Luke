@@ -11502,3 +11502,62 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .push-prompt p strong { font-size: 13px; color: var(--ink); }
 .push-prompt .button { flex: none; min-height: 30px; padding: 4px 12px; }
 @media (max-width: 600px) { .push-prompt { flex-wrap: wrap; } .push-prompt p { flex-basis: calc(100% - 30px); } .push-prompt .button { flex: 1; } }
+/* Lukeredigering: søk i konkurransene */
+.add-competitions .competition-search { width: 100%; margin: 0 0 10px; min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.competition-editor .bid-all { margin: 4px 0 10px; }
+/* ---------------- Tårn ---------------- */
+.tower-board { position: relative; width: min(100%, 420px); margin: 6px auto 0; aspect-ratio: 380 / 420; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--theme-color) 6%, var(--paper)); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tower-board svg { display: block; width: 100%; height: 100%; }
+.tower-world { transition: transform .35s ease; }
+.tower-count { font-family: var(--serif); font-size: 96px; fill: color-mix(in srgb, var(--theme-color) 50%, var(--paper)); }
+.tower-world .is-perfect polygon:last-child { filter: brightness(1.35); }
+.tower-hint { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
+/* ---------------- Slå nissen ---------------- */
+.punch-board { position: relative; width: min(100%, 300px); margin: 6px auto 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.punch-board.is-running { cursor: pointer; }
+.punch-santa { display: block; width: 100%; height: auto; }
+.punch-shake.is-hit { animation: punch-kick .14s ease-out; }
+@keyframes punch-kick { 0% { transform: rotate(0) scale(1); } 40% { transform: rotate(var(--kick)) scale(.95) translateY(4px); } 100% { transform: rotate(0) scale(1); } }
+.punch-burst { position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; pointer-events: none; background: #f6d35b; clip-path: polygon(50% 0, 61% 34%, 98% 22%, 70% 50%, 98% 78%, 61% 66%, 50% 100%, 39% 66%, 2% 78%, 30% 50%, 2% 22%, 39% 34%); animation: punch-burst .35s ease-out forwards; }
+@keyframes punch-burst { from { transform: scale(.3) rotate(0); opacity: 1; } to { transform: scale(1.25) rotate(25deg); opacity: 0; } }
+/* ---------------- Trykk ---------------- */
+.ring-board { width: min(100%, 340px); margin: 6px auto 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.ring-board svg { display: block; width: 100%; height: auto; }
+.ring-track { fill: none; stroke: color-mix(in srgb, var(--theme-color) 12%, var(--paper)); stroke-width: 44; }
+.ring-time { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 4; stroke-linecap: round; }
+.ring-ball { fill: var(--theme-color); }
+.ring-line { stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.ring-pop { fill: none; stroke-width: 4; animation: ring-pop .35s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+.ring-pop.is-hit { stroke: #3f8f5f; }
+.ring-pop.is-miss { stroke: #c0392f; }
+@keyframes ring-pop { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+.ring-score { font-size: 36px; font-weight: 700; fill: var(--theme-color); }
+/* ---------------- Rytme ---------------- */
+.rhythm-board { position: relative; width: min(100%, 340px); margin: 6px auto 0; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--theme-color) 6%, var(--paper)); user-select: none; -webkit-user-select: none; touch-action: none; }
+.rhythm-board svg { display: block; width: 100%; height: auto; }
+.rhythm-lane { stroke: var(--line); stroke-width: 2; }
+.rhythm-row { stroke: color-mix(in srgb, var(--line) 60%, transparent); stroke-width: 1.5; }
+.rhythm-target { fill: none; stroke-width: 6; }
+.rhythm-target.is-pressed { fill: color-mix(in srgb, var(--ink) 8%, transparent); }
+.rhythm-hold { font-size: 13px; font-weight: 700; fill: #fff; }
+.rhythm-score { font-size: 26px; font-weight: 700; fill: var(--ink); }
+.rhythm-lanes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.rhythm-lanes button { appearance: none; border: 0; background: transparent; padding: 0; margin: 0; min-height: 0; border-radius: 0; box-shadow: none; -webkit-tap-highlight-color: transparent; touch-action: none; cursor: pointer; }
+/* ---------------- Hemmelig bud ---------------- */
+.bid-game { display: grid; gap: 12px; }
+.bid-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bid-facts > div { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); }
+.bid-facts span, .bid-label { font-size: 12px; color: var(--muted); }
+.bid-facts strong { font-size: 22px; color: var(--ink); }
+.bid-facts small { font-size: 13px; font-weight: 600; color: #b3261e; }
+.bid-facts small.is-over { text-decoration: underline wavy; }
+.bid-opponents ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+.bid-opponents li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.bid-opponents li .leaderboard-avatar { width: 26px; height: 26px; }
+.bid-opponents li > strong, .bid-opponents li > svg { margin-left: auto; }
+.bid-opponents li > svg { color: #3f8f5f; }
+.bid-opponents li.is-winner span { font-weight: 700; }
+.bid-opponents li.is-self span { color: var(--theme-color); }
+.bid-form { display: flex; gap: 8px; }
+.bid-form input { flex: 1; min-width: 0; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) { .punch-shake.is-hit, .punch-burst, .ring-pop { animation: none; } .tower-world { transition: none; } }

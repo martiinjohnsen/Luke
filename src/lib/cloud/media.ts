@@ -59,7 +59,7 @@ export async function prepareWorkspaceMedia(data: AppData, userId: string, versi
         if (payload.memory) {const cards=[];for(const card of payload.memory.cards) cards.push(await copy(card));payload.memory={...payload.memory,cards};}
         if (payload.puzzle?.image) payload.puzzle={...payload.puzzle,image:await copy(payload.puzzle.image)};
         if (payload.reaction) payload.reaction={...payload.reaction,target:await copy(payload.reaction.target)};
-        for (const block of ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps"] as const) {
+        for (const block of ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps","tower","punch","ring","rhythm","bid"] as const) {
           const note=payload[block];
           if (!note) continue;
           const next={...note};

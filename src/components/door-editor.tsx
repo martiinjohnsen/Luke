@@ -23,6 +23,10 @@ import {
   type MemorySymbol,
   WHACK_GRIDS,
   WHACK_LIMITS,
+  PUNCH_LIMITS,
+  RING_LIMITS,
+  RHYTHM_LIMITS,
+  type TowerSpeed,
   SPOT_CHARACTERS,
   SPOT_VARIANTS,
   type WhackGrid,
@@ -74,8 +78,8 @@ type Target = "door" | "prize";
 const scopeOf = (root: Door, target: Target): Door => target === "prize" ? root.prize?.door ?? emptyDoor(root.day) : root;
 const taskKey = (id: DoorBlockId, target: Target) => target === "prize" ? `prize/${id}` : id;
 const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "steal", "rps", "either"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -120,6 +124,11 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   shell: "cup",
   rps: "fist",
   spot: "spot",
+  tower: "stack",
+  punch: "glove",
+  ring: "orbit",
+  rhythm: "note",
+  bid: "gavel",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -127,9 +136,12 @@ export function DoorEditor({
   calendar,
   onSave,
   onClose,
+  memberCount,
 }: {
   door: Door;
   calendar: AdventCalendar;
+  /** Antall deltakere i kalenderen (begrenser gruppestørrelsen i hemmelig bud). */
+  memberCount?: number;
   onSave: (door: Door, nextDay?: number) => void;
   onClose: () => void;
 }) {
@@ -154,6 +166,8 @@ export function DoorEditor({
     stackAnchor = useRef<HTMLDivElement>(null);
   const [errorBlock,setErrorBlock]=useState<string|null>(null);
   const prizeAnchor = useRef<HTMLDivElement>(null);
+  const [competitionQuery, setCompetitionQuery] = useState("");
+  const matchesCompetition = (name: string) => { const query = competitionQuery.trim().toLocaleLowerCase("nb"); return !query || name.toLocaleLowerCase("nb").split(/[\s,]+/).some((word) => word.startsWith(query)) || name.toLocaleLowerCase("nb").includes(query); };
   /** Endrer luka eller premien. */
   function update(target: Target, visit: (door: Door) => Door) {
     setDraft((previous) => target === "door" ? visit(previous) : previous.prize ? { ...previous, prize: { ...previous.prize, door: visit(previous.prize.door) } } : previous);
@@ -228,6 +242,11 @@ export function DoorEditor({
     if(block==="luck") patch.luck={};
     if(block==="shell") patch.shell={};
     if(block==="rps") patch.rps={};
+    if(block==="tower") patch.tower={speed:"medium"};
+    if(block==="punch") patch.punch={timeLimit:10};
+    if(block==="ring") patch.ring={timeLimit:30};
+    if(block==="rhythm") patch.rhythm={timeLimit:30};
+    if(block==="bid") patch.bid={};
     if(block==="either") patch.either={question:"",a:"",b:""};
     if(block==="whack") patch.whack={grid:9,timeLimit:30,minusScore:2};
     if(block==="spot") patch.spot={character:"gingerbread",timeLimit:10,minusScore:10};
@@ -571,6 +590,74 @@ export function DoorEditor({
           <ScoreFields withMinus={false} {...entryScoring(draft,"rps")} onChange={({max})=>change({rps:{...draft.rps,maxScore:max}})}/>
           <CommentEditor question={draft.rps ?? {}} onChange={patch=>change({rps:{...draft.rps!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({rps:{...previous.rps!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("rps")}/>
         </div>;
+      case "tower":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">En kloss glir fram og tilbake over tårnet. Mottakeren trykker for å legge den på; det som stikker utenfor, faller av, og neste kloss blir mindre. Jo høyere tårn, jo flere poeng: den som bygger høyest i dag, får maks, de andre får sin andel av det.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Fart
+              <select value={draft.tower?.speed ?? "medium"} onChange={event=>change({tower:{...draft.tower!,speed:event.target.value as TowerSpeed}})}>
+                <option value="low">Lav</option><option value="medium">Middels</option><option value="high">Høy</option>
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"tower")} onChange={({max})=>change({tower:{...draft.tower!,maxScore:max}})}/>
+          <CommentEditor question={draft.tower ?? {}} onChange={patch=>change({tower:{...draft.tower!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({tower:{...previous.tower!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("tower")}/>
+        </div>;
+      case "punch":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Nissen står midt på skjermen. Mottakeren slår (trykker på) ham så mange ganger som mulig før tiden er ute, og han blir mer og mer forslått. Den som slår flest ganger i dag, får maks, de andre får sin andel av det.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Spilletid
+              <select value={draft.punch?.timeLimit ?? 10} onChange={event=>change({punch:{...draft.punch!,timeLimit:Number(event.target.value)}})}>
+                {PUNCH_LIMITS.map(limit=><option key={limit} value={limit}>{limit} sekunder</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"punch")} onChange={({max})=>change({punch:{...draft.punch!,maxScore:max}})}/>
+          <CommentEditor question={draft.punch ?? {}} onChange={patch=>change({punch:{...draft.punch!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({punch:{...previous.punch!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("punch")}/>
+        </div>;
+      case "ring":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">En strek går rundt i en ring. Mottakeren trykker når streken er over ballen; da snur streken og en ny ball dukker opp. For tidlig eller for sent gir ingen poeng. Streken går litt fortere for hver gang. Poengene er andelen treff av det som var mulig på tiden.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Spilletid
+              <select value={draft.ring?.timeLimit ?? 30} onChange={event=>change({ring:{...draft.ring!,timeLimit:Number(event.target.value)}})}>
+                {RING_LIMITS.map(limit=><option key={limit} value={limit}>{limit} sekunder</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"ring")} onChange={({max})=>change({ring:{...draft.ring!,maxScore:max}})}/>
+          <CommentEditor question={draft.ring ?? {}} onChange={patch=>change({ring:{...draft.ring!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({ring:{...previous.ring!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("ring")}/>
+        </div>;
+      case "rhythm":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Brikker faller ned i tre baner. Mottakeren trykker når en brikke er i ringen nederst, og holder inne de lange brikkene hele veien. Det går fortere og fortere utover spilletiden. Poengene er andelen treff av det som var mulig.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Spilletid
+              <select value={draft.rhythm?.timeLimit ?? 30} onChange={event=>change({rhythm:{...draft.rhythm!,timeLimit:Number(event.target.value)}})}>
+                {RHYTHM_LIMITS.map(limit=><option key={limit} value={limit}>{limit} sekunder</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"rhythm")} onChange={({max})=>change({rhythm:{...draft.rhythm!,maxScore:max}})}/>
+          <CommentEditor question={draft.rhythm ?? {}} onChange={patch=>change({rhythm:{...draft.rhythm!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({rhythm:{...previous.rhythm!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("rhythm")}/>
+        </div>;
+      case "bid": {
+        const most=Math.max(2,Math.floor((memberCount ?? 20)/2));
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakerne byr av poengene sine uten å vite hva de andre byr. Høyeste bud vinner potten, de andre taper det de bød (likt høyeste bud deler potten). Resultatet kommer når alle i gruppen har budt, ellers når dagen er over.</p>
+          <label className="quiz-scoring-check quiz-scoring-toggle bid-all"><span className="switch-label"><input type="checkbox" checked={draft.bid?.groupSize===undefined} onChange={event=>change({bid:{...draft.bid!,groupSize:event.target.checked ? undefined : Math.min(2,most)}})}/><span className="switch"/></span><span>Alle mot alle</span></label>
+          {draft.bid?.groupSize!==undefined && <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall per gruppe
+              <select value={Math.min(draft.bid.groupSize,most)} onChange={event=>change({bid:{...draft.bid!,groupSize:Number(event.target.value)}})}>
+                {Array.from({length:most-1},(_,i)=>i+2).map(size=><option key={size} value={size}>{size}</option>)}
+              </select>
+            </label>
+          </div>}
+          <ScoreFields withMinus={false} maxLabel="Potten" {...entryScoring(draft,"bid")} onChange={({max})=>change({bid:{...draft.bid!,maxScore:max}})}/>
+          <CommentEditor question={draft.bid ?? {}} onChange={patch=>change({bid:{...draft.bid!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({bid:{...previous.bid!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("bid")}/>
+        </div>;
+      }
       case "luck":
         return <div className="competition-editor">
           <p className="field-help competition-intro">Mottakeren starter med 0 poeng og snur ett kort om gangen. Gull gir flere poeng, rødt betyr at alt er tapt. Sjansen blir mindre for hver runde, og man kan stikke av med gevinsten når som helst. Klarer man alle fem rundene, får man maks poeng.</p>
@@ -895,6 +982,7 @@ export function DoorEditor({
             </div>
             <div className="add-content-group add-competitions">
               <h3>Legg til konkurranser</h3>
+              <input type="search" className="competition-search" placeholder="Søk etter konkurranse" aria-label="Søk etter konkurranse" value={competitionQuery} onChange={event=>setCompetitionQuery(event.target.value)}/>
               <div className={`teams-toggle${draft.teams ? " is-on" : ""}`}>
                 <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
                 {draft.teams && (()=>{const teams=draft.teams;return <>
@@ -954,11 +1042,12 @@ export function DoorEditor({
                 </>;})()}
               </div>
               <div>
-                <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>
-                <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>
-                {entryKinds.map(block=>(
+                {matchesCompetition("Quiz") && <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>}
+                {matchesCompetition("Setningsgåte ordgåte") && <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>}
+                {entryKinds.filter(block=>matchesCompetition(blockNames[block])).map(block=>(
                   <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(draft,block)===0} onClick={() => add(block)}><Icon name={blockIcons[block]} size={16} />{blockNames[block]}</button>
                 ))}
+                {!matchesCompetition("Quiz") && !matchesCompetition("Setningsgåte ordgåte") && !entryKinds.some(block=>matchesCompetition(blockNames[block])) && <p className="field-help">Ingen konkurranser heter «{competitionQuery.trim()}».</p>}
               </div>
             </div>
             {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("sentence") && entryKinds.every(block=>remainingBlocks(draft,block)===0) && (

@@ -21,7 +21,7 @@ export function restoreStagedMedia(server:AppData,current:AppData,pending:Set<st
 
 /** Kommentarene på konkurranser med innsending (tall, utfordring, memory, puslespill). */
 export function entryNotes(payload: Door): AuthorNote[] {
-  return [payload.number, payload.challenge, payload.memory, payload.puzzle, payload.collect, payload.reaction, payload.steal, payload.either, payload.whack, payload.spot, payload.luck, payload.shell, payload.rps].filter((value): value is NonNullable<typeof value> => !!value);
+  return [payload.number, payload.challenge, payload.memory, payload.puzzle, payload.collect, payload.reaction, payload.steal, payload.either, payload.whack, payload.spot, payload.luck, payload.shell, payload.rps, payload.tower, payload.punch, payload.ring, payload.rhythm, payload.bid].filter((value): value is NonNullable<typeof value> => !!value);
 }
 
 /** Etter at vedleggene er tatt ut: memorykort og reaksjonsfigur får et symbol til bildet er lastet opp. */

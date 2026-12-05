@@ -145,6 +145,11 @@ export const DOOR_BLOCKS = [
   "luck",
   "shell",
   "rps",
+  "tower",
+  "punch",
+  "ring",
+  "rhythm",
+  "bid",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -175,6 +180,11 @@ export const blockNames: Record<DoorBlockKind, string> = {
   luck: "Prøv lykken",
   shell: "Følg koppen",
   rps: "Stein, saks, papir",
+  tower: "Tårn",
+  punch: "Slå nissen",
+  ring: "Trykk",
+  rhythm: "Rytme",
+  bid: "Hemmelig bud",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -257,6 +267,16 @@ export interface Door {
   rps?: { maxScore?: number } & AuthorNote;
   /** Premie til de beste (1. plass alene eller topp 2–10, etter poengene den dagen eller sammenlagt etter dagen). Vises ikke i luka; vinnerne får den når dagen er over. */
   prize?: DoorPrize;
+  /** Tårn: en kloss glir fram og tilbake; trykk for å stable. Poeng = høyde / beste høyde i dag. */
+  tower?: { speed: TowerSpeed; maxScore?: number } & AuthorNote;
+  /** Slå nissen: trykk på nissen så mange ganger du klarer på tiden. Poeng = slag / flest slag i dag. */
+  punch?: { timeLimit: number; maxScore?: number } & AuthorNote;
+  /** Trykk: trykk når streken er over ballen. Poeng = treff / mulige treff på tiden. */
+  ring?: { timeLimit: number; maxScore?: number } & AuthorNote;
+  /** Rytme: trykk når brikkene er i ringene nederst (hold de lange). Poeng = treff / mulige på tiden. */
+  rhythm?: { timeLimit: number; maxScore?: number } & AuthorNote;
+  /** Hemmelig bud: by av egne poeng; høyeste bud i gruppen vinner potten (maxScore). groupSize mangler = alle mot alle. */
+  bid?: { groupSize?: number; maxScore?: number } & AuthorNote;
 }
 /** Premien: vanlig innhold (tekst, gavekort, bilde, lyd, video, lenke, kart, opplevelse, skrapelodd), ingen konkurranser. */
 export interface DoorPrize { places: number; /** «day»: dagens beste (standard). «total»: den som leder sammenlagt etter dagen. */ basis?: PrizeBasis; door: Door }
@@ -273,6 +293,20 @@ export const LUCK_GOLD = [7, 7, 3, 2, 1] as const;
 export const SHELL_SWAPS = [6, 9, 12, 15, 18] as const;
 export const SHELL_SPEED = [0.5, 0.4, 0.3, 0.22, 0.17] as const;
 export function gamblePoints(max: number, rounds: number) { return Math.round(max * GAMBLE_LADDER[Math.max(0, Math.min(GAMBLE_ROUNDS, rounds))] / 100); }
+export const TOWER_SPEEDS = ["low", "medium", "high"] as const;
+export type TowerSpeed = (typeof TOWER_SPEEDS)[number];
+/** Spilletid i Slå nissen, Trykk og Rytme. */
+export const PUNCH_LIMITS = [10, 15, 20, 30] as const;
+export const RING_LIMITS = [20, 30, 45, 60] as const;
+export const RHYTHM_LIMITS = [20, 30, 45, 60] as const;
+/** Trykk: mulige treff på tiden (samme som tjeneren): 120 grader i sekundet, 3 % raskere per vending (høyst 2,5 ganger), 100 grader i snitt. */
+export function ringPossible(seconds: number) {
+  let time = 0, count = 0;
+  for (let k = 0; k <= 3000; k++) { time += 100 / (120 * Math.min(2.5, 1 + 0.03 * k)); if (time <= Math.max(1, seconds)) count++; else break; }
+  return Math.max(1, count);
+}
+/** Rytme: mulige treff på tiden (samme som tjeneren): farten går fra 1,5 til 3,5 rader i sekundet. */
+export function rhythmPossible(seconds: number) { return Math.max(1, Math.floor(Math.max(1, seconds) * 2.5) - 1); }
 export const WHACK_GRIDS = [4, 9, 16, 25, 36] as const;
 export type WhackGrid = (typeof WHACK_GRIDS)[number];
 /** Spilletid i «Treff nissen» (45 og 60 godtas fortsatt for eldre luker, men tilbys ikke). */
@@ -870,6 +904,11 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.luck) inferred.push("luck");
   if (door.shell) inferred.push("shell");
   if (door.rps) inferred.push("rps");
+  if (door.tower) inferred.push("tower");
+  if (door.punch) inferred.push("punch");
+  if (door.ring) inferred.push("ring");
+  if (door.rhythm) inferred.push("rhythm");
+  if (door.bid) inferred.push("bid");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -922,6 +961,11 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "luck") delete next.luck;
   if (block === "shell") delete next.shell;
   if (block === "rps") delete next.rps;
+  if (block === "tower") delete next.tower;
+  if (block === "punch") delete next.punch;
+  if (block === "ring") delete next.ring;
+  if (block === "rhythm") delete next.rhythm;
+  if (block === "bid") delete next.bid;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -966,6 +1010,16 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.shell);
     case "rps":
       return Boolean(door.rps);
+    case "tower":
+      return Boolean(door.tower);
+    case "punch":
+      return Boolean(door.punch);
+    case "ring":
+      return Boolean(door.ring);
+    case "rhythm":
+      return Boolean(door.rhythm);
+    case "bid":
+      return Boolean(door.bid);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -1108,7 +1162,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps|tower|punch|ring|rhythm|bid)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -1148,7 +1202,11 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.reaction !== undefined && (!record(door.reaction) || !string(door.reaction.target, 3000) || !(door.reaction.target.startsWith("sym:") ? MEMORY_SYMBOLS.includes(door.reaction.target.slice(4) as MemorySymbol) : isImageSource(door.reaction.target)) ||
       !(REACTION_COUNTS as readonly number[]).includes(Number(door.reaction.count)))) return false;
     if (door.steal !== undefined && (!record(door.steal) || !scoreSetting(door.steal.maxScore))) return false;
-    for (const gamble of [door.luck, door.shell, door.rps]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
+    if (door.tower !== undefined && (!record(door.tower) || !(TOWER_SPEEDS as readonly string[]).includes(String(door.tower.speed)))) return false;
+    for (const [game, limits] of [[door.punch, PUNCH_LIMITS], [door.ring, RING_LIMITS], [door.rhythm, RHYTHM_LIMITS]] as const)
+      if (game !== undefined && (!record(game) || !(limits as readonly number[]).includes(Number(game.timeLimit)))) return false;
+    if (door.bid !== undefined && (!record(door.bid) || (door.bid.groupSize !== undefined && (!Number.isInteger(door.bid.groupSize) || Number(door.bid.groupSize) < 2 || Number(door.bid.groupSize) > 99)))) return false;
+    for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || !TEAM_COUNTS.includes(door.teams.count as TeamCount) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
@@ -1158,7 +1216,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       (door.spot.variant !== undefined && (!Number.isInteger(door.spot.variant) || Number(door.spot.variant) < 1 || Number(door.spot.variant) > SPOT_VARIANTS)) ||
       !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 3 || Number(door.spot.timeLimit) > 600)) return false;
     for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || ![4, 5, 6].includes(door.memory.size as number) || (door.memory.rows !== undefined && (door.memory.size === 6 || !MEMORY_ROWS[door.memory.size as 4 | 5].includes(door.memory.rows as MemoryRows))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as MemorySize, door.memory.rows as MemoryRows | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1289,7 +1347,7 @@ export function memoryRows(size: MemorySize, rows?: MemoryRows): number { return
 export function memoryPairs(size: MemorySize, rows?: MemoryRows): number { return size * memoryRows(size, rows) / 2; }
 export function defaultMemoryCards(size: MemorySize, rows?: MemoryRows): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps","tower","punch","ring","rhythm","bid"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 

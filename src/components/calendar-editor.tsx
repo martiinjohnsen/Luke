@@ -436,6 +436,7 @@ export function CalendarEditor({ id }: { id: string }) {
           calendar={calendar}
           door={calendar.doors.find((door) => door.day === editing)!}
           onSave={saveDoor}
+          memberCount={participants.data ? participants.data.participants.filter((person) => person.role !== "collaborator").length : undefined}
           onClose={() => setEditing(null)}
         />
       )}{" "}
@@ -672,7 +673,7 @@ function CalendarSettings({
 }
 
 /** Det i luka som avgjør poengene (konkurransene, uten forklaringer). Brukes til å varsle før en besvart luke endres. */
-const SCORED = ["questions", "showCalendarQuiz", "quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell"] as const;
+const SCORED = ["questions", "showCalendarQuiz", "quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid"] as const;
 const NOTES = new Set(["explanation", "explanationImage", "explanationAudio", "explanationVideo"]);
 function competitionSignature(door: Door): string {
   const strip = (value: unknown): unknown => Array.isArray(value) ? value.map(strip)

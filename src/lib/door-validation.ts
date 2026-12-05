@@ -25,7 +25,7 @@ export function validateDoor(door: Door): DoorIssues {
   }
   return issues;
 }
-const COMPETITIONS:string[]=["quiz","number","challenge","memory","puzzle","collect","reaction","steal","rps","either","whack","spot","luck","shell"];
+const COMPETITIONS:string[]=["quiz","number","challenge","memory","puzzle","collect","reaction","steal","rps","either","whack","spot","luck","shell","tower","punch","ring","rhythm","bid"];
 /** Feilene i premien (uten «prize/» foran). */
 export function prizeIssues(issues:DoorIssues):DoorIssues {
   return Object.fromEntries(Object.entries(issues).filter(([key])=>key.startsWith("prize/")).map(([key,value])=>[key.slice(6),value]));

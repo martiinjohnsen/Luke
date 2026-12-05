@@ -35,6 +35,7 @@ import { DoorQuizPlayer } from "./door-quiz-player";
 import { useParticipants } from "./calendar-participants";
 import { CompetitionOverview, YesterdayResults, hasCompetition } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
+import { BidBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { PrizeDialog, PrizeTransition, markPrizeSeen, unseenPrizes, usePrizes, type WonPrize } from "./prize-reveal";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
@@ -735,6 +736,16 @@ export function DoorReveal({
                 return payload.shell ? <ShellBlock key={block} door={payload} calendar={calendar} /> : null;
               case "rps":
                 return payload.rps ? <RpsBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "tower":
+                return payload.tower ? <TowerBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "punch":
+                return payload.punch ? <PunchBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "ring":
+                return payload.ring ? <RingBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "rhythm":
+                return payload.rhythm ? <RhythmBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "bid":
+                return payload.bid ? <BidBlock key={block} door={payload} calendar={calendar} /> : null;
               case "teams":
                 // Lagkampen vises i konkurranseoversikten, ikke i luka.
                 return null;
