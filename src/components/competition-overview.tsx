@@ -937,7 +937,7 @@ function sentText(value?: string) {
 }
 /** Uleste innsendinger til utfordringen (eieren), per dag eller totalt. */
 export function unseenChallenges(people: readonly Participant[], day?: number, seen?: ReadonlySet<string>) {
-  return people.reduce((sum, person) => sum + (person.entries ?? []).filter((entry) => entry.block === "challenge" && entry.seen === false && (day === undefined || entry.day === day) && !seen?.has(`${person.id}:${entry.day}`)).length, 0);
+  return people.reduce((sum, person) => sum + (person.entries ?? []).filter((entry) => entry.block === "challenge" && entry.seen === false && !entry.rank && entry.score == null && (day === undefined || entry.day === day) && !seen?.has(`${person.id}:${entry.day}`)).length, 0);
 }
 /**
  * Eieren vurderer innsendingene til dagens utfordring. Øverst (over en strek): det som ikke er vurdert ennå, nye med ramme.
@@ -956,7 +956,16 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { 
     return submitted.some((item) => item.entry.score != null) && !submitted.some((item) => item.entry.rank) ? "points" : "rank";
   });
   const [localSeen, setLocalSeen] = useState<Set<string>>(new Set());
-  const isNew = (id: string) => byId.get(id)?.entry.seen === false && !seen.has(`${id}:${day}`) && !localSeen.has(id);
+  // Ny: ikke åpnet, rangert eller gitt poeng ennå.
+  const isNew = (id: string) => byId.get(id)?.entry.seen === false && !byId.get(id)?.entry.rank && byId.get(id)?.entry.score == null && !seen.has(`${id}:${day}`) && !localSeen.has(id);
+  // Å rangere eller gi poeng teller også som sett.
+  function markSeen(ids: string[]) {
+    const fresh = ids.filter(isNew);
+    if (!fresh.length) return;
+    setLocalSeen((previous) => new Set([...previous, ...fresh]));
+    onSeen(fresh.map((id) => `${id}:${day}`));
+    if (user && !fresh.some((id) => id.startsWith("example-"))) void rpcForUser(user.id, "see_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: fresh }).then(({ error }) => { if (!error) onChanged?.(); });
+  }
   // Plasseringen (under streken): rangerte etter plass, deretter de som er sett men ikke rangert (eldste først).
   const [order, setOrder] = useState<string[]>(() => [
     ...submitted.filter((item) => item.entry.rank).sort((a, b) => a.entry.rank! - b.entry.rank!).map((item) => item.person.id),
@@ -971,6 +980,7 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { 
   const example = (id: string) => id.startsWith("example-") || !user;
   function saveOrder(next: string[], wait = 700) {
     clearTimeout(saveTimer.current);
+    markSeen(next);
     if (!user || next.some(example)) return;
     saveTimer.current = setTimeout(() => {
       void rpcForUser(user.id, "order_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: next }).then(({ error }) => { if (error) setError(authMessage(error)); else { setError(""); onChanged?.(); } });
@@ -1001,17 +1011,14 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { 
   }
   async function saveScore(id: string, value: number | null) {
     setScores((previous) => ({ ...previous, [id]: value }));
+    markSeen([id]);
     if (example(id)) return;
     const { error } = await rpcForUser(user!.id, "score_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_user: id, p_score: value });
     if (error) setError(authMessage(error)); else { setError(""); onChanged?.(); }
   }
   function toggle(id: string) {
     setOpen((previous) => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-    if (isNew(id)) {
-      setLocalSeen((previous) => new Set([...previous, id]));
-      onSeen([`${id}:${day}`]);
-      if (!example(id)) void rpcForUser(user!.id, "see_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: [id] }).then(({ error }) => { if (!error) onChanged?.(); });
-    }
+    markSeen([id]);
     // Rangering: en innsending som åpnes for første gang, legges nederst i plasseringen.
     if (mode === "rank" && !order.includes(id)) { const next = [...order, id]; setOrder(next); saveOrder(next); }
   }
