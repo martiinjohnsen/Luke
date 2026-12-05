@@ -524,3 +524,6 @@ html[data-theme="dark"] .picker-list { background: var(--lift); border-color: tr
 html[data-theme="dark"] .challenge-ranking { background: transparent !important; border-color: transparent !important; }
 html[data-theme="dark"] .challenge-card { background: var(--lift); border: 1px solid #ffffff0f; box-shadow: none; }
 html[data-theme="dark"] .challenge-row.is-new .challenge-card { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--lift)); }
+/* Ny hilsen (mørk): lilla ramme rundt kortet og knappen, som i lys modus */
+html[data-theme="dark"] .participant-card.has-new { border-color: color-mix(in srgb, var(--primary) 60%, transparent) !important; }
+html[data-theme="dark"] .participant-greeting.is-new:not(:disabled) { border: 2px solid var(--primary) !important; background-color: color-mix(in srgb, var(--primary) 14%, var(--lift)) !important; }
