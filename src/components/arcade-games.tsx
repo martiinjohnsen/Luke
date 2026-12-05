@@ -101,7 +101,9 @@ function layerColor(index: number) {
 }
 function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className }: { slab: Slab; bottom: number; top: number; color: string; ribbon?: string | null; bow?: boolean; className?: string }) {
   const { x, z, w, d } = slab;
-  const band = 0.075, cx = slab.rx ?? x + w / 2, cz = slab.rz ?? z + d / 2;
+  // Båndet og sløyfa blir mindre når gaven blir smal (ellers stikker de ut).
+  const small = Math.min(w, d), band = Math.min(0.075, small * 0.16), cx = slab.rx ?? x + w / 2, cz = slab.rz ?? z + d / 2;
+  const bowScale = Math.max(0.25, Math.min(1, small / 0.7));
   const quad = (points: [number, number, number][]) => points.map(([px, py, pz]) => iso(px, py, pz)).join(" ");
   const shade = (base: string, amount: number) => `color-mix(in srgb, ${base} ${amount}%, #000)`;
   const bx0 = Math.max(x, cx - band), bx1 = Math.min(x + w, cx + band), bz0 = Math.max(z, cz - band), bz1 = Math.min(z + d, cz + band);
@@ -117,7 +119,7 @@ function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className
       {alongX && <polygon points={quad([[bx0, top, z], [bx1, top, z], [bx1, top, z + d], [bx0, top, z + d]])} style={{ fill: ribbon! }} />}
       {alongZ && <polygon points={quad([[x, top, bz0], [x + w, top, bz0], [x + w, top, bz1], [x, top, bz1]])} style={{ fill: ribbon! }} />}
       {/* Sløyfe på toppen (bare når midten av båndet er på denne biten) */}
-      {bow && alongX && alongZ && <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`} style={{ fill: ribbon! }}>
+      {bow && alongX && alongZ && small > 0.08 && <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)}) scale(${bowScale.toFixed(2)})`} style={{ fill: ribbon! }}>
         <path d="M0 0c-6-10-17-11-17-3 0 6 10 6 17 3Z" />
         <path d="M0 0c6-10 17-11 17-3 0 6-10 6-17 3Z" />
         <path d="M0 0c-3 5-8 10-11 12M0 0c3 5 8 10 11 12" stroke={ribbon!} strokeWidth="3" strokeLinecap="round" fill="none" />
@@ -216,7 +218,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
                 <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
-                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} bowOnTop={!playing} />
+                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} bowOnTop />
                 {playing && <Box slab={moving} bottom={height} top={height + LAYER} color={layerColor(count + 1)} bow />}
                 {fallingGroup(false)}
               </g>
