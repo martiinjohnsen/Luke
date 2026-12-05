@@ -336,6 +336,8 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
 
 /* ---------------- Trykk ---------------- */
 const RING_HIT = 12, RING_OVER = 26;
+/** Julekula ligger litt innenfor midten av feltet, så den med hetta ser midtstilt ut. */
+const BAUBLE_R = 100;
 const norm = (angle: number) => ((angle % 360) + 540) % 360 - 180;
 type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
 /** Ny ball: lenger unna jo fortere streken går, aldri helt inntil (snittet er det tjeneren regner med). */
@@ -373,7 +375,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
       if (norm(s.ball - s.line) * s.dir < -RING_OVER) judge(false);
     }
     const at = (angle: number, radius: number) => [150 + radius * Math.cos((angle * Math.PI) / 180), 150 + radius * Math.sin((angle * Math.PI) / 180)];
-    const [bx, by] = at(s.ball, 104);
+    const [bx, by] = at(s.ball, BAUBLE_R);
     // Kula henger alltid likt (oppheng utover), og juletreet går rundt med toppen utover.
     ballRef.current?.setAttribute("transform", `translate(${bx.toFixed(1)} ${by.toFixed(1)}) rotate(${(s.ball + 90).toFixed(1)})`);
     treeRef.current?.setAttribute("transform", `rotate(${s.line.toFixed(2)} 150 150)`);
@@ -395,7 +397,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   if (!game.done && game.startedAt === null) return notStarted("ring", game, limit, readOnly);
   const s = state.current, t = play();
   const point = (angle: number, radius: number) => ({ x: 150 + radius * Math.cos((angle * Math.PI) / 180), y: 150 + radius * Math.sin((angle * Math.PI) / 180) });
-  const ball = point(s.ball, 104);
+  const ball = point(s.ball, BAUBLE_R);
   const flash = shown.flash && performance.now() - shown.flash.at < 350 ? shown.flash : null;
   const done = game.done?.value;
   const playing = game.running && t < limit;
@@ -412,7 +414,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
               <circle cx="150" cy="150" r="104" className="ring-track" />
               <circle cx="150" cy="150" r="68" className="ring-time-track" />
               <circle ref={arcRef} cx="150" cy="150" r="68" className="ring-time" strokeDasharray={`${(inner * share).toFixed(1)} ${inner.toFixed(1)}`} transform="rotate(-90 150 150)" />
-              {playing && flash && (() => { const p = point(flash.angle, 104); return <circle key={flash.at} cx={p.x} cy={p.y} r="16" className={`ring-pop${flash.ok ? " is-hit" : " is-miss"}`} />; })()}
+              {playing && flash && (() => { const p = point(flash.angle, BAUBLE_R); return <circle key={flash.at} cx={p.x} cy={p.y} r="16" className={`ring-pop${flash.ok ? " is-hit" : " is-miss"}`} />; })()}
               {/* Julekula man skal treffe (kalenderfargen) */}
               <g ref={ballRef} transform={`translate(${ball.x.toFixed(1)} ${ball.y.toFixed(1)}) rotate(${(s.ball + 90).toFixed(1)})`}>
                 <circle r="12.5" className="ring-bauble" />
@@ -426,7 +428,6 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
                 <polygon points="240,141 259,150 240,159" fill="#2f7a4b" />
                 <polygon points="248,143 265,150 248,157" fill="#378a55" />
                 <polygon points="255,145 270,150 255,155" fill="#3f9960" />
-                <polygon points="275,150 271.5,148.6 272.6,146.4 270.4,147.8 268.8,146.2 269.4,148.6 267.6,150 269.4,151.4 268.8,153.8 270.4,152.2 272.6,153.6 271.5,151.4" fill="#f3c843" />
               </g>
               {t >= 0 && <text x="150" y="166" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}</text>}
             </svg>
