@@ -590,7 +590,6 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
               <NoteLayer key={game.startedAt ?? 0} notes={notes} rows={rows} layer={layer} clip={clip} />
               {/* Holder du inne en lang gave, spruter det tett og hele tiden ut av feltet. */}
               {holding.map((lane) => <g key={`h${lane}`} className="rhythm-fountain" style={{ color: LANE_COLORS[lane] }}>
-                <circle cx={lane * 100 + 50} cy={HIT} r="34" className="rhythm-glow" fill="currentColor" />
                 {SPRAY.map((drop, i) => <circle key={i} cx={lane * 100 + 50 + drop.x0} cy={HIT - 10} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDelay: `${drop.delay}ms`, animationDuration: `${drop.time}ms` }} />)}
               </g>)}
               {/* Treff: dråper i ulike størrelser spruter langt. */}
