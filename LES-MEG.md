@@ -2309,3 +2309,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v392: Rytme: kombo (treff på rad, nullstilles ved bom) under poengene, som står litt høyere; hvit i mørk modus. Cachen `luke-shell-2026-12-05-rhythm-combo-v392`.
 - v393: Rytme: gnistene er fjernet; bare sprut (dråper og ring) ved treff og hold. Cachen `luke-shell-2026-12-05-no-sparks-v393`.
 - v394: Mørk modus: boksene øverst i Hemmelig bud og Midten skiller seg mer ut (lysere grå, tydeligere kant, svak skygge; ikke lilla). Cachen `luke-shell-2026-12-05-bid-boxes2-v394`.
+- v395: Rytme: ringen som slo ut ved treff er fjernet; bare dråpene spruter. Cachen `luke-shell-2026-12-05-no-ring-v395`.

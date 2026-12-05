@@ -593,9 +593,8 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
                 <circle cx={lane * 100 + 50} cy={HIT} r="34" className="rhythm-glow" fill="currentColor" />
                 {SPRAY.map((drop, i) => <circle key={i} cx={lane * 100 + 50 + drop.x0} cy={HIT - 10} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDelay: `${drop.delay}ms`, animationDuration: `${drop.time}ms` }} />)}
               </g>)}
-              {/* Treff: en ring slår ut, og dråper i ulike størrelser spruter langt. */}
+              {/* Treff: dråper i ulike størrelser spruter langt. */}
               {splashes.map((item) => <g key={item.id} className="rhythm-splash" style={{ color: LANE_COLORS[item.lane] }}>
-                <circle cx={item.lane * 100 + 50} cy={HIT} r="22" className="rhythm-shock" />
                 {BURST.map((drop, i) => <circle key={i} cx={item.lane * 100 + 50} cy={HIT} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDuration: `${drop.time}ms` }} />)}
               </g>)}
               <text x="150" y="28" textAnchor="middle" className="rhythm-score">{shown}</text>
