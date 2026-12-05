@@ -551,3 +551,5 @@ html[data-theme="dark"] .team-board.is-result .team-card.is-winner { border-colo
    Kalendertemaene (.theme-*) setter sin egen farge lenger inn og overstyrer denne. */
 html[data-theme="dark"] { --theme-color: #9a83b4; --theme-pale: #2e2735; }
 html[data-theme="dark"] .competition-entry .missing-today span { color: var(--primary); }
+/* Konkurranseikonene: lys nok mot mørk bakgrunn, uansett kalenderfarge. */
+html[data-theme="dark"] .competition-mark { color: color-mix(in srgb, var(--theme-color, var(--primary)) 55%, #ffffff); }
