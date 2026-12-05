@@ -422,7 +422,7 @@ function useGameClock(limit: number, running: boolean) {
   }, [running]);
   return now;
 }
-function GameStart({ block, limit, onStart, busy, error, scoring, loading = false }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring; loading?: boolean }) {
+function GameStart({ block, limit, onStart, busy, error, scoring, loading = false, centered = false }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring; loading?: boolean; /** Spillet ruller selv fram (puslespillet ved stokkingen). */ centered?: boolean }) {
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Bildet stokkes først, og tiden starter når bitene er stokket. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
@@ -430,7 +430,7 @@ function GameStart({ block, limit, onStart, busy, error, scoring, loading = fals
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
     <div className="timed-quiz timed-quiz-start">
-      <button type="button" className="timed-quiz-tap" disabled={busy || loading} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); centerCompetition(block); }}>
+      <button type="button" className="timed-quiz-tap" disabled={busy || loading} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); if (!centered) centerCompetition(block); }}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : loading ? "Laster bildene …" : gameStartText[block]}</strong>
         <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "whack" ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>
@@ -666,7 +666,9 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const puzzle = door.puzzle!;
   const size = puzzle.size, count = size * size, limit = puzzle.timeLimit;
   const game = useTimedGame(calendar, door, "puzzle", limit, readOnly, given);
-  const centerRef = useCenterOnStart(game.running);
+  // Startet med stokkingen: den har allerede rullet fram til spillet, så ikke rull igjen når tiden starter.
+  const introStarted = useRef(false);
+  const centerRef = useCenterOnStart(game.running && !introStarted.current);
   const imagesReady = usePreloadedImages([puzzle.image]);
   const media = useMedia(puzzle.image);
   const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
@@ -679,6 +681,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   async function startShuffled() {
     const order = shuffled(count, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
     introOrder.current = order;
+    introStarted.current = true;
     setIntro({ order, moving: false });
     requestAnimationFrame(() => requestAnimationFrame(() => introRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })));
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -692,7 +695,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     if (game.startedAt !== null) setIntro(null);
   }, [game.startedAt, count]);
   // Starten feilet: tilbake til startknappen.
-  useEffect(() => { if (game.failure || game.error) { setIntro(null); introOrder.current = null; } }, [game.failure, game.error]);
+  useEffect(() => { if (game.failure || game.error) { setIntro(null); introOrder.current = null; introStarted.current = false; } }, [game.failure, game.error]);
   useEffect(() => { if (game.running) game.saveProgress({ tiles }); }, [tiles.join(",")]);
   const solved = tiles.every((tile, index) => tile === index);
   useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; void game.finish(); } }, [solved, game.running]);
@@ -740,7 +743,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
         </div>
       </Section>
     );
-    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={startShuffled} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
+    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={startShuffled} centered busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
   }
   return (
     <Section readOnly={readOnly} block="puzzle" title="Puslespill">
