@@ -573,3 +573,4 @@ html[data-theme="dark"] .ring-board .game-combo { fill: #fff; }
 html[data-theme="dark"] .bid-facts > div { background: var(--lift, #2a292f); border-color: #ffffff0d; }
 /* Tårn: tallet og kombo i hvitt (som poengene i de andre spillene). */
 html[data-theme="dark"] .tower-board :is(.tower-count, .game-combo) { fill: #fff; }
+html[data-theme="dark"] .rhythm-board .game-combo { fill: #fff; }

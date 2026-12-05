@@ -523,7 +523,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const holds = useRef(new Map<number, number>());
   const score = useRef(0);
   const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [pressed, setPressed] = useState<number[]>([]), [shown, setShown] = useState(0);
-  const [splashes, setSplashes] = useState<Splash[]>([]);
+  const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
   const splashId = useRef(0);
   const layer = useRef<SVGGElement>(null), board = useRef<HTMLDivElement>(null);
   const clip = `rhythm-cut-${door.day}`;
@@ -538,10 +538,10 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const hit = (index: number, points: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
-    game.saveProgress({ moves: score.current }); splash(notes[index].lane);
+    game.saveProgress({ moves: score.current }); splash(notes[index].lane); setCombo((value) => value + 1);
   };
   const miss = (index: number) => {
-    judged.current.set(index, "miss");
+    judged.current.set(index, "miss"); setCombo(0);
     const element = noteElement(index); if (element) { element.removeAttribute("clip-path"); element.setAttribute("opacity", "0.25"); }
   };
   const playTime = () => game.elapsedNow() - LEAD;
@@ -605,7 +605,8 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
                 {BURST.map((drop, i) => <circle key={i} cx={item.lane * 100 + 50} cy={HIT} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDuration: `${drop.time}ms` }} />)}
                 {BURST_SPARKS.map((spark, i) => <path key={`s${i}`} className="rhythm-spark is-burst" d={`M${item.lane * 100 + 50 + spark.x} ${HIT + spark.y}l${spark.dx} ${spark.dy}`} />)}
               </g>)}
-              <text x="150" y="34" textAnchor="middle" className="rhythm-score">{shown}</text>
+              <text x="150" y="28" textAnchor="middle" className="rhythm-score">{shown}</text>
+              <Combo value={combo} x={150} y={50} />
             </svg>
             {running && <Countdown value={count} />}
             <div className="rhythm-lanes">
