@@ -784,7 +784,7 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
           <Icon name="tap" size={34} />
           <strong>Trykk for å starte Midten</strong>
           <span className="timed-quiz-limit"><Icon name="middle" size={15} />{pot} poeng i midten</span>
-          <span className="timed-quiz-warning">Velg et tall fra 1 til 100. Den med lavest og den med høyest tall får 0 poeng, alle andre får poengene. Ingen ser tallene før alle har valgt eller dagen er over.</span>
+          <span className="timed-quiz-warning">Velg et tall. Den med det høyeste eller laveste tallet taper, resten får poeng. Du vil altså ha et tall i midten. Ingen ser tallene før alle har valgt eller dagen er over.</span>
         </button>
       </div>
     </Section>
