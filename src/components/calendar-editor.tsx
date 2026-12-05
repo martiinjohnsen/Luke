@@ -11,6 +11,8 @@ import { ShareDialog } from "./share-dialog";
 import { CalendarDeleteDialog } from "./calendar-delete-dialog";
 import { Dialog } from "./dialog";
 import { AvatarFigure } from "./avatar";
+import { sendReminder } from "./push-prompt";
+import { useAccount } from "./account-provider";
 import { AutoTextarea } from "./auto-textarea";
 import { AppearancePicker } from "./appearance-picker";
 import { OwnerParticipants, useParticipants } from "./calendar-participants";
@@ -60,7 +62,8 @@ export function CalendarEditor({ id }: { id: string }) {
     [confirmDelete, setConfirmDelete] = useState(false),
     [share, setShare] = useState(false),
     [competition, setCompetition] = useState(false),
-    [missingOpen, setMissingOpen] = useState(false);
+    [missingOpen, setMissingOpen] = useState(false),
+    [reminding, setReminding] = useState(false);
   const [shareOrder, setShareOrder] = useState<string>();
   useEffect(() => {
     const query = new URL(location.href).searchParams;
@@ -69,10 +72,24 @@ export function CalendarEditor({ id }: { id: string }) {
       setShare(true);
     }
   }, [id]);
+  const account = useAccount();
   const participants=useParticipants(id,store.cloud && !!calendar && !isReceived(calendar));
   // Nye innsendinger til dagens utfordring som eieren ikke har sett (vises på «Konkurranseoversikt»).
   // Hvem mangler i dag: deltakere som ikke har fullført dagens konkurranse.
   const missing=participants.data?.todayCompetition ? (participants.data.participants ?? []).filter((person) => person.role !== "collaborator" && !person.todayDone) : [];
+  async function remind() {
+    if (!account.user) return;
+    setReminding(true);
+    try {
+      const result = await sendReminder(account.user.id, id, missing.map((person) => person.id));
+      const parts = [result.sent ? `Påminnelse sendt til ${result.sent} ${result.sent === 1 ? "person" : "personer"}.` : "Ingen påminnelser ble sendt."];
+      if (result.waiting) parts.push(`${result.waiting} fikk en påminnelse for under to timer siden.`);
+      if (result.missing) parts.push(`${result.missing} har ikke slått på varsler.`);
+      store.toast(parts.join(" "));
+      if (result.sent) setMissingOpen(false);
+    } catch (error) { store.toast(error instanceof Error ? error.message : "Påminnelsen kunne ikke sendes."); }
+    finally { setReminding(false); }
+  }
   const newEntries=unseenChallenges((participants.data?.participants ?? []).filter((person) => person.role !== "collaborator"));
   // Varselet på forsiden (#utfordring-dag-person) eller «N nye»: åpner oversikten på innsendingen når deltakerne er hentet.
   const [focus, setFocus] = useState<EntryFocus | null>(null);
@@ -242,11 +259,11 @@ export function CalendarEditor({ id }: { id: string }) {
       {missingOpen && (
         <Dialog title="Mangler i dag" onClose={() => setMissingOpen(false)}>
           <div className="dialog-content missing-today-dialog">
-            <p className="field-help">{missing.length ? `${missing.length} av ${(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator").length} har ikke fullført dagens konkurranse.` : "Alle har fullført dagens konkurranse."}</p>
+            <p className="field-help">{missing.length ? `${missing.length} av ${(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator").length} har ikke fullført dagens konkurranse.` : "Alle har fullført dagens konkurranse."} Påminnelsen kommer som et varsel hos dem som har slått på varsler.</p>
             {missing.length > 0 && <ul className="missing-today-list">{missing.map((person) => <li key={person.id}><AvatarFigure className="leaderboard-avatar" value={person.avatar} seed={person.name} /><span>{person.name}</span></li>)}</ul>}
             <div className="dialog-actions">
               <button type="button" className="button secondary" onClick={() => setMissingOpen(false)}>Lukk</button>
-              <button type="button" className="button primary" disabled title="Kommer snart">Send påminnelse</button>
+              <button type="button" className="button primary" disabled={!missing.length || reminding} onClick={() => void remind()}>{reminding ? "Sender …" : "Send påminnelse"}</button>
             </div>
           </div>
         </Dialog>

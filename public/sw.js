@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-05-preview-date-v356";
+const CACHE = "luke-shell-2026-12-05-push-v357";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -98,4 +98,27 @@ self.addEventListener("fetch", (event) => {
       })(),
     );
   }
+});
+/* Push-varsler: vis varselet, og åpne (eller vis) appen på riktig side ved trykk. */
+self.addEventListener("push", (event) => {
+  let message = { title: "Luke", body: "", url: "/calendars", tag: undefined };
+  try { message = { ...message, ...(event.data ? event.data.json() : {}) }; } catch { /* Ugyldig innhold: vis standardvarselet. */ }
+  event.waitUntil(self.registration.showNotification(message.title, {
+    body: message.body,
+    icon: "/icons/luke-192-v4.png",
+    badge: "/icons/luke-192-v4.png",
+    tag: message.tag,
+    data: { url: message.url },
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/calendars", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (open) { await open.focus(); if ("navigate" in open) await open.navigate(target.href).catch(() => {}); return; }
+    await self.clients.openWindow(target.href);
+  })());
 });

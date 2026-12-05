@@ -57,6 +57,7 @@ export type IconName =
   | "cards"
   | "puzzle"
   | "mallet"
+  | "bell"
   | "spot"
   | "letters"
   | "clover"
@@ -217,6 +218,7 @@ const paths: Record<IconName, React.ReactNode> = {
   scissors: <><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><path d="M14.8 14.8 20 20"/></>,
   pair: <><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5"/><path d="M13.6 14.6c.7-.4 1.5-.6 2.4-.6 3.1 0 5.5 2.3 5.5 5.5"/></>,
   coins: <><ellipse cx="9" cy="6" rx="5.5" ry="2.4"/><path d="M3.5 6v3.6c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V6"/><path d="M3.5 9.6v3.6c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15.5" cy="14.2" rx="5" ry="2.2"/><path d="M10.5 14.2v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4"/></>,
+  bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></>,
   mallet: <g transform="rotate(-28 12 12)"><rect x="4.5" y="3.5" width="15" height="6.5" rx="2"/><path d="M9.5 3.5v6.5M14.5 3.5v6.5"/><path d="M12 10v11"/></g>,
   spot: <><rect x="2.5" y="4.5" width="8.5" height="15" rx="2"/><rect x="13" y="4.5" width="8.5" height="15" rx="2"/><circle cx="17.25" cy="9.5" r="1.7"/><circle cx="6.75" cy="9.5" r="1.7"/><path d="M15.2 15h4.1M4.7 15h4.1"/></>,
   clover: <><rect x="9.5" y="4" width="11" height="16" rx="2"/><path d="M9.5 6.6 5.3 7.4a1.8 1.8 0 0 0-1.4 2.1l1.6 8.6a1.8 1.8 0 0 0 2.1 1.4l1.9-.35"/><path d="M15 8.6l1.1 2.2 2.4.35-1.75 1.7.42 2.4L15 14.1l-2.17 1.15.42-2.4-1.75-1.7 2.4-.35Z" fill="currentColor" stroke="none"/></>,

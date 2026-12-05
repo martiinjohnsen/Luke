@@ -1,0 +1,69 @@
+"use client";
+import { useEffect, useState } from "react";
+import { rpcForUser, supabase } from "@/lib/cloud/client";
+import { useAccount } from "./account-provider";
+import { Icon } from "./icons";
+
+const DISMISSED = "luke:push-dismissed";
+export function pushSupported() {
+  return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+}
+/** Abonnerer denne enheten og lagrer abonnementet på kontoen. Må startes av et trykk (krav på iPhone). */
+export async function enablePush(userId: string, ask = true): Promise<boolean> {
+  if (!pushSupported()) return false;
+  const permission = ask ? await Notification.requestPermission() : Notification.permission;
+  if (permission !== "granted") return false;
+  const registration = await navigator.serviceWorker.ready;
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    const response = await fetch("/api/push/key");
+    const { key } = await response.json() as { key?: string };
+    if (!key) return false;
+    const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
+    subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
+  }
+  const json = subscription.toJSON();
+  const { error } = await rpcForUser(userId, "save_luke_push", { p_endpoint: json.endpoint, p_p256dh: json.keys?.p256dh, p_auth: json.keys?.auth });
+  return !error;
+}
+
+/** Spør om varsler (kort øverst). Har enheten allerede sagt ja, lagres abonnementet stille på kontoen. */
+export function PushPrompt() {
+  const { user } = useAccount();
+  const [show, setShow] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!user || !pushSupported()) return;
+    if (Notification.permission === "granted") { void enablePush(user.id, false).catch(() => {}); return; }
+    let dismissed = false;
+    try { dismissed = Number(localStorage.getItem(DISMISSED) ?? 0) > Date.now() - 1000 * 60 * 60 * 24 * 7; } catch { /* Vis kortet. */ }
+    setShow(Notification.permission === "default" && !dismissed);
+  }, [user?.id]);
+  if (!show || !user) return null;
+  async function turnOn() {
+    setBusy(true); setFailed(false);
+    try { const ok = await enablePush(user!.id); if (ok || Notification.permission !== "default") setShow(false); else setFailed(true); }
+    catch { setFailed(true); } finally { setBusy(false); }
+  }
+  return (
+    <div className="push-prompt" role="region" aria-label="Varsler">
+      <Icon name="bell" size={18} />
+      <p><strong>Slå på varsler</strong><span>{failed ? "Varsler kunne ikke slås på. Prøv igjen." : "Få beskjed når dagens luke venter på deg."}</span></p>
+      <button type="button" className="button secondary small-button" onClick={() => { try { localStorage.setItem(DISMISSED, String(Date.now())); } catch {} setShow(false); }}>Ikke nå</button>
+      <button type="button" className="button primary small-button" disabled={busy} onClick={() => void turnOn()}>{busy ? "Slår på …" : "Slå på"}</button>
+    </div>
+  );
+}
+
+/** Eieren sender en påminnelse til de valgte deltakerne (bare de som har slått på varsler, høyst hver andre time). */
+export async function sendReminder(userId: string, calendarId: string, userIds: string[]) {
+  const { data, error } = await supabase().auth.getSession();
+  if (error || !data.session || data.session.user.id !== userId) throw new Error("Innloggingen har endret seg. Åpne siden på nytt.");
+  const response = await fetch("/api/push/remind", {
+    method: "POST", cache: "no-store", signal: AbortSignal.timeout(45000),
+    headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ calendarId, userIds }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Påminnelsen kunne ikke sendes. Prøv igjen.");
+  return result as { sent: number; waiting: number; missing: number };
+}

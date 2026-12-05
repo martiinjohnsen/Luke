@@ -1,4 +1,5 @@
 "use client";
+import { PushPrompt } from "./push-prompt";
 import { useState } from "react";
 import Link from "next/link";
 import { useStore } from "./provider";
@@ -39,6 +40,7 @@ export function CalendarLibrary() {
           {!cloud && <p>Logg inn for å komme i gang.</p>}
         </div>
       </div>
+      {cloud && <PushPrompt />}
       <section className="hero library-hero" aria-label="Opprett kalender">
         <div className="hero-copy">
           <h2>
