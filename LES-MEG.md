@@ -2307,3 +2307,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v390: Tårn: ingen sløyfe på gavene (bare bånd i kryss). Cachen `luke-shell-2026-12-05-no-bow-v390`.
 - v391: Mørk modus: tallet og kombo i Tårn er hvite. Cachen `luke-shell-2026-12-05-tower-white-v391`.
 - v392: Rytme: kombo (treff på rad, nullstilles ved bom) under poengene, som står litt høyere; hvit i mørk modus. Cachen `luke-shell-2026-12-05-rhythm-combo-v392`.
+- v393: Rytme: gnistene er fjernet; bare sprut (dråper og ring) ved treff og hold. Cachen `luke-shell-2026-12-05-no-sparks-v393`.

@@ -504,14 +504,9 @@ const SPRAY = Array.from({ length: 34 }, (_, i) => {
   const angle = Math.PI * (1.08 + jitter(i) * 0.84), reach = 50 + jitter(i + 40) * 70;
   return { x0: (jitter(i + 7) - 0.5) * 40, dx: Math.cos(angle) * reach, dy: Math.sin(angle) * reach - 10, r: 2.5 + jitter(i + 3) * 5, delay: Math.round(jitter(i + 11) * 420), time: Math.round(320 + jitter(i + 19) * 220) };
 });
-const SPARKS = Array.from({ length: 10 }, (_, i) => ({ x: (jitter(i + 50) - 0.5) * 60, y: -jitter(i + 60) * 40, l: 4 + jitter(i + 70) * 6, delay: Math.round(jitter(i + 80) * 360) }));
 const BURST = Array.from({ length: 26 }, (_, i) => {
   const angle = (i / 26) * Math.PI * 2 + jitter(i + 90) * 0.4, reach = 50 + jitter(i + 100) * 70;
   return { dx: Math.cos(angle) * reach, dy: Math.sin(angle) * reach * 0.75 - 14, r: 2.5 + jitter(i + 110) * 6, time: Math.round(380 + jitter(i + 120) * 200) };
-});
-const BURST_SPARKS = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i / 12) * Math.PI * 2 + 0.2, near = 18 + jitter(i + 130) * 10;
-  return { x: Math.cos(angle) * near, y: Math.sin(angle) * near * 0.7, dx: Math.cos(angle) * 14, dy: Math.sin(angle) * 10 };
 });
 export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) {
   const limit = RHYTHM_LIMITS.includes(door.rhythm!.timeLimit as never) ? door.rhythm!.timeLimit : 30;
@@ -593,17 +588,15 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
               {[1, 2].map((lane) => <line key={lane} x1={lane * 100} x2={lane * 100} y1="0" y2={HEIGHT} className="rhythm-lane" />)}
               {LANE_COLORS.map((color, lane) => <rect key={lane} x={lane * 100 + 12} y={HIT - 26} width="76" height="52" rx="10" className={`rhythm-target${pressed.includes(lane) ? " is-pressed" : ""}${holding.includes(lane) ? " is-holding" : ""}`} style={{ stroke: color, color }} />)}
               <NoteLayer key={game.startedAt ?? 0} notes={notes} rows={rows} layer={layer} clip={clip} />
-              {/* Holder du inne en lang gave, spruter det tett og hele tiden ut av feltet, med gnister imellom. */}
+              {/* Holder du inne en lang gave, spruter det tett og hele tiden ut av feltet. */}
               {holding.map((lane) => <g key={`h${lane}`} className="rhythm-fountain" style={{ color: LANE_COLORS[lane] }}>
                 <circle cx={lane * 100 + 50} cy={HIT} r="34" className="rhythm-glow" fill="currentColor" />
                 {SPRAY.map((drop, i) => <circle key={i} cx={lane * 100 + 50 + drop.x0} cy={HIT - 10} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDelay: `${drop.delay}ms`, animationDuration: `${drop.time}ms` }} />)}
-                {SPARKS.map((spark, i) => <path key={`s${i}`} className="rhythm-spark" d={`M${lane * 100 + 50 + spark.x} ${HIT - 14 + spark.y}l${spark.l} ${-spark.l}`} style={{ animationDelay: `${spark.delay}ms` }} />)}
               </g>)}
-              {/* Treff: en ring slår ut, dråper i ulike størrelser spruter langt, og gnister knitrer. */}
+              {/* Treff: en ring slår ut, og dråper i ulike størrelser spruter langt. */}
               {splashes.map((item) => <g key={item.id} className="rhythm-splash" style={{ color: LANE_COLORS[item.lane] }}>
                 <circle cx={item.lane * 100 + 50} cy={HIT} r="22" className="rhythm-shock" />
                 {BURST.map((drop, i) => <circle key={i} cx={item.lane * 100 + 50} cy={HIT} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDuration: `${drop.time}ms` }} />)}
-                {BURST_SPARKS.map((spark, i) => <path key={`s${i}`} className="rhythm-spark is-burst" d={`M${item.lane * 100 + 50 + spark.x} ${HIT + spark.y}l${spark.dx} ${spark.dy}`} />)}
               </g>)}
               <text x="150" y="28" textAnchor="middle" className="rhythm-score">{shown}</text>
               <Combo value={combo} x={150} y={50} />
