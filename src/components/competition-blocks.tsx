@@ -439,7 +439,7 @@ export function GameStart({ block, limit, onStart, busy, error, scoring, loading
       <button type="button" className="timed-quiz-tap" disabled={busy || loading} onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; await onStart(); if (!centered) centerCompetition(block); }}>
         <Icon name="tap" size={34} />
         <strong>{busy ? "Starter …" : loading ? "Laster bildene …" : gameStartText[block]}</strong>
-        <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{block === "tower" ? "Ingen tidsfrist" : <>{COUNTED.includes(block) ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</>}</span>
+        {block !== "tower" && <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />{COUNTED.includes(block) ? "Spillet varer i" : "Du har"} {limit < 60 ? `${limit} sekunder` : clock(limit)}</span>}
         <span className="timed-quiz-warning">{warning}</span>
       </button>
       {error && <p className="form-error" role="alert">{error}</p>}

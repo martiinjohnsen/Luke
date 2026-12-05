@@ -2262,8 +2262,11 @@ html[data-theme="dark"] .gamble-choice {
   background-color: color-mix(in srgb, var(--tone) 12%, var(--surface, #25202a));
 }
 html[data-theme="dark"] .gamble-choice.is-go {
-  color: color-mix(in srgb, var(--tone) 60%, #e4d9ee);
-  background-color: color-mix(in srgb, var(--tone) 20%, var(--surface, #25202a));
+  /* «Start første runde» og «Spill videre»: lilla som i lys modus, ikke gull. */
+  --tone: var(--theme-color, var(--primary));
+  color: color-mix(in srgb, var(--tone) 30%, #f1ebf6);
+  background-color: color-mix(in srgb, var(--tone) 42%, var(--surface, #25202a));
+  border-color: color-mix(in srgb, var(--tone) 70%, transparent);
 }
 html[data-theme="dark"] .luck-card-back {
   box-shadow: 0 3px 8px #00000065;

@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-05-bid-frame-v361";
+const CACHE = "luke-shell-2026-12-05-games-round3-v362";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

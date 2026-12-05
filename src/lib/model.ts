@@ -309,8 +309,15 @@ export function ringPossible(seconds: number) {
   for (let k = 0; k <= 3000; k++) { time += ringDistance(k) / ringSpeed(k); if (time <= Math.max(1, seconds)) count++; else break; }
   return Math.max(1, count);
 }
-/** Rytme: mulige treff på tiden (samme som tjeneren): farten går fra 1,5 til 3,5 rader i sekundet. */
-export function rhythmPossible(seconds: number) { return Math.max(1, Math.floor(Math.max(1, seconds) * 2.5) - 1); }
+/** Rytme: farten øker fra 1,8 til 4,2 rader i sekundet over de første 75 % av tiden. De siste 2,5 sekundene kommer det ingen brikker. */
+export const RHYTHM_END = 2.5;
+export function rhythmProgress(t: number, limit: number) {
+  const a = 0.75 * limit, r0 = 1.8, r1 = 4.2;
+  if (t < 0) return r0 * t;
+  return t <= a ? r0 * t + ((r1 - r0) * t * t) / (2 * a) : r0 * a + ((r1 - r0) * a) / 2 + r1 * (t - a);
+}
+/** Rytme: mulige treff på tiden (én per rad, samme som tjeneren). */
+export function rhythmPossible(seconds: number) { return Math.max(1, Math.floor(rhythmProgress(Math.max(1, seconds - RHYTHM_END), seconds))); }
 export const WHACK_GRIDS = [4, 9, 16, 25, 36] as const;
 export type WhackGrid = (typeof WHACK_GRIDS)[number];
 /** Spilletid i «Treff nissen» (45 og 60 godtas fortsatt for eldre luker, men tilbys ikke). */
