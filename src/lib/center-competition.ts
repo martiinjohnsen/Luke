@@ -3,8 +3,10 @@ export function centerCompetition(element: Element | null) {
   if (!element) return;
   setTimeout(() => {
     if (!element.isConnected) return;
-    const tall = element.getBoundingClientRect().height > window.innerHeight * 0.85;
-    element.scrollIntoView({ block: tall ? "start" : "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    // Selve spillet (ikke overskriften over) midt på skjermen.
+    const target = element.querySelector(".timed-quiz.is-running") ?? element;
+    const tall = target.getBoundingClientRect().height > window.innerHeight * 0.85;
+    target.scrollIntoView({ block: tall ? "start" : "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, 80);
 }
 

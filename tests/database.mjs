@@ -296,6 +296,7 @@ try {
   await db.exec(await readFile(new URL("../supabase/migrations/202612050015_rhythm_faster.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202612050016_relative_floor.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202612050017_floor_outliers.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202612050018_ring_faster.sql", import.meta.url), "utf8"));
   // Mellomlagringen av poeng er av i de eldre testene (de endrer data og leser poengene rett etterpå).
   await db.exec("set luke.score_cache_seconds = '0'");
   for (const name of ["more_games.sql", "push.sql", "prizes.sql", "hide_challenge_scores.sql", "six_teams.sql", "comment_video.sql", "challenge_points.sql", "owner_live_partner.sql", "theme_settings.sql", "team_partial.sql", "closed_choices.sql", "day_choices.sql", "owner_live.sql", "rekey_answers.sql", "steal_guess.sql", "stable_pairs.sql", "unified_share.sql", "person_link.sql", "gamble_retry.sql", "gamble.sql", "load_safety.sql", "rps.sql", "stable_teams.sql", "any_correct.sql", "missed_comments.sql", "timed_quiz.sql", "new_games.sql", "collect_twenty.sql", "teams_late.sql", "relative_scoring.sql", "entry_competitions.sql", "reaction_stricter.sql"]) {
