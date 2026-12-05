@@ -652,3 +652,5 @@ html[data-theme="dark"] .card-title-row .card-state { background: none !importan
 html[data-theme="dark"] .quiz-instruction { color: var(--muted); }
 /* Lagkampen: avatarstripen uten hvit kant (i lys smelter den hvite kanten inn i den hvite boksen). */
 html[data-theme="dark"] .team-avatar { border-color: var(--surface, #1f1e23); box-shadow: 0 2px 6px #00000040; }
+/* Toppen av vinduene (tittelen): nøytral som i lys modus, ikke kalenderfargen. */
+html[data-theme="dark"] .dialog-header { background: color-mix(in srgb, #ffffff 3%, var(--surface, #1f1e23)) !important; }
