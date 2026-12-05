@@ -10529,8 +10529,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 @media (max-width: 600px) { .team-board.teams-6:not(.is-result) .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .team-versus { align-self: center; font: italic 18px var(--serif); color: var(--muted); }
 .team-card { display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff85; min-width: 0; }
-.team-card.team-0 { --team: #c0545f; } .team-card.team-1 { --team: #4f8a63; } .team-card.team-2 { --team: #b08a3a; } .team-card.team-3 { --team: #5d7fb0; }
-.team-card.team-4 { --team: #a5683f; } .team-card.team-5 { --team: #8a6cc0; }
+.team-card.team-0 { --team: #c0545f; } .team-card.team-1 { --team: #4f8a63; } .team-card.team-2 { --team: #b88a5c; } .team-card.team-3 { --team: #6aa3d4; }
+.team-card.team-4 { --team: #7a4524; } .team-card.team-5 { --team: #a2a3ab; }
 .team-card { border-top: 4px solid var(--team); }
 .team-card.is-mine { box-shadow: 0 0 0 2px color-mix(in srgb, var(--team) 45%, transparent); }
 .team-card header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -11421,8 +11421,10 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Små lagbokser i resultatet: poengene laget fikk under navnet, foran «Ditt lag». */
 .team-head-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .team-head-tags .team-prize { font-size: 10.5px; padding: 1px 6px; }
-.team-board.is-result.teams-6 .team-card.is-leading { border-color: var(--gold-line); }
-@media (max-width: 600px) { .team-board.is-result.teams-6 .team-card .team-names { display: none; } }
+/* Resultatet: førsteplassen har bare gullkant (ingen glød), og «Ditt lag» uten ekstra ring. */
+.team-board.is-result .team-card.is-leading { border-color: var(--gold-line); box-shadow: none; }
+.team-board.is-result .team-card.is-mine { box-shadow: none; }
+@media (max-width: 600px) { .team-board.is-result:is(.teams-4, .teams-6) .team-card .team-names { display: none; } }
 /* Fra et varsel: kortet eller innsendingen blinker kort med kalenderfargen (åpnes ikke). */
 @keyframes notice-focus { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25%, 70% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 55%, transparent), 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent); } }
 .participant-card.is-focus, .challenge-row.is-focus .challenge-card { animation: notice-focus 2.6s ease-in-out; }

@@ -2145,16 +2145,16 @@ html[data-theme="dark"] .team-card.team-1 {
   --team: #3f7652;
 }
 html[data-theme="dark"] .team-card.team-2 {
-  --team: #725100;
+  --team: #724a1f;
 }
 html[data-theme="dark"] .team-card.team-3 {
-  --team: #486794;
+  --team: #1b527b;
 }
 html[data-theme="dark"] .team-card.team-4 {
-  --team: #935a33;
+  --team: #b17a5a;
 }
 html[data-theme="dark"] .team-card.team-5 {
-  --team: #6f53a0;
+  --team: #48484f;
 }
 html[data-theme="dark"] .team-card header small {
   background: color-mix(in srgb, var(--team) 14%, var(--surface, #25202a));

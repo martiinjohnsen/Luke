@@ -451,8 +451,8 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
     ...Array.from({ length: team.helpers }, () => ({ member: null, helper: true, value: team.average })),
   ].sort((a, b) => b.value - a.value);
   const longest = Math.max(0, ...teams.map((team) => rowsOf(team).length));
-  // To lag i resultatet: like store side om side. Fire lag: vinneren på egen rad, de tre andre under. Seks lag: alle like små, 3 × 2.
-  const resultColumns = view.count === 2 ? 2 : view.count === 6 ? 3 : Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length);
+  // Resultatet: alle lag like store i plassrekkefølge – 2 side om side, 4 som 2 × 2, 6 som 3 × 2 (også på mobil).
+  const resultColumns = view.count === 6 ? 3 : 2;
   return (
     <section className={`team-board teams-${view.count}${result ? " is-result" : ""}`} aria-label={title}>
       <h3>{title}</h3>
@@ -460,7 +460,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
       <div className="team-grid" style={result ? { gridTemplateColumns: `repeat(${resultColumns}, minmax(0, 1fr))` } : undefined}>
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
-          const winner = result && view.count !== 6 && team.total === best && team.members.length > 0;
+          const winner = false;
           // Små lagbokser i resultatet: poengene laget fikk, under navnet.
           const compact = result && view.count !== 2 && !winner;
           const finalPlace = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
