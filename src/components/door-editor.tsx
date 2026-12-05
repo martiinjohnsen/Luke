@@ -893,7 +893,7 @@ export function DoorEditor({
         const shown: Door = { ...draft, contentOrder: order, videoUrl: draft.videoUrl?.trim() };
         const previewCalendar: AdventCalendar = { ...calendar, id: doorPreviewId(calendar.id), quiz: undefined, doors: calendar.doors.map((item) => item.day === shown.day ? shown : item) };
         return (
-          <div className="door-editor-preview">
+          <div className={`door-editor-preview theme-${calendar.theme}`}>
             <p className="door-editor-preview-note"><Icon name="eye" size={14} />Slik ser mottakeren luka. Ingenting lagres, og luka starter på nytt hver gang du forhåndsviser.</p>
             <DoorReveal
               door={shown}

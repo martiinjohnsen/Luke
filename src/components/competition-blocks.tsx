@@ -541,7 +541,9 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
   const scoring = entryScoring(door, block);
   // Fullført: poeng fra tjeneren (kan endre seg) eller lokalt. Tiden ute: minuspoengene.
   const score: BlockScore | null = entryScore(entries.state, block) ?? (over ? { points: -scoring.minus, done: true, failed: true } : null);
-  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, retry: () => resend.current?.() };
+  /** Nøyaktig tid siden start (til jevn animasjon; klokka over oppdateres bare hvert 50. ms). */
+  const elapsedNow = () => startedAt === null ? 0 : Math.max(0, (Date.now() + skew - startedAt) / 1000);
+  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, elapsedNow, retry: () => resend.current?.() };
 }
 /** Feilmelding når resultatet ikke kom fram, med «Send på nytt» (samme tid). */
 export function GameFailure({ game }: { game: { failure: string; retry: () => unknown; done?: unknown } }) {

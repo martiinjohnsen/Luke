@@ -299,10 +299,14 @@ export type TowerSpeed = (typeof TOWER_SPEEDS)[number];
 export const PUNCH_LIMITS = [10, 15, 20, 30] as const;
 export const RING_LIMITS = [20, 30, 45, 60] as const;
 export const RHYTHM_LIMITS = [20, 30, 45, 60] as const;
-/** Trykk: mulige treff på tiden (samme som tjeneren): 120 grader i sekundet, 3 % raskere per vending (høyst 2,5 ganger), 100 grader i snitt. */
+/** Trykk: streken starter på 120 grader i sekundet og blir 2,5 % raskere per vending (høyst dobbelt så fort). */
+export function ringSpeed(turns: number) { return 120 * Math.min(2, 1 + 0.025 * turns); }
+/** Trykk: snittavstanden til neste ball, lenger unna jo fortere streken går (80 grader, opptil 120). */
+export function ringDistance(turns: number) { return 80 * (0.5 + 0.5 * Math.min(2, 1 + 0.025 * turns)); }
+/** Trykk: mulige treff på tiden med perfekt spill og snittavstand (samme som tjeneren). */
 export function ringPossible(seconds: number) {
   let time = 0, count = 0;
-  for (let k = 0; k <= 3000; k++) { time += 100 / (120 * Math.min(2.5, 1 + 0.03 * k)); if (time <= Math.max(1, seconds)) count++; else break; }
+  for (let k = 0; k <= 3000; k++) { time += ringDistance(k) / ringSpeed(k); if (time <= Math.max(1, seconds)) count++; else break; }
   return Math.max(1, count);
 }
 /** Rytme: mulige treff på tiden (samme som tjeneren): farten går fra 1,5 til 3,5 rader i sekundet. */
