@@ -940,50 +940,57 @@ export function unseenChallenges(people: readonly Participant[], day?: number, s
   return people.reduce((sum, person) => sum + (person.entries ?? []).filter((entry) => entry.block === "challenge" && entry.seen === false && (day === undefined || entry.day === day) && !seen?.has(`${person.id}:${entry.day}`)).length, 0);
 }
 /**
- * Eieren vurderer innsendingene til dagens utfordring. «Rangering»: lista er plasseringen (dra, eller pil opp og ned);
- * plassen gir poeng fra maks og nedover, og egne poeng kan settes i stedet. «Gi poeng»: ingen plassering, bare egne poeng.
+ * Eieren vurderer innsendingene til dagens utfordring. Øverst (over en strek): det som ikke er vurdert ennå, nye med ramme.
+ * «Rangering»: lista under streken er plasseringen (dra, eller pil opp og ned). En ny innsending som åpnes, legges nederst.
+ * «Gi poeng»: de som har fått poeng, står under streken sortert etter poeng. Egne poeng går alltid foran plasseringen.
  */
 function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { calendar: AdventCalendar; day: number; people: readonly Participant[]; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void }) {
   const { user } = useAccount();
   const max = entryScoring(calendar.doors.find((door) => door.day === day) ?? ({ day } as Door), "challenge").max;
   const submitted = people.map((person) => ({ person, entry: person.entries?.find((entry) => entry.day === day && entry.block === "challenge") })).filter((item): item is { person: Participant; entry: ParticipantEntry } => !!item.entry);
+  const byId = new Map(submitted.map((item) => [item.person.id, item]));
+  const time = (id: string) => Date.parse(byId.get(id)?.entry.at ?? "") || 0;
   const modeKey = `luke:challenge-mode:${calendar.id}:${day}`;
   const [mode, setModeState] = useState<ChallengeMode>(() => {
     try { const saved = localStorage.getItem(modeKey); if (saved === "rank" || saved === "points") return saved; } catch {}
     return submitted.some((item) => item.entry.score != null) && !submitted.some((item) => item.entry.rank) ? "points" : "rank";
   });
-  // Rekkefølgen: rangerte etter plass, deretter de som ikke er rangert (eldste først).
-  const initialOrder = () => [...submitted].sort((a, b) => (a.entry.rank ?? 1e9) - (b.entry.rank ?? 1e9) || (Date.parse(a.entry.at ?? "") || 0) - (Date.parse(b.entry.at ?? "") || 0)).map((item) => item.person.id);
-  const [order, setOrder] = useState<string[]>(initialOrder);
-  const [ranked, setRanked] = useState(() => submitted.some((item) => item.entry.rank));
+  const [localSeen, setLocalSeen] = useState<Set<string>>(new Set());
+  const isNew = (id: string) => byId.get(id)?.entry.seen === false && !seen.has(`${id}:${day}`) && !localSeen.has(id);
+  // Plasseringen (under streken): rangerte etter plass, deretter de som er sett men ikke rangert (eldste først).
+  const [order, setOrder] = useState<string[]>(() => [
+    ...submitted.filter((item) => item.entry.rank).sort((a, b) => a.entry.rank! - b.entry.rank!).map((item) => item.person.id),
+    ...submitted.filter((item) => !item.entry.rank && !(item.entry.seen === false && !seen.has(`${item.person.id}:${day}`))).sort((a, b) => (Date.parse(a.entry.at ?? "") || 0) - (Date.parse(b.entry.at ?? "") || 0)).map((item) => item.person.id),
+  ]);
   const [scores, setScores] = useState<Record<string, number | null>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState(""), [sort, setSort] = useState<ChallengeSort>(mode === "rank" ? "rank" : "recent");
   const [error, setError] = useState("");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // Nye innsendinger som kommer mens lista er åpen, legges til nederst.
-  useEffect(() => {
-    const ids = submitted.map((item) => item.person.id);
-    setOrder((previous) => [...previous.filter((id) => ids.includes(id)), ...ids.filter((id) => !previous.includes(id))]);
-  }, [submitted.map((item) => item.person.id).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => clearTimeout(saveTimer.current), []);
-  if (!submitted.length) return <p className="field-help challenge-none">Ingen har sendt inn til utfordringen ennå.</p>;
-  const byId = new Map(submitted.map((item) => [item.person.id, item]));
   const example = (id: string) => id.startsWith("example-") || !user;
-  const scoreOf = (id: string) => (id in scores ? scores[id] : byId.get(id)?.entry.score ?? null);
-  const place = (id: string) => (ranked ? order.indexOf(id) + 1 : 0);
-  const rankPoints = (id: string) => (mode === "rank" && ranked ? challengeRankPoints(max, place(id), order.length) : 0);
-  const pointsOf = (id: string) => scoreOf(id) ?? rankPoints(id);
-  const isNew = (id: string) => byId.get(id)?.entry.seen === false && !seen.has(`${id}:${day}`);
-  function saveOrder(next: string[]) {
-    setRanked(true);
+  function saveOrder(next: string[], wait = 700) {
     clearTimeout(saveTimer.current);
     if (!user || next.some(example)) return;
     saveTimer.current = setTimeout(() => {
       void rpcForUser(user.id, "order_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: next }).then(({ error }) => { if (error) setError(authMessage(error)); else { setError(""); onChanged?.(); } });
-    }, 700);
+    }, wait);
   }
+  // Rangering: innsendinger som er sett, men ikke har plass på tjeneren ennå, får plassen de står på.
+  useEffect(() => {
+    if (mode === "rank" && order.some((id) => !byId.get(id)?.entry.rank)) saveOrder(order, 300);
+    return () => clearTimeout(saveTimer.current);
+  }, [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!submitted.length) return <p className="field-help challenge-none">Ingen har sendt inn til utfordringen ennå.</p>;
+  const scoreOf = (id: string) => (id in scores ? scores[id] : byId.get(id)?.entry.score ?? null);
+  const place = (id: string) => order.indexOf(id) + 1;
+  const rankPoints = (id: string) => (mode === "rank" && order.includes(id) ? challengeRankPoints(max, place(id), order.length) : 0);
+  const pointsOf = (id: string) => scoreOf(id) ?? rankPoints(id);
+  // Delene: over streken det som ikke er vurdert, under streken lista.
+  const all = submitted.map((item) => item.person.id);
+  const scored = all.filter((id) => scoreOf(id) !== null).sort((a, b) => (scoreOf(b) ?? 0) - (scoreOf(a) ?? 0) || time(a) - time(b));
+  const bottom = mode === "rank" ? order.filter((id) => byId.has(id)) : scored;
+  const top = all.filter((id) => !bottom.includes(id)).sort((a, b) => time(a) - time(b));
   function move(from: number, to: number) {
     if (to < 0 || to >= order.length || from === to) return;
     const next = [...order];
@@ -1001,41 +1008,97 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { 
   function toggle(id: string) {
     setOpen((previous) => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
     if (isNew(id)) {
+      setLocalSeen((previous) => new Set([...previous, id]));
       onSeen([`${id}:${day}`]);
       if (!example(id)) void rpcForUser(user!.id, "see_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: [id] }).then(({ error }) => { if (!error) onChanged?.(); });
     }
+    // Rangering: en innsending som åpnes for første gang, legges nederst i plasseringen.
+    if (mode === "rank" && !order.includes(id)) { const next = [...order, id]; setOrder(next); saveOrder(next); }
   }
   async function setMode(next: ChallengeMode) {
     if (next === mode) return;
-    if (next === "points" && ranked && !(await askConfirm({ title: "Gi poeng i stedet for å rangere?", message: "Plasseringene fjernes. De som ikke får egne poeng, får 0 poeng.", confirm: "Gi poeng" }))) return;
-    if (next === "points" && ranked) {
-      setRanked(false);
+    const hasRanks = order.length > 0;
+    if (next === "points" && hasRanks && !(await askConfirm({ title: "Gi poeng i stedet for å rangere?", message: "Plasseringene fjernes. De som ikke får egne poeng, får 0 poeng.", confirm: "Gi poeng" }))) return;
+    if (next === "points" && hasRanks) {
       clearTimeout(saveTimer.current);
       if (user && !order.some(example)) void rpcForUser(user.id, "order_luke_entries", { p_calendar_id: calendar.id, p_day: day, p_users: [] }).then(({ error }) => { if (error) setError(authMessage(error)); else onChanged?.(); });
     }
+    if (next === "rank") {
+      // Tilbake til rangering: de som er sett, rangeres etter poengene de har (høyest først), så etter tid.
+      const seenIds = all.filter((id) => !isNew(id)).sort((a, b) => (scoreOf(b) ?? -1) - (scoreOf(a) ?? -1) || time(a) - time(b));
+      setOrder(seenIds);
+      if (seenIds.length) saveOrder(seenIds, 300);
+    } else setOrder([]);
     setModeState(next);
     setSort(next === "rank" ? "rank" : "recent");
     try { localStorage.setItem(modeKey, next); } catch {}
   }
-  const filtering = !!search.trim() || (mode === "rank" && sort !== "rank");
-  const shown = order.filter((id) => { const item = byId.get(id); return item && matchesSearch(search, item.person.name, item.person.email); })
-    .sort((a, b) => sort === "name" ? byId.get(a)!.person.name.localeCompare(byId.get(b)!.person.name, "nb")
-      : sort === "recent" ? (Date.parse(byId.get(b)!.entry.at ?? "") || 0) - (Date.parse(byId.get(a)!.entry.at ?? "") || 0) : 0);
-  const canMove = mode === "rank" && !filtering;
-  return <ChallengeList {...{ calendar, day, max, mode, setMode, search, setSearch, sort, setSort, shown, byId, order, ranked, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }} startRanking={() => saveOrder(order)} />;
+  const matches = (id: string) => { const item = byId.get(id); return !!item && matchesSearch(search, item.person.name, item.person.email); };
+  const sorted = (ids: string[]) => sort === "name" ? [...ids].sort((a, b) => byId.get(a)!.person.name.localeCompare(byId.get(b)!.person.name, "nb"))
+    : sort === "recent" ? [...ids].sort((a, b) => time(b) - time(a)) : ids;
+  const canMove = mode === "rank" && sort === "rank" && !search.trim();
+  return <ChallengeList {...{ max, mode, setMode, search, setSearch, sort, setSort, byId, order, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }}
+    top={sorted(top.filter(matches))} bottom={sorted(bottom.filter(matches))} scoredPlace={(id) => scored.indexOf(id) + 1} />;
 }
 
-function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, shown, byId, order, ranked, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error, startRanking }: {
-  calendar: AdventCalendar; day: number; max: number; mode: ChallengeMode; setMode: (mode: ChallengeMode) => void;
+function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, top, bottom, byId, order, canMove, place, scoredPlace, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }: {
+  max: number; mode: ChallengeMode; setMode: (mode: ChallengeMode) => void;
   search: string; setSearch: (value: string) => void; sort: ChallengeSort; setSort: (value: ChallengeSort) => void;
-  shown: string[]; byId: Map<string, { person: Participant; entry: ParticipantEntry }>; order: string[]; ranked: boolean; canMove: boolean;
-  place: (id: string) => number; rankPoints: (id: string) => number; pointsOf: (id: string) => number; scoreOf: (id: string) => number | null; isNew: (id: string) => boolean;
+  top: string[]; bottom: string[]; byId: Map<string, { person: Participant; entry: ParticipantEntry }>; order: string[]; canMove: boolean;
+  place: (id: string) => number; scoredPlace: (id: string) => number; rankPoints: (id: string) => number; pointsOf: (id: string) => number; scoreOf: (id: string) => number | null; isNew: (id: string) => boolean;
   open: Set<string>; toggle: (id: string) => void; move: (from: number, to: number) => void;
   drafts: Record<string, string>; setDrafts: (update: (previous: Record<string, string>) => Record<string, string>) => void;
-  saveScore: (id: string, value: number | null) => Promise<void>; error: string; startRanking: () => void;
+  saveScore: (id: string, value: number | null) => Promise<void>; error: string;
 }) {
   const drag = useDragReorder({ onMove: (from, to) => move(from, to), disabled: !canMove });
-  const fresh = shown.filter(isNew).length;
+  const fresh = [...top, ...bottom].filter(isNew).length;
+  const clearDraft = (id: string) => setDrafts((previous) => { const next = { ...previous }; delete next[id]; return next; });
+  const row = (id: string, position: number, below: boolean) => {
+    const { person, entry } = byId.get(id)!;
+    const index = order.indexOf(id);
+    const expanded = open.has(id);
+    const own = scoreOf(id);
+    const pill = below ? `${pointsOf(id)} p` : null;
+    const number = below ? (mode === "rank" ? place(id) : scoredPlace(id)) : null;
+    const rankRow = mode === "rank" && below;
+    return (
+      <li key={id} {...(rankRow ? { "data-drag-item": true } : {})} className={`challenge-row${expanded ? " is-open" : ""}${isNew(id) ? " is-new" : ""}${rankRow && drag.lifted === position ? " is-placeholder" : ""}`}>
+        {below && <span className="quiz-order-place">{number}</span>}
+        <div className="challenge-card">
+          <div className="challenge-card-head">
+            <button type="button" className="challenge-card-toggle" aria-expanded={expanded} onClick={() => toggle(id)}>
+              <AvatarFigure className="owner-day-avatar" value={person.avatar} seed={person.name} />
+              <span className="challenge-card-name"><strong>{person.name}</strong><small>{sentText(entry.at)}</small></span>
+              {pill && <span className="challenge-points">{pill}</span>}
+            </button>
+            {rankRow && <span className="quiz-order-controls">
+              <button type="button" className="icon-button" aria-label={`Flytt ${person.name} opp`} disabled={!canMove || index === 0} onClick={() => move(index, index - 1)}><Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} /></button>
+              <button type="button" className="icon-button" aria-label={`Flytt ${person.name} ned`} disabled={!canMove || index === order.length - 1} onClick={() => move(index, index + 1)}><Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} /></button>
+            </span>}
+            <button type="button" className="icon-button challenge-expand" aria-label={expanded ? "Lukk" : "Åpne"} onClick={() => toggle(id)}><Icon name="chevron" size={15} /></button>
+            {rankRow && <span className="quiz-order-handle" aria-hidden="true" {...(canMove ? drag.handlers(index) : {})}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>}
+          </div>
+          {expanded && (
+            <div className="challenge-card-body">
+              {entry.value?.text && <p>{entry.value.text}</p>}
+              {entry.value?.image && <MediaImage className="challenge-image" src={entry.value.image} alt={`Bilde fra ${person.name}`} />}
+              {entry.value?.audio && <AudioPlayer src={entry.value.audio} label={`Lyd fra ${person.name}`} compact />}
+              <form className="challenge-score" onSubmit={(event) => { event.preventDefault(); const raw = (drafts[id] ?? "").trim(); void saveScore(id, raw === "" ? null : Math.max(0, Math.min(max, Math.round(Number(raw))))); clearDraft(id); }}>
+                {mode === "rank" && order.includes(id) && <span className="field-help">{place(id)}. plass gir {rankPoints(id)} poeng.</span>}
+                <label>{mode === "rank" ? "Egne poeng" : "Poeng"}<span className="optional">0–{max}</span>
+                  <input type="number" inputMode="numeric" min={0} max={max} step={1} placeholder={mode === "rank" && order.includes(id) ? String(rankPoints(id)) : "–"} value={drafts[id] ?? (own === null ? "" : String(own))} onChange={(event) => setDrafts((previous) => ({ ...previous, [id]: event.target.value }))} />
+                </label>
+                <div className="challenge-score-actions">
+                  <button type="submit" className="button primary small-button">Lagre poeng</button>
+                  {own !== null && <button type="button" className="button secondary small-button" onClick={() => { void saveScore(id, null); clearDraft(id); }}>{mode === "rank" ? "Bruk plasseringen" : "Fjern poeng"}</button>}
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      </li>
+    );
+  };
   return (
     <div className="challenge-ranking">
       <header className="challenge-ranking-head">
@@ -1046,57 +1109,18 @@ function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, s
         </div>
       </header>
       <ListTools search={search} onSearch={setSearch} sort={sort as ListSort} onSort={(value) => setSort(value as ChallengeSort)} label="Søk etter personer" first="recent" extra={mode === "rank" ? { value: "rank", label: "Plassering" } : undefined} />
-      {mode === "rank" && !ranked && <p className="field-help challenge-hint">Ikke rangert ennå. Flytt innsendingene i rekkefølge, eller <button type="button" className="text-link" onClick={startRanking}>bruk denne rekkefølgen</button>.</p>}
-      {mode === "rank" && ranked && !canMove && <p className="field-help challenge-hint">Velg «Plassering» og tøm søket for å flytte.</p>}
-      {!shown.length && <p className="field-help">Ingen treff.</p>}
-      <ol ref={(element) => { drag.container.current = element; }} className={`challenge-list${drag.dragging ? " is-dragging" : ""}`}>
-        {shown.map((id, position) => {
-          const { person, entry } = byId.get(id)!;
-          const index = order.indexOf(id);
-          const expanded = open.has(id);
-          const own = scoreOf(id);
-          const pill = mode === "points" ? (own === null ? "–" : `${own} p`) : ranked || own !== null ? `${pointsOf(id)} p` : "–";
-          return (
-            <li key={id} data-drag-item className={`challenge-row${expanded ? " is-open" : ""}${drag.lifted === position ? " is-placeholder" : ""}`}>
-              {mode === "rank" && <span className="quiz-order-place">{ranked ? place(id) : "·"}</span>}
-              <div className="challenge-card">
-                <div className="challenge-card-head">
-                  <button type="button" className="challenge-card-toggle" aria-expanded={expanded} onClick={() => toggle(id)}>
-                    <AvatarFigure className="owner-day-avatar" value={person.avatar} seed={person.name} />
-                    <span className="challenge-card-name"><strong>{person.name}</strong><small>{sentText(entry.at)}</small></span>
-                    {isNew(id) && <span className="challenge-new" aria-label="Ikke sett">Ny</span>}
-                    {pill !== "–" && <span className="challenge-points">{pill}</span>}
-                  </button>
-                  {mode === "rank" && <span className="quiz-order-controls">
-                    <button type="button" className="icon-button" aria-label={`Flytt ${person.name} opp`} disabled={!canMove || index === 0} onClick={() => move(index, index - 1)}><Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} /></button>
-                    <button type="button" className="icon-button" aria-label={`Flytt ${person.name} ned`} disabled={!canMove || index === order.length - 1} onClick={() => move(index, index + 1)}><Icon name="back" size={13} style={{ transform: "rotate(-90deg)" }} /></button>
-                  </span>}
-                  <button type="button" className="icon-button challenge-expand" aria-label={expanded ? "Lukk" : "Åpne"} onClick={() => toggle(id)}><Icon name="chevron" size={15} /></button>
-                  {mode === "rank" && <span className="quiz-order-handle" aria-hidden="true" {...(canMove ? drag.handlers(index) : {})}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>}
-                </div>
-                {expanded && (
-                  <div className="challenge-card-body">
-                    {entry.value?.text && <p>{entry.value.text}</p>}
-                    {entry.value?.image && <MediaImage className="challenge-image" src={entry.value.image} alt={`Bilde fra ${person.name}`} />}
-                    {entry.value?.audio && <AudioPlayer src={entry.value.audio} label={`Lyd fra ${person.name}`} compact />}
-                    <form className="challenge-score" onSubmit={(event) => { event.preventDefault(); const raw = (drafts[id] ?? "").trim(); void saveScore(id, raw === "" ? null : Math.max(0, Math.min(max, Math.round(Number(raw))))); setDrafts((previous) => { const next = { ...previous }; delete next[id]; return next; }); }}>
-                      {mode === "rank" && <span className="field-help">{ranked ? `${place(id)}. plass gir ${rankPoints(id)} poeng.` : "Ikke rangert."}</span>}
-                      <label>{mode === "rank" ? "Egne poeng" : "Poeng"}<span className="optional">0–{max}</span>
-                        <input type="number" inputMode="numeric" min={0} max={max} step={1} placeholder={mode === "rank" && ranked ? String(rankPoints(id)) : "–"} value={drafts[id] ?? (own === null ? "" : String(own))} onChange={(event) => setDrafts((previous) => ({ ...previous, [id]: event.target.value }))} />
-                      </label>
-                      <div className="challenge-score-actions">
-                        <button type="submit" className="button primary small-button">Lagre poeng</button>
-                        {own !== null && <button type="button" className="button secondary small-button" onClick={() => { void saveScore(id, null); setDrafts((previous) => { const next = { ...previous }; delete next[id]; return next; }); }}>{mode === "rank" ? "Bruk plasseringen" : "Fjern poeng"}</button>}
-                      </div>
-                    </form>
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {drag.lifted !== null && drag.ghost(<div className="challenge-row is-ghost"><div className="challenge-card"><div className="challenge-card-head"><span className="challenge-card-name"><strong>{byId.get(shown[drag.lifted])?.person.name}</strong></span></div></div></div>)}
+      {top.length > 0 && <>
+        <p className="challenge-section-title">{mode === "rank" ? "Ikke rangert" : "Ikke gitt poeng"}</p>
+        <ol className="challenge-list">{top.map((id, position) => row(id, position, false))}</ol>
+      </>}
+      {top.length > 0 && bottom.length > 0 && <hr className="challenge-divider" />}
+      {bottom.length > 0 && <>
+        <p className="challenge-section-title">{mode === "rank" ? "Plassering" : "Poeng"}</p>
+        <ol ref={(element) => { drag.container.current = element; }} className={`challenge-list${drag.dragging ? " is-dragging" : ""}`}>{bottom.map((id, position) => row(id, position, true))}</ol>
+      </>}
+      {mode === "rank" && bottom.length > 1 && !canMove && <p className="field-help challenge-hint">Velg «Plassering» og tøm søket for å flytte.</p>}
+      {!top.length && !bottom.length && <p className="field-help">Ingen treff.</p>}
+      {drag.lifted !== null && drag.ghost(<div className="challenge-row is-ghost"><div className="challenge-card"><div className="challenge-card-head"><span className="challenge-card-name"><strong>{byId.get(bottom[drag.lifted])?.person.name}</strong></span></div></div></div>)}
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
   );
@@ -1226,6 +1250,35 @@ function choiceState(rows: DayChoice[]): EntryState {
   return state;
 }
 
+/** Gårsdagens utfordring: topp 5 etter poengene avsenderen ga (plassering eller egne poeng), og deg selv under hvis du er lenger ned. Innholdet vises ikke. */
+function ChallengeBoard({ door, people, day }: { door: Door; people: readonly Participant[]; day: number }) {
+  const rows = people.map((person) => ({ person, score: (person.scores ?? []).find((score) => score.day === day && score.block === "challenge"), sent: (person.entries ?? []).some((entry) => entry.day === day && entry.block === "challenge") }))
+    .filter((row) => row.sent || row.score?.done)
+    .map((row) => ({ person: row.person, points: row.score?.points ?? 0 }));
+  if (!rows.some((row) => row.points > 0)) return null;
+  rows.sort((a, b) => b.points - a.points || a.person.name.localeCompare(b.person.name, "nb"));
+  const rankOf = new Map<string, number>(); let last: number | null = null, rank = 0;
+  rows.forEach((row, index) => { if (row.points !== last) rank = index + 1; last = row.points; rankOf.set(row.person.id, rank); });
+  const shown = [...rows.slice(0, 5), ...rows.slice(5).filter((row) => row.person.self)];
+  return (
+    <section className="quiz-leaderboard challenge-board" aria-label="Gårsdagens utfordring">
+      <h3 className="leaderboard-table-title"><Icon name="trophy" size={17} />Gårsdagens utfordring</h3>
+      {door.challenge?.title && <p className="challenge-board-title">{door.challenge.title}</p>}
+      <ol className="ranked-list">{shown.map((row, position) => {
+        const place = rankOf.get(row.person.id) ?? 0;
+        return (
+          <li key={row.person.id} className={`${row.person.self ? "is-self" : ""}${position >= 5 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>
+            <span className="leaderboard-rank">{place}</span>
+            <AvatarFigure className="leaderboard-avatar" value={row.person.avatar} seed={row.person.name} />
+            <span className="leaderboard-name"><span className="leaderboard-name-line"><span>{row.person.name}</span>{row.person.self && row.person.name !== "Du" && <small className="leaderboard-you">Du</small>}</span></span>
+            <span className="leaderboard-score"><strong>+{row.points}<span> poeng</span></strong></span>
+          </li>
+        );
+      })}</ol>
+    </section>
+  );
+}
+
 /**
  * «Gårsdagens resultater»: vises første gang kalenderen åpnes på en ny dag (og hver gang eieren åpner forhåndsvisningen,
  * med eksempeldeltakere). Lagkampen, ledertavla og konkurransene som venter på alle (del eller stjel, velg et tall …)
@@ -1258,6 +1311,7 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
       <div className="calendar-overview competition-overview yesterday-overview">
         <h3 className="overview-date">Resultatene fra {dateHeading(calendar.year, day).toLowerCase()}</h3>
         {preview && <p className="competition-example-note">Eksempel med tenkte deltakere. Mottakerne ser dette første gang de åpner kalenderen hver dag, med resultatene fra dagen før.</p>}
+        {door?.challenge && <ChallengeBoard door={door} people={shown} day={day} />}
         {door && <DayChoices calendar={calendar} door={door} preview={preview} />}
         {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" result />}
         <section className="quiz-leaderboard" aria-label="Gårsdagens ledertavle">

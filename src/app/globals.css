@@ -11374,3 +11374,13 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .picker-list li.is-self span { font-weight: 700; }
 :is(.number-choice, .collect-box, .either-choice).is-browsing { outline: 2px solid var(--theme-color, var(--primary)); outline-offset: 2px; }
 :is(.number-choice, .collect-box, .either-choice).is-locked:not(:disabled) { cursor: pointer; }
+
+/* Utfordringslista: to deler (ikke vurdert øverst, så plasseringen/poengene), hver innsending i egen boks, nye med ramme. */
+.challenge-section-title { margin: 2px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.challenge-divider { margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+.challenge-ranking { background: transparent; border-color: transparent; padding: 0; }
+.challenge-card { background: #fff; box-shadow: 0 2px 10px #39254010; }
+.challenge-row.is-new .challenge-card { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, #fff); }
+/* Gårsdagens utfordring: liten ledertavle */
+.challenge-board .leaderboard-table-title { display: flex; align-items: center; gap: 7px; }
+.challenge-board-title { margin: -4px 0 10px; color: var(--muted); font-size: 13px; }

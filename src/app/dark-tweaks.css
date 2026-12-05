@@ -520,3 +520,7 @@ html[data-theme="dark"] .challenge-new { background: color-mix(in srgb, var(--co
 html[data-theme="dark"] .challenge-points { background: color-mix(in srgb, var(--control-accent) 34%, transparent); color: #f4eef8; }
 html[data-theme="dark"] .challenge-card { background: var(--lift); border-color: transparent; }
 html[data-theme="dark"] .picker-list { background: var(--lift); border-color: transparent; }
+/* Utfordringslista (mørk): egen boks per innsending, litt lysere enn vinduet; nye med lilla ramme */
+html[data-theme="dark"] .challenge-ranking { background: transparent !important; border-color: transparent !important; }
+html[data-theme="dark"] .challenge-card { background: var(--lift); border: 1px solid #ffffff0f; box-shadow: none; }
+html[data-theme="dark"] .challenge-row.is-new .challenge-card { border: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--lift)); }
