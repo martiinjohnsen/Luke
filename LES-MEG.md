@@ -2313,3 +2313,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v396: Rytme: heller ingen glød bak feltet når man holder; bare sprut. Cachen `luke-shell-2026-12-05-only-splash-v396`.
 - v397: Slå nissen: «slå han» (ikke «ham») i instruksen og redigeringen. Cachen `luke-shell-2026-12-05-han-v397`.
 - v398: Trykk: 7 % raskere per vending, farten opptil 4,8×, avstanden til neste kule stopper på 3,8×. Mulige treff 17/25/34/42/52/85/117 for 10–60 s (migrering `202612050021_ring_top_speed.sql`, kjørt og bekreftet). Cachen `luke-shell-2026-12-05-ring-top-v398`.
+- v399: Rytme: farten opp til 5,4 rader/s mot slutten. Mulige treff 35/55/75/95/116/176/237 for 10–60 s (migrering `202612050022_rhythm_top_speed.sql`, kjørt og bekreftet). Cachen `luke-shell-2026-12-05-rhythm-top-v399`.
