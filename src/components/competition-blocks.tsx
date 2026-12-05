@@ -354,7 +354,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             {mine.value.image && <MediaImage className="challenge-image" src={mine.value.image} alt="Innsendt bilde" />}
             {mine.value.audio && <AudioPlayer src={mine.value.audio} label="Innsendt lyd" compact />}
             {mine.value.video && youtubeId(mine.value.video) && <VideoBlock url={mine.value.video} title="Innsendt video" />}
-            {mine.rank || mine.scored ? <>{mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="challenge-rank"><Icon name="trophy" size={15} />Poeng fra {calendar.sender || "avsender"}</p>}{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke vurdert ennå." : `${calendar.sender || "Avsender"} vurderer innsendingene.`}</p>}
+            {mine.rank || mine.scored ? <>{mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="challenge-rank"><Icon name="trophy" size={15} />Poeng fra {calendar.sender || "avsender"}</p>}{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke vurdert ennå." : `${calendar.sender || "Avsender"} vurderer innsendingene. Poengene vises når dagen er over.`}</p>}
           </div>
         )}
         <EntryNote note={door.challenge} sender={calendar.sender} show={!readOnly && !!mine} />
