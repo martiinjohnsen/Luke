@@ -968,9 +968,16 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged, focu
   useEffect(() => {
     if (!focus) return;
     setFocused(focus);
-    const find = setTimeout(() => document.querySelector(`[data-entry="${CSS.escape(focus)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
-    const clear = setTimeout(() => setFocused(undefined), 3200);
-    return () => { clearTimeout(find); clearTimeout(clear); };
+    // Innhold over (lagkampen, deltakerne) lastes inn etter hvert og skyver innsendingen ned: sjekk flere ganger og rull på nytt hvis den ikke står midt på.
+    const center = () => {
+      const element = document.querySelector(`[data-entry="${CSS.escape(focus)}"]`);
+      if (!element) return;
+      const box = element.getBoundingClientRect();
+      if (Math.abs(box.top + box.height / 2 - window.innerHeight / 2) > 60) element.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
+    const timers = [250, 900, 1600, 2400].map((wait) => setTimeout(center, wait));
+    const clear = setTimeout(() => setFocused(undefined), 3600);
+    return () => { timers.forEach(clearTimeout); clearTimeout(clear); };
   }, [focus]);
   const max = entryScoring(calendar.doors.find((door) => door.day === day) ?? ({ day } as Door), "challenge").max;
   const submitted = people.map((person) => ({ person, entry: person.entries?.find((entry) => entry.day === day && entry.block === "challenge") })).filter((item): item is { person: Participant; entry: ParticipantEntry } => !!item.entry);
