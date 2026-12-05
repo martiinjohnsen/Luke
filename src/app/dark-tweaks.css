@@ -578,3 +578,4 @@ html[data-theme="dark"] .rhythm-board .game-combo { fill: #fff; }
 html[data-theme="dark"] .block-drag-ghost { background: color-mix(in srgb, #ffffff 9%, var(--surface, #1f1e23)); border-color: #ffffff1f; box-shadow: 0 18px 40px #0000007b; }
 html[data-theme="dark"] .block-drop-slot { border-color: #ffffff2e; background: #ffffff08; }
 html[data-theme="dark"] .drag-ghost :is(.sentence-word, .quiz-order-item, .order-edit-box) { border-color: #ffffff2e; background: color-mix(in srgb, #ffffff 9%, var(--surface, #1f1e23)); }
+html[data-theme="dark"] .preview-options .preview-date-select > select { background: var(--lift, #2a292f); border-color: var(--box-edge, #ffffff0a); }

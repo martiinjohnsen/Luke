@@ -335,11 +335,14 @@ export function RecipientView({
           <div className="preview-options">
             <label className="preview-date">
               <span>Dato</span>
-              <select value={testMode ? "all" : previewDate ?? "today"} onChange={(event) => choosePreviewDate(event.target.value)}>
-                <option value="all">Alle luker åpne</option>
-                <option value="today">I dag</option>
-                {Array.from({ length: 24 }, (_, index) => index + 1).map((date) => <option key={date} value={date}>{date}. desember</option>)}
-              </select>
+              <span className="preview-date-select">
+                <select value={testMode ? "all" : previewDate ?? "today"} onChange={(event) => choosePreviewDate(event.target.value)}>
+                  <option value="all">Alle luker åpne</option>
+                  <option value="today">I dag</option>
+                  {Array.from({ length: 24 }, (_, index) => index + 1).map((date) => <option key={date} value={date}>{date}. desember</option>)}
+                </select>
+                <Icon name="chevron" size={14} />
+              </span>
             </label>
             <label className="switch-label" title="Lagrer dine egne prøvesvar, åpnede luker og prøvehilsener på kontoen.">
               <input

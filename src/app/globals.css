@@ -11491,7 +11491,9 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 @media (prefers-reduced-motion: reduce) { .prize-transition { display: none; } }
 /* Forhåndsvisningen: velg dato */
 .preview-options .preview-date { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 9px; color: inherit; }
-.preview-options .preview-date select { width: auto; min-height: 30px; padding: 4px 26px 4px 10px; font-size: 11px; }
+.preview-options .preview-date-select { position: relative; display: inline-flex; align-items: center; }
+.preview-options .preview-date-select > select { appearance: none; -webkit-appearance: none; width: auto; height: 34px; min-height: 34px; box-sizing: border-box; margin: 0; padding: 0 30px 0 12px; font-size: 12px; line-height: normal; color: var(--ink); background: #ffffff60; border: 1px solid var(--line); border-radius: 11px; }
+.preview-options .preview-date-select > svg { position: absolute; right: 10px; top: 50%; translate: 0 -50%; pointer-events: none; color: var(--muted); }
 /* Konkurranseoversikt: hvem mangler i dag */
 .competition-entry .missing-today { position: absolute; top: 50%; right: 52px; transform: translateY(-50%); min-height: 30px; padding: 4px 10px; gap: 6px; font-size: 12px; }
 .competition-entry .missing-today span { font-weight: 700; color: var(--theme-color); }
