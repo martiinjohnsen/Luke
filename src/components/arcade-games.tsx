@@ -139,7 +139,8 @@ const StackBoxes = memo(function StackBoxes({ stack, perfect, bowOnTop }: { stac
 });
 /** Kombo: «x3» spretter fram midt på brettet, under tallet (i kalenderfargen). */
 function Combo({ value, x, y }: { value: number; x: number; y: number }) {
-  return value >= 2 ? <text key={value} x={x} y={y} textAnchor="middle" className="game-combo">x{value}</text> : null;
+  // Tallet ligger i en gruppe flyttet dit det skal stå, så det spretter fram akkurat der (ikke inn fra siden).
+  return value >= 2 ? <g transform={`translate(${x} ${y})`}><text key={value} x="0" y="0" textAnchor="middle" dominantBaseline="middle" className="game-combo">x{value}</text></g> : null;
 }
 export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const tower = door.tower!;
@@ -220,7 +221,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
             onPointerDown={(event) => { event.preventDefault(); place(); }} onKeyDown={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); place(); } }}>
             <svg viewBox="-190 -232 380 396" aria-hidden="true">
               <text className="tower-count" x="0" y="-136" textAnchor="middle">{count}</text>
-              <Combo value={combo} x={0} y={-104} />
+              <Combo value={combo} x={0} y={-110} />
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
                 <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
@@ -435,7 +436,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
                 <polygon points="255,145 270,150 255,155" fill="#3f9960" />
               </g>
               {t >= 0 && <text x="150" y="162" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}<tspan className="ring-score-unit"> p</tspan></text>}
-              <Combo value={shown.combo} x={150} y={192} />
+              <Combo value={shown.combo} x={150} y={186} />
             </svg>
             {game.running && <Countdown value={Math.ceil(-t)} />}
           </div>
