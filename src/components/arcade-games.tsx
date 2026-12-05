@@ -668,7 +668,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
           <Icon name="tap" size={34} />
           <strong>Trykk for å starte Hemmelig bud</strong>
           <span className="timed-quiz-limit"><Icon name="gavel" size={15} />Potten er {pot} poeng</span>
-          <span className="timed-quiz-warning">By av poengene dine uten å vite hva de andre byr, høyst {2 * pot} poeng. Høyeste bud vinner potten, de andre taper det de bød. Ingen ser budene før alle har budt eller dagen er over.</span>
+          <span className="timed-quiz-warning">By av poengene dine uten å vite hva de andre byr. Høyeste bud vinner potten, de andre taper det de bød. Ingen ser budene før alle har budt eller dagen er over.</span>
         </button>
       </div>
     </Section>
