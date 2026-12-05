@@ -11430,3 +11430,59 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .participant-card.is-focus, .challenge-row.is-focus .challenge-card { animation: notice-focus 2.6s ease-in-out; }
 .participants-toggle .participants-new { cursor: pointer; }
 .puzzle-peek-button:disabled { opacity: 1; cursor: default; }
+
+/* ---------------- Premie ---------------- */
+.prize-toggle .prize-places { width: 120px; max-width: 120px; }
+.prize-toggle .prize-text { display: grid; gap: 5px; margin: 10px 0 0; font-size: 11px; font-weight: 600; }
+.prize-toggle .prize-text .optional { margin-left: 6px; }
+.prize-toggle .prize-text textarea { font-size: 14px; font-weight: 400; }
+.prize-toggle .content-stack, .prize-toggle > div > .content-stack { margin-top: 10px; }
+.prize-toggle .prize-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.prize-toggle > .form-error, .prize-toggle .field-error { margin: 6px 0 0; }
+@media (max-width: 600px) { .prize-toggle .prize-places { width: 100%; max-width: none; } }
+.prize-place { margin: -6px 0 12px; text-align: center; font-size: 13px; color: var(--muted); }
+.collection-item > header > button > svg:first-child { margin-right: 4px; }
+
+/* Gaven: kommer fram, rister, lokket løftes, og man zoomes inn i den. */
+.prize-transition { animation-duration: 2.5s; }
+.prize-transition .opening-glow { animation: prize-glow 2.5s ease forwards; }
+.prize-flight { position: absolute; left: 50%; top: 50%; width: 190px; height: 178px; margin: -89px 0 0 -95px; animation: prize-flight 2.5s cubic-bezier(.3, .4, .2, 1) forwards; }
+.prize-shake { position: relative; width: 100%; height: 100%; transform-origin: 50% 90%; animation: prize-shake .85s .45s ease-in-out both; }
+.prize-gift { position: relative; z-index: 1; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 18px 30px #38233e30); }
+.prize-paper { fill: var(--theme-color); }
+.prize-ribbon { fill: #f6dc96; }
+.prize-bow-shade { fill: none; stroke: #c99d48; stroke-width: 2.5; stroke-linecap: round; opacity: .6; }
+.prize-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: prize-lid 2.5s ease forwards; }
+.prize-light { position: absolute; left: 50%; top: 34%; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; background: radial-gradient(circle, #fffbea 0, #fff3c8 35%, transparent 70%); opacity: 0; transform: scale(.4); animation: prize-light 2.5s ease forwards; }
+@keyframes prize-flight {
+  0% { transform: scale(.25); opacity: 0; }
+  14% { transform: scale(1.06); opacity: 1; }
+  20% { transform: scale(1); }
+  68% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(7); opacity: 0; }
+}
+@keyframes prize-shake {
+  0%, 100% { transform: rotate(0); }
+  12% { transform: rotate(-7deg); }
+  25% { transform: rotate(6deg); }
+  38% { transform: rotate(-6deg); }
+  51% { transform: rotate(5deg); }
+  64% { transform: rotate(-4deg); }
+  77% { transform: rotate(3deg); }
+  90% { transform: rotate(-1deg); }
+}
+@keyframes prize-lid {
+  0%, 54% { transform: translateY(0) rotate(0); opacity: 1; }
+  66% { transform: translateY(-38%) rotate(-10deg); opacity: 1; }
+  84%, 100% { transform: translate(-30%, -150%) rotate(-28deg); opacity: 0; }
+}
+@keyframes prize-light {
+  0%, 56% { opacity: 0; transform: scale(.4); }
+  72% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 1; transform: scale(2.2); }
+}
+@keyframes prize-glow {
+  0%, 55% { opacity: 0; }
+  85%, 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .prize-transition { display: none; } }

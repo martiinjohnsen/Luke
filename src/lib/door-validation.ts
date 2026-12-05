@@ -16,7 +16,19 @@ export function validateDoor(door: Door): DoorIssues {
     const child=validateSingleDoor({...blockDoor(door,id),extra:undefined,contentOrder:[blockKind(id)]});
     for(const [key,value] of Object.entries(child)) issues[`${id}/${key}`]=value;
   }
+  // Premien valideres som en egen luke (nøklene får «prize/» foran).
+  if(door.prize) {
+    const prize=validateDoor(door.prize.door);
+    if(prize.body) prize.body="Skriv en tekst eller legg til noe i premien.";
+    for(const [key,value] of Object.entries(prize)) issues[`prize/${key}`]=value;
+    if(!ids.some(id=>COMPETITIONS.includes(blockKind(id)))) issues.prize="Legg til en konkurranse i luka, ellers kan ingen vinne premien.";
+  }
   return issues;
+}
+const COMPETITIONS:string[]=["quiz","number","challenge","memory","puzzle","collect","reaction","steal","rps","either","whack","spot","luck","shell"];
+/** Feilene i premien (uten «prize/» foran). */
+export function prizeIssues(issues:DoorIssues):DoorIssues {
+  return Object.fromEntries(Object.entries(issues).filter(([key])=>key.startsWith("prize/")).map(([key,value])=>[key.slice(6),value]));
 }
 function validateSingleDoor(door:Door):DoorIssues {
   const issues: DoorIssues = {};

@@ -35,6 +35,7 @@ import { DoorQuizPlayer } from "./door-quiz-player";
 import { useParticipants } from "./calendar-participants";
 import { CompetitionOverview, YesterdayResults, hasCompetition, yesterdayExampleDay } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
+import { PrizeDialog, PrizeTransition, markPrizeSeen, unseenPrizes, usePrizes, type WonPrize } from "./prize-reveal";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
 import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, clearLocalCompetitions } from "./competition-blocks";
@@ -155,6 +156,33 @@ export function RecipientView({
     try { if (localStorage.getItem(key) === String(limit)) return; localStorage.setItem(key, String(limit)); } catch { return; }
     setYesterday(day);
   }, [owner, participants.data, limit, calendar.id]);
+  // Premier: vises før gårsdagens resultater første gang kalenderen åpnes etter at du har vunnet.
+  // Eieren ser premien fra eksempeldagen hver gang forhåndsvisningen åpnes, som om eieren vant.
+  const prizeData = usePrizes(calendar.id, remote);
+  const [prizeQueue, setPrizeQueue] = useState<WonPrize[]>([]);
+  const [prizeOpening, setPrizeOpening] = useState(true);
+  const [prizesReady, setPrizesReady] = useState(false);
+  useEffect(() => {
+    if (prizesReady) return;
+    if (owner) {
+      const example = yesterdayExampleDay(calendar, availableDay(calendar.year));
+      const prize = calendar.doors.find((door) => door.day === example)?.prize;
+      if (prize) setPrizeQueue([{ day: example, rank: 1, places: prize.places, door: prize.door }]);
+      setPrizesReady(true);
+      return;
+    }
+    if (!remote) { setPrizesReady(true); return; }
+    if (!prizeData.ready || !account.user) return;
+    setPrizeQueue(unseenPrizes(account.user.id, calendar.id, prizeData.prizes));
+    setPrizesReady(true);
+  }, [prizesReady, owner, remote, prizeData.ready, account.user?.id]);
+  const prizeOpened = useCallback(() => setPrizeOpening(false), []);
+  function closePrize() {
+    const current = prizeQueue[0];
+    if (current && !owner && account.user) markPrizeSeen(account.user.id, calendar.id, current.day);
+    setPrizeQueue((queue) => queue.slice(1));
+    setPrizeOpening(true);
+  }
   const opened = remote
     ? (store.progress[calendar.id]?.opened ?? [])
     : savedPreview
@@ -463,6 +491,8 @@ export function RecipientView({
           opened={opened}
           available={limit}
           summary={summary}
+          prizes={remote ? prizeData.prizes : []}
+          onOpenPrize={(prize) => { setOverviewOpen(false); setPrizeOpening(false); setPrizeQueue([prize]); }}
           onClose={() => setOverviewOpen(false)}
           onOpenDoor={(value) => {
             setOverviewOpen(false);
@@ -470,7 +500,10 @@ export function RecipientView({
           }}
         />
       )}
-      {yesterday !== null && (
+      {prizeQueue.length > 0 && (prizeOpening
+        ? <PrizeTransition key={prizeQueue[0].day} theme={calendar.theme} onComplete={prizeOpened} />
+        : <PrizeDialog key={prizeQueue[0].day} prize={prizeQueue[0]} calendar={calendar} preview={owner} onClose={closePrize} />)}
+      {yesterday !== null && prizesReady && prizeQueue.length === 0 && (
         <YesterdayResults calendar={calendar} day={yesterday} preview={owner} people={owner ? [] : competitors} onClose={() => setYesterday(null)} />
       )}
       {competitionOpen && (
@@ -611,16 +644,22 @@ export function DoorReveal({
   answers,
   onAnswer,
   children,
+  heading,
+  intro,
 }: {
   door: Door;
   calendar: AdventCalendar;
   answers: QuizProgress;
   onAnswer: (index: number, question: QuizQuestion, response: QuizResponse) => void | Promise<void>;
   children?: ReactNode;
+  /** Overskrift i stedet for datoen (premien). */
+  heading?: string;
+  intro?: ReactNode;
 }) {
   return (
       <div className="door-reveal ordered-door-reveal">
-        <h2 className="reveal-date">{door.day}. desember</h2>
+        <h2 className="reveal-date">{heading ?? `${door.day}. desember`}</h2>
+        {intro}
         {!isDoorComplete(door) && (
           <p className="empty-door-message">Her kommer det mer innhold.</p>
         )}

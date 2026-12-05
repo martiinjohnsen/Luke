@@ -4,6 +4,7 @@ import {
   safeLink,
   youtubeId,
   type AdventCalendar,
+  type Door,
   type GiftCard,
 } from "./model.ts";
 
@@ -16,24 +17,28 @@ type Content =
   | { kind: "link"; url: string; label: string }
   | { kind: "activity"; title: string; body: string };
 
-export type CollectedItem = Content & { id: string; day: number };
+/** prize: innholdet kommer fra en premie du har vunnet den dagen. */
+export type CollectedItem = Content & { id: string; day: number; prize?: boolean };
 export type CollectedKind = CollectedItem["kind"];
 
 export function calendarCollection(
   calendar: AdventCalendar,
   opened: readonly number[],
   available: number,
+  prizes: readonly { day: number; door: Door }[] = [],
 ): CollectedItem[] {
   const openedDays = new Set(opened);
   const items: CollectedItem[] = [];
-  const doors = calendar.doors
-    .filter((door) => openedDays.has(door.day) && door.day <= available)
-    .sort((a, b) => b.day - a.day);
+  // Premiene først (samme dag), så lukene, nyeste dag først.
+  const doors = [
+    ...prizes.map((prize) => ({ root: { ...prize.door, day: prize.day }, prize: true })),
+    ...calendar.doors.filter((door) => openedDays.has(door.day) && door.day <= available).map((root) => ({ root, prize: false })),
+  ].sort((a, b) => b.root.day - a.root.day || Number(b.prize) - Number(a.prize));
 
-  for (const root of doors) {
+  for (const { root, prize } of doors) {
     let slot="message";
     function add(content: Content) {
-      items.push({ ...content, day: root.day, id: `${root.day}-${slot}` });
+      items.push({ ...content, day: root.day, id: `${prize ? "prize-" : ""}${root.day}-${slot}`, ...(prize ? { prize: true } : {}) });
     }
     if (root.body.trim()) add({ kind: "message", body: root.body });
     for (const id of doorBlockOrder(root)) {

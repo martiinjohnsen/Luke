@@ -39,8 +39,11 @@ import {
   type AdventCalendar,
   type GiftCard,
   type DoorEffect,
+  PRIZE_BLOCKS,
+  PRIZE_PLACES,
+  emptyDoor,
 } from "@/lib/model";
-import { validateDoor,issuesForBlock } from "@/lib/door-validation";
+import { validateDoor,issuesForBlock,prizeIssues,ISSUE_SCOPE } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { compressImage } from "@/lib/storage";
 import { uploadMedia } from "@/lib/cloud/media";
@@ -66,6 +69,10 @@ import { MemorySymbolArt, memorySymbolNames } from "./memory-symbols";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
 import { AvatarFigure } from "./avatar";
 import { avatarLabels } from "@/lib/avatar";
+/** Hvor en innholdsboks ligger: i selve luka eller i premien. */
+type Target = "door" | "prize";
+const scopeOf = (root: Door, target: Target): Door => target === "prize" ? root.prize?.door ?? emptyDoor(root.day) : root;
+const taskKey = (id: DoorBlockId, target: Target) => target === "prize" ? `prize/${id}` : id;
 const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
 const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell"];
 const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "steal", "rps", "either"] as const;
@@ -133,7 +140,7 @@ export function DoorEditor({
   const [revealKey,setRevealKey]=useState(0);
   const [previewing,setPreviewing]=useState(false),[previewAnswers,setPreviewAnswers]=useState<QuizProgress>({});
   useEffect(()=>()=>clearLocalCompetitions(doorPreviewId(calendar.id)),[calendar.id]);
-  const audioTasks=useRef(new Set<DoorBlockId>()),uploadingId=useRef<DoorBlockId|null>(null);
+  const audioTasks=useRef(new Set<string>()),uploadingId=useRef<string|null>(null);
   const [validationAttempted, setValidationAttempted] = useState(false);
   const allIssues = validationAttempted ? validateDoor(draft) : {};
   const formRef = useRef<HTMLFormElement>(null);
@@ -145,7 +152,12 @@ export function DoorEditor({
     alive = useRef(true),
     uploadToken = useRef(0),
     stackAnchor = useRef<HTMLDivElement>(null);
-  const [errorBlock,setErrorBlock]=useState<DoorBlockId|null>(null);
+  const [errorBlock,setErrorBlock]=useState<string|null>(null);
+  const prizeAnchor = useRef<HTMLDivElement>(null);
+  /** Endrer luka eller premien. */
+  function update(target: Target, visit: (door: Door) => Door) {
+    setDraft((previous) => target === "door" ? visit(previous) : previous.prize ? { ...previous, prize: { ...previous.prize, door: visit(previous.prize.door) } } : previous);
+  }
   const [error, setError] = useState(""),
     [uploading, setUploading] = useState(false),
     [audioBusy, setAudioBusy] = useState(false),
@@ -197,7 +209,7 @@ export function DoorEditor({
     if (validate())
       requestAnimationFrame(() => formRef.current?.closest(".dialog-scroll")?.scrollTo({ top: 0, behavior: "smooth" }));
   }
-  function add(block:RepeatableBlockKind) {
+  function add(block:RepeatableBlockKind,target:Target="door") {
     const patch:Partial<Door>={};
     if(block==="giftcard") patch.giftCard=emptyGift();
     if(block==="quiz") patch.questions=[blankQuestion()];
@@ -222,9 +234,9 @@ export function DoorEditor({
     if(block==="teams") patch.teams={count:2,prizes:defaultTeamPrizes(2)};
     if(block==="activity") patch.activity={title:"",body:""};
     if(block==="scratch") patch.scratch={text:"",image:""};
-    const added=addDoorBlock(draft,block,patch);if(!added) return;
-    setDraft(added.door);setError("");
-    requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
+    const added=addDoorBlock(scopeOf(draft,target),block,patch);if(!added) return;
+    update(target,()=>added.door);setError("");
+    requestAnimationFrame(()=>(target==="prize" ? prizeAnchor : stackAnchor).current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
   function canAddQuiz(type:"quiz"|"sentence") {
     const quizzes=doorBlockOrder(draft).filter(id=>blockKind(id)==="quiz");
@@ -239,20 +251,20 @@ export function DoorEditor({
     setDraft(type!=="quiz" ? syncTimedQuestions(added.door) : added.door);setError("");
     requestAnimationFrame(()=>stackAnchor.current?.querySelector(`[data-block-id="${added.id}"]`)?.scrollIntoView({block:"nearest",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"}));
   }
-  function changeBlock(id:DoorBlockId,patch:Partial<Door>) {setError("");setDraft(previous=>patchDoorBlock(previous,id,patch));}
+  function changeBlock(id:DoorBlockId,patch:Partial<Door>,target:Target="door") {setError("");update(target,previous=>patchDoorBlock(previous,id,patch));}
   /** Lydkommentar til besvarelsen (opptak eller fil), samme som lydhilsen. */
   function commentAudio(id:DoorBlockId):AudioInputRender|undefined {
     if(!user) return undefined;
     const task=`${id}-comment` as DoorBlockId;
     return (value,onChange,before)=><AudioInput inline before={before} value={value} context={{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"}} onChange={source=>onChange(source)} onBusyChange={busy=>blockBusy(task,busy)} disabled={uploading || (audioBusy && !audioTasks.current.has(task))} beforeUpload={store.syncNow} />;
   }
-  function blockBusy(id:DoorBlockId,busy:boolean) {if(busy) audioTasks.current.add(id);else audioTasks.current.delete(id);setAudioBusy(audioTasks.current.size>0);}
-  function remove(block: DoorBlockId) {
-    if ((blockKind(block) === "image" || blockKind(block) === "scratch") && uploadingId.current===block) {
+  function blockBusy(id:string,busy:boolean) {if(busy) audioTasks.current.add(id);else audioTasks.current.delete(id);setAudioBusy(audioTasks.current.size>0);}
+  function remove(block: DoorBlockId, target: Target = "door") {
+    if ((blockKind(block) === "image" || blockKind(block) === "scratch") && uploadingId.current===taskKey(block,target)) {
       uploadToken.current++;
       setUploading(false);
     }
-    setDraft((previous) => removeDoorBlock(previous, block));
+    update(target, (previous) => removeDoorBlock(previous, block));
     setError("");
   }
   /** Laster opp et bilde til en konkurranse (memorykort eller puslespill) og legger det inn med patch. */
@@ -269,9 +281,9 @@ export function DoorEditor({
     } catch(error) {if(alive.current && token===uploadToken.current) setError(error instanceof Error ? error.message : "Bildet kunne ikke åpnes.");}
     finally {if(alive.current && token===uploadToken.current) setUploading(false);}
   }
-  async function uploadBlock(file:File|undefined,id:DoorBlockId) {
+  async function uploadBlock(file:File|undefined,id:DoorBlockId,target:Target="door") {
     if (!file) return;
-    const token = ++uploadToken.current;uploadingId.current=id;setErrorBlock(id);
+    const token = ++uploadToken.current;uploadingId.current=taskKey(id,target);setErrorBlock(taskKey(id,target));
     setUploading(true);
     setError("");
     try {
@@ -280,7 +292,7 @@ export function DoorEditor({
       await store.syncNow();
       const image = await uploadMedia(await (await fetch(compressed)).blob(), {userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"});
       if (alive.current && uploadToken.current === token)
-        setDraft((previous) =>
+        update(target, (previous) =>
           doorBlockOrder(previous).includes(id)
             ? patchDoorBlock(previous,id,blockKind(id)==="scratch" ? {scratch:{...blockDoor(previous,id).scratch!,image}} : {image})
             : previous,
@@ -308,13 +320,16 @@ export function DoorEditor({
   }
   function save(nextDay?: number) {
     if (!validate() || uploading || audioBusy) return;
-    onSave({ ...syncTimedQuestions(draft), contentOrder: order, videoUrl: draft.videoUrl?.trim() }, nextDay);
+    const prize = draft.prize && { ...draft.prize, door: { ...draft.prize.door, kind: "message" as const, contentOrder: doorBlockOrder(draft.prize.door), videoUrl: draft.prize.door.videoUrl?.trim() } };
+    onSave({ ...syncTimedQuestions(draft), contentOrder: order, videoUrl: draft.videoUrl?.trim(), prize }, nextDay);
   }
-  function renderBlock(id:DoorBlockId):ReactNode {
-    const block=blockKind(id),draft={...blockDoor(rootDraft,id),extra:undefined},issues=issuesForBlock(allIssues,id);
-    const change=(patch:Partial<Door>)=>changeBlock(id,patch);
+  function renderBlock(id:DoorBlockId,target:Target="door"):ReactNode {
+    const block=blockKind(id),draft={...blockDoor(scopeOf(rootDraft,target),id),extra:undefined};
+    const issues:typeof allIssues=target==="prize" ? {...issuesForBlock(prizeIssues(allIssues),id),[ISSUE_SCOPE]:`prize-${id}-`} : issuesForBlock(allIssues,id);
+    const task=taskKey(id,target);
+    const change=(patch:Partial<Door>)=>changeBlock(id,patch,target);
     const gift=(patch:Partial<GiftCard>)=>change({giftCard:{...(draft.giftCard ?? emptyGift()),...patch}});
-    const upload=(file?:File)=>uploadBlock(file,id);
+    const upload=(file?:File)=>uploadBlock(file,id,target);
     switch (block) {
       case "giftcard": {
         const value = draft.giftCard ?? emptyGift();
@@ -392,7 +407,7 @@ export function DoorEditor({
       }
       case "image":
         return (
-          <div className="image-upload" {...validationAttributes({ ...issues, ...(error && errorBlock===id ? { image: error } : {}) }, "image")}>
+          <div className="image-upload" {...validationAttributes({ ...issues, ...(error && errorBlock===task ? { image: error } : {}) }, "image")}>
             {draft.image ? (
               <>
                 <MediaImage src={draft.image} alt={draft.imageAlt || "Valgt bilde"} />
@@ -438,11 +453,11 @@ export function DoorEditor({
                 />
               </label>
             )}
-            <FieldError issues={{ ...issues, ...(error && errorBlock===id ? { image: error } : {}) }} field="image" />
+            <FieldError issues={{ ...issues, ...(error && errorBlock===task ? { image: error } : {}) }} field="image" />
           </div>
         );
       case "audio":
-        return user ? <div {...validationAttributes(issues,"audio")}><AudioInput value={draft.audio} context={{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"}} onChange={audio=>change({audio})} onBusyChange={busy=>blockBusy(id,busy)} disabled={uploading || (audioBusy && !audioTasks.current.has(id))} beforeUpload={store.syncNow} /><FieldError issues={issues} field="audio" /></div> : null;
+        return user ? <div {...validationAttributes(issues,"audio")}><AudioInput value={draft.audio} context={{userId:user.id,calendarId:calendar.id,day:door.day,scope:"door"}} onChange={audio=>change({audio})} onBusyChange={busy=>blockBusy(task,busy)} disabled={uploading || (audioBusy && !audioTasks.current.has(task))} beforeUpload={store.syncNow} /><FieldError issues={issues} field="audio" /></div> : null;
       case "video":
         return (
           <label>
@@ -894,6 +909,40 @@ export function DoorEditor({
                       <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass</span>
                         <ScoreInput label={`${index+1}. plass`} value={value} onChange={next=>change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}})}/>
                       </label>
+                    ))}
+                  </div>
+                </>;})()}
+              </div>
+              <div className={`teams-toggle prize-toggle${draft.prize ? " is-on" : ""}`} {...validationAttributes(allIssues,"prize")}>
+                <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.prize} onChange={event=>{if(event.target.checked) change({prize:{places:1,door:emptyDoor(draft.day)}});else setDraft(previous=>{const next={...previous};delete next.prize;return next;});}}/><span className="switch"/></span><span><Icon name="gift" size={15}/>Premie</span></label>
+                {draft.prize && (()=>{const prize=draft.prize,prizeDoor=prize.door,issues=prizeIssues(allIssues);return <>
+                  <p className="field-help">Premien går til dem som får flest poeng i luka denne dagen, slik som i «Gårsdagens resultater». Vinnerne får den neste gang de åpner kalenderen etter at dagen er over.</p>
+                  <FieldError issues={allIssues} field="prize" />
+                  <div className="quiz-scoring-fields score-fields teams-settings">
+                    <label className="score-field"><span className="score-field-label">Hvem får premien</span>
+                      <select className="prize-places" value={prize.places} onChange={event=>change({prize:{...prize,places:Number(event.target.value)}})}>
+                        {PRIZE_PLACES.map(places=><option key={places} value={places}>{places===1 ? "1. plass" : `Topp ${places}`}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <label className="prize-text">Tekst<span className="optional">Valgfritt</span>
+                    <AutoTextarea {...validationAttributes({...issues,[ISSUE_SCOPE]:"prize-"},"body")} rows={2} maxLength={6000} placeholder="Gratulerer! …" value={prizeDoor.body} onChange={event=>change({prize:{...prize,door:{...prize.door,body:event.target.value}}})}/>
+                    <FieldError issues={{...issues,[ISSUE_SCOPE]:"prize-"}} field="body" />
+                  </label>
+                  <div ref={prizeAnchor}>
+                    <ContentStack
+                      revealKey={revealKey}
+                      order={doorBlockOrder(prizeDoor)}
+                      onOrderChange={(contentOrder)=>update("prize",previous=>({...previous,contentOrder}))}
+                      onRemove={(block)=>remove(block,"prize")}
+                      renderBlock={(block)=>renderBlock(block,"prize")}
+                      iconFor={(block)=>blockIcons[blockKind(block)]}
+                      labelFor={(block)=>blockNames[blockKind(block)]}
+                    />
+                  </div>
+                  <div className="prize-add">
+                    {PRIZE_BLOCKS.map(block=>(
+                      <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(prizeDoor,block)===0} onClick={()=>add(block,"prize")}><Icon name={blockIcons[block]} size={16}/>{blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(prizeDoor,block)}</span>}</button>
                     ))}
                   </div>
                 </>;})()}

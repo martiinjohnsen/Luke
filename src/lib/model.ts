@@ -255,7 +255,13 @@ export interface Door {
   shell?: { maxScore?: number } & AuthorNote;
   /** Stein, saks, papir: man pares med en annen deltaker. Seier gir maxScore, uavgjort halvparten. */
   rps?: { maxScore?: number } & AuthorNote;
+  /** Premie til de beste denne dagen (1. plass alene eller topp 2–10, etter poengene den dagen). Vises ikke i luka; vinnerne får den når dagen er over. */
+  prize?: DoorPrize;
 }
+/** Premien: vanlig innhold (tekst, gavekort, bilde, lyd, video, lenke, kart, opplevelse, skrapelodd), ingen konkurranser. */
+export interface DoorPrize { places: number; door: Door }
+export const PRIZE_BLOCKS = ["giftcard", "image", "audio", "video", "link", "map", "activity", "scratch"] as const;
+export const PRIZE_PLACES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 /** Prøv lykken og koppelek: prosent av maks etter 0–5 klarte runder; økningen blir større for hver runde (samme som tjeneren). */
 export const GAMBLE_LADDER = [0, 10, 25, 45, 70, 100] as const;
 export const GAMBLE_ROUNDS = 5;
@@ -769,10 +775,11 @@ function isQuestion(value: unknown): value is QuizQuestion {
 }
 export function blockKind(id:DoorBlockId):DoorBlockKind {return id.split(":")[0] as DoorBlockKind;}
 export function blockDoor(door:Door,id:DoorBlockId):Door {return id.includes(":") ? door.extra?.[id as ExtraBlockId] ?? emptyDoor(door.day) : door;}
-export function doorPayloads(door:Door):Door[] {return [door,...Object.values(door.extra ?? {}).filter((value):value is Door=>!!value)];}
+export function doorPayloads(door:Door):Door[] {return [door,...Object.values(door.extra ?? {}).filter((value):value is Door=>!!value),...(door.prize?.door ? doorPayloads(door.prize.door) : [])];}
 export function mapDoorPayloads(door:Door,visit:(value:Door)=>Door):Door {
   const next=visit(door);
   if(door.extra) next.extra=Object.fromEntries(Object.entries(door.extra).map(([id,value])=>[id,visit(value!)]));
+  if(door.prize?.door) next.prize={...door.prize,door:mapDoorPayloads(door.prize.door,visit)};
   return next;
 }
 export function blockQuestionOffset(door:Door,id:DoorBlockId,calendar?:AdventCalendar):number {
@@ -1119,6 +1126,14 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       }
     }
     if(door.contentOrder?.some((id:unknown)=>typeof id==="string" && id.includes(":") && !(record(door.extra) && door.extra[id]))) return false;
+    if(door.prize!==undefined) {
+      const prize=door.prize as unknown;
+      if(!record(prize) || !Number.isInteger(prize.places) || Number(prize.places)<1 || Number(prize.places)>10 || !record(prize.door) || prize.door.day!==door.day || prize.door.prize!==undefined) return false;
+      const child=prize.door as unknown as Door;
+      const fields=new Set(["day","kind","title","body","contentOrder","extra","giftCard","image","imageAlt","audio","videoUrl","link","map","activity","scratch"]);
+      if(Object.keys(child).some(key=>!fields.has(key)) || doorBlockOrder(child).some(id=>!(PRIZE_BLOCKS as readonly string[]).includes(blockKind(id)))) return false;
+      if(!isCalendar({...value,doors:(value.doors as Door[]).map(d=>d.day===door.day ? child : emptyDoor(d.day))})) return false;
+    }
     if (
       door.activity !== undefined &&
       (!record(door.activity) ||

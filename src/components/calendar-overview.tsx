@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { AdventCalendar } from "@/lib/model";
+import type { WonPrize } from "./prize-reveal";
 import {
   calendarCollection,
   type CollectedItem,
@@ -21,8 +22,10 @@ const contentLabels = {
 const category = (item: Keepsake) => item.kind === "video" ? "link" : item.kind;
 
 export function CalendarOverview({
-  calendar, opened, available, onClose, onOpenDoor,
+  calendar, opened, available, onClose, onOpenDoor, prizes = [], onOpenPrize,
 }: {
+  prizes?: readonly WonPrize[];
+  onOpenPrize?: (prize: WonPrize) => void;
   contentOnly?: boolean;
   calendar: AdventCalendar;
   opened: readonly number[];
@@ -32,14 +35,14 @@ export function CalendarOverview({
   onOpenDoor: (day: number) => void;
 }) {
   const [filter, setFilter] = useState<KeepsakeFilter>("all");
-  const items = calendarCollection(calendar, opened, available).filter(
+  const items = calendarCollection(calendar, opened, available, prizes).filter(
     (item): item is Keepsake => item.kind !== "message" && item.kind !== "activity",
   );
   const kinds = Object.keys(contentLabels) as Exclude<KeepsakeFilter, "all">[];
   return (
     <Dialog title="Kalenderoversikt" onClose={onClose} wide>
       <div className="calendar-overview">
-        <p className="overview-intro">Gavekort, bilder, lydhilsener og lenker fra lukene du har åpnet, samlet på ett sted.</p>
+        <p className="overview-intro">Gavekort, bilder, lydhilsener og lenker fra lukene du har åpnet{prizes.length ? " og premiene du har vunnet" : ""}, samlet på ett sted.</p>
           <section aria-label="Innhold fra åpnede luker">
             {items.length > 0 ? (
               <>
@@ -54,7 +57,9 @@ export function CalendarOverview({
                     <article className={`collection-item collection-${item.kind}`} key={item.id}>
                       <header>
                         <span title={contentLabels[category(item)].label}><Icon name={contentLabels[category(item)].icon} size={15} /></span>
-                        <button type="button" onClick={() => onOpenDoor(item.day)} aria-label={`Åpne luka fra ${item.day}. desember`}>{item.day}. desember<Icon name="arrow" size={13} /></button>
+                        {item.prize
+                          ? <button type="button" onClick={() => { const prize = prizes.find((value) => value.day === item.day); if (prize) onOpenPrize?.(prize); }} aria-label={`Åpne premien fra ${item.day}. desember`}><Icon name="trophy" size={13} />Premie {item.day}. desember<Icon name="arrow" size={13} /></button>
+                          : <button type="button" onClick={() => onOpenDoor(item.day)} aria-label={`Åpne luka fra ${item.day}. desember`}>{item.day}. desember<Icon name="arrow" size={13} /></button>}
                       </header>
                       <CollectedContent item={item} />
                     </article>
