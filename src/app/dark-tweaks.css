@@ -542,3 +542,6 @@ html[data-theme="dark"] :is(.sentence-word, .quiz-order-item).is-lifted { border
 /* Streken mellom sidepanelet og toppen: svak, uten lys kant (ingen «tron»-glød). */
 html[data-theme="dark"] .sidebar { border-right-color: var(--box-edge, #ffffff0d); box-shadow: none; }
 html[data-theme="dark"] .topbar { border-bottom-color: var(--box-edge, #ffffff0d); box-shadow: none; }
+/* Lagkampen: hvert lag i en tydelig boks (som personkortene), med lagfargen øverst. */
+html[data-theme="dark"] .team-board .team-card, html[data-theme="dark"] .team-card { background: color-mix(in srgb, #ffffff 7%, var(--surface, #1f1e23)); border: 1px solid #ffffff17; border-top: 4px solid var(--team); }
+html[data-theme="dark"] .team-board.is-result .team-card.is-winner { border-color: var(--gold-line); border-top-color: var(--team); }
