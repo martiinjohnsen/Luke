@@ -1,9 +1,9 @@
 @import url("/fonts.css");
 
 :root {
-  /* Kalenderfargen når ingen kalender er valgt (temaet overstyrer). */
-  --theme-color: #756383;
-  --theme-pale: #efe8f2;
+  /* Kalenderfargen når ingen kalender er valgt (redigeringen): Luke sin lilla. Kalendertemaet overstyrer. */
+  --theme-color: var(--primary);
+  --theme-pale: var(--primary-pale);
   --bg: #f8f6f9;
   --paper: #fffdfd;
   --ink: #302c37;
