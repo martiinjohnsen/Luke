@@ -97,7 +97,7 @@ const iso = (x: number, y: number, z: number) => isoXY(x, y, z).map((value) => v
 /** Kalenderfargen, som glir jevnt litt lysere og tilbake igjen. */
 function layerColor(index: number) {
   const phase = index % 16, step = phase <= 8 ? phase : 16 - phase;
-  return `color-mix(in srgb, var(--theme-color) ${100 - step * 4.5}%, #fff)`;
+  return `color-mix(in srgb, var(--theme-color) ${100 - step * 3}%, #fff)`;
 }
 function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className }: { slab: Slab; bottom: number; top: number; color: string; ribbon?: string | null; bow?: boolean; className?: string }) {
   const { x, z, w, d } = slab;

@@ -549,17 +549,19 @@ html[data-theme="dark"] .team-card::before { content: ""; position: absolute; in
 html[data-theme="dark"] .team-board.is-result .team-card.is-winner { border-color: var(--gold-line); }
 /* Standard kalenderfarge i mørk modus (redigeringen, når ingen kalender er valgt): en lysere lilla som synes mot mørk bakgrunn.
    Kalendertemaene (.theme-*) setter sin egen farge lenger inn og overstyrer denne. */
-html[data-theme="dark"] { --theme-color: #9a83b4; --theme-pale: #2e2735; }
+html[data-theme="dark"] { --theme-color: #8a68b2; --theme-pale: #2e2735; }
 html[data-theme="dark"] .competition-entry .missing-today span { color: var(--primary); }
 /* Konkurranseikonene: lys nok mot mørk bakgrunn, uansett kalenderfarge. */
 html[data-theme="dark"] .competition-mark { color: color-mix(in srgb, var(--theme-color, var(--primary)) 55%, #ffffff); }
 /* De nye spillene i mørk modus: tydelige felt og tall (ikke mørk lilla mot svart). */
 html[data-theme="dark"] .ring-track { stroke: color-mix(in srgb, var(--theme-color) 38%, #3b3a41); }
 html[data-theme="dark"] .ring-time-track { stroke: color-mix(in srgb, var(--theme-color) 22%, #2c2b31); }
-html[data-theme="dark"] .ring-time { stroke: color-mix(in srgb, var(--theme-color) 75%, #ffffff); }
-html[data-theme="dark"] :is(.ring-score, .rhythm-score, .tower-count, .game-combo) { fill: color-mix(in srgb, var(--theme-color) 55%, #ffffff); }
+html[data-theme="dark"] .ring-time { stroke: var(--theme-color); }
+html[data-theme="dark"] :is(.tower-count, .game-combo) { fill: color-mix(in srgb, var(--theme-color) 55%, #ffffff); }
+/* Poengene underveis står i hvitt. */
+html[data-theme="dark"] :is(.ring-score, .rhythm-score) { fill: #fff; }
 html[data-theme="dark"] :is(.tower-board, .rhythm-board) { background: color-mix(in srgb, var(--theme-color) 12%, #29282e); }
 html[data-theme="dark"] .punch-board { background: linear-gradient(180deg, color-mix(in srgb, var(--theme-color) 16%, #2a292f), color-mix(in srgb, var(--theme-color) 28%, #2a292f)); border-color: #ffffff14; }
 html[data-theme="dark"] .rhythm-lane, html[data-theme="dark"] .rhythm-row { stroke: #ffffff1c; }
-html[data-theme="dark"] .punch-count { background: #2a292f; color: color-mix(in srgb, var(--theme-color) 55%, #ffffff); }
+html[data-theme="dark"] .punch-count { background: #2a292f; color: #fff; }
 html[data-theme="dark"] .game-countdown > span { background: color-mix(in srgb, var(--theme-color) 80%, #ffffff); color: #1d1b21; }
