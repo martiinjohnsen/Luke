@@ -253,7 +253,7 @@ export function CalendarEditor({ id }: { id: string }) {
           }}>
             <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong>{newEntries > 0 && <span className="participants-new" aria-label={`${newEntries} ${newEntries === 1 ? "ny innsending" : "nye innsendinger"}`}>{newEntries} {newEntries === 1 ? "ny" : "nye"}</span>}<Icon name="arrow" size={16} />
           </button>
-          {missing.length > 0 && <button type="button" className="button secondary small-button missing-today" aria-label={`${missing.length} mangler i dag`} onClick={() => setMissingOpen(true)}>Mangler i dag<span>{missing.length}</span></button>}
+          {missing.length > 0 && <button type="button" className="button secondary small-button missing-today" aria-label={`${missing.length} mangler i dag`} onClick={() => setMissingOpen(true)}><em className="missing-long">Mangler i dag</em><em className="missing-short">Mangler</em><span>{missing.length}</span></button>}
         </section>
       )}
       {missingOpen && (

@@ -2319,3 +2319,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v402: Mørk modus: når man drar bokser (lukeredigering, rekkefølge-spørsmål), er boksen og slippstedet nøytralt grå, ikke lilla. Cachen `luke-shell-2026-12-05-drag-neutral-v402`.
 - v403: Lukeredigering: Lagkamp og Premie kan skjules med en pil (`folded`, bare mens luka er åpen); de vises igjen hvis lagring stopper på en feil. Cachen `luke-shell-2026-12-05-fold-v403`.
 - v404: Forhåndsvisningen: datovelgeren står på linje med resten (ingen marg over) og har pilen like langt inn som de andre velgerne (egen pil, `preview-date-select`). Cachen `luke-shell-2026-12-05-date-select-v404`.
+- v405: Mobil: knappen heter bare «Mangler» (ikke «Mangler i dag») og overlapper ikke «N nye» på Konkurranseoversikt. Cachen `luke-shell-2026-12-05-missing-mobile-v405`.

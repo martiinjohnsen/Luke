@@ -11498,7 +11498,14 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .competition-entry .missing-today { position: absolute; top: 50%; right: 52px; transform: translateY(-50%); min-height: 30px; padding: 4px 10px; gap: 6px; font-size: 12px; }
 .competition-entry .missing-today span { font-weight: 700; color: var(--theme-color); }
 .competition-entry.has-switch .participants-toggle { padding-right: 180px; }
-@media (max-width: 600px) { .competition-entry .missing-today { right: 42px; } .competition-entry.has-switch .participants-toggle { padding-right: 150px; } }
+.competition-entry .missing-today em { font-style: normal; }
+.competition-entry .missing-today .missing-short { display: none; }
+@media (max-width: 600px) {
+  .competition-entry .missing-today { right: 40px; padding: 4px 9px; }
+  .competition-entry .missing-today .missing-long { display: none; }
+  .competition-entry .missing-today .missing-short { display: inline; }
+  .competition-entry.has-switch .participants-toggle { padding-right: 128px; }
+}
 .missing-today-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .missing-today-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .missing-today-list .leaderboard-avatar { width: 28px; height: 28px; }
