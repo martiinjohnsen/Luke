@@ -2304,3 +2304,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v387: Rytme: kraftigere sprut ved treff (ring som slår ut, 26 dråper i ulike størrelser, knitrende gnister) og tett, kontinuerlig sprut med gnister mens en lang gave holdes. Cachen `luke-shell-2026-12-05-rhythm-splash-v387`.
 - v388: Mørk modus: kombo i Trykk er hvit som poengene. Cachen `luke-shell-2026-12-05-combo-white-v388`.
 - v389: Mørk modus: boksene øverst i Hemmelig bud og Midten er nøytrale (`--lift`, svak kant). Cachen `luke-shell-2026-12-05-bid-boxes-v389`.
+- v390: Tårn: ingen sløyfe på gavene (bare bånd i kryss). Cachen `luke-shell-2026-12-05-no-bow-v390`.

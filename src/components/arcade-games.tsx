@@ -134,8 +134,8 @@ function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className
   );
 }
 /** Tårnet som står (tegnes bare på nytt når en gave legges på). Bare den øverste har sløyfe synlig. */
-const StackBoxes = memo(function StackBoxes({ stack, perfect, bowOnTop }: { stack: Slab[]; perfect: number; bowOnTop: boolean }) {
-  return <>{stack.slice(1).map((slab, index) => <Box key={index} slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} bow={bowOnTop && index === stack.length - 2} className={index === perfect ? "is-perfect" : undefined} />)}</>;
+const StackBoxes = memo(function StackBoxes({ stack, perfect }: { stack: Slab[]; perfect: number }) {
+  return <>{stack.slice(1).map((slab, index) => <Box key={index} slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} className={index === perfect ? "is-perfect" : undefined} />)}</>;
 });
 /** Kombo: «x3» spretter fram midt på brettet, under tallet (i kalenderfargen). */
 function Combo({ value, x, y }: { value: number; x: number; y: number }) {
@@ -209,7 +209,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     const t = (now - item.born) / 1000;
     if (t > FALL) return null;
     const drop = 5 * t * t;
-    return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} bow /></g>;
+    return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} /></g>;
   });
   const showBoard = !readOnly && !game.done;
   return (
@@ -225,8 +225,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
                 <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
-                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} bowOnTop />
-                {playing && <Box slab={moving} bottom={height} top={height + LAYER} color={layerColor(count + 1)} bow />}
+                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} />
+                {playing && <Box slab={moving} bottom={height} top={height + LAYER} color={layerColor(count + 1)} />}
                 {fallingGroup(false)}
               </g>
             </svg>
