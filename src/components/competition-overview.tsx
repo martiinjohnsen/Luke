@@ -1058,7 +1058,7 @@ function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, s
                     <AvatarFigure className="owner-day-avatar" value={person.avatar} seed={person.name} />
                     <span className="challenge-card-name"><strong>{person.name}</strong><small>{sentText(entry.at)}</small></span>
                     {isNew(id) && <span className="challenge-new" aria-label="Ikke sett">Ny</span>}
-                    <span className="challenge-points">{pill}</span>
+                    {pill !== "–" && <span className="challenge-points">{pill}</span>}
                   </button>
                   {mode === "rank" && <span className="quiz-order-controls">
                     <button type="button" className="icon-button" aria-label={`Flytt ${person.name} opp`} disabled={!canMove || index === 0} onClick={() => move(index, index - 1)}><Icon name="back" size={13} style={{ transform: "rotate(90deg)" }} /></button>

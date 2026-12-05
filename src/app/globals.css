@@ -11347,7 +11347,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .challenge-new { flex: 0 0 auto; padding: 1px 8px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 10.5px; font-weight: 700; }
 .challenge-points { flex: 0 0 auto; margin-left: auto; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, #fff); color: var(--primary-dark); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .challenge-card-head .icon-button { width: 30px; height: 30px; flex: 0 0 auto; }
-.challenge-row.is-open .challenge-expand svg { transform: rotate(180deg); }
+.challenge-row.is-open .challenge-expand svg { transform: rotate(90deg); }
 .challenge-card-body { display: grid; gap: 10px; padding: 10px 12px 12px; border-top: 1px solid var(--line); }
 .challenge-card-body p { margin: 0; white-space: pre-wrap; font-size: 14px; }
 .challenge-score { display: grid; gap: 8px; }

@@ -515,3 +515,7 @@ html[data-theme="dark"] ::selection { background: #8a68a8b3; color: #fff; }
 .greeting-inbox-switch .switch-label { cursor: pointer; }
 /* Tallboblene (filtre, «Legg til ting», menyen): tydelig lilla/kalenderfarge med lys tekst (mørk, v329) */
 html[data-theme="dark"] :is(.person-filters .filter-count, .add-block-count, .nav-count, .count-badge) { background: color-mix(in srgb, var(--control-accent) 62%, transparent) !important; color: #fff !important; }
+/* Dagens utfordring (mørk): «Ny» og poengboblen tydelige */
+html[data-theme="dark"] .challenge-new { background: color-mix(in srgb, var(--control-accent) 70%, transparent); color: #fff; }
+html[data-theme="dark"] .challenge-points { background: color-mix(in srgb, var(--control-accent) 34%, transparent); color: #f4eef8; }
+html[data-theme="dark"] .challenge-card { background: var(--lift); border-color: transparent; }
