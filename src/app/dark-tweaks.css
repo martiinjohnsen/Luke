@@ -631,3 +631,5 @@ html[data-theme="dark"] .avatar-preview { background: radial-gradient(circle at 
 html[data-theme="dark"] .avatar-preview figcaption { background: #00000040; color: var(--ink); }
 /* For mørk tekst: minus under budet i Hemmelig bud */
 html[data-theme="dark"] .bid-facts small { color: #ff9aa5; }
+/* Plassendring på ledertavla (↑ 2, ↓ 3): lys nok mot mørk bakgrunn. */
+html[data-theme="dark"] .rank-change, html[data-theme="dark"] .own-results-stats dd > .rank-change { color: color-mix(in srgb, var(--theme-color, var(--primary)) 45%, #ffffff); }
