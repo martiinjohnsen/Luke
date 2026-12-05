@@ -11616,3 +11616,8 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 @keyframes rhythm-spark { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes rhythm-spark-burst { 0%, 20%, 45% { opacity: 1; } 10%, 35% { opacity: .2; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rhythm-shock, .rhythm-spark { animation: none; opacity: 0; } }
+/* Lagkamp og premie: pil for å skjule og vise innstillingene */
+.add-content-group > div.teams-toggle { position: relative; }
+.teams-toggle > .section-collapse { position: absolute; top: 6px; right: 8px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; box-shadow: none; min-height: 0; }
+.teams-toggle > .section-collapse svg { transition: rotate .2s; }
+.teams-toggle > .section-collapse[aria-expanded=true] svg { rotate: 180deg; }

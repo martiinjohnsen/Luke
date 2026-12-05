@@ -168,6 +168,8 @@ export function DoorEditor({
   const [errorBlock,setErrorBlock]=useState<string|null>(null);
   const prizeAnchor = useRef<HTMLDivElement>(null);
   const [competitionQuery, setCompetitionQuery] = useState("");
+  /** Lagkamp og premie kan skjules (bare mens luka er åpen i redigeringen). */
+  const [folded, setFolded] = useState({ teams: false, prize: false });
   const matchesCompetition = (name: string) => { const query = competitionQuery.trim().toLocaleLowerCase("nb"); return !query || name.toLocaleLowerCase("nb").split(/[\s,]+/).some((word) => word.startsWith(query)) || name.toLocaleLowerCase("nb").includes(query); };
   /** Endrer luka eller premien. */
   function update(target: Target, visit: (door: Door) => Door) {
@@ -207,6 +209,8 @@ export function DoorEditor({
     const next = validateDoor(draft);
     setValidationAttempted(true);setRevealKey(value=>value+1);
     if (!Object.keys(next).length) return true;
+    // Feil i en skjult lagkamp eller premie: vis dem, så feltet med feilen er synlig.
+    setFolded({ teams: false, prize: false });
     requestAnimationFrame(() => {
       const field = formRef.current?.querySelector<HTMLElement>('[data-validation-field][aria-invalid="true"]');
       if (!field) return;
@@ -1003,7 +1007,8 @@ export function DoorEditor({
               <input type="search" className="competition-search" placeholder="Søk etter konkurranse" aria-label="Søk etter konkurranse" value={competitionQuery} onChange={event=>setCompetitionQuery(event.target.value)}/>
               <div className={`teams-toggle${draft.teams ? " is-on" : ""}`}>
                 <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
-                {draft.teams && (()=>{const teams=draft.teams;return <>
+                {draft.teams && <button type="button" className="section-collapse" aria-expanded={!folded.teams} aria-label={folded.teams ? "Vis lagkampen" : "Skjul lagkampen"} onClick={()=>setFolded(previous=>({...previous,teams:!previous.teams}))}><Icon name="chevron" size={16}/></button>}
+                {draft.teams && !folded.teams && (()=>{const teams=draft.teams;return <>
                   <p className="field-help">Mottakerne deles tilfeldig i lag denne dagen, og alt de får av poeng teller for laget. Laget med flest poeng får premien – hver på laget. Lagene vises under ledertavla.</p>
                   <div className="quiz-scoring-fields score-fields teams-settings">
                     <label className="score-field"><span className="score-field-label">Antall lag</span>
@@ -1021,7 +1026,8 @@ export function DoorEditor({
               </div>
               <div className={`teams-toggle prize-toggle${draft.prize ? " is-on" : ""}`} {...validationAttributes(allIssues,"prize")}>
                 <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.prize} onChange={event=>{if(event.target.checked) change({prize:{places:1,door:emptyDoor(draft.day)}});else setDraft(previous=>{const next={...previous};delete next.prize;return next;});}}/><span className="switch"/></span><span><Icon name="gift" size={15}/>Premie</span></label>
-                {draft.prize && (()=>{const prize=draft.prize,prizeDoor=prize.door,issues=prizeIssues(allIssues);return <>
+                {draft.prize && <button type="button" className="section-collapse" aria-expanded={!folded.prize} aria-label={folded.prize ? "Vis premien" : "Skjul premien"} onClick={()=>setFolded(previous=>({...previous,prize:!previous.prize}))}><Icon name="chevron" size={16}/></button>}
+                {draft.prize && !folded.prize && (()=>{const prize=draft.prize,prizeDoor=prize.door,issues=prizeIssues(allIssues);return <>
                   <p className="field-help">{prize.basis==="total" ? "Premien går til dem som leder sammenlagt når dagen er over." : "Premien går til dem som får flest poeng i luka denne dagen, slik som i «Gårsdagens resultater»."} Vinnerne får den neste gang de åpner kalenderen etter at dagen er over.</p>
                   <FieldError issues={allIssues} field="prize" />
                   <div className="quiz-scoring-fields score-fields teams-settings">
