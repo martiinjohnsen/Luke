@@ -11423,3 +11423,4 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 @keyframes notice-focus { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25%, 70% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 55%, transparent), 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent); } }
 .participant-card.is-focus, .challenge-row.is-focus .challenge-card { animation: notice-focus 2.6s ease-in-out; }
 .participants-toggle .participants-new { cursor: pointer; }
+.puzzle-peek-button:disabled { opacity: 1; cursor: default; }

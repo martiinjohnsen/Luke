@@ -721,11 +721,13 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   });
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
+    // Samme oppsett som når spillet er i gang (klokke, strek, instruks og knapp), så ingenting flytter seg når tiden starter.
     if (intro) return (
-      <Section block="puzzle" title="Puslespill" badge={game.scoring}>
-        <div ref={introRef} className="timed-quiz">
-          <GameHeader block="puzzle" running={false} remaining={limit} used={null} over={false} />
-          <p className="field-help puzzle-hint" role="status">{intro.moving ? "Bitene stokkes …" : "Se på bildet …"}</p>
+      <Section block="puzzle" title="Puslespill">
+        <div ref={introRef} className="timed-quiz is-running">
+          <GameHeader block="puzzle" running remaining={limit} used={null} over={false} />
+          <progress className="timed-quiz-progress" max={limit} value={limit} aria-hidden="true" />
+          <p className="field-help puzzle-hint">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
           <div className={`puzzle-board puzzle-intro${intro.moving ? " is-moving" : ""}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
             {Array.from({ length: count }, (_, tile) => {
               // Biten flyttes fra sin riktige plass til plassen den får i det stokkede bildet.
@@ -734,6 +736,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
               return <span key={tile} className="puzzle-tile" style={{ ...tileStyle(tile), transform: intro.moving ? `translate(calc(${dx} * (100% + 2px)), calc(${dy} * (100% + 2px)))` : undefined, transitionDelay: `${(tile * 37) % 260}ms` }} />;
             })}
           </div>
+          <button type="button" className="button secondary puzzle-peek-button" disabled><Icon name="eye" size={20} />Hold for å se bildet</button>
         </div>
       </Section>
     );
