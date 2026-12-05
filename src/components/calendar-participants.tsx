@@ -99,7 +99,8 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   const unreadTotal=unreadItems.length;
   function toggle(id:string) {
     const next=new Set(open);
-    if(next.has(id)) next.delete(id); else {
+    // Lukkes: markeringen «ny» forsvinner, så den ikke vises igjen neste gang hilsenen åpnes.
+    if(next.has(id)) { next.delete(id);const keys=new Set(greetingsOf(id).map(greetingKey));setFresh(previous=>new Set([...previous].filter(key=>!keys.has(key)))); } else {
       next.add(id);
       const unread=greetingsOf(id).filter(item=>item.revision>item.seenRevision);
       if(unread.length) { setFresh(previous=>new Set([...previous,...unread.map(greetingKey)])); void greetings.read(calendar.id,unread).catch(error=>setFailure(authMessage(error))); }
