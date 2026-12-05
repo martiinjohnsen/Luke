@@ -346,7 +346,7 @@ const RING_HIT = 12, RING_OVER = 26;
 const BAUBLE_R = 100;
 type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
 /** Ny ball: lenger unna jo fortere streken går, aldri helt inntil (snittet er det tjeneren regner med). */
-function nextBall(line: number, dir: 1 | -1, turns: number) { return line + dir * ringDistance(turns) * (0.75 + Math.random() * 0.5); }
+function nextBall(line: number, dir: 1 | -1, turns: number) { return line + dir * ringDistance(turns) * (0.85 + Math.random() * 0.3); }
 export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const limit = door.ring!.timeLimit;
   // Nedtelling, spilletid og et lite opphold før resultatet.

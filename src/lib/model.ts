@@ -303,22 +303,22 @@ export type TowerSpeed = (typeof TOWER_SPEEDS)[number];
 export const PUNCH_LIMITS = [10, 15, 20, 30] as const;
 export const RING_LIMITS = [10, 15, 20, 25, 30, 45, 60] as const;
 export const RHYTHM_LIMITS = [10, 15, 20, 25, 30, 45, 60] as const;
-/** Trykk: 7 % raskere per vending. Farten kan bli 4,8 ganger så høy, avstanden til neste kule høyst 3,8 ganger (70 grader ved start). */
+/** Trykk: 7 % raskere per vending. Farten kan bli 4,8 ganger så høy, avstanden til neste kule høyst 3 ganger (70 grader ved start). */
 const ringPace = (turns: number) => 1 + 0.07 * turns;
 /** Trykk: streken starter på 120 grader i sekundet. */
 export function ringSpeed(turns: number) { return 120 * Math.min(4.8, ringPace(turns)); }
 /** Trykk: snittavstanden til neste kule. */
-export function ringDistance(turns: number) { return 70 * Math.min(3.8, ringPace(turns)); }
+export function ringDistance(turns: number) { return 70 * Math.min(3, ringPace(turns)); }
 /** Trykk: mulige treff på tiden med perfekt spill og snittavstand (samme som tjeneren). */
 export function ringPossible(seconds: number) {
   let time = 0, count = 0;
   for (let k = 0; k <= 3000; k++) { time += ringDistance(k) / ringSpeed(k); if (time <= Math.max(1, seconds)) count++; else break; }
   return Math.max(1, count);
 }
-/** Rytme: farten øker fra 1,8 til 5,4 rader i sekundet over de første 75 % av tiden. Det siste sekundet kommer det ingen brikker. */
+/** Rytme: farten øker fra 1,8 til 5,9 rader i sekundet over de første 75 % av tiden. Det siste sekundet kommer det ingen brikker. */
 export const RHYTHM_END = 1;
 export function rhythmProgress(t: number, limit: number) {
-  const a = 0.75 * limit, r0 = 1.8, r1 = 5.4;
+  const a = 0.75 * limit, r0 = 1.8, r1 = 5.9;
   if (t < 0) return r0 * t;
   return t <= a ? r0 * t + ((r1 - r0) * t * t) / (2 * a) : r0 * a + ((r1 - r0) * a) / 2 + r1 * (t - a);
 }

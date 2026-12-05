@@ -5,8 +5,8 @@ import { relativePoints } from "../src/lib/scoring.ts";
 
 test("possible counts in Trykk and Rytme match the server", () => {
   // Same values as luke_ring_possible / luke_rhythm_possible in 202612050011_new_games.sql.
-  assert.deepEqual([20, 30, 45, 60].map(ringPossible), [34, 52, 85, 117]);
-  assert.deepEqual([20, 30, 45, 60].map(rhythmPossible), [75, 116, 176, 237]);
+  assert.deepEqual([20, 30, 45, 60].map(ringPossible), [34, 58, 99, 140]);
+  assert.deepEqual([20, 30, 45, 60].map(rhythmPossible), [81, 124, 190, 255]);
   assert.equal(relativePoints(100, 15, 30), 50);
   assert.equal(relativePoints(100, 40, 30), 100);
 });
