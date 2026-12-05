@@ -2295,3 +2295,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v378: Mørk modus, Lagkampen: lagfargen er en rett stripe øverst inni boksen (ikke en tykk, buet toppkant), boksen har jevn tynn kant. Cachen `luke-shell-2026-12-05-dark-teams2-v378`.
 - v379: Mørk modus: standard kalenderfarge (uten tema) er `#9a83b4` (synes mot mørk bakgrunn i redigeringen og lukeforhåndsvisningen); tallet i «Mangler i dag» bruker `--primary`. Cachen `luke-shell-2026-12-05-dark-default-v379`.
 - v380: Mørk modus: konkurranseikonene (`.competition-mark`) blandes med hvitt, så de synes uansett kalenderfarge. Cachen `luke-shell-2026-12-05-dark-icons-v380`.
+- v381: Mørk modus for de nye spillene: lysere felt i Trykk (ring og tidsring), lyse tall (poeng, tårntall, kombo), lysere bakgrunn på brettene i Tårn, Rytme og Slå nissen, synlige baner og nedtelling. Cachen `luke-shell-2026-12-05-dark-games-v381`.
