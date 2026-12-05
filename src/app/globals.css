@@ -11391,3 +11391,5 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .video-link-field > .button { width: fit-content; }
 .video-link-field .field-error-text { margin: 0; color: #a04a5b; }
 .quiz-author-comment .video-frame, .quiz-author-comment .video-consent, .challenge-entry .video-consent, .challenge-card-body .video-consent, .greeting-row-body .video-consent, .participant-greeting-body .video-consent { margin-top: 6px; }
+.challenge-attachments .audio-input-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.challenge-attachments .button, .challenge-form > .video-link-field > .button { width: auto; justify-self: start; }

@@ -367,15 +367,16 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             try { await submit("challenge", { text: text.trim(), image: image || null, audio: audio || null, ...(video ? { video } : {}) }); setEditing(false); }
             catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
           }}>
-            <label>Ditt svar<span className="optional">Tekst, bilde og/eller lyd</span>
+            <label>Ditt svar<span className="optional">Tekst, bilde, lyd og/eller video</span>
               <textarea rows={3} maxLength={3000} value={text} placeholder="Skriv noe …" onChange={(event) => setText(event.target.value)} />
             </label>
             {image && <div className="quiz-comment-image"><MediaImage src={image} alt="Bildet du sender inn" /><button type="button" className="button secondary small-button" onClick={() => setImage("")}>Fjern bilde</button></div>}
-            <VideoLinkButton value={video || undefined} open={videoField.open} onOpen={videoField.show} disabled={busy} />
+            {/* «Bilde», «Video», «Spill inn» og «Lydfil» på én rad, som i kommentaren og hilsenen. */}
+            <div className="challenge-attachments">
+              <AudioInput inline value={audio || undefined} local={!(remote && user)} context={{ userId: user?.id ?? "", calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy}
+                before={<><label className="button secondary small-button challenge-upload"><Icon name="image" size={15} />{image ? "Bytt bilde" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ""; }} /></label><VideoLinkButton value={video || undefined} open={videoField.open} onOpen={videoField.show} disabled={busy} /></>} />
+            </div>
             <VideoLinkField value={video || undefined} open={videoField.open} disabled={busy} onChange={(value) => setVideo(value ?? "")} onClose={videoField.hide} />
-            <label className="button secondary small-button challenge-upload"><Icon name="image" size={15} />{image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ""; }} /></label>
-            {/* Spill inn rett i nettleseren, eller velg en lydfil. I forhåndsvisningen lastes lyden ikke opp. */}
-            <AudioInput value={audio || undefined} local={!(remote && user)} recordLabel="Spill inn lyd" context={{ userId: user?.id ?? "", calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy} />
             <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio && !video)}>{busy ? "Sender …" : "Send inn"}<Icon name="arrow" size={15} /></button>
           </form>
         )}
