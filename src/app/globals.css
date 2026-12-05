@@ -11421,8 +11421,8 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Små lagbokser i resultatet: poengene laget fikk under navnet, foran «Ditt lag». */
 .team-head-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .team-head-tags .team-prize { font-size: 10.5px; padding: 1px 6px; }
-/* Resultatet: førsteplassen har bare gullkant (ingen glød), og «Ditt lag» uten ekstra ring. */
-.team-board.is-result .team-card.is-leading { border-color: var(--gold-line); box-shadow: none; }
+/* Resultatet: førsteplassen ser ut som de andre (bare plassnummeret er gull), og «Ditt lag» uten ekstra ring. */
+.team-board.is-result .team-card.is-leading { box-shadow: none; }
 .team-board.is-result .team-card.is-mine { box-shadow: none; }
 @media (max-width: 600px) { .team-board.is-result:is(.teams-4, .teams-6) .team-card .team-names { display: none; } }
 /* Fra et varsel: kortet eller innsendingen blinker kort med kalenderfargen (åpnes ikke). */
