@@ -309,10 +309,10 @@ export function ringPossible(seconds: number) {
   for (let k = 0; k <= 3000; k++) { time += ringDistance(k) / ringSpeed(k); if (time <= Math.max(1, seconds)) count++; else break; }
   return Math.max(1, count);
 }
-/** Rytme: farten øker fra 1,8 til 4,2 rader i sekundet over de første 75 % av tiden. Det siste sekundet kommer det ingen brikker. */
+/** Rytme: farten øker fra 1,8 til 5 rader i sekundet over de første 75 % av tiden. Det siste sekundet kommer det ingen brikker. */
 export const RHYTHM_END = 1;
 export function rhythmProgress(t: number, limit: number) {
-  const a = 0.75 * limit, r0 = 1.8, r1 = 4.2;
+  const a = 0.75 * limit, r0 = 1.8, r1 = 5;
   if (t < 0) return r0 * t;
   return t <= a ? r0 * t + ((r1 - r0) * t * t) / (2 * a) : r0 * a + ((r1 - r0) * a) / 2 + r1 * (t - a);
 }
