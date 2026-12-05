@@ -2406,3 +2406,7 @@ html[data-theme="dark"] .challenge-new {
 html[data-theme="dark"] .challenge-points {
   background: color-mix(in srgb, var(--primary) 12%, var(--surface, #25202a));
 }
+html[data-theme="dark"] .picker-list {
+  border-color: var(--box-edge, #ffffff0a);
+  background: color-mix(in srgb, var(--surface, #17151a) 70%, transparent);
+}

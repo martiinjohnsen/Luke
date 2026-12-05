@@ -28,6 +28,8 @@ export type EntryInfo = { value: { number?: number; text?: string; image?: strin
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
   /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
   closed?: boolean;
+  /** Hvem som valgte hva (nøkkel: tallet, boksen eller «a»/«b»). Eieren hele tiden, mottakerne når dagen er over. */
+  pickers?: Partial<Record<PickBlock, Record<string, Picker[]>>>;
   /** Eieren i «Svar dag for dag»: partner og partnerens valg slik det står nå (som om dagen var over). */
   live?: Partial<Record<"steal" | "rps", { partner: string | null; partnerChoice: string | null; waiting?: boolean }>> };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
@@ -195,6 +197,52 @@ function useLiveNumbers(calendar: AdventCalendar, day: number, enabled: boolean,
   }, [enabled, user?.id, calendar.id, day, field]);
   return numbers;
 }
+export type PickBlock = "number" | "collect" | "either";
+export type Picker = { name: string; at?: string | null; self?: boolean };
+type ChoiceRow = { block: string; person: { name: string; self: boolean }; value: { number?: number; box?: number; choice?: string }; at?: string | null };
+const choiceCache = new Map<string, Promise<ChoiceRow[]>>();
+/** Hvem som valgte hva i en luke: fra tilstanden (eieren, gårsdagens resultater), ellers hentet når dagen er over (mottakere). */
+function usePickers(calendar: AdventCalendar, day: number, block: PickBlock, state: EntryState | null | undefined) {
+  const { user } = useAccount();
+  const given = state?.pickers?.[block];
+  const fetchIt = !given && calendar.access === "received" && !!state?.closed && !!user;
+  const [fetched, setFetched] = useState<Record<string, Picker[]> | null>(null);
+  useEffect(() => {
+    if (!fetchIt || !user) return;
+    let alive = true;
+    const key = `${calendar.id}:${day}`;
+    if (!choiceCache.has(key)) choiceCache.set(key, Promise.resolve(rpcForUser(user.id, "get_luke_day_choices", { p_calendar_id: calendar.id, p_day: day })).then(({ data, error }) => (error ? [] : ((data as ChoiceRow[] | null) ?? []))).catch(() => []));
+    void choiceCache.get(key)!.then((rows) => { if (alive) setFetched(pickersFrom(rows)[block] ?? null); });
+    return () => { alive = false; };
+  }, [fetchIt, user?.id, calendar.id, day, block]);
+  return given ?? fetched;
+}
+/** Radene fra tjeneren gruppert per valg. */
+export function pickersFrom(rows: readonly ChoiceRow[]): Partial<Record<PickBlock, Record<string, Picker[]>>> {
+  const out: Partial<Record<PickBlock, Record<string, Picker[]>>> = {};
+  for (const row of rows) {
+    if (row.block !== "number" && row.block !== "collect" && row.block !== "either") continue;
+    const key = String(row.block === "number" ? row.value.number : row.block === "collect" ? row.value.box : row.value.choice);
+    ((out[row.block] ??= {})[key] ??= []).push({ name: row.person.name, at: row.at, self: row.person.self });
+  }
+  return out;
+}
+function pickTime(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return `${date.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${date.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}`;
+}
+/** Enkel liste over hvem som valgte et alternativ, med tidspunktet (tidligst først). */
+function PickerList({ label, people }: { label: string; people: readonly Picker[] }) {
+  const sorted = [...people].sort((a, b) => (Date.parse(a.at ?? "") || 0) - (Date.parse(b.at ?? "") || 0));
+  return (
+    <div className="picker-list" role="region" aria-label={`Valgte ${label}`}>
+      <p className="picker-list-title"><strong>{label}</strong><small>{sorted.length} valgte</small></p>
+      {sorted.length ? <ul>{sorted.map((person, index) => <li key={index} className={person.self ? "is-self" : ""}><span>{person.name}</span><small>{pickTime(person.at)}</small></li>)}</ul> : <p className="field-help">Ingen valgte dette.</p>}
+    </div>
+  );
+}
+
 export function NumberBlock({ door, calendar, readOnly = false, given, result = false }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState; result?: boolean }) {
   const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
   const [choice, setChoice] = useState<number | null>(null);
@@ -203,6 +251,8 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
   const chosen = mine?.value.number ?? null;
   const live = useLiveNumbers(calendar, door.day, readOnly && !result && calendar.access === "received" && chosen !== null);
   const numbers = live ?? state?.numbers ?? null;
+  const pickers = usePickers(calendar, door.day, "number", state);
+  const [browse, setBrowse] = useState<string | null>(null);
   const total = numbers ? Object.values(numbers).reduce((sum, value) => sum + value, 0) : 0;
   const scoring = entryScoring(door, "number");
   const score = entryScore(state, "number");
@@ -225,8 +275,8 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
             const picked = (chosen ?? choice) === value;
             const count = numbers?.[String(value)] ?? 0;
             return (
-              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || closed || sending}
-                className={`number-choice${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}`} onClick={() => setChoice(value)}>
+              <button key={value} type="button" role="radio" aria-checked={picked} disabled={(chosen !== null || readOnly || closed || sending) && !(pickers && numbers)}
+                className={`number-choice${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${browse === String(value) ? " is-browsing" : ""}`} onClick={() => (pickers && numbers && (chosen !== null || readOnly || closed) ? setBrowse(browse === String(value) ? null : String(value)) : setChoice(value))}>
                 <span>{value}</span>
                 {numbers && <small>{total ? Math.round(count / total * 100) : 0} %</small>}
                 {numbers && total > 0 && <i style={{ height: `${Math.round(count / total * 100)}%` }} aria-hidden="true" />}
@@ -234,6 +284,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
             );
           })}
         </div>
+        {pickers && numbers && browse !== null && <PickerList label={`Tallet ${browse}`} people={pickers[browse] ?? []} />}
         {chosen === null && !readOnly && !closed && (
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
@@ -701,6 +752,8 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
   const chosen = state?.entries.collect?.value.box ?? null;
   const live = useLiveNumbers(calendar, door.day, readOnly && !result && calendar.access === "received" && chosen !== null, "boxes");
   const boxes = live ?? state?.boxes ?? null;
+  const pickers = usePickers(calendar, door.day, "collect", state);
+  const [browse, setBrowse] = useState<string | null>(null);
   const scoring = entryScoring(door, "collect");
   const score = entryScore(state, "collect");
   const worth = (box: number) => Math.round(scoring.max * box / 100);
@@ -724,14 +777,15 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
             const picked = (chosen ?? choice) === box;
             const count = boxes?.[String(box)] ?? 0;
             return (
-              <button key={box} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || closed || sending}
-                className={`collect-box${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${boxes && count > 1 ? " is-shared" : ""}`} onClick={() => setChoice(box)}>
+              <button key={box} type="button" role="radio" aria-checked={picked} disabled={(chosen !== null || readOnly || closed || sending) && !(pickers && boxes)}
+                className={`collect-box${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${boxes && count > 1 ? " is-shared" : ""}${browse === String(box) ? " is-browsing" : ""}`} onClick={() => (pickers && boxes && (chosen !== null || readOnly || closed) ? setBrowse(browse === String(box) ? null : String(box)) : setChoice(box))}>
                 <strong>{worth(box)}<span className="collect-p">p</span></strong>
                 {boxes && <small>{count === 0 ? "–" : <><b>{count}</b> <span>valgte</span></>}</small>}
               </button>
             );
           })}
         </div>
+        {pickers && boxes && browse !== null && <PickerList label={`Boksen med ${worth(Number(browse))} p`} people={pickers[browse] ?? []} />}
         {chosen === null && !readOnly && !closed && (
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;
@@ -991,6 +1045,8 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
   const chosen = (state?.entries.either?.value.choice ?? null) as "a" | "b" | null;
   const live = useLiveNumbers(calendar, door.day, readOnly && !result && remote && chosen !== null, "either");
   const counts = live ?? state?.either ?? null;
+  const pickers = usePickers(calendar, door.day, "either", state);
+  const [browse, setBrowse] = useState<"a" | "b" | null>(null);
   const scoring = entryScoring(door, "either");
   const score = entryScore(state, "either");
   const [choice, setChoice] = useState<"a" | "b" | null>(null);
@@ -1014,8 +1070,8 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
             const picked = (chosen ?? choice) === value;
             const count = counts?.[value] ?? 0;
             return (
-              <button key={value} type="button" role="radio" aria-checked={picked} disabled={chosen !== null || readOnly || closed || sending}
-                className={`either-choice is-${value}${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}`} onClick={() => setChoice(value)}>
+              <button key={value} type="button" role="radio" aria-checked={picked} disabled={(chosen !== null || readOnly || closed || sending) && !(pickers && counts)}
+                className={`either-choice is-${value}${picked ? " is-picked" : ""}${chosen !== null ? " is-locked" : ""}${browse === value ? " is-browsing" : ""}`} onClick={() => (pickers && counts && (chosen !== null || readOnly || closed) ? setBrowse(browse === value ? null : value) : setChoice(value))}>
                 <span>{label(value)}</span>
                 {counts && <small>{count} valgte · {total ? Math.round(count / total * 100) : 0} %</small>}
                 {counts && total > 0 && <i style={{ width: `${Math.round(count / total * 100)}%` }} aria-hidden="true" />}
@@ -1023,6 +1079,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
             );
           })}
         </div>
+        {pickers && counts && browse !== null && <PickerList label={label(browse)} people={pickers[browse] ?? []} />}
         {chosen === null && !readOnly && !closed && (
           <button type="button" className="button primary quiz-submit" disabled={choice === null || sending} onClick={async () => {
             if (choice === null) return;

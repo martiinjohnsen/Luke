@@ -5,7 +5,7 @@ import { challengeRankPoints, collectPoints, eitherPoints, entryScoring, localQu
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
-import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryIcons, entryNames, entryScore, type EntryInfo, type EntryState } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, StealBlock, EitherBlock, WhackBlock, SpotBlock, LuckBlock, ShellBlock, RpsBlock, entryIcons, entryNames, entryScore, pickersFrom, type EntryInfo, type EntryState } from "./competition-blocks";
 import { questionKey, type QuizProgress, type quizSummary } from "@/lib/quiz-progress";
 import { awards, awardsFor, dailyTrends, dayPoints, openClockText, leaderboard, participantPoints, type Participant, type ParticipantEntry, type ParticipantScore } from "@/lib/participants";
 import { Dialog } from "./dialog";
@@ -705,7 +705,14 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen
       for (const entry of people) { const value = (entry.entries?.find((item) => item.day === day && item.block === block)?.value as Record<string, unknown> | undefined)?.[field]; if (typeof value === "number") counts[String(value)] = (counts[String(value)] ?? 0) + 1; }
       return counts;
     };
-    return { ...state, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps") }, ...(either ? { either } : {}),
+    // Hvem som valgte hva (eieren ser det hele tiden).
+    const pick = (block: "number" | "collect" | "either", field: "number" | "box" | "choice") => {
+      const out: Record<string, { name: string; at?: string | null }[]> = {};
+      for (const entry of people) { const value = entry.entries?.find((item) => item.day === day && item.block === block); const key = (value?.value as Record<string, unknown> | undefined)?.[field]; if (key !== undefined && key !== null) (out[String(key)] ??= []).push({ name: entry.name, at: value?.at }); }
+      return out;
+    };
+    const pickers = { ...(door.number ? { number: pick("number", "number") } : {}), ...(door.collect ? { collect: pick("collect", "box") } : {}), ...(door.either ? { either: pick("either", "choice") } : {}) };
+    return { ...state, pickers, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps") }, ...(either ? { either } : {}),
       ...(door.number ? { numbers: count("number", "number") } : {}), ...(door.collect ? { boxes: count("collect", "box") } : {}) };
   };
   const personStatus = (p: Participant) => dayStatus(item, personScores(p), p.summary.days.find((entry) => entry.day === day)?.answered ?? 0);
@@ -1150,7 +1157,7 @@ export function hasCompetition(calendar: AdventCalendar, day: number) {
 }
 
 type ChoicePerson = { id: string; name: string; self: boolean; avatar?: unknown };
-type DayChoice = { block: string; person: ChoicePerson; value: { number?: number; box?: number; choice?: string }; points: number };
+type DayChoice = { block: string; person: ChoicePerson; value: { number?: number; box?: number; choice?: string }; points: number; at?: string | null };
 const CHOICE_BLOCKS = ["number", "collect", "either"] as const;
 /** Eksempelsvar i forhåndsvisningen: Eksempel A–E og ditt eget valg på denne enheten, med poengene regnet som for alle andre. */
 function exampleChoices(calendar: AdventCalendar, door: Door): DayChoice[] {
@@ -1205,7 +1212,7 @@ function DayChoices({ calendar, door, preview = false }: { calendar: AdventCalen
 }
 /** Radene som en svartilstand for boksene: eget valg og poeng, og hvor mange som valgte hva. */
 function choiceState(rows: DayChoice[]): EntryState {
-  const state: EntryState = { entries: {}, numbers: {}, boxes: {}, either: {}, scores: {} };
+  const state: EntryState = { entries: {}, numbers: {}, boxes: {}, either: {}, scores: {}, pickers: pickersFrom(rows) };
   for (const row of rows) {
     const block = row.block as (typeof CHOICE_BLOCKS)[number];
     const key = String(block === "number" ? row.value.number : block === "collect" ? row.value.box : row.value.choice);

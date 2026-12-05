@@ -11362,3 +11362,15 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .challenge-card-head .quiz-order-handle { width: 22px; }
   .challenge-card-name small { display: none; }
 }
+
+/* Hvem som valgte hva (velg et tall, poengsamling, enten eller): enkel liste under valgene. */
+.picker-list { display: grid; gap: 6px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #ffffffb3; }
+.picker-list-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; font-size: 13px; }
+.picker-list-title small { color: var(--muted); font-size: 11px; }
+.picker-list ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.picker-list li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.picker-list li:first-child { border-top: 0; }
+.picker-list li small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.picker-list li.is-self span { font-weight: 700; }
+:is(.number-choice, .collect-box, .either-choice).is-browsing { outline: 2px solid var(--theme-color, var(--primary)); outline-offset: 2px; }
+:is(.number-choice, .collect-box, .either-choice).is-locked:not(:disabled) { cursor: pointer; }

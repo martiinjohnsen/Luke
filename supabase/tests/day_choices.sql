@@ -12,6 +12,7 @@ select set_config('request.jwt.claim.sub','ad000000-0000-4000-8000-000000000003'
 create temp table dc as select x from jsonb_array_elements(public.get_luke_day_choices('dc-test',1)) x;
 do $$ begin
   assert (select count(*) from dc where x->>'block'='number')=2,'Both number picks are listed';
+  assert (select bool_and(x ? 'at') from dc),'Each pick has its time field';
   assert (select count(*) from dc where x->>'block'='steal')=1,'The steal choice is listed';
   assert (select bool_or((x->'person'->>'self')::boolean) from dc where x->>'block'='number'),'The viewer is marked';
   assert (select x->'person'->>'id' from dc where x->>'block'='steal')=md5('dc-test:ad000000-0000-4000-8000-000000000002'),'Members see hashed ids';
