@@ -618,7 +618,7 @@ export function DoorEditor({
         </div>;
       case "ring":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">En strek går rundt i en ring. Mottakeren trykker når streken er over gaven; da snur streken og en ny gave dukker opp. For tidlig eller for sent gir ingen poeng. Streken går litt fortere for hver gang. Poengene er andelen treff av det som var mulig på tiden.</p>
+          <p className="field-help competition-intro">Et juletre går rundt i en ring. Mottakeren trykker når treet er over julekula; da snur treet, kula henges på treet, og en ny kule dukker opp. For tidlig eller for sent gir ingen poeng. Streken går litt fortere for hver gang. Poengene er andelen treff av det som var mulig på tiden.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Spilletid
               <select value={draft.ring?.timeLimit ?? 30} onChange={event=>change({ring:{...draft.ring!,timeLimit:Number(event.target.value)}})}>

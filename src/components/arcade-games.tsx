@@ -87,49 +87,65 @@ function useAutoFinish(game: ReturnType<typeof useTimedGame>, readOnly: boolean,
 }
 
 /* ---------------- Tårn ---------------- */
-type Slab = { x: number; z: number; w: number; d: number };
-type Falling = { slab: Slab; y: number; born: number; color: string; ribbon: string; behind: boolean };
+/** En gave sett ovenfra på skrå. rx/rz er midten av båndet (gaven den kom fra), så en avkuttet bit beholder båndet der det var. */
+type Slab = { x: number; z: number; w: number; d: number; rx?: number; rz?: number };
+type Falling = { slab: Slab; y: number; born: number; color: string; behind: boolean };
 const TOWER_SPEED = { low: 1.9, medium: 2.5, high: 3.3 } as const;
-const LAYER = 0.24, RANGE = 1.55, UNIT = 92, FALL = 1.2;
-const iso = (x: number, y: number, z: number) => `${((x - z) * 0.866 * UNIT).toFixed(1)},${((x + z) * 0.5 * UNIT - y * UNIT).toFixed(1)}`;
-/** Gavene får fargene fra Treff nissen, én farge per lag. */
-function layerColor(index: number) { return giftPalette[index % giftPalette.length][0]; }
-function layerRibbon(index: number) { return giftPalette[index % giftPalette.length][1]; }
-/** En gave i 3D (sett ovenfra på skrå): boksen med bånd i kryss over toppen og ned langs sidene. */
-function Box({ slab, bottom, top, color, ribbon = "#f3d27a", className }: { slab: Slab; bottom: number; top: number; color: string; ribbon?: string; className?: string }) {
+const LAYER = 0.24, RANGE = 1.55, UNIT = 92, FALL = 1.2, RIBBON = "#fbf3df";
+const isoXY = (x: number, y: number, z: number) => [(x - z) * 0.866 * UNIT, (x + z) * 0.5 * UNIT - y * UNIT];
+const iso = (x: number, y: number, z: number) => isoXY(x, y, z).map((value) => value.toFixed(1)).join(",");
+/** Kalenderfargen, som glir jevnt litt lysere og tilbake igjen. */
+function layerColor(index: number) {
+  const phase = index % 16, step = phase <= 8 ? phase : 16 - phase;
+  return `color-mix(in srgb, var(--theme-color) ${100 - step * 4.5}%, #fff)`;
+}
+function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className }: { slab: Slab; bottom: number; top: number; color: string; ribbon?: string | null; bow?: boolean; className?: string }) {
   const { x, z, w, d } = slab;
-  const band = 0.075, cx = x + w / 2, cz = z + d / 2;
+  const band = 0.075, cx = slab.rx ?? x + w / 2, cz = slab.rz ?? z + d / 2;
   const quad = (points: [number, number, number][]) => points.map(([px, py, pz]) => iso(px, py, pz)).join(" ");
   const shade = (base: string, amount: number) => `color-mix(in srgb, ${base} ${amount}%, #000)`;
   const bx0 = Math.max(x, cx - band), bx1 = Math.min(x + w, cx + band), bz0 = Math.max(z, cz - band), bz1 = Math.min(z + d, cz + band);
+  const alongX = ribbon && bx1 > bx0, alongZ = ribbon && bz1 > bz0;
+  const [px, py] = isoXY(cx, top, cz);
   return (
     <g className={className}>
       <polygon points={quad([[x, top, z + d], [x + w, top, z + d], [x + w, bottom, z + d], [x, bottom, z + d]])} style={{ fill: shade(color, 62) }} />
-      <polygon points={quad([[bx0, top, z + d], [bx1, top, z + d], [bx1, bottom, z + d], [bx0, bottom, z + d]])} style={{ fill: shade(ribbon, 70) }} />
+      {alongX && <polygon points={quad([[bx0, top, z + d], [bx1, top, z + d], [bx1, bottom, z + d], [bx0, bottom, z + d]])} style={{ fill: shade(ribbon!, 72) }} />}
       <polygon points={quad([[x + w, top, z], [x + w, top, z + d], [x + w, bottom, z + d], [x + w, bottom, z]])} style={{ fill: shade(color, 78) }} />
-      <polygon points={quad([[x + w, top, bz0], [x + w, top, bz1], [x + w, bottom, bz1], [x + w, bottom, bz0]])} style={{ fill: shade(ribbon, 84) }} />
+      {alongZ && <polygon points={quad([[x + w, top, bz0], [x + w, top, bz1], [x + w, bottom, bz1], [x + w, bottom, bz0]])} style={{ fill: shade(ribbon!, 86) }} />}
       <polygon points={quad([[x, top, z], [x + w, top, z], [x + w, top, z + d], [x, top, z + d]])} style={{ fill: color }} />
-      <polygon points={quad([[bx0, top, z], [bx1, top, z], [bx1, top, z + d], [bx0, top, z + d]])} style={{ fill: ribbon }} />
-      <polygon points={quad([[x, top, bz0], [x + w, top, bz0], [x + w, top, bz1], [x, top, bz1]])} style={{ fill: ribbon }} />
+      {alongX && <polygon points={quad([[bx0, top, z], [bx1, top, z], [bx1, top, z + d], [bx0, top, z + d]])} style={{ fill: ribbon! }} />}
+      {alongZ && <polygon points={quad([[x, top, bz0], [x + w, top, bz0], [x + w, top, bz1], [x, top, bz1]])} style={{ fill: ribbon! }} />}
+      {/* Sløyfe på toppen (bare når midten av båndet er på denne biten) */}
+      {bow && alongX && alongZ && <g transform={`translate(${px.toFixed(1)} ${py.toFixed(1)})`} style={{ fill: ribbon! }}>
+        <path d="M0 0c-6-10-17-11-17-3 0 6 10 6 17 3Z" />
+        <path d="M0 0c6-10 17-11 17-3 0 6-10 6-17 3Z" />
+        <path d="M0 0c-3 5-8 10-11 12M0 0c3 5 8 10 11 12" stroke={ribbon!} strokeWidth="3" strokeLinecap="round" fill="none" />
+        <circle r="3.6" style={{ fill: shade(ribbon!, 88) }} />
+      </g>}
     </g>
   );
 }
-/** Tårnet som står (tegnes bare på nytt når en kloss legges på). */
-const StackBoxes = memo(function StackBoxes({ stack, perfect }: { stack: Slab[]; perfect: number }) {
-  return <>{stack.slice(1).map((slab, index) => <Box key={index} slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} ribbon={layerRibbon(index + 1)} className={index === perfect ? "is-perfect" : undefined} />)}</>;
+/** Tårnet som står (tegnes bare på nytt når en gave legges på). Bare den øverste har sløyfe synlig. */
+const StackBoxes = memo(function StackBoxes({ stack, perfect, bowOnTop }: { stack: Slab[]; perfect: number; bowOnTop: boolean }) {
+  return <>{stack.slice(1).map((slab, index) => <Box key={index} slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} bow={bowOnTop && index === stack.length - 2} className={index === perfect ? "is-perfect" : undefined} />)}</>;
 });
+/** Kombo: spretter fram i hjørnet av brettet (i kalenderfargen), aldri over spillet. */
+function Combo({ value, label = "Kombo" }: { value: number; label?: string }) {
+  return value >= 2 ? <span key={value} className="game-combo" aria-live="polite">{label} <strong>x{value}</strong></span> : null;
+}
 export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const tower = door.tower!;
   const game = useTimedGame(calendar, door, "tower", 86400, readOnly, given);
   const speed = TOWER_SPEED[tower.speed] ?? TOWER_SPEED.medium;
   const [stack, setStack] = useState<Slab[]>([{ x: -0.5, z: -0.5, w: 1, d: 1 }]);
   const [falling, setFalling] = useState<Falling[]>([]);
-  const [over, setOver] = useState(false), [perfect, setPerfect] = useState(0);
+  const [over, setOver] = useState(false), [perfect, setPerfect] = useState(0), [combo, setCombo] = useState(0);
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
-  // Nedtelling før klossen begynner å gli.
+  // Nedtelling før gaven begynner å gli.
   useEffect(() => { moveStart.current = performance.now() + LEAD * 1000; }, [game.startedAt]);
   useFrame(playing || falling.some((item) => performance.now() - item.born < FALL * 1000));
   const waiting = playing && performance.now() < moveStart.current;
@@ -146,27 +162,32 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const elapsed = Math.max(0, (performance.now() - moveStart.current) / 1000);
   const travel = (elapsed * speed) % (4 * RANGE);
   const offset = travel < 2 * RANGE ? -RANGE + travel : 3 * RANGE - travel;
-  const moving: Slab = axis === "x" ? { ...top, x: top.x + offset } : { ...top, z: top.z + offset };
+  // Ny gave: samme størrelse som toppen, med båndet midt på seg selv.
+  const base = { x: top.x, z: top.z, w: top.w, d: top.d };
+  const moving: Slab = axis === "x" ? { ...base, x: top.x + offset } : { ...base, z: top.z + offset };
   function place() {
     if (!playing || performance.now() < moveStart.current) return;
     let delta = offset;
     const size = axis === "x" ? top.w : top.d;
-    const now = performance.now(), color = layerColor(count + 1), ribbon = layerRibbon(count + 1);
-    if (Math.abs(delta) < 0.028 * size + 0.006) { delta = 0; setPerfect(now); }
+    const now = performance.now(), color = layerColor(count + 1);
+    const centered = Math.abs(delta) < 0.028 * size + 0.006;
+    if (centered) { delta = 0; setPerfect(now); setCombo((value) => value + 1); } else setCombo(0);
     const y = count * LAYER;
+    const placed: Slab = axis === "x" ? { ...base, x: top.x + delta } : { ...base, z: top.z + delta };
+    const rx = placed.x + placed.w / 2, rz = placed.z + placed.d / 2;
     if (Math.abs(delta) >= size) {
-      // Bom: klossen faller ned først, så kommer resultatet.
-      setFalling((list) => [...list, { slab: moving, y, born: now, color, ribbon, behind: delta < 0 }]);
+      // Bom: gaven faller ned først, så kommer resultatet.
+      setFalling((list) => [...list, { slab: { ...placed, rx, rz }, y, born: now, color, behind: delta < 0 }]);
       setOver(true); sent.current = true;
       setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0), FALL * 1000);
       return;
     }
     const start = (axis === "x" ? top.x : top.z), lo = Math.max(start, start + delta), hi = Math.min(start + size, start + delta + size);
-    const kept: Slab = axis === "x" ? { ...top, x: lo, w: hi - lo } : { ...top, z: lo, d: hi - lo };
+    const kept: Slab = axis === "x" ? { ...base, x: lo, w: hi - lo, rx, rz } : { ...base, z: lo, d: hi - lo, rx, rz };
     if (delta !== 0) {
-      const cut: Slab = axis === "x" ? { ...top, x: delta > 0 ? hi : start + delta, w: Math.abs(delta) } : { ...top, z: delta > 0 ? hi : start + delta, d: Math.abs(delta) };
-      // Biten bak tårnet tegnes bak tårnet, biten foran tegnes foran.
-      setFalling((list) => [...list.filter((item) => now - item.born < FALL * 1000), { slab: cut, y, born: now, color, ribbon, behind: delta < 0 }]);
+      // Biten som stakk utenfor (med båndet der det var). Bak tårnet tegnes den bak, foran tegnes den foran.
+      const cut: Slab = axis === "x" ? { ...base, x: delta > 0 ? hi : start + delta, w: Math.abs(delta), rx, rz } : { ...base, z: delta > 0 ? hi : start + delta, d: Math.abs(delta), rx, rz };
+      setFalling((list) => [...list.filter((item) => now - item.born < FALL * 1000), { slab: cut, y, born: now, color, behind: delta < 0 }]);
     }
     setStack((list) => [...list, kept]);
     moveStart.current = now;
@@ -180,7 +201,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     const t = (now - item.born) / 1000;
     if (t > FALL) return null;
     const drop = 5 * t * t;
-    return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} ribbon={item.ribbon} /></g>;
+    return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} bow /></g>;
   });
   const showBoard = !readOnly && !game.done;
   return (
@@ -194,12 +215,13 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
               <text className="tower-count" x="0" y="-136" textAnchor="middle">{count}</text>
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
-                <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 80%, #fff)" ribbon="color-mix(in srgb, var(--theme-color) 80%, #fff)" />
-                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} />
-                {playing && <Box slab={moving} bottom={height} top={height + LAYER} color={layerColor(count + 1)} ribbon={layerRibbon(count + 1)} />}
+                <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
+                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} bowOnTop={!playing} />
+                {playing && <Box slab={moving} bottom={height} top={height + LAYER} color={layerColor(count + 1)} bow />}
                 {fallingGroup(false)}
               </g>
             </svg>
+            <Combo value={combo} label="Perfekt" />
             {count === 0 && playing && !waiting && <p className="tower-hint">Trykk for å legge på gaven</p>}
             {waiting && <Countdown value={Math.ceil((moveStart.current - performance.now()) / 1000)} />}
           </div>
@@ -313,14 +335,16 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
 /* ---------------- Trykk ---------------- */
 const RING_HIT = 12, RING_OVER = 26;
 const norm = (angle: number) => ((angle % 360) + 540) % 360 - 180;
-type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
+type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
+/** Juletreet (streken) tegnes langs ringen med toppen utover; kulene man vinner, henges på disse plassene. */
+const TREE_BAUBLES: [number, number][] = [[240, 160], [250, 141], [244, 152], [258, 157], [255, 145], [266, 152], [237, 143], [262, 148], [248, 163], [270, 147], [252, 152], [274, 152], [242, 135], [261, 162], [236, 156], [268, 157], [246, 146], [278, 150], [256, 139], [239, 149], [264, 143], [251, 158], [272, 154], [258, 151]];
 /** Ny ball: lenger unna jo fortere streken går, aldri helt inntil (snittet er det tjeneren regner med). */
 function nextBall(line: number, dir: 1 | -1, turns: number) { return line + dir * ringDistance(turns) * (0.75 + Math.random() * 0.5); }
 export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const limit = door.ring!.timeLimit;
   // Nedtelling, spilletid og et lite opphold før resultatet.
   const game = useTimedGame(calendar, door, "ring", limit + LEAD + GAME_END, readOnly, given);
-  const state = useRef<RingState>({ line: -90, dir: 1, ball: nextBall(-90, 1, 0), turns: 0, hits: 0, tries: 0, flash: null, frameAt: 0 });
+  const state = useRef<RingState>({ line: -90, dir: 1, ball: nextBall(-90, 1, 0), turns: 0, hits: 0, tries: 0, combo: 0, flash: null, frameAt: 0 });
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const hits = game.session?.moves ?? 0, misses = game.session?.misses ?? 0;
@@ -330,17 +354,17 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const live = () => { const t = play(); return t >= 0 && t < limit; };
   function judge(ok: boolean) {
     const s = state.current;
-    s.tries++; if (ok) s.hits++;
+    s.tries++; if (ok) { s.hits++; s.combo++; } else s.combo = 0;
     s.flash = { at: performance.now(), ok, angle: s.ball };
     s.dir = (s.dir === 1 ? -1 : 1); s.turns++;
     s.ball = nextBall(s.line, s.dir, s.turns);
     game.saveProgress({ moves: s.hits, misses: s.tries - s.hits });
-    setShown({ hits: s.hits, flash: s.flash });
+    setShown({ hits: s.hits, combo: s.combo, flash: s.flash });
   }
   // Streken, gaven og tidsringen flyttes direkte hver skjermoppdatering (ingen ny tegning av spillet, ingen hakking).
-  const ballRef = useRef<SVGGElement>(null), lineRef = useRef<SVGLineElement>(null), arcRef = useRef<SVGCircleElement>(null);
-  const [shown, setShown] = useState<{ hits: number; flash: RingState["flash"] }>({ hits: 0, flash: null });
-  useEffect(() => { setShown({ hits: state.current.hits, flash: null }); }, [game.startedAt]);
+  const ballRef = useRef<SVGGElement>(null), treeRef = useRef<SVGGElement>(null), arcRef = useRef<SVGCircleElement>(null);
+  const [shown, setShown] = useState<{ hits: number; combo: number; flash: RingState["flash"] }>({ hits: 0, combo: 0, flash: null });
+  useEffect(() => { setShown({ hits: state.current.hits, combo: 0, flash: null }); }, [game.startedAt]);
   useLoop(game.running, (dt) => {
     const s = state.current;
     s.frameAt = performance.now();
@@ -349,11 +373,10 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
       if (norm(s.ball - s.line) * s.dir < -RING_OVER) judge(false);
     }
     const at = (angle: number, radius: number) => [150 + radius * Math.cos((angle * Math.PI) / 180), 150 + radius * Math.sin((angle * Math.PI) / 180)];
-    const [bx, by] = at(s.ball, 104), [x1, y1] = at(s.line, 86), [x2, y2] = at(s.line, 122);
-    // Gaven ligger alltid likt inn mot midten.
+    const [bx, by] = at(s.ball, 104);
+    // Kula henger alltid likt (oppheng utover), og juletreet går rundt med toppen utover.
     ballRef.current?.setAttribute("transform", `translate(${bx.toFixed(1)} ${by.toFixed(1)}) rotate(${(s.ball + 90).toFixed(1)})`);
-    lineRef.current?.setAttribute("x1", x1.toFixed(1)); lineRef.current?.setAttribute("y1", y1.toFixed(1));
-    lineRef.current?.setAttribute("x2", x2.toFixed(1)); lineRef.current?.setAttribute("y2", y2.toFixed(1));
+    treeRef.current?.setAttribute("transform", `rotate(${s.line.toFixed(2)} 150 150)`);
     const circle = 2 * Math.PI * 68, left = Math.min(1, Math.max(0, limit - Math.max(0, play())) / limit);
     arcRef.current?.setAttribute("stroke-dasharray", `${(circle * left).toFixed(1)} ${circle.toFixed(1)}`);
   });
@@ -372,7 +395,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   if (!game.done && game.startedAt === null) return notStarted("ring", game, limit, readOnly);
   const s = state.current, t = play();
   const point = (angle: number, radius: number) => ({ x: 150 + radius * Math.cos((angle * Math.PI) / 180), y: 150 + radius * Math.sin((angle * Math.PI) / 180) });
-  const ball = point(s.ball, 104), a = point(s.line, 86), b = point(s.line, 122);
+  const ball = point(s.ball, 104);
   const flash = shown.flash && performance.now() - shown.flash.at < 350 ? shown.flash : null;
   const done = game.done?.value;
   const playing = game.running && t < limit;
@@ -384,20 +407,31 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
         <GameHeader block="ring" running={game.running} remaining={Math.max(0, limit - Math.max(0, t))} used={null} over={false} />
         {game.running && <GameTimeBar limit={limit} left={Math.max(0, limit - Math.max(0, t))} />}
         {showBoard && (
-          <div ref={board} className="ring-board" onPointerDown={tap} role="button" aria-label="Trykk når streken er over gaven">
+          <div ref={board} className="ring-board" onPointerDown={tap} role="button" aria-label="Trykk når juletreet er over julekula">
             <svg viewBox="0 0 300 300" aria-hidden="true">
               <circle cx="150" cy="150" r="104" className="ring-track" />
               <circle cx="150" cy="150" r="68" className="ring-time-track" />
               <circle ref={arcRef} cx="150" cy="150" r="68" className="ring-time" strokeDasharray={`${(inner * share).toFixed(1)} ${inner.toFixed(1)}`} transform="rotate(-90 150 150)" />
               {playing && flash && (() => { const p = point(flash.angle, 104); return <circle key={flash.at} cx={p.x} cy={p.y} r="16" className={`ring-pop${flash.ok ? " is-hit" : " is-miss"}`} />; })()}
-              <g ref={ballRef} transform={`translate(${ball.x.toFixed(1)} ${ball.y.toFixed(1)}) rotate(${(s.ball + 90).toFixed(1)})`} className="ring-gift">
-                <rect x="-14" y="-14" width="28" height="28" rx="4" className="ring-gift-box" />
-                <rect x="-3" y="-14" width="6" height="28" className="ring-gift-ribbon" />
-                <rect x="-14" y="-3" width="28" height="6" className="ring-gift-ribbon" />
+              {/* Julekula man skal treffe (kalenderfargen) */}
+              <g ref={ballRef} transform={`translate(${ball.x.toFixed(1)} ${ball.y.toFixed(1)}) rotate(${(s.ball + 90).toFixed(1)})`}>
+                <circle r="12.5" className="ring-bauble" />
+                <rect x="-4" y="-16" width="8" height="5" rx="1.5" fill="#d9b24c" />
+                <circle cy="-18" r="2.2" fill="none" stroke="#d9b24c" strokeWidth="1.4" />
+                <circle cx="-4" cy="-4" r="3.4" fill="#fff" opacity=".45" />
               </g>
-              <line ref={lineRef} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="ring-line" />
+              {/* Juletreet (det som før var streken) med kulene du har vunnet */}
+              <g ref={treeRef} transform={`rotate(${s.line.toFixed(2)} 150 150)`} className="ring-tree">
+                <rect x="226" y="146" width="11" height="8" rx="1.5" fill="#7a4b2a" />
+                <polygon points="236,128 266,150 236,172" fill="#2f7a4b" />
+                <polygon points="248,133 276,150 248,167" fill="#378a55" />
+                <polygon points="259,138 285,150 259,162" fill="#3f9960" />
+                <polygon points="291,150 285,147.5 287,144 283.5,146.5 281,144 281.8,148 279,150 281.8,152 281,156 283.5,153.5 287,156 285,152.5" fill="#f3c843" />
+                {TREE_BAUBLES.slice(0, Math.min(TREE_BAUBLES.length, shown.hits)).map(([x, y], index) => <circle key={index} cx={x} cy={y} r="2.8" className="ring-tree-bauble" />)}
+              </g>
               {t >= 0 && <text x="150" y="166" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}</text>}
             </svg>
+            <Combo value={shown.combo} />
             {game.running && <Countdown value={Math.ceil(-t)} />}
           </div>
         )}
@@ -423,28 +457,27 @@ function rhythmChart(seed: string, rows: number): Note[] {
     let lane = Math.floor(random("lane") * 3);
     if (lane === previous && random("again") < 0.6) lane = (lane + 1 + Math.floor(random("shift") * 2)) % 3;
     const long = 2 + Math.floor(random("len") * 2);
-    const len = row > 3 && row + long <= rows && random("long") < 0.14 ? long : 1;
+    // Den første lange gaven kommer tidlig (rad 3), mens det ennå går sakte, så man rekker å lese «hold inne».
+    const len = row === 3 && rows > 8 ? 2 : row > 3 && row + long <= rows && random("long") < 0.14 ? long : 1;
     notes.push({ lane, row, len });
     previous = lane; row += len;
   }
   return notes;
 }
-/** Brikkene er gaver i banefargen (lange brikker er lange gaver med pil og «hold»). */
+/** Brikkene er gaver i banefargen med lokk, bånd på langs og tvers og sløyfe. Lange gaver har «hold inne» under seg. */
 function NoteShape({ note }: { note: Note }) {
   const head = HIT - (note.row + 1) * ROW, tail = HIT - (note.row + note.len) * ROW;
   const bottom = head + 22, top = tail - 22, color = LANE_COLORS[note.lane], x = note.lane * 100;
-  const height = bottom - top, ribbon = "#fbf3df";
+  const height = bottom - top, ribbon = "#fbf3df", lid = 11;
   return (
     <>
-      <rect x={x + 18} y={top} width="64" height={height} rx="7" fill={color} />
-      <rect x={x + 18} y={top} width="64" height="10" rx="5" fill="#000" opacity=".1" />
+      <rect x={x + 20} y={top + lid - 2} width="60" height={height - lid + 2} rx="5" fill={color} />
+      <rect x={x + 16} y={top} width="68" height={lid} rx="4" fill={color} />
+      <rect x={x + 16} y={top} width="68" height={lid} rx="4" fill="#000" opacity=".12" />
       <rect x={x + 45} y={top} width="10" height={height} fill={ribbon} />
-      {note.len === 1 && <rect x={x + 18} y={top + height / 2 - 5} width="64" height="10" fill={ribbon} />}
+      <rect x={x + 20} y={top + lid + (height - lid) / 2 - 4} width="60" height="8" fill={ribbon} />
       <path d={`M${x + 50} ${top + 1}c-9-10-19-8-17-1Zm0 0c9-10 19-8 17-1Z`} fill={ribbon} />
-      {note.len > 1 && <>
-        <path d={`M${x + 32} ${top + 30}l-8 8m8-8 8 8m-8-8v${height - 62}`} stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" />
-        <text x={x + 68} y={bottom - 10} textAnchor="middle" className="rhythm-hold">hold</text>
-      </>}
+      {note.len > 1 && <text x={x + 50} y={bottom + 15} textAnchor="middle" className="rhythm-hold" style={{ fill: color }}>hold inne</text>}
     </>
   );
 }
@@ -469,7 +502,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const holds = useRef(new Map<number, number>());
   const score = useRef(0);
   const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [pressed, setPressed] = useState<number[]>([]), [shown, setShown] = useState(0);
-  const [splashes, setSplashes] = useState<Splash[]>([]);
+  const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
   const splashId = useRef(0);
   const layer = useRef<SVGGElement>(null), board = useRef<HTMLDivElement>(null);
   const clip = `rhythm-cut-${door.day}`;
@@ -484,10 +517,10 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const hit = (index: number, points: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
-    game.saveProgress({ moves: score.current }); splash(notes[index].lane);
+    game.saveProgress({ moves: score.current }); splash(notes[index].lane); setCombo((value) => value + 1);
   };
   const miss = (index: number) => {
-    judged.current.set(index, "miss");
+    judged.current.set(index, "miss"); setCombo(0);
     const element = noteElement(index); if (element) { element.removeAttribute("clip-path"); element.setAttribute("opacity", "0.25"); }
   };
   const playTime = () => game.elapsedNow() - LEAD;
@@ -549,6 +582,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
               </g>)}
               <text x="150" y="34" textAnchor="middle" className="rhythm-score">{shown}</text>
             </svg>
+            <Combo value={combo} />
             {running && <Countdown value={count} />}
             <div className="rhythm-lanes">
               {[0, 1, 2].map((lane) => <button key={lane} type="button" aria-label={`Bane ${lane + 1}`}
