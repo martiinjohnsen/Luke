@@ -24,16 +24,18 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.globalCompositeOperation = "source-over";
       const theme = getComputedStyle(node).getPropertyValue("--theme-color").trim() || "#756383";
-      context.fillStyle = "#ffffff";
+      // Mørk modus: mørk grunn med kalenderfargen over (ellers ble belegget nesten hvitt).
+      const dark = document.documentElement.dataset.theme === "dark";
+      context.fillStyle = dark ? "#26252b" : "#ffffff";
       context.fillRect(0, 0, bounds.width, bounds.height);
-      context.globalAlpha = 0.45;
+      context.globalAlpha = dark ? 0.42 : 0.45;
       context.fillStyle = theme;
       context.fillRect(0, 0, bounds.width, bounds.height);
       context.globalAlpha = 1;
       const sheen = context.createLinearGradient(0, 0, bounds.width, bounds.height);
-      sheen.addColorStop(0, "#ffffff38");
-      sheen.addColorStop(0.5, "#ffffff08");
-      sheen.addColorStop(1, "#ffffff26");
+      sheen.addColorStop(0, dark ? "#ffffff1a" : "#ffffff38");
+      sheen.addColorStop(0.5, dark ? "#ffffff04" : "#ffffff08");
+      sheen.addColorStop(1, dark ? "#ffffff12" : "#ffffff26");
       context.fillStyle = sheen;
       context.fillRect(0, 0, bounds.width, bounds.height);
       let grain = 52711;
@@ -41,11 +43,11 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
         for (let x = 0; x < bounds.width; x += 3) {
           grain = (Math.imul(grain, 1664525) + 1013904223) >>> 0;
           const shade = grain & 255;
-          context.fillStyle = shade < 128 ? "#ffffff22" : "#3b30421c";
+          context.fillStyle = shade < 128 ? (dark ? "#ffffff12" : "#ffffff22") : (dark ? "#00000028" : "#3b30421c");
           context.fillRect(x + (grain % 3), y + ((grain >>> 8) % 3), 1, 1);
         }
       }
-      context.strokeStyle = theme;
+      context.strokeStyle = dark ? "#f1e9f6" : theme;
       context.lineWidth = 1.7;
       context.lineCap = "round";
       context.lineJoin = "round";
@@ -54,7 +56,7 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
       context.scale(1.7, 1.7);
       context.stroke(new Path2D("M8 14V4a2 2 0 0 1 4 0v7M12 9a2 2 0 0 1 4 0v3M16 11a2 2 0 0 1 4 0v5c0 4-3 6-7 6h-2c-2 0-3-1-4-2l-4-5a2 2 0 0 1 3-3l2 2"));
       context.restore();
-      context.fillStyle = theme;
+      context.fillStyle = dark ? "#f1e9f6" : theme;
       context.font = "600 16px system-ui";
       context.textAlign = "center";
       context.fillText("Skrap her", bounds.width / 2, bounds.height / 2 + 39);
