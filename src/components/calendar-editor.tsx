@@ -12,7 +12,8 @@ import { CalendarDeleteDialog } from "./calendar-delete-dialog";
 import { AutoTextarea } from "./auto-textarea";
 import { AppearancePicker } from "./appearance-picker";
 import { OwnerParticipants, useParticipants } from "./calendar-participants";
-import { CompetitionOverview, unseenChallenges } from "./competition-overview";
+import { CompetitionOverview, latestUnseenChallenge, unseenChallenges, type EntryFocus } from "./competition-overview";
+import { parseEntryHash } from "./entry-notices";
 import {
   completedCount,
   calendarContentSummary,
@@ -68,6 +69,18 @@ export function CalendarEditor({ id }: { id: string }) {
   const participants=useParticipants(id,store.cloud && !!calendar && !isReceived(calendar));
   // Nye innsendinger til dagens utfordring som eieren ikke har sett (vises på «Konkurranseoversikt»).
   const newEntries=unseenChallenges((participants.data?.participants ?? []).filter((person) => person.role !== "collaborator"));
+  // Varselet på forsiden (#utfordring-dag-person) eller «N nye»: åpner oversikten på innsendingen når deltakerne er hentet.
+  const [focus, setFocus] = useState<EntryFocus | null>(null);
+  const [pendingFocus, setPendingFocus] = useState<EntryFocus | null>(null);
+  useEffect(() => {
+    const read = () => { const target = parseEntryHash(location.hash); if (!target) return; history.replaceState(null, "", location.pathname + location.search); setPendingFocus(target); };
+    read(); window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [id]);
+  useEffect(() => {
+    if (!pendingFocus || !participants.data) return;
+    setFocus(pendingFocus); setPendingFocus(null); setCompetition(true);
+  }, [pendingFocus, !!participants.data]);
   if (!store.cloud)
     return (
       <div className="empty-state">
@@ -205,7 +218,10 @@ export function CalendarEditor({ id }: { id: string }) {
       </div>
       {calendar.access !== "collaborator" && hasCompetitions(calendar) && (
         <section className="competition-entry">
-          <button type="button" className="button secondary participants-toggle competition-toggle" onClick={() => setCompetition(true)}>
+          <button type="button" className="button secondary participants-toggle competition-toggle" onClick={(event) => {
+            const latest = (event.target as Element).closest(".participants-new") ? latestUnseenChallenge((participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")) : null;
+            setFocus(latest); setCompetition(true);
+          }}>
             <Icon name="quiz" size={18} /><strong>Konkurranseoversikt</strong>{newEntries > 0 && <span className="participants-new" aria-label={`${newEntries} ${newEntries === 1 ? "ny innsending" : "nye innsendinger"}`}>{newEntries} {newEntries === 1 ? "ny" : "nye"}</span>}<Icon name="arrow" size={16} />
           </button>
         </section>
@@ -217,7 +233,8 @@ export function CalendarEditor({ id }: { id: string }) {
           people={(participants.data?.participants ?? []).filter((person) => person.role !== "collaborator")}
           available={participants.data?.available ?? availableDay(calendar.year)}
           todayCompetition={participants.data?.todayCompetition}
-          onClose={() => { setCompetition(false); void participants.refresh(); }}
+          focus={focus ?? undefined}
+          onClose={() => { setCompetition(false); setFocus(null); void participants.refresh(); }}
           onChanged={() => void participants.refresh()}
         />
       )}

@@ -1,6 +1,6 @@
 "use client";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse } from "@/lib/model";
+import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse, type TeamCount } from "@/lib/model";
 import { challengeRankPoints, collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
@@ -402,8 +402,8 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
 }
 
 /* ---------------- Lagkamp ---------------- */
-const TEAM_NAMES = ["Nissene", "Alvene", "Reinsdyrene", "Snømennene"];
-type TeamView = { count: 2 | 4; prizes: number[]; ended: boolean; members: { id: string; team: number; points: number; done?: boolean; played?: boolean }[] };
+const TEAM_NAMES = ["Nissene", "Alvene", "Reinsdyrene", "Snømennene", "Pepperkakene", "Englene"];
+type TeamView = { count: TeamCount; prizes: number[]; ended: boolean; members: { id: string; team: number; points: number; done?: boolean; played?: boolean }[] };
 /** Dagens lag fra tjeneren (ekte deltakere), hentet på nytt jevnlig. */
 function useServerTeams(calendar: AdventCalendar, day: number, enabled: boolean) {
   const { user } = useAccount();
@@ -419,7 +419,7 @@ function useServerTeams(calendar: AdventCalendar, day: number, enabled: boolean)
   return teams;
 }
 /** Forhåndsvisning: tilfeldige lag av eksempeldeltakerne og deg, med poengene for dagen. */
-function localTeams(people: readonly Participant[], salt: string, day: number, count: 2 | 4, prizes: number[]): TeamView {
+function localTeams(people: readonly Participant[], salt: string, day: number, count: TeamCount, prizes: number[]): TeamView {
   const order = people.slice().sort((a, b) => exampleRandom(salt, day, "team", a.id) - exampleRandom(salt, day, "team", b.id));
   return { count, prizes, ended: false, members: order.map((person, index) => {
     const today = (person.scores ?? []).filter((score) => score.day === day && score.block !== "teams");
@@ -451,8 +451,8 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
     ...Array.from({ length: team.helpers }, () => ({ member: null, helper: true, value: team.average })),
   ].sort((a, b) => b.value - a.value);
   const longest = Math.max(0, ...teams.map((team) => rowsOf(team).length));
-  // To lag i resultatet: like store side om side. Fire lag: vinneren på egen rad, de tre andre under.
-  const resultColumns = view.count === 2 ? 2 : Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length);
+  // To lag i resultatet: like store side om side. Fire lag: vinneren på egen rad, de tre andre under. Seks lag: alle like små, 3 × 2.
+  const resultColumns = view.count === 2 ? 2 : view.count === 6 ? 3 : Math.max(1, teams.filter((team) => !(team.total === best && team.members.length)).length);
   return (
     <section className={`team-board teams-${view.count}${result ? " is-result" : ""}`} aria-label={title}>
       <h3>{title}</h3>
@@ -460,13 +460,15 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
       <div className="team-grid" style={result ? { gridTemplateColumns: `repeat(${resultColumns}, minmax(0, 1fr))` } : undefined}>
         {teams.map((team, index) => {
           const mine = team.members.some((member) => member.person!.self);
-          const winner = result && team.total === best && team.members.length > 0;
+          const winner = result && view.count !== 6 && team.total === best && team.members.length > 0;
+          // Små lagbokser i resultatet: poengene laget fikk, under navnet.
+          const compact = result && view.count !== 2 && !winner;
           const finalPlace = 1 + teams.filter((other) => other.members.length > 0 && other.total > team.total).length;
           const card = (
-              <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}${result && team.total === best && team.members.length ? " is-winner" : ""}`}>
+              <div className={`team-card team-${team.team}${mine ? " is-mine" : ""}${team.total === best && team.members.length ? " is-leading" : ""}${winner ? " is-winner" : ""}`}>
                 <header>
-                  <span className="team-head"><strong>{team.name}</strong>{mine && <small>Ditt lag</small>}</span>
-                  {team.members.length > 0 && (() => {
+                  <span className="team-head"><strong>{team.name}</strong>{compact ? <span className="team-head-tags">{team.members.length > 0 && <b className="team-prize">{(view.prizes[finalPlace - 1] ?? 0) > 0 ? `+${view.prizes[finalPlace - 1]} p` : "0 p"}</b>}{mine && <small>Ditt lag</small>}</span> : mine && <small>Ditt lag</small>}</span>
+                  {team.members.length > 0 && !compact && (() => {
                     // Plassering øverst til høyre (likt antall poeng gir samme plass), premien for plassen under.
                     const prize = view.prizes[finalPlace - 1] ?? 0;
                     return <span className="team-badges"><em className={`team-place place-${finalPlace}`}>{finalPlace}. plass</em>{prize > 0 && <b className="team-prize">+{prize} p</b>}</span>;
@@ -650,9 +652,9 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
 }
 
 /** Eierens dag-for-dag: én boks per person per dato, med svarene når man åpner den. */
-function OwnerDays({ calendar, people, available, onChanged }: { calendar: AdventCalendar; people: readonly Participant[]; available: number; onChanged?: () => void }) {
-  // Dagene starter lukket; trykk på en dag for å se lagkampen og alle deltakerne.
-  const [openDays, setOpenDays] = useState<Set<number>>(new Set());
+function OwnerDays({ calendar, people, available, onChanged, focus }: { calendar: AdventCalendar; people: readonly Participant[]; available: number; onChanged?: () => void; focus?: EntryFocus }) {
+  // Dagene starter lukket; trykk på en dag for å se lagkampen og alle deltakerne. Fra et varsel: dagen med innsendingen er åpen.
+  const [openDays, setOpenDays] = useState<Set<number>>(() => new Set(focus ? [focus.day] : []));
   // Innsendinger som er åpnet her (før deltakerlista er hentet på nytt).
   const [seen, setSeen] = useState<Set<string>>(new Set());
   const onSeen = (ids: string[]) => setSeen((previous) => new Set([...previous, ...ids]));
@@ -661,7 +663,7 @@ function OwnerDays({ calendar, people, available, onChanged }: { calendar: Adven
     <section className="owner-days" aria-label="Svar dag for dag">
       <h3>Svar dag for dag</h3>
       <div className="group-quiz-days">{competitionDays(calendar).map((item) => (
-        <OwnerDay key={item.day} item={item} calendar={calendar} people={people} locked={item.day > available} open={openDays.has(item.day)} onToggle={() => toggleDay(item.day)} seen={seen} onSeen={onSeen} onChanged={onChanged} />
+        <OwnerDay key={item.day} item={item} calendar={calendar} people={people} locked={item.day > available} open={openDays.has(item.day)} onToggle={() => toggleDay(item.day)} seen={seen} onSeen={onSeen} onChanged={onChanged} focus={focus?.day === item.day ? focus.user : undefined} />
       ))}</div>
     </section>
   );
@@ -683,7 +685,7 @@ function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
   return data;
 }
 
-function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen, onChanged }: { item: DayItem; calendar: AdventCalendar; people: readonly Participant[]; locked: boolean; open: boolean; onToggle: () => void; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void }) {
+function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen, onChanged, focus }: { item: DayItem; calendar: AdventCalendar; people: readonly Participant[]; locked: boolean; open: boolean; onToggle: () => void; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void; focus?: string }) {
   const { day, door } = item;
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState(""), [sort, setSort] = useState<ListSort>("name");
@@ -752,7 +754,7 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen
         </div>
       )}
       {open && !locked && door.teams && people.length > 1 && <OwnerDayTeams calendar={calendar} day={day} people={people} />}
-      {open && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} seen={seen} onSeen={onSeen} onChanged={onChanged} />}
+      {open && door.challenge && !locked && <ChallengeRanking calendar={calendar} day={day} people={people} seen={seen} onSeen={onSeen} onChanged={onChanged} focus={focus} />}
     </section>
   );
 }
@@ -851,7 +853,9 @@ function dateHeading(year: number | undefined, day: number) {
   const weekday = ["Søndag", "Mandag", "Tirsdag", "Onsdag", "Torsdag", "Fredag", "Lørdag"][new Date(year ?? new Date().getFullYear(), 11, day).getDay()];
   return `${weekday} ${day}. desember`;
 }
-export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose, onChanged }: {
+export function CompetitionOverview({ calendar, people, available, todayCompetition, owner = false, preview = false, summary, answers, onAnswer, streak = 0, onClose, onChanged, focus }: {
+  /** Fra et varsel: gå til denne innsendingen til utfordringen (uten å åpne den). */
+  focus?: EntryFocus;
   /** Eieren har rangert, gitt poeng eller sett innsendinger: hent deltakerne på nytt. */
   onChanged?: () => void;
   calendar: AdventCalendar;
@@ -869,7 +873,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   onClose: () => void;
 }) {
   const canSwitch = owner || preview;
-  const [mode, setMode] = useState<Mode>(people.length > 1 ? "group" : "single");
+  const [mode, setMode] = useState<Mode>(people.length > 1 || focus ? "group" : "single");
   const salt = calendar.id;
   const self = people.find((person) => person.self);
   const ownScores = preview && summary ? localScores(calendar, answers ?? {}, available) : [];
@@ -917,7 +921,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
         {mode === "group" && shown.length > 1 && <AwardBoxes people={shown} salt={salt} />}
         {owner ? (
           mode === "group"
-            ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} onChanged={onChanged} />
+            ? <OwnerDays calendar={calendar} people={people.length ? people : shown} available={available} onChanged={onChanged} focus={focus} />
             : single
               ? <Results title={`Resultater for ${single.name}`} calendar={calendar} summary={single.summary} answers={ownerAnswers(calendar, single)} readOnly available={available} today={available} streak={single.streak ?? 0} serverCorrect={single.summary.correct} entries={single.entries ?? []} scores={single.scores ?? []} />
               : <div className="overview-empty"><Icon name="quiz" size={28} /><h3>Ingen mottaker ennå</h3><p>Når kalenderen er delt og mottakeren har svart, ser du resultatene her.</p></div>
@@ -937,6 +941,17 @@ function sentText(value?: string) {
   const date = new Date(value);
   return `${date.toLocaleDateString("nb-NO", { day: "numeric", month: "short" })} kl. ${date.toLocaleTimeString("nb-NO", { hour: "2-digit", minute: "2-digit" }).replace(":", ".")}`;
 }
+export type EntryFocus = { day: number; user: string };
+/** Den nyeste usette innsendingen til utfordringen (for «N nye»-merket). */
+export function latestUnseenChallenge(people: readonly Participant[]): EntryFocus | null {
+  let best: (EntryFocus & { at: number }) | null = null;
+  for (const person of people) for (const entry of person.entries ?? []) {
+    if (entry.block !== "challenge" || entry.seen !== false || entry.rank || entry.score != null) continue;
+    const at = Date.parse(entry.at ?? "") || 0;
+    if (!best || at > best.at) best = { day: entry.day, user: person.id, at };
+  }
+  return best && { day: best.day, user: best.user };
+}
 /** Uleste innsendinger til utfordringen (eieren), per dag eller totalt. */
 export function unseenChallenges(people: readonly Participant[], day?: number, seen?: ReadonlySet<string>) {
   return people.reduce((sum, person) => sum + (person.entries ?? []).filter((entry) => entry.block === "challenge" && entry.seen === false && !entry.rank && entry.score == null && (day === undefined || entry.day === day) && !seen?.has(`${person.id}:${entry.day}`)).length, 0);
@@ -946,8 +961,17 @@ export function unseenChallenges(people: readonly Participant[], day?: number, s
  * «Rangering»: lista under streken er plasseringen (dra, eller pil opp og ned). En ny innsending som åpnes, legges nederst.
  * «Gi poeng»: de som har fått poeng, står under streken sortert etter poeng. Egne poeng går alltid foran plasseringen.
  */
-function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { calendar: AdventCalendar; day: number; people: readonly Participant[]; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void }) {
+function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged, focus }: { calendar: AdventCalendar; day: number; people: readonly Participant[]; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void; focus?: string }) {
   const { user } = useAccount();
+  // Fra et varsel: innsendingen markeres en stund og rulles fram (den åpnes ikke).
+  const [focused, setFocused] = useState(focus);
+  useEffect(() => {
+    if (!focus) return;
+    setFocused(focus);
+    const find = setTimeout(() => document.querySelector(`[data-entry="${CSS.escape(focus)}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 250);
+    const clear = setTimeout(() => setFocused(undefined), 3200);
+    return () => { clearTimeout(find); clearTimeout(clear); };
+  }, [focus]);
   const max = entryScoring(calendar.doors.find((door) => door.day === day) ?? ({ day } as Door), "challenge").max;
   const submitted = people.map((person) => ({ person, entry: person.entries?.find((entry) => entry.day === day && entry.block === "challenge") })).filter((item): item is { person: Participant; entry: ParticipantEntry } => !!item.entry);
   const byId = new Map(submitted.map((item) => [item.person.id, item]));
@@ -1053,11 +1077,12 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged }: { 
   const sorted = (ids: string[]) => sort === "name" ? [...ids].sort((a, b) => byId.get(a)!.person.name.localeCompare(byId.get(b)!.person.name, "nb"))
     : sort === "recent" ? [...ids].sort((a, b) => time(b) - time(a)) : ids;
   const canMove = mode === "rank" && sort === "rank" && !search.trim();
-  return <ChallengeList {...{ max, mode, setMode, search, setSearch, sort, setSort, byId, order, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }}
+  return <ChallengeList focus={focused} {...{ max, mode, setMode, search, setSearch, sort, setSort, byId, order, canMove, place, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }}
     top={sorted(top.filter(matches))} bottom={sorted(bottom.filter(matches))} scoredPlace={(id) => scored.findIndex((other) => scoreOf(other) === scoreOf(id)) + 1} />;
 }
 
-function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, top, bottom, byId, order, canMove, place, scoredPlace, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }: {
+function ChallengeList({ focus, max, mode, setMode, search, setSearch, sort, setSort, top, bottom, byId, order, canMove, place, scoredPlace, rankPoints, pointsOf, scoreOf, isNew, open, toggle, move, drafts, setDrafts, saveScore, error }: {
+  focus?: string;
   max: number; mode: ChallengeMode; setMode: (mode: ChallengeMode) => void;
   search: string; setSearch: (value: string) => void; sort: ChallengeSort; setSort: (value: ChallengeSort) => void;
   top: string[]; bottom: string[]; byId: Map<string, { person: Participant; entry: ParticipantEntry }>; order: string[]; canMove: boolean;
@@ -1078,7 +1103,7 @@ function ChallengeList({ max, mode, setMode, search, setSearch, sort, setSort, t
     const number = below ? (mode === "rank" ? place(id) : scoredPlace(id)) : null;
     const rankRow = mode === "rank" && below;
     return (
-      <li key={id} {...(rankRow ? { "data-drag-item": true } : {})} className={`challenge-row${expanded ? " is-open" : ""}${isNew(id) ? " is-new" : ""}${rankRow && drag.lifted === position ? " is-placeholder" : ""}`}>
+      <li key={id} data-entry={id} {...(rankRow ? { "data-drag-item": true } : {})} className={`challenge-row${expanded ? " is-open" : ""}${isNew(id) ? " is-new" : ""}${focus === id ? " is-focus" : ""}${rankRow && drag.lifted === position ? " is-placeholder" : ""}`}>
         {below && <span className="quiz-order-place">{number}</span>}
         <div className="challenge-card">
           <div className="challenge-card-head">

@@ -7,6 +7,7 @@ import { Artwork } from "./artwork";
 import { Icon } from "./icons";
 import { CalendarDeleteDialog } from "./calendar-delete-dialog";
 import { GreetingBadge } from "./greetings";
+import { CompetitionBadge } from "./entry-notices";
 import { isReceived, ownerCopy } from "@/lib/calendar-library";
 import { installMenuDismissal } from "@/lib/menu-dismissal";
 export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
@@ -81,6 +82,7 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
             <Link href={destination}>{calendar.title}</Link>
           </h3>
           <span className="card-title-side">
+            {!received && calendar.access !== "collaborator" && <CompetitionBadge calendarId={calendar.id}/>}
             {!received && <GreetingBadge calendarId={calendar.id}/>}
             <span className="card-state">
             {received

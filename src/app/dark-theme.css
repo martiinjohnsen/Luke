@@ -2021,6 +2021,9 @@ html[data-theme="dark"] .puzzle-tile {
   background-color: color-mix(in srgb, var(--theme-color, var(--primary)) 18%, var(--surface, #25202a));
   box-shadow: inset 0 0 0 1px #ffffff0d;
 }
+html[data-theme="dark"] .puzzle-intro.is-moving .puzzle-tile {
+  box-shadow: 0 4px 10px #00000070;
+}
 html[data-theme="dark"] .puzzle-peek {
   box-shadow: 0 20px 60px #000000bb;
 }
@@ -2146,6 +2149,12 @@ html[data-theme="dark"] .team-card.team-2 {
 }
 html[data-theme="dark"] .team-card.team-3 {
   --team: #486794;
+}
+html[data-theme="dark"] .team-card.team-4 {
+  --team: #935a33;
+}
+html[data-theme="dark"] .team-card.team-5 {
+  --team: #6f53a0;
 }
 html[data-theme="dark"] .team-card header small {
   background: color-mix(in srgb, var(--team) 14%, var(--surface, #25202a));

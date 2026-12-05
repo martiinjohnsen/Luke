@@ -64,7 +64,19 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   const [fresh,setFresh]=useState<Set<string>>(new Set());
   const greetingKey=(item:{userId?:string|null;day:number;previewMode?:string|null;temporary?:boolean})=>`${item.userId ?? ""}:${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`;
   const [search,setSearch]=useState(""),[sort,setSort]=useState<ListSort>("recent");
-  useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setExpanded(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
+  // Varselet (forsiden eller «N nye»): åpner personene og går til kortet med den nye hilsenen, uten å åpne hilsenen.
+  const [focus,setFocus]=useState<string|null>(null);
+  function jump(id:string) { setExpanded(true);setFilter("all");setDayFilter("all");setSearch("");setFocus(id); }
+  useEffect(()=>{const hash=()=>{
+    if(location.hash==="#hilsener") setExpanded(true);
+    else if(location.hash.startsWith("#hilsen-")) { jump(decodeURIComponent(location.hash.slice(8)));history.replaceState(null,"",location.pathname+location.search); }
+  };hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
+  useEffect(()=>{
+    if(!focus || !expanded) return;
+    const find=setTimeout(()=>document.querySelector(`[data-person="${CSS.escape(focus)}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}),150);
+    const clear=setTimeout(()=>setFocus(null),3000);
+    return ()=>{clearTimeout(find);clearTimeout(clear);};
+  },[focus,expanded,!!data]);
   const people=data?.participants ?? [];
   const items=greetingsForCalendar(greetings.items,calendar.id);
   const ofDay=dayFilter==="all" ? items : items.filter(item=>`d${item.day}`===dayFilter);
@@ -83,7 +95,8 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
     .filter(p=>dayFilter==="all" || greetingsOf(p.id).length>0)
     .filter(p=>matchesSearch(search,p.name,"email" in p ? p.email : null))
     .sort((a,b)=>(sort==="recent" ? latest(b.id)-latest(a.id) : 0) || a.name.localeCompare(b.name,"nb"));
-  const unreadTotal=items.filter(item=>item.revision>item.seenRevision).length;
+  const unreadItems=items.filter(item=>item.revision>item.seenRevision).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+  const unreadTotal=unreadItems.length;
   function toggle(id:string) {
     const next=new Set(open);
     if(next.has(id)) next.delete(id); else {
@@ -107,7 +120,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   }
   return <section className="calendar-participants" id="hilsener">
     <div className={`participants-row${onGreetingsChange ? " has-switch" : ""}`}>
-      <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="user" size={18}/><strong>Personer</strong><span>{people.length}</span>{unreadTotal>0 && <span className="participants-new" aria-label={`${unreadTotal} ${unreadTotal===1 ? "ny hilsen" : "nye hilsener"}`}>{unreadTotal} {unreadTotal===1 ? "ny" : "nye"}</span>}<Icon name="chevron" size={16}/></button>
+      <button type="button" className="button secondary participants-toggle" aria-expanded={expanded} onClick={event=>{if(unreadItems.length && (event.target as Element).closest(".participants-new")) jump(unreadItems[0].previewMode ? PREVIEW_ID : unreadItems[0].userId ?? "");else setExpanded(!expanded);}}><Icon name="user" size={18}/><strong>Personer</strong><span>{people.length}</span>{unreadTotal>0 && <span className="participants-new" aria-label={`${unreadTotal} ${unreadTotal===1 ? "ny hilsen" : "nye hilsener"}`}>{unreadTotal} {unreadTotal===1 ? "ny" : "nye"}</span>}<Icon name="chevron" size={16}/></button>
       {onGreetingsChange && <div className="greeting-inbox-switch" title={greetingsEnabled ? "Mottakerne kan sende hilsener tilbake" : "Hilsener tilbake er skrudd av"}>
         <span className="greeting-inbox-switch-text">Tillat hilsener</span>
         <label className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!greetingsEnabled} onChange={event=>onGreetingsChange(event.target.checked)}/><span className="switch"/></label>
@@ -123,7 +136,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
         <ul className="participant-list participant-grid">
           {visiblePeople.flatMap(p=>{
             const list=greetingsOf(p.id),isNew=list.some(item=>item.revision>item.seenRevision),shown=open.has(p.id) && list.length>0;
-            const card=<li key={p.id} className={`participant-card${isNew ? " has-new" : ""}${shown ? " is-open" : ""}`}>
+            const card=<li key={p.id} data-person={p.id} className={`participant-card${isNew ? " has-new" : ""}${shown ? " is-open" : ""}${focus===p.id ? " is-focus" : ""}`}>
               <header className="participant-card-heading">
                 {p.id===PREVIEW_ID ? <span className="participant-avatar participant-avatar-self"><Icon name="message" size={16}/></span> : <AvatarFigure className="participant-avatar" value={p.avatar} seed={p.name}/>}
                 <div><strong title={p.name}>{p.id===PREVIEW_ID ? p.name : shortName(p.name)}</strong>{"email" in p && p.email && <span className="participant-email" title={p.email}>{p.email}</span>}{p.role==="collaborator" && <span className="participant-email">Samarbeidspartner</span>}</div>

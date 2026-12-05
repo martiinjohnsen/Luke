@@ -10238,6 +10238,9 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 /* Hele brettet skal få plass i vinduet sammen med klokka og statuslinja (uten å måtte bla), også på PC. */
 .memory-board { display: grid; gap: 8px; max-width: min(500px, max(300px, 100vh - 330px)); max-width: min(500px, max(300px, 100dvh - 330px)); margin: 0 auto; }
 .memory-board.size-6 { gap: 6px; }
+/* 5 i bredden: samme brett, mindre kort. 5 × 6 er høyere enn bredt og gjøres smalere, så det tar like stor plass som 6 × 6. */
+.memory-board.size-5 { gap: 6px; }
+.memory-board.size-5.rows-6 { max-width: min(417px, max(250px, (100vh - 330px) * .834)); max-width: min(417px, max(250px, (100dvh - 330px) * .834)); }
 .memory-card { aspect-ratio: 1; padding: 0; border: 0; background: none; perspective: 600px; cursor: pointer; box-shadow: none; min-height: 0; }
 .memory-card:disabled { cursor: default; opacity: 1; }
 .memory-card-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform .35s ease; transform-style: preserve-3d; }
@@ -10268,13 +10271,19 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .puzzle-tile.is-picked { transform: scale(.94); box-shadow: 0 0 0 3px var(--theme-color, var(--primary)); position: relative; z-index: 1; }
 .puzzle-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
 .puzzle-tools .field-help { margin: 0; }
+/* Puslespill: instruksen over brettet, en stor «Hold for å se bildet» under. */
+.timed-quiz .puzzle-hint { margin: 0 0 8px; text-align: center; }
+.puzzle-peek-button { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(100%, 480px); min-height: 54px; margin: 12px auto 0; font-size: 16px; font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Starten: bildet vises helt, så glir bitene til de stokkede plassene. */
+.puzzle-intro .puzzle-tile { position: relative; transition: transform .8s cubic-bezier(.65, 0, .3, 1); cursor: default; }
+.puzzle-intro.is-moving .puzzle-tile { z-index: 1; box-shadow: 0 4px 10px #3a244d33; }
 .puzzle-peek { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: min(80vw, 420px); aspect-ratio: 1; background-size: cover; background-position: center; border-radius: 16px; box-shadow: 0 20px 60px #0005; z-index: 200; pointer-events: none; }
 .puzzle-done { width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto 12px; background-size: cover; background-position: center; border-radius: 14px; }
 .puzzle-editor-image { display: block; max-width: 240px; max-height: 240px; object-fit: cover; border-radius: 12px; }
 @media (max-width: 600px) {
   .number-choice { min-height: 62px; }
   .number-choice > span { font-size: 24px; }
-  .memory-board.size-6 { gap: 4px; }
+  .memory-board.size-6, .memory-board.size-5 { gap: 4px; }
   .memory-back, .memory-front { border-radius: 8px; }
   .challenge-submission header { grid-template-columns: auto 1fr; }
   .challenge-submission header select { grid-column: 1 / -1; width: 100%; }
@@ -10515,9 +10524,13 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .team-board-note { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.45; }
 .team-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
 .teams-4 .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Seks lag: 3 × 2 på PC, 2 × 3 på mobil (resultatet er 3 × 2 overalt). */
+.teams-6 .team-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 600px) { .team-board.teams-6:not(.is-result) .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .team-versus { align-self: center; font: italic 18px var(--serif); color: var(--muted); }
 .team-card { display: grid; align-content: start; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff85; min-width: 0; }
 .team-card.team-0 { --team: #c0545f; } .team-card.team-1 { --team: #4f8a63; } .team-card.team-2 { --team: #b08a3a; } .team-card.team-3 { --team: #5d7fb0; }
+.team-card.team-4 { --team: #a5683f; } .team-card.team-5 { --team: #8a6cc0; }
 .team-card { border-top: 4px solid var(--team); }
 .team-card.is-mine { box-shadow: 0 0 0 2px color-mix(in srgb, var(--team) 45%, transparent); }
 .team-card header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -10671,7 +10684,14 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .whack-cell.is-elf .whack-burst { background: #a8434f; }
 @keyframes whack-burst { from { transform: translateX(-50%) scale(.4); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 .whack-board.grid-5 { gap: 2px; padding: 5px; }
-.whack-board.grid-5 .whack-burst, .whack-board.grid-4 .whack-burst { width: 22px; height: 22px; font-size: 14px; }
+.whack-board.grid-6 .whack-burst, .whack-board.grid-5 .whack-burst, .whack-board.grid-4 .whack-burst { width: 22px; height: 22px; font-size: 14px; }
+/* 6 × 6: samme brett, mindre gaver, men figurene litt større i forhold til gaven så de synes. */
+.whack-board.grid-6 { gap: 1px; padding: 4px; }
+.whack-board.grid-6 .whack-window { left: 2%; right: 2%; top: -16%; }
+.whack-board.grid-6 .whack-pop svg { left: 14%; width: 72%; bottom: -16%; }
+.whack-board.grid-6 .whack-gift { left: 4%; right: 4%; width: 92%; }
+.whack-board.grid-6 .whack-burst { width: 18px; height: 18px; font-size: 12px; }
+.whack-board.grid-5 .whack-pop svg { left: 18%; width: 64%; }
 .whack-status { display: flex; justify-content: center; gap: 16px; margin: 0; font-style: normal; }
 .whack-status strong { color: var(--primary-dark); }
 
@@ -10934,13 +10954,13 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .team-result-slot { gap: 4px; }
   .team-result-place { flex-basis: 24px; margin-top: 10px; font-size: 19px; }
   .team-result-slot.is-winner .team-result-place { font-size: 26px; margin-top: 8px; }
-  .team-board.is-result.teams-4 .team-grid { gap: 5px; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) { padding: 7px 7px 8px; gap: 5px; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-total { font-size: 16px; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-total > span:first-of-type { display: none; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-badges { display: none; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar { width: 26px; height: 26px; }
+  .team-board.is-result.teams-4 .team-grid, .team-board.is-result.teams-6 .team-grid { gap: 5px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner), .team-board.is-result.teams-6 .team-card:not(.is-winner) { padding: 7px 7px 8px; gap: 5px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong, .team-board.is-result.teams-6 .team-card:not(.is-winner) header strong { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-total, .team-board.is-result.teams-6 .team-card:not(.is-winner) .team-total { font-size: 16px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-total > span:first-of-type, .team-board.is-result.teams-6 .team-card:not(.is-winner) .team-total > span:first-of-type { display: none; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-badges, .team-board.is-result.teams-6 .team-card:not(.is-winner) .team-badges { display: none; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar, .team-board.is-result.teams-6 .team-card:not(.is-winner) .team-avatar { width: 26px; height: 26px; }
 }
 
 /* Hilsener tilbake: kompakt liste, nyeste øverst; trykk for å åpne (flere kan være åpne). Uleste har farget kant. */
@@ -10997,12 +11017,12 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .team-board.is-result.teams-2 .team-result-slot .team-result-place { font-size: 20px; margin-top: 8px; flex-basis: 18px; }
   .team-board.is-result.teams-2 .team-card .team-avatar { width: 36px; height: 40px; }
   .team-board.is-result.teams-2 .team-card .team-total { font-size: 19px; }
-  .team-board.is-result.teams-4 .team-grid { gap: 4px; }
-  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) { gap: 2px; }
-  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) .team-result-place { flex-basis: 14px; font-size: 15px; margin-top: 8px; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong { font-size: 11px; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar { width: 24px; height: 27px; border-radius: 8px; margin-left: -10px; }
-  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatars { padding-left: 10px; min-height: 27px; }
+  .team-board.is-result.teams-4 .team-grid, .team-board.is-result.teams-6 .team-grid { gap: 4px; }
+  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner), .team-board.is-result.teams-6 .team-result-slot:not(.is-winner) { gap: 2px; }
+  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) .team-result-place, .team-board.is-result.teams-6 .team-result-slot:not(.is-winner) .team-result-place { flex-basis: 14px; font-size: 15px; margin-top: 8px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) header strong, .team-board.is-result.teams-6 .team-card:not(.is-winner) header strong { font-size: 11px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatar, .team-board.is-result.teams-6 .team-card:not(.is-winner) .team-avatar { width: 24px; height: 27px; border-radius: 8px; margin-left: -10px; }
+  .team-board.is-result.teams-4 .team-card:not(.is-winner) .team-avatars, .team-board.is-result.teams-6 .team-card:not(.is-winner) .team-avatars { padding-left: 10px; min-height: 27px; }
 }
 
 /* Svar dag for dag: dagene starter lukket (trykk for å åpne); lagkampen øverst, deretter mindre personbokser (seks i bredden på PC). */
@@ -11068,8 +11088,8 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
   .team-result-place, .team-result-slot.is-winner .team-result-place,
   .team-result-slot.place-1 .team-result-place, .team-result-slot.place-2 .team-result-place, .team-result-slot.place-3 .team-result-place,
   .team-board.is-result.teams-2 .team-result-slot .team-result-place,
-  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) .team-result-place { flex: 0 0 18px; margin-top: 9px; font-size: 16px; }
-  .team-result-slot, .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) { gap: 3px; }
+  .team-board.is-result.teams-4 .team-result-slot:not(.is-winner) .team-result-place, .team-board.is-result.teams-6 .team-result-slot:not(.is-winner) .team-result-place { flex: 0 0 18px; margin-top: 9px; font-size: 16px; }
+  .team-result-slot, .team-board.is-result.teams-4 .team-result-slot:not(.is-winner), .team-board.is-result.teams-6 .team-result-slot:not(.is-winner) { gap: 3px; }
   .team-board.is-result.teams-2 .team-grid { gap: 6px; }
   .team-board.is-result.teams-2 .team-card { padding: 9px; }
   .team-board.is-result.teams-2 .team-card header strong { font-size: 13px; }
@@ -11393,3 +11413,13 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .quiz-author-comment .video-frame, .quiz-author-comment .video-consent, .challenge-entry .video-consent, .challenge-card-body .video-consent, .greeting-row-body .video-consent, .participant-greeting-body .video-consent { margin-top: 6px; }
 .challenge-attachments .audio-input-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .challenge-attachments .button, .challenge-form > .video-link-field > .button { width: auto; justify-self: start; }
+
+/* Små lagbokser i resultatet: poengene laget fikk under navnet, foran «Ditt lag». */
+.team-head-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.team-head-tags .team-prize { font-size: 10.5px; padding: 1px 6px; }
+.team-board.is-result.teams-6 .team-card.is-leading { border-color: var(--gold-line); }
+@media (max-width: 600px) { .team-board.is-result.teams-6 .team-card .team-names { display: none; } }
+/* Fra et varsel: kortet eller innsendingen blinker kort med kalenderfargen (åpnes ikke). */
+@keyframes notice-focus { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25%, 70% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 55%, transparent), 0 8px 22px color-mix(in srgb, var(--primary) 22%, transparent); } }
+.participant-card.is-focus, .challenge-row.is-focus .challenge-card { animation: notice-focus 2.6s ease-in-out; }
+.participants-toggle .participants-new { cursor: pointer; }

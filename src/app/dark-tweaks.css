@@ -352,6 +352,8 @@ html[data-theme="dark"] {
 /* Lagfargene: samme farger som i lys modus, bare lysere så navnene synes */
 html[data-theme="dark"] .team-card.team-0 { --team: #e57a85; } html[data-theme="dark"] .team-card.team-1 { --team: #7fcf98; }
 html[data-theme="dark"] .team-card.team-2 { --team: #e3b95c; } html[data-theme="dark"] .team-card.team-3 { --team: #8fb1ea; }
+html[data-theme="dark"] .team-card.team-4 { --team: #d6976a; } html[data-theme="dark"] .team-card.team-5 { --team: #b9a2ee; }
+html[data-theme="dark"] .team-board.is-result.teams-6 .team-card.is-leading { border-color: var(--gold-line); }
 html[data-theme="dark"] .team-card { background: #ffffff05; }
 /* Sidepanelet: mørkt, som resten */
 html[data-theme="dark"] .sidebar { background: #ffffff05; }

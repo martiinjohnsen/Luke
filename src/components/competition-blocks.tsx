@@ -4,7 +4,7 @@ import { AvatarFigure } from "./avatar";
 import type { Avatar } from "@/lib/avatar";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, AuthorNote, Door, EntryBlock, MemorySymbol } from "@/lib/model";
-import { MEMORY_SYMBOLS, collectValues } from "@/lib/model";
+import { MEMORY_SYMBOLS, collectValues, memoryRows } from "@/lib/model";
 import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { uploadMedia } from "@/lib/cloud/media";
 import { compressImage } from "@/lib/storage";
@@ -425,7 +425,7 @@ function useGameClock(limit: number, running: boolean) {
 function GameStart({ block, limit, onStart, busy, error, scoring, loading = false }: { block: GameBlock; limit: number; onStart: () => Promise<unknown> | void; busy: boolean; error: string; scoring: Scoring; loading?: boolean }) {
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
-    : block === "puzzle" ? `Tiden starter når du trykker. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
+    : block === "puzzle" ? `Bildet stokkes først, og tiden starter når bitene er stokket. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
@@ -636,7 +636,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
           </div>
         ) : (
           <>
-            <div className={`memory-board size-${memory.size}`} style={{ gridTemplateColumns: `repeat(${memory.size}, minmax(0, 1fr))` }}>
+            <div className={`memory-board size-${memory.size} rows-${memoryRows(memory.size, memory.rows)}`} style={{ gridTemplateColumns: `repeat(${memory.size}, minmax(0, 1fr))` }}>
               {deck.map((item, index) => {
                 const shown = open.includes(index) || found.has(item.pair);
                 return (
@@ -672,10 +672,27 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const [tiles, setTiles] = useState<number[]>(() => shuffled(count, 11));
   const [peek, setPeek] = useState(false);
   const finished = useRef(false);
+  // Start: bildet vises helt, så stokkes bitene (animert), og først da startes tiden.
+  const [intro, setIntro] = useState<{ order: number[]; moving: boolean } | null>(null);
+  const introOrder = useRef<number[] | null>(null);
+  const introRef = useRef<HTMLDivElement | null>(null);
+  async function startShuffled() {
+    const order = shuffled(count, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+    introOrder.current = order;
+    setIntro({ order, moving: false });
+    requestAnimationFrame(() => requestAnimationFrame(() => introRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })));
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    setIntro({ order, moving: true });
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await game.start();
+  }
   useEffect(() => {
     const saved = game.session?.tiles;
-    setTiles(saved && saved.length === count ? saved : shuffled(count, game.startedAt ?? 11)); finished.current = false;
+    setTiles(saved && saved.length === count ? saved : introOrder.current?.length === count ? introOrder.current : shuffled(count, game.startedAt ?? 11)); finished.current = false;
+    if (game.startedAt !== null) setIntro(null);
   }, [game.startedAt, count]);
+  // Starten feilet: tilbake til startknappen.
+  useEffect(() => { if (game.failure || game.error) { setIntro(null); introOrder.current = null; } }, [game.failure, game.error]);
   useEffect(() => { if (game.running) game.saveProgress({ tiles }); }, [tiles.join(",")]);
   const solved = tiles.every((tile, index) => tile === index);
   useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; void game.finish(); } }, [solved, game.running]);
@@ -697,15 +714,31 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     },
   });
   const used = game.done?.seconds ?? null;
-  if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
-    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
-  }
   const tileStyle = (tile: number): React.CSSProperties => ({
     backgroundImage: media.url ? `url("${media.url}")` : undefined,
     backgroundSize: `${size * 100}% ${size * 100}%`,
     backgroundPosition: `${(tile % size) / (size - 1) * 100}% ${Math.floor(tile / size) / (size - 1) * 100}%`,
   });
+  if (!game.done && game.startedAt === null) {
+    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
+    if (intro) return (
+      <Section block="puzzle" title="Puslespill" badge={game.scoring}>
+        <div ref={introRef} className="timed-quiz">
+          <GameHeader block="puzzle" running={false} remaining={limit} used={null} over={false} />
+          <p className="field-help puzzle-hint" role="status">{intro.moving ? "Bitene stokkes …" : "Se på bildet …"}</p>
+          <div className={`puzzle-board puzzle-intro${intro.moving ? " is-moving" : ""}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
+            {Array.from({ length: count }, (_, tile) => {
+              // Biten flyttes fra sin riktige plass til plassen den får i det stokkede bildet.
+              const to = intro.order.indexOf(tile);
+              const dx = (to % size) - (tile % size), dy = Math.floor(to / size) - Math.floor(tile / size);
+              return <span key={tile} className="puzzle-tile" style={{ ...tileStyle(tile), transform: intro.moving ? `translate(calc(${dx} * (100% + 2px)), calc(${dy} * (100% + 2px)))` : undefined, transitionDelay: `${(tile * 37) % 260}ms` }} />;
+            })}
+          </div>
+        </div>
+      </Section>
+    );
+    return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={startShuffled} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
+  }
   return (
     <Section readOnly={readOnly} block="puzzle" title="Puslespill">
       <div ref={centerRef} className={`timed-quiz${game.running ? " is-running" : ""}`}>
@@ -721,6 +754,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
           </>
         ) : (
           <>
+            <p className="field-help puzzle-hint">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
             <div ref={(element) => { drag.container.current = element; }} className={`puzzle-board${drag.dragging ? " is-dragging" : ""}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
               {tiles.map((_, index) => {
                 const lifting = drag.lifted !== null && drag.over !== null;
@@ -736,10 +770,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
               })}
             </div>
             {drag.lifted !== null && drag.ghost(<span className="puzzle-tile is-ghost" style={tileStyle(tiles[drag.lifted])} />)}
-            <div className="puzzle-tools">
-              <p className="field-help puzzle-hint">Dra en bit oppå en annen, eller trykk på to biter, for å bytte plass.</p>
-              <button type="button" className="text-link" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)}>Hold for å se bildet</button>
-            </div>
+            <button type="button" className="button secondary puzzle-peek-button" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)} onPointerCancel={() => setPeek(false)} onContextMenu={(event) => event.preventDefault()}><Icon name="eye" size={20} />Hold for å se bildet</button>
             {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
           </>
         )}

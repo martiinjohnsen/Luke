@@ -12,9 +12,14 @@ import {
   quizBlockType,
   defaultMemoryCards,
   memoryPairs,
+  memoryRows,
+  type MemoryRows,
+  type MemorySize,
   MEMORY_SYMBOLS,
   collectValues,
   defaultTeamPrizes,
+  TEAM_COUNTS,
+  type TeamCount,
   type MemorySymbol,
   WHACK_GRIDS,
   WHACK_LIMITS,
@@ -881,8 +886,8 @@ export function DoorEditor({
                   <p className="field-help">Mottakerne deles tilfeldig i lag denne dagen, og alt de får av poeng teller for laget. Laget med flest poeng får premien – hver på laget. Lagene vises under ledertavla.</p>
                   <div className="quiz-scoring-fields score-fields teams-settings">
                     <label className="score-field"><span className="score-field-label">Antall lag</span>
-                      <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as 2|4;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
-                        <option value={2}>2</option><option value={4}>4</option>
+                      <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as TeamCount;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
+                        {TEAM_COUNTS.map(count=><option key={count} value={count}>{count}</option>)}
                       </select>
                     </label>
                     {teams.prizes.map((value,index)=>(
@@ -1110,15 +1115,15 @@ function SpotEditor({ value, onChange }: { value: NonNullable<Door["spot"]>; onC
 /** Memory: størrelse, tidsfrist og et symbol eller minibilde bak hvert par. */
 function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNullable<Door["memory"]>; onChange: (memory: NonNullable<Door["memory"]>) => void; onUpload: (file: File | undefined, pair: number) => void; uploading: boolean }) {
   const [selected, setSelected] = useState(0);
-  const rows = value.size === 4 ? value.rows ?? 4 : 6;
-  function resize(size: 4 | 6, nextRows?: 2 | 3 | 4) {
+  const rows = memoryRows(value.size, value.rows);
+  function resize(size: MemorySize, nextRows?: MemoryRows) {
     const pairs = memoryPairs(size, nextRows);
     const used = new Set(value.cards);
     const extra = MEMORY_SYMBOLS.map((symbol) => `sym:${symbol}`).filter((card) => !used.has(card));
     const cards = value.cards.length >= pairs ? value.cards.slice(0, pairs) : [...value.cards, ...extra.slice(0, pairs - value.cards.length)];
     setSelected((current) => Math.min(current, pairs - 1));
     const next = { ...value, size, cards };
-    if (size === 4 && nextRows && nextRows !== 4) next.rows = nextRows; else delete next.rows;
+    if (size !== 6 && nextRows && nextRows !== 4) next.rows = nextRows; else delete next.rows;
     onChange(next);
   }
   const pairs = memoryPairs(value.size, value.rows);
@@ -1132,15 +1137,15 @@ function MemoryEditor({ value, onChange, onUpload, uploading }: { value: NonNull
       <p className="field-help competition-intro">Mottakeren får {value.size} × {rows} kort ({pairs} par) i tilfeldig rekkefølge og skal finne alle parene. Jo raskere, jo flere poeng, og går tiden ut, gis minuspoengene. Trykk på et par under, og velg et symbol eller last opp et lite bilde (bildeknappen sist).</p>
       <div className="quiz-scoring-fields timed-limit-fields">
         <label>Antall kort
-          <select value={`${value.size}x${rows}`} onChange={(event) => { const [size, next] = event.target.value.split("x").map(Number); resize(size as 4 | 6, size === 4 ? next as 2 | 3 | 4 : undefined); }}>
-            <option value="4x2">4 × 2 (8 kort)</option><option value="4x3">4 × 3 (12 kort)</option><option value="4x4">4 × 4 (16 kort)</option>{value.size === 6 && <option value="6x6">6 × 6 (36 kort)</option>}
+          <select value={`${value.size}x${rows}`} onChange={(event) => { const [size, next] = event.target.value.split("x").map(Number); resize(size as MemorySize, size === 6 ? undefined : next as MemoryRows); }}>
+            <option value="4x2">4 × 2 (8 kort)</option><option value="4x3">4 × 3 (12 kort)</option><option value="4x4">4 × 4 (16 kort)</option><option value="5x4">5 × 4 (20 kort)</option><option value="5x6">5 × 6 (30 kort)</option>{value.size === 6 && <option value="6x6">6 × 6 (36 kort)</option>}
           </select>
         </label>
         <label>Tidsfrist<TimeLimitInput value={value.timeLimit} onChange={(timeLimit) => onChange({ ...value, timeLimit: Math.max(10, timeLimit) })} /></label>
       </div>
       <ScoreFields minusLabel="Minuspoeng ved tiden ute" max={value.maxScore ?? 100} minus={value.minusScore ?? 0} onChange={({ max, minus }) => onChange({ ...value, maxScore: max, minusScore: minus })} />
       {/* Parene vises kompakt: 4 par på én rad, 6 par som 3 × 2, 8 par som 4 × 2. */}
-      <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${pairs === 6 ? 3 : pairs === 18 ? 6 : 4}, minmax(0, 1fr))` }}>
+      <div className="memory-pairs" style={{ gridTemplateColumns: `repeat(${pairs === 6 ? 3 : pairs === 18 ? 6 : pairs === 10 || pairs === 15 ? 5 : 4}, minmax(0, 1fr))` }}>
         {value.cards.map((card, index) => (
           <button key={index} type="button" className={`memory-pair${selected === index ? " is-selected" : ""}`} aria-label={`Par ${index + 1}`} aria-pressed={selected === index} onClick={() => setSelected(index)}>
             {card.startsWith("sym:") ? <MemorySymbolArt symbol={card.slice(4) as MemorySymbol} size={30} /> : <MediaImage src={card} alt={`Bilde til par ${index + 1}`} />}

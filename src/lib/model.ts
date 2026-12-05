@@ -232,7 +232,7 @@ export interface Door {
   /** Dagens utfordring: mottakerne sender inn tekst, bilde og/eller lyd, og eieren rangerer. */
   challenge?: { title: string; body: string; maxScore?: number } & AuthorNote;
   /** Memory: 4×4 (8 par) eller 6×6 (18 par). Kort er «sym:<navn>» eller en bildekilde. */
-  memory?: { size: 4 | 6; /** Rader når size er 4 (4 × 2, 4 × 3 eller 4 × 4). */ rows?: 2 | 3 | 4; cards: string[]; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
+  memory?: { size: MemorySize; /** Rader: 4 × 2, 4 × 3 eller 4 × 4, og 5 × 4 eller 5 × 6. */ rows?: MemoryRows; cards: string[]; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Puslespill: bildet deles i size×size biter som byttes til riktig plass. */
   puzzle?: { image: string; size: 3 | 4 | 5; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Poengsamling: velg en boks (10–100). Boksens poeng gis bare hvis ingen andre valgte den. */
@@ -241,8 +241,8 @@ export interface Door {
   reaction?: { target: string; count: ReactionCount; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Del eller stjel: man pares med en tilfeldig annen. maxScore er beløpet det handler om. */
   steal?: { maxScore?: number } & AuthorNote;
-  /** Lagkamp (vises ikke i luka): deltakerne deles i 2 eller 4 lag den dagen; premie per plass når dagen er over. */
-  teams?: { count: 2 | 4; prizes: number[] };
+  /** Lagkamp (vises ikke i luka): deltakerne deles i 2, 4 eller 6 lag den dagen; premie per plass når dagen er over. */
+  teams?: { count: TeamCount; prizes: number[] };
   /** Enten eller: alle velger A eller B; de som valgte det færrest valgte, får poengene når dagen er over. */
   either?: { question: string; a: string; b: string; maxScore?: number } & AuthorNote;
   /** Treff nissen: 50 nisser og 10 alver dukker opp fra gaver i et rutenett. Poeng = andel nisser truffet, minus alvene. */
@@ -264,9 +264,9 @@ export const LUCK_CARDS = [8, 8, 4, 4, 4] as const;
 export const LUCK_GOLD = [7, 7, 3, 2, 1] as const;
 /** Koppelek: antall bytter og sekunder per bytte i hver runde (første er lett, siste nesten umulig). */
 export const SHELL_SWAPS = [6, 9, 12, 15, 18] as const;
-export const SHELL_SPEED = [0.5, 0.4, 0.3, 0.22, 0.155] as const;
+export const SHELL_SPEED = [0.5, 0.4, 0.3, 0.22, 0.17] as const;
 export function gamblePoints(max: number, rounds: number) { return Math.round(max * GAMBLE_LADDER[Math.max(0, Math.min(GAMBLE_ROUNDS, rounds))] / 100); }
-export const WHACK_GRIDS = [4, 9, 16, 25] as const;
+export const WHACK_GRIDS = [4, 9, 16, 25, 36] as const;
 export type WhackGrid = (typeof WHACK_GRIDS)[number];
 /** Spilletid i «Treff nissen» (45 og 60 godtas fortsatt for eldre luker, men tilbys ikke). */
 export const WHACK_LIMITS = [10, 15, 20, 30] as const;
@@ -281,7 +281,9 @@ export type SpotPart = (typeof SPOT_PARTS)[number];
 export const SPOT_VARIANTS = 3;
 export const REACTION_COUNTS = [1, 2, 4, 9, 16] as const;
 /** Lagkamp: standardpremie (1. plass 20, resten 0). */
-export function defaultTeamPrizes(count: 2 | 4): number[] { return count === 4 ? [20, 0, 0, 0] : [20, 0]; }
+export type TeamCount = 2 | 4 | 6;
+export const TEAM_COUNTS: readonly TeamCount[] = [2, 4, 6];
+export function defaultTeamPrizes(count: TeamCount): number[] { return [20, ...new Array<number>(count - 1).fill(0)]; }
 /** Boksene i «Poengsamling»: fordelt jevnt fra 100 og ned, rundet til nærmeste 10 (over 10 bokser: nærmeste 5, så alle blir forskjellige). Samme som tjeneren. */
 export const COLLECT_MAX_BOXES = 20;
 export function collectValues(boxes = 10): number[] {
@@ -1132,7 +1134,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.steal !== undefined && (!record(door.steal) || !scoreSetting(door.steal.maxScore))) return false;
     for (const gamble of [door.luck, door.shell, door.rps]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
-    if (door.teams !== undefined && (!record(door.teams) || (door.teams.count !== 2 && door.teams.count !== 4) || !Array.isArray(door.teams.prizes) ||
+    if (door.teams !== undefined && (!record(door.teams) || !TEAM_COUNTS.includes(door.teams.count as TeamCount) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
     if (door.whack !== undefined && (!record(door.whack) || !(WHACK_GRIDS as readonly number[]).includes(Number(door.whack.grid)) || !WHACK_VALID_LIMITS.includes(Number(door.whack.timeLimit)))) return false;
     if (door.spot !== undefined && (!record(door.spot) || !(SPOT_CHARACTERS as readonly string[]).includes(String(door.spot.character)) ||
@@ -1141,8 +1143,8 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 3 || Number(door.spot.timeLimit) > 600)) return false;
     for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
     for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
-    if (door.memory !== undefined && (!record(door.memory) || (door.memory.size !== 4 && door.memory.size !== 6) || (door.memory.rows !== undefined && (door.memory.size !== 4 || ![2, 3, 4].includes(door.memory.rows as number))) || !Array.isArray(door.memory.cards) ||
-      door.memory.cards.length !== memoryPairs(door.memory.size as 4 | 6, door.memory.rows as 2 | 3 | 4 | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
+    if (door.memory !== undefined && (!record(door.memory) || ![4, 5, 6].includes(door.memory.size as number) || (door.memory.rows !== undefined && (door.memory.size === 6 || !MEMORY_ROWS[door.memory.size as 4 | 5].includes(door.memory.rows as MemoryRows))) || !Array.isArray(door.memory.cards) ||
+      door.memory.cards.length !== memoryPairs(door.memory.size as MemorySize, door.memory.rows as MemoryRows | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
     if (door.puzzle !== undefined && (!record(door.puzzle) || ![3, 4, 5].includes(Number(door.puzzle.size)) || !string(door.puzzle.image, 3000) || (door.puzzle.image !== "" && !isImageSource(door.puzzle.image)) ||
       !Number.isInteger(door.puzzle.timeLimit) || Number(door.puzzle.timeLimit) < 10 || Number(door.puzzle.timeLimit) > 3600)) return false;
@@ -1263,8 +1265,13 @@ export function quizBlockType(door:Door,id:DoorBlockId):"quiz"|"timed"|"sentence
 /** Tegnede symboler til memorykort (se memory-symbols.tsx). */
 export const MEMORY_SYMBOLS = ["star","tree","bell","heart","snowflake","gift","candy","mitten","moon","candle","bauble","stocking","cookie","cocoa","house","holly","sled","angel"] as const;
 export type MemorySymbol = (typeof MEMORY_SYMBOLS)[number];
-export function memoryPairs(size: 4 | 6, rows?: 2 | 3 | 4): number { return size * (size === 4 ? rows ?? 4 : size) / 2; }
-export function defaultMemoryCards(size: 4 | 6, rows?: 2 | 3 | 4): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
+export type MemorySize = 4 | 5 | 6;
+export type MemoryRows = 2 | 3 | 4 | 6;
+/** Gyldige rader for hver bredde (6 × 6 har alltid 6). */
+export const MEMORY_ROWS: Record<MemorySize, readonly MemoryRows[]> = { 4: [2, 3, 4], 5: [4, 6], 6: [6] };
+export function memoryRows(size: MemorySize, rows?: MemoryRows): number { return size === 6 ? 6 : rows ?? 4; }
+export function memoryPairs(size: MemorySize, rows?: MemoryRows): number { return size * memoryRows(size, rows) / 2; }
+export function defaultMemoryCards(size: MemorySize, rows?: MemoryRows): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
 export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];

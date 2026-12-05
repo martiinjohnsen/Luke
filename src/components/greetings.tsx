@@ -20,8 +20,10 @@ import { VideoLinkButton, VideoLinkField, useVideoField } from "./video-link";
 import { youtubeId } from "@/lib/model";
 export function GreetingBadge({calendarId}:{calendarId:string}) {
   const {items}=useGreetings();
-  const count=items.filter(item=>item.owner && item.calendarId===calendarId && item.revision>item.seenRevision).length;
-  return count ? <Link className="greeting-badge glass-choice" href={`/calendar/${calendarId}#hilsener`} aria-label={`${count} uleste hilsener`}><Icon name="message" size={14}/><span>{count}</span></Link> : null;
+  const unread=items.filter(item=>item.owner && item.calendarId===calendarId && item.revision>item.seenRevision).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
+  const count=unread.length;
+  // Trykk tar deg til den nyeste nye hilsenen (uten å åpne den).
+  return count ? <Link className="greeting-badge glass-choice" href={`/calendar/${calendarId}#hilsen-${unread[0].previewMode ? "__preview" : unread[0].userId}`} aria-label={`${count} uleste hilsener`}><Icon name="message" size={14}/><span>{count}</span></Link> : null;
 }
 export function GreetingComposer({calendarId,day,onClose,preview}:{calendarId:string;day:number;onClose:()=>void;preview?:PreviewGreeting}) {
   const greetings=useGreetings();
@@ -92,7 +94,7 @@ export function GreetingInbox({calendarId,enabled,onEnabledChange}:{calendarId:s
   const filtered=(dayFilter==="all" ? items : items.filter(item=>`d${item.day}`===dayFilter)).slice().sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
   const unread=items.filter(item=>item.revision>item.seenRevision);
   const visible=filtered.slice(0,visibleCount);
-  useEffect(()=>{const hash=()=>{if(location.hash==="#hilsener") setOpen(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
+  useEffect(()=>{const hash=()=>{if(location.hash.startsWith("#hilsen")) setOpen(true);};hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
   function toggle(item:Greeting) {
     const key=greetingKey(item);
     setExpanded(previous=>{const next=new Set(previous);if(next.has(key)) next.delete(key); else next.add(key);return next;});
