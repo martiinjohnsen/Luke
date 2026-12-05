@@ -15,6 +15,9 @@ import { Dialog } from "./dialog";
 import { Icon } from "./icons";
 import { AudioInput } from "./audio-input";
 import { MediaImage, AudioPlayer } from "./media";
+import { VideoBlock } from "./door-content";
+import { VideoLinkButton, VideoLinkField, useVideoField } from "./video-link";
+import { youtubeId } from "@/lib/model";
 export function GreetingBadge({calendarId}:{calendarId:string}) {
   const {items}=useGreetings();
   const count=items.filter(item=>item.owner && item.calendarId===calendarId && item.revision>item.seenRevision).length;
@@ -30,7 +33,8 @@ export function GreetingComposer({calendarId,day,onClose,preview}:{calendarId:st
 function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId:string;day:number;userId:string;record?:Greeting;onClose:()=>void;preview?:PreviewGreeting}) {
   const greetings=useGreetings(),{toast}=useStore();
   const formId=useId();
-  const initial=()=>({body:record?.body ?? "",image:record?.image ?? null,audio:record?.audio ?? null});
+  const initial=()=>({body:record?.body ?? "",image:record?.image ?? null,audio:record?.audio ?? null,video:record?.video ?? null});
+  const video=useVideoField();
   const [draft,setDraft]=useState(initial),[revision,setRevision]=useState(record?.revision ?? 0),[busy,setBusy]=useState(false),[audioBusy,setAudioBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
   const baseline=useRef(JSON.stringify(initial())),alive=useRef(true),uploadToken=useRef(0);
   const dirty=JSON.stringify(draft)!==baseline.current;
@@ -47,7 +51,7 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
   }
   const blocked=busy || audioBusy || saving;
   async function close(){if(saving) return;if((!dirty && !busy && !audioBusy) || await askConfirm({title:"Lukke uten å lagre?",message:"Hilsenen er ikke lagret.",confirm:"Lukk",danger:true})) onClose();}
-  return <Dialog title={`En hilsen tilbake · ${day}. desember`} onClose={close} className="greeting-dialog" footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={close}>Lukk</button><button type="submit" form={formId} className="button primary" disabled={blocked || changedElsewhere || (!draft.body.trim() && !draft.image && !draft.audio)}>{saving ? "Lagrer …" : revision ? "Oppdater hilsen" : "Send hilsen"}<Icon name="heart" size={16}/></button></div>}>
+  return <Dialog title={`En hilsen tilbake · ${day}. desember`} onClose={close} className="greeting-dialog" footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={close}>Lukk</button><button type="submit" form={formId} className="button primary" disabled={blocked || changedElsewhere || (!draft.body.trim() && !draft.image && !draft.audio && !draft.video)}>{saving ? "Lagrer …" : revision ? "Oppdater hilsen" : "Send hilsen"}<Icon name="heart" size={16}/></button></div>}>
   <form id={formId} className="greeting-form" onSubmit={async event=>{
     event.preventDefault();if(blocked || changedElsewhere) return;setSaving(true);setError("");
     try {await greetings.save(calendarId,day,draft,revision,preview);if(alive.current) {toast(preview ? "Prøvehilsenen vises under Hilsener tilbake i redigeringen." : revision ? "Hilsenen er oppdatert." : "Hilsenen er sendt.");onClose();}}
@@ -58,9 +62,10 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
     {draft.image && <div className="greeting-image"><MediaImage src={draft.image} alt="Bildet i hilsenen din"/><button type="button" className="icon-button" aria-label="Fjern bildet" disabled={blocked} onClick={()=>setDraft({...draft,image:null})}><Icon name="trash" size={16}/></button></div>}
     {/* «Bilde» og «Spill inn» ved siden av hverandre; opptaket starter rett fra knappen. */}
     <div className="greeting-attachment-actions">
-      <AudioInput inline before={<label className="button secondary small-button"><Icon name="image" size={16}/>{busy ? "Lagrer bildet …" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={event=>{void image(event.target.files?.[0]);event.target.value="";}}/></label>}
+      <AudioInput inline before={<><label className="button secondary small-button"><Icon name="image" size={16}/>{busy ? "Lagrer bildet …" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={blocked} onChange={event=>{void image(event.target.files?.[0]);event.target.value="";}}/></label><VideoLinkButton value={draft.video ?? undefined} open={video.open} onOpen={video.show} disabled={blocked}/></>}
         value={draft.audio ?? undefined} context={{userId,calendarId,day,scope:preview ? "door" : "reply"}} disabled={busy || saving} onBusyChange={setAudioBusy} onChange={audio=>setDraft(previous=>({...previous,audio:audio || null}))}/>
     </div>
+    <VideoLinkField value={draft.video ?? undefined} open={video.open} disabled={blocked} onChange={value=>setDraft(previous=>({...previous,video:value ?? null}))} onClose={video.hide}/>
     {changedElsewhere && <div className="form-error" role="alert">Hilsenen er endret på en annen enhet. Utkastet ditt er beholdt.<button type="button" className="button secondary small-button" onClick={reload}>Hent nyeste hilsen</button></div>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </form></Dialog>;
@@ -116,7 +121,7 @@ export function GreetingInbox({calendarId,enabled,onEnabledChange}:{calendarId:s
             <Icon name="chevron" size={15}/>
           </button>
           {shown && <div className="greeting-row-body">
-            {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}
+            {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}{item.video && youtubeId(item.video) && <VideoBlock url={item.video} title={`Video fra ${item.name}`}/>}
             <small className="greeting-row-sent">Sendt {sentAt(item.updatedAt)}</small>
           </div>}
         </li>;

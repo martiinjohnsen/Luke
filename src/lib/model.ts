@@ -108,12 +108,14 @@ export interface QuizQuestion {
   shuffle?: number[];
   explanationImage?: string;
   explanationAudio?: string;
+  /** YouTube-lenke i kommentaren (vises etter svar). */
+  explanationVideo?: string;
   /** Maks poeng (0–100) og minuspoeng ved feil (0–100) for hele quizblokken; samme verdi på alle spørsmål i blokken. */
   maxScore?: number;
   minusScore?: number;
 }
 /** «Kommentar til besvarelsen»: tekst, bilde og/eller lyd fra avsenderen, vist etter gjennomføring. */
-export type AuthorNote = { explanation?: string; explanationImage?: string; explanationAudio?: string };
+export type AuthorNote = { explanation?: string; explanationImage?: string; explanationAudio?: string; explanationVideo?: string };
 export interface CalendarQuiz {
   title: string;
   description: string;
@@ -192,6 +194,7 @@ export interface QuizResponse {
     explanation?: string;
     explanationImage?: string;
     explanationAudio?: string;
+    explanationVideo?: string;
     points?: number;
     score?: number;
   };
@@ -685,7 +688,8 @@ export function quizQuestionScore(question: QuizQuestion, response: QuizResponse
 function isAuthorNote(value: Record<string, unknown>): boolean {
   return (value.explanation === undefined || string(value.explanation, 1000)) &&
     (value.explanationImage === undefined || (string(value.explanationImage, 3000) && (!value.explanationImage || isImageSource(value.explanationImage)))) &&
-    (value.explanationAudio === undefined || (string(value.explanationAudio, 3000) && (!value.explanationAudio || isAudioSource(value.explanationAudio))));
+    (value.explanationAudio === undefined || (string(value.explanationAudio, 3000) && (!value.explanationAudio || isAudioSource(value.explanationAudio)))) &&
+    (value.explanationVideo === undefined || (string(value.explanationVideo, 300) && (!value.explanationVideo || !!youtubeId(value.explanationVideo))));
 }
 /** Maks poeng/minuspoeng: helt tall 0–100 (eller ikke satt). */
 function scoreSetting(value: unknown): boolean {
@@ -714,6 +718,7 @@ function isQuestion(value: unknown): value is QuizQuestion {
   if (value.sentence !== undefined && (typeof value.sentence !== "boolean" || (value.sentence && value.type !== "order" && value.masked !== true))) return false;
   if (value.letters !== undefined && (typeof value.letters !== "boolean" || (value.letters && value.sentence !== true))) return false;
   if (value.explanationAudio !== undefined && (!string(value.explanationAudio, 3000) || (value.explanationAudio && !isAudioSource(value.explanationAudio)))) return false;
+  if (value.explanationVideo !== undefined && (!string(value.explanationVideo, 300) || (value.explanationVideo && !youtubeId(value.explanationVideo)))) return false;
   if (value.shuffle !== undefined && (value.type !== "order" || !validOrder(value.shuffle, value.options.length))) return false;
   if (value.explanationImage !== undefined && (!string(value.explanationImage, 3000) || (value.explanationImage && !isImageSource(value.explanationImage)))) return false;
   if (

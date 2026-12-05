@@ -13,6 +13,8 @@ import {ListTools,matchesSearch,type ListSort} from './list-tools';
 import {askConfirm} from '@/lib/confirm';
 import {greetingsForCalendar} from '@/lib/greetings';
 import {MediaImage,AudioPlayer} from './media';
+import {VideoBlock} from './door-content';
+import {youtubeId} from '@/lib/model';
 export function useParticipants(calendarId:string,enabled=true) {
   const {user}=useAccount();
   const identity=`${user?.id ?? ''}:${calendarId}`;
@@ -136,7 +138,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
             return [card,<li key={`${p.id}:greetings`} className="participant-greetings">
               {list.map(item=><article key={`${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`} className={`participant-greeting-body${fresh.has(greetingKey(item)) ? " is-new" : ""}`}>
                 <header><strong>{p.name}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt}>Sendt {sentAt(item.updatedAt)}</time></header>
-                {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${p.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${p.name}`}/>}
+                {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${p.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${p.name}`}/>}{item.video && youtubeId(item.video) && <VideoBlock url={item.video} title={`Video fra ${p.name}`}/>}
               </article>)}
             </li>];
           })}

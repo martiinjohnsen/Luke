@@ -72,7 +72,7 @@ export function GreetingsProvider({children}:{children:ReactNode}) {
         changeTemporary(temporaryGreeting(temporaryItems(),id,day,user.id,preview.mode,draft,revision));return;
       }
       if(preview) await mutate("luke_preview_greeting",{p_calendar_id:id,p_mode:preview.mode,p_day:day,p_action:"save",p_payload:{...draft,revision}});
-      else await mutate("save_luke_greeting",{p_calendar_id:id,p_day:day,p_body:draft.body,p_image:draft.image,p_audio:draft.audio,p_revision:revision});
+      else await mutate("save_luke_greeting",{p_calendar_id:id,p_day:day,p_body:draft.body,p_image:draft.image,p_audio:draft.audio,p_revision:revision,p_video:draft.video ?? null});
     },
     read:async(id,items)=>{
       const trials=items.filter(item=>item.temporary),saved=items.filter(item=>!item.temporary);

@@ -166,7 +166,7 @@ export function AudioInput({ value, context, onChange, onBusyChange, beforeUploa
           <button type="button" className="button secondary small-button" disabled={disabled || busy || !!pendingUrl} onClick={() => void start()}>
             <Icon name="mic" size={16} />{busy ? "Lagrer lyd …" : inline ? value ? "Spill inn på nytt" : "Spill inn" : value ? "Spill inn på nytt" : recordLabel}
           </button>
-          {!inline && <label className="button secondary small-button"><Icon name="upload" size={16}/>Velg lydfil
+          {<label className="button secondary small-button"><Icon name="upload" size={16}/>{inline ? "Lydfil" : "Velg lydfil"}
             <input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" disabled={disabled || busy || !!pendingUrl} onChange={event => {
               const file = event.target.files?.[0];
               if (file) void upload(file);

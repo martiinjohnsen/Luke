@@ -11384,3 +11384,10 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 /* Gårsdagens utfordring: liten ledertavle */
 .challenge-board .leaderboard-table-title { display: flex; align-items: center; gap: 7px; }
 .challenge-board-title { margin: -4px 0 10px; color: var(--muted); font-size: 13px; }
+
+/* Videolenke (YouTube) i kommentarer, hilsener og utfordringen */
+.video-link-field { display: grid; gap: 6px; }
+.video-link-field label { display: grid; gap: 5px; margin: 0; }
+.video-link-field > .button { width: fit-content; }
+.video-link-field .field-error-text { margin: 0; color: #a04a5b; }
+.quiz-author-comment .video-frame, .quiz-author-comment .video-consent, .challenge-entry .video-consent, .challenge-card-body .video-consent, .greeting-row-body .video-consent, .participant-greeting-body .video-consent { margin-top: 6px; }

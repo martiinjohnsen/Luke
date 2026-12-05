@@ -12,6 +12,9 @@ import { useAccount } from "./account-provider";
 import { Icon, type IconName } from "./icons";
 import { AudioPlayer, MediaImage, useMedia, usePreloadedImages } from "./media";
 import { AudioInput } from "./audio-input";
+import { VideoBlock } from "./door-content";
+import { VideoLinkButton, VideoLinkField, useVideoField } from "./video-link";
+import { youtubeId } from "@/lib/model";
 import { MemorySymbolArt } from "./memory-symbols";
 import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
@@ -24,7 +27,7 @@ import { localGamble, type GambleAction, type GambleGame, type GambleKind, type 
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; video?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
   /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
   closed?: boolean;
@@ -177,7 +180,7 @@ function SummaryHeader({ block, points, detail }: { block: EntryBlock; points?: 
 /** Avsenderens «Kommentar til besvarelsen», vist i luka etter gjennomføring (ikke i oversikten). */
 function EntryNote({ note, sender, show }: { note?: AuthorNote; sender: string; show: boolean }) {
   if (!show || !note) return null;
-  return <AuthorComment sender={sender} text={note.explanation?.trim() || undefined} image={note.explanationImage || undefined} audio={note.explanationAudio || undefined} />;
+  return <AuthorComment sender={sender} text={note.explanation?.trim() || undefined} image={note.explanationImage || undefined} audio={note.explanationAudio || undefined} video={note.explanationVideo || undefined} />;
 }
 
 /* ---------------- Velg et tall ---------------- */
@@ -317,9 +320,10 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
   const { state, error, submit, remote, user } = useEntries(calendar, door.day, readOnly, given);
   const mine = state?.entries.challenge;
   const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(""), [image, setImage] = useState(""), [audio, setAudio] = useState("");
+  const [text, setText] = useState(""), [image, setImage] = useState(""), [audio, setAudio] = useState(""), [video, setVideo] = useState("");
+  const videoField = useVideoField();
   const [busy, setBusy] = useState(false), [audioBusy, setAudioBusy] = useState(false), [failure, setFailure] = useState("");
-  useEffect(() => { if (mine) { setText(mine.value.text ?? ""); setImage(mine.value.image ?? ""); setAudio(mine.value.audio ?? ""); } }, [mine?.value.text, mine?.value.image, mine?.value.audio]);
+  useEffect(() => { if (mine) { setText(mine.value.text ?? ""); setImage(mine.value.image ?? ""); setAudio(mine.value.audio ?? ""); setVideo(mine.value.video ?? ""); } }, [mine?.value.text, mine?.value.image, mine?.value.audio, mine?.value.video]);
   const showForm = !readOnly && (!mine || editing);
   async function pickImage(file?: File) {
     if (!file) return;
@@ -349,6 +353,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             {mine.value.text && <p>{mine.value.text}</p>}
             {mine.value.image && <MediaImage className="challenge-image" src={mine.value.image} alt="Innsendt bilde" />}
             {mine.value.audio && <AudioPlayer src={mine.value.audio} label="Innsendt lyd" compact />}
+            {mine.value.video && youtubeId(mine.value.video) && <VideoBlock url={mine.value.video} title="Innsendt video" />}
             {mine.rank || mine.scored ? <>{mine.rank ? <p className="challenge-rank"><Icon name="trophy" size={15} />Plass {mine.rank} hos {calendar.sender || "avsender"}</p> : <p className="challenge-rank"><Icon name="trophy" size={15} />Poeng fra {calendar.sender || "avsender"}</p>}{!readOnly && <ScoreLine score={entryScore(state, "challenge")} />}</> : <p className="field-help">{readOnly ? "Ikke vurdert ennå." : `${calendar.sender || "Avsender"} vurderer innsendingene.`}</p>}
           </div>
         )}
@@ -359,17 +364,19 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
             event.preventDefault();
             if (busy || audioBusy) return;
             setBusy(true); setFailure("");
-            try { await submit("challenge", { text: text.trim(), image: image || null, audio: audio || null }); setEditing(false); }
+            try { await submit("challenge", { text: text.trim(), image: image || null, audio: audio || null, ...(video ? { video } : {}) }); setEditing(false); }
             catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
           }}>
             <label>Ditt svar<span className="optional">Tekst, bilde og/eller lyd</span>
               <textarea rows={3} maxLength={3000} value={text} placeholder="Skriv noe …" onChange={(event) => setText(event.target.value)} />
             </label>
             {image && <div className="quiz-comment-image"><MediaImage src={image} alt="Bildet du sender inn" /><button type="button" className="button secondary small-button" onClick={() => setImage("")}>Fjern bilde</button></div>}
+            <VideoLinkButton value={video || undefined} open={videoField.open} onOpen={videoField.show} disabled={busy} />
+            <VideoLinkField value={video || undefined} open={videoField.open} disabled={busy} onChange={(value) => setVideo(value ?? "")} onClose={videoField.hide} />
             <label className="button secondary small-button challenge-upload"><Icon name="image" size={15} />{image ? "Bytt bilde" : "Legg til bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(event) => { void pickImage(event.target.files?.[0]); event.target.value = ""; }} /></label>
             {/* Spill inn rett i nettleseren, eller velg en lydfil. I forhåndsvisningen lastes lyden ikke opp. */}
             <AudioInput value={audio || undefined} local={!(remote && user)} recordLabel="Spill inn lyd" context={{ userId: user?.id ?? "", calendarId: calendar.id, day: door.day, scope: "reply" }} onChange={(source) => setAudio(source)} onBusyChange={setAudioBusy} disabled={busy} />
-            <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio)}>{busy ? "Sender …" : "Send inn"}<Icon name="arrow" size={15} /></button>
+            <button className="button primary quiz-submit" type="submit" disabled={busy || audioBusy || (!text.trim() && !image && !audio && !video)}>{busy ? "Sender …" : "Send inn"}<Icon name="arrow" size={15} /></button>
           </form>
         )}
         {(error || failure) && <p className="form-error" role="alert">{error || failure}</p>}

@@ -21,6 +21,8 @@ import { useDragReorder } from "./drag-reorder";
 import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
+import { VideoBlock } from "./door-content";
+import { youtubeId } from "@/lib/model";
 import { localQuizScore, quizScoring, type BlockScore, type DayScores } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine, useServerDayScores } from "./score-parts";
 export function DoorQuizPlayer({
@@ -343,7 +345,7 @@ function QuestionPlayer({
   /** Tidsquiz: når bare ett svar kan velges, sendes svaret inn med en gang man trykker (ingen «Send svar»). */
   instant?: boolean;
 }) {
-  const footer = readOnly && !attempt && missed ? <><AuthorComment sender={sender} text={missed.explanation?.trim() || undefined} image={missed.explanationImage || undefined} audio={missed.explanationAudio || undefined} />{baseFooter}</> : baseFooter;
+  const footer = readOnly && !attempt && missed ? <><AuthorComment sender={sender} text={missed.explanation?.trim() || undefined} image={missed.explanationImage || undefined} audio={missed.explanationAudio || undefined} video={missed.explanationVideo || undefined} />{baseFooter}</> : baseFooter;
   const [selected, setSelected] = useState<number[]>([]),
     [text, setText] = useState("");
   const name = useId();
@@ -488,7 +490,7 @@ function QuestionPlayer({
               </strong>
             </p>
           )}
-          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
+          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} video={question.remote ? attempt?.result?.explanationVideo : question.explanationVideo} />
         </div>
       )}
       {footer}
@@ -622,7 +624,7 @@ function OrderQuestionPlayer({
               <ol className="quiz-order-solution">{solution.map((option) => <li key={option}>{question.options[option]}</li>)}</ol>
             </div>
           )}
-          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
+          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} video={question.remote ? attempt?.result?.explanationVideo : question.explanationVideo} />
         </div>
       )}
       {footer}
@@ -748,7 +750,7 @@ function SentencePlayer({
           {!right && solution.length === shown.length && (
             <p className="quiz-correct-text">Riktig {unit.whole}: <strong>{solution.map(word).join(unit.join)}</strong></p>
           )}
-          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} />
+          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} video={question.remote ? attempt?.result?.explanationVideo : question.explanationVideo} />
         </div>
       )}
       {footer}
@@ -756,16 +758,17 @@ function SentencePlayer({
   );
 }
 
-type Note = { explanation?: string; explanationImage?: string; explanationAudio?: string };
+type Note = { explanation?: string; explanationImage?: string; explanationAudio?: string; explanationVideo?: string };
 /** Avsenderens kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. */
-export function AuthorComment({ sender, text, image, audio }: { sender: string; text?: string; image?: string; audio?: string }) {
-  if (!text && !image && !audio) return null;
+export function AuthorComment({ sender, text, image, audio, video }: { sender: string; text?: string; image?: string; audio?: string; video?: string }) {
+  if (!text && !image && !audio && !video) return null;
   return (
     <div className="quiz-author-comment">
       <strong>Kommentar fra {sender || "avsender"}:</strong>
       {text && <p>{text}</p>}
       {image && <MediaImage className="quiz-author-image" src={image} alt="Bilde til kommentaren"/>}
       {audio && <AudioPlayer src={audio} label="Lydkommentar" compact />}
+      {video && youtubeId(video) && <VideoBlock url={video} title="Video fra avsenderen" />}
     </div>
   );
 }

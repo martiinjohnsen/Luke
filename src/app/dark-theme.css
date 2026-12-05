@@ -2417,3 +2417,6 @@ html[data-theme="dark"] .challenge-card {
 html[data-theme="dark"] .challenge-row.is-new .challenge-card {
   background: color-mix(in srgb, var(--primary) 8%, var(--surface, #25202a));
 }
+html[data-theme="dark"] .video-link-field .field-error-text {
+  color: #ffc0ce;
+}

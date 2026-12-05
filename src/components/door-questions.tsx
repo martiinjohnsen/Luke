@@ -4,6 +4,7 @@ import type { DoorIssues } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { Icon } from "./icons";
 import { MediaImage } from "./media";
+import { VideoLinkButton, VideoLinkField, useVideoField } from "./video-link";
 import { useRef, useState, type ReactNode } from "react";
 import { useDragReorder } from "./drag-reorder";
 import { validOrder } from "@/lib/model";
@@ -458,6 +459,7 @@ export function CommentEditor({ question, onChange, onImage, uploading = false, 
   uploading?: boolean;
   audioInput?: AudioInputRender;
 }) {
+  const video = useVideoField();
   return (
     <div className="answer-comment-editor">
       <label>
@@ -473,10 +475,11 @@ export function CommentEditor({ question, onChange, onImage, uploading = false, 
       {question.explanationImage && <div className="quiz-comment-image"><MediaImage src={question.explanationImage} alt="Bilde til kommentaren"/><button type="button" className="button secondary small-button" onClick={() => onChange({ explanationImage: undefined })}>Fjern bilde</button></div>}
       {(() => {
         // «Bilde» og «Spill inn» ved siden av hverandre, som i hilsenen.
-        const imageButton = onImage && <label className="button secondary small-button quiz-comment-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(event.target.files?.[0]);event.target.value="";}}/></label>;
+        const imageButton = <>{onImage && <label className="button secondary small-button quiz-comment-upload"><Icon name="image" size={15} />{uploading ? "Laster opp …" : "Bilde"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={event=>{onImage(event.target.files?.[0]);event.target.value="";}}/></label>}<VideoLinkButton value={question.explanationVideo} open={video.open} onOpen={video.show} /></>;
         return audioInput ? <div className="answer-comment-audio">{audioInput(question.explanationAudio, (source) => onChange({ explanationAudio: source || undefined }), imageButton)}</div>
-          : imageButton && <div className="answer-comment-media">{imageButton}</div>;
+          : <div className="answer-comment-media">{imageButton}</div>;
       })()}
+      <VideoLinkField value={question.explanationVideo} open={video.open} onChange={(value) => onChange({ explanationVideo: value })} onClose={video.hide} />
     </div>
   );
 }
