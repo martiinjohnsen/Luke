@@ -336,8 +336,6 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
 const RING_HIT = 12, RING_OVER = 26;
 const norm = (angle: number) => ((angle % 360) + 540) % 360 - 180;
 type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
-/** Juletreet (streken) tegnes langs ringen med toppen utover; kulene man vinner, henges på disse plassene. */
-const TREE_BAUBLES: [number, number][] = [[240, 160], [250, 141], [244, 152], [258, 157], [255, 145], [266, 152], [237, 143], [262, 148], [248, 163], [270, 147], [252, 152], [274, 152], [242, 135], [261, 162], [236, 156], [268, 157], [246, 146], [278, 150], [256, 139], [239, 149], [264, 143], [251, 158], [272, 154], [258, 151]];
 /** Ny ball: lenger unna jo fortere streken går, aldri helt inntil (snittet er det tjeneren regner med). */
 function nextBall(line: number, dir: 1 | -1, turns: number) { return line + dir * ringDistance(turns) * (0.75 + Math.random() * 0.5); }
 export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
@@ -420,14 +418,13 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
                 <circle cy="-18" r="2.2" fill="none" stroke="#d9b24c" strokeWidth="1.4" />
                 <circle cx="-4" cy="-4" r="3.4" fill="#fff" opacity=".45" />
               </g>
-              {/* Juletreet (det som før var streken) med kulene du har vunnet */}
+              {/* Juletreet (det som før var streken): smalt og innenfor feltet */}
               <g ref={treeRef} transform={`rotate(${s.line.toFixed(2)} 150 150)`} className="ring-tree">
-                <rect x="226" y="146" width="11" height="8" rx="1.5" fill="#7a4b2a" />
-                <polygon points="236,128 266,150 236,172" fill="#2f7a4b" />
-                <polygon points="248,133 276,150 248,167" fill="#378a55" />
-                <polygon points="259,138 285,150 259,162" fill="#3f9960" />
-                <polygon points="291,150 285,147.5 287,144 283.5,146.5 281,144 281.8,148 279,150 281.8,152 281,156 283.5,153.5 287,156 285,152.5" fill="#f3c843" />
-                {TREE_BAUBLES.slice(0, Math.min(TREE_BAUBLES.length, shown.hits)).map(([x, y], index) => <circle key={index} cx={x} cy={y} r="2.8" className="ring-tree-bauble" />)}
+                <rect x="234" y="148" width="7" height="4" rx="1" fill="#7a4b2a" />
+                <polygon points="240,141 259,150 240,159" fill="#2f7a4b" />
+                <polygon points="248,143 265,150 248,157" fill="#378a55" />
+                <polygon points="255,145 270,150 255,155" fill="#3f9960" />
+                <polygon points="275,150 271.5,148.6 272.6,146.4 270.4,147.8 268.8,146.2 269.4,148.6 267.6,150 269.4,151.4 268.8,153.8 270.4,152.2 272.6,153.6 271.5,151.4" fill="#f3c843" />
               </g>
               {t >= 0 && <text x="150" y="166" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}</text>}
             </svg>
@@ -502,7 +499,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const holds = useRef(new Map<number, number>());
   const score = useRef(0);
   const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [pressed, setPressed] = useState<number[]>([]), [shown, setShown] = useState(0);
-  const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
+  const [splashes, setSplashes] = useState<Splash[]>([]);
   const splashId = useRef(0);
   const layer = useRef<SVGGElement>(null), board = useRef<HTMLDivElement>(null);
   const clip = `rhythm-cut-${door.day}`;
@@ -517,10 +514,10 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const hit = (index: number, points: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
-    game.saveProgress({ moves: score.current }); splash(notes[index].lane); setCombo((value) => value + 1);
+    game.saveProgress({ moves: score.current }); splash(notes[index].lane);
   };
   const miss = (index: number) => {
-    judged.current.set(index, "miss"); setCombo(0);
+    judged.current.set(index, "miss");
     const element = noteElement(index); if (element) { element.removeAttribute("clip-path"); element.setAttribute("opacity", "0.25"); }
   };
   const playTime = () => game.elapsedNow() - LEAD;
@@ -582,7 +579,6 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
               </g>)}
               <text x="150" y="34" textAnchor="middle" className="rhythm-score">{shown}</text>
             </svg>
-            <Combo value={combo} />
             {running && <Countdown value={count} />}
             <div className="rhythm-lanes">
               {[0, 1, 2].map((lane) => <button key={lane} type="button" aria-label={`Bane ${lane + 1}`}
