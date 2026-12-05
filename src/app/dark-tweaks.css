@@ -569,3 +569,5 @@ html[data-theme="dark"] .game-countdown > span { background: color-mix(in srgb, 
 html[data-theme="dark"] .competition-mark { background: var(--lift, #2a292f); border-color: #ffffff0d; }
 /* Kombo i Trykk: samme farge som poengene (hvit). */
 html[data-theme="dark"] .ring-board .game-combo { fill: #fff; }
+/* Hemmelig bud og Midten: boksene øverst er nøytrale (ikke lilla kant). */
+html[data-theme="dark"] .bid-facts > div { background: var(--lift, #2a292f); border-color: #ffffff0d; }
