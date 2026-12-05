@@ -2288,3 +2288,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v371: Rytme uten kombo; instruksen sier «feltet» og nevner ikke pil. Trykk: juletreet er smalere og mindre (holder seg innenfor feltet), og det henges ikke lenger kuler på treet. Cachen `luke-shell-2026-12-05-slim-tree-v371`.
 - v372: Tårn: sløyfa blir liggende på den øverste gaven til neste legges på; bånd og sløyfe blir mindre når gavene blir smale (ingenting stikker ut); instruksen sier «Trykk». Cachen `luke-shell-2026-12-05-tower-bow-v372`.
 - v373: Trykk: julekula ligger litt lenger inn i feltet (radius 100), og juletreet har ikke stjerne. Cachen `luke-shell-2026-12-05-bauble-v373`.
+- v374: Kombo står som «x3» midt på brettet under tallet (Trykk og Tårn), uten ordet «Kombo». Trykk viser «13 p» i midten, og farten (og avstanden) øker 5 % per vending opp til 3,8× (`ringPace`); mulige treff er uendret siden tiden per runde er den samme. Cachen `luke-shell-2026-12-05-combo-center-v374`.

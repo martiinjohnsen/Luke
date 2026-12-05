@@ -11603,8 +11603,8 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .ring-bauble { fill: var(--theme-color); }
 .ring-tree-bauble { fill: color-mix(in srgb, var(--theme-color) 85%, #fff); stroke: #fff; stroke-width: .8; }
 .ring-tree { filter: drop-shadow(0 1px 2px #0004); }
-/* Kombo: spretter fram i hjørnet av brettet, aldri over selve spillet */
-.game-combo { position: absolute; top: 8px; left: 8px; z-index: 2; display: inline-flex; align-items: baseline; gap: 4px; padding: 3px 10px; border-radius: 999px; background: var(--theme-color); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; pointer-events: none; box-shadow: 0 3px 10px color-mix(in srgb, var(--theme-color) 40%, transparent); animation: game-combo .35s cubic-bezier(.2, 1.6, .4, 1) both; }
-.game-combo strong { font-size: 16px; font-weight: 900; }
-@keyframes game-combo { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+/* Kombo: «x3» spretter fram midt på brettet, under tallet */
+.game-combo { font-size: 22px; font-weight: 900; fill: var(--theme-color); transform-box: fill-box; transform-origin: center; animation: game-combo .35s cubic-bezier(.2, 1.6, .4, 1) both; pointer-events: none; }
+@keyframes game-combo { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.ring-score-unit { font-size: 22px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .game-combo { animation: none; } }

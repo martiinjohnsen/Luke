@@ -132,9 +132,9 @@ function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className
 const StackBoxes = memo(function StackBoxes({ stack, perfect, bowOnTop }: { stack: Slab[]; perfect: number; bowOnTop: boolean }) {
   return <>{stack.slice(1).map((slab, index) => <Box key={index} slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} bow={bowOnTop && index === stack.length - 2} className={index === perfect ? "is-perfect" : undefined} />)}</>;
 });
-/** Kombo: spretter fram i hjørnet av brettet (i kalenderfargen), aldri over spillet. */
-function Combo({ value, label = "Kombo" }: { value: number; label?: string }) {
-  return value >= 2 ? <span key={value} className="game-combo" aria-live="polite">{label} <strong>x{value}</strong></span> : null;
+/** Kombo: «x3» spretter fram midt på brettet, under tallet (i kalenderfargen). */
+function Combo({ value, x, y }: { value: number; x: number; y: number }) {
+  return value >= 2 ? <text key={value} x={x} y={y} textAnchor="middle" className="game-combo">x{value}</text> : null;
 }
 export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const tower = door.tower!;
@@ -215,6 +215,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
             onPointerDown={(event) => { event.preventDefault(); place(); }} onKeyDown={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); place(); } }}>
             <svg viewBox="-190 -232 380 396" aria-hidden="true">
               <text className="tower-count" x="0" y="-136" textAnchor="middle">{count}</text>
+              <Combo value={combo} x={0} y={-104} />
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
                 <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
@@ -223,7 +224,6 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
                 {fallingGroup(false)}
               </g>
             </svg>
-            <Combo value={combo} label="Perfekt" />
             {count === 0 && playing && !waiting && <p className="tower-hint">Trykk for å legge på gaven</p>}
             {waiting && <Countdown value={Math.ceil((moveStart.current - performance.now()) / 1000)} />}
           </div>
@@ -429,9 +429,9 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
                 <polygon points="248,143 265,150 248,157" fill="#378a55" />
                 <polygon points="255,145 270,150 255,155" fill="#3f9960" />
               </g>
-              {t >= 0 && <text x="150" y="166" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}</text>}
+              {t >= 0 && <text x="150" y="162" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}<tspan className="ring-score-unit"> p</tspan></text>}
+              <Combo value={shown.combo} x={150} y={192} />
             </svg>
-            <Combo value={shown.combo} />
             {game.running && <Countdown value={Math.ceil(-t)} />}
           </div>
         )}
