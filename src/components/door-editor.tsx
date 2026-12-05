@@ -592,7 +592,7 @@ export function DoorEditor({
         </div>;
       case "tower":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">En kloss glir fram og tilbake over tårnet. Mottakeren trykker for å legge den på; det som stikker utenfor, faller av, og neste kloss blir mindre. Jo høyere tårn, jo flere poeng: den som bygger høyest i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
+          <p className="field-help competition-intro">En gave glir fram og tilbake over tårnet. Mottakeren trykker for å legge den på; det som stikker utenfor, faller av, og neste gave blir mindre. Jo høyere tårn, jo flere poeng: den som bygger høyest i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Fart
               <select value={draft.tower?.speed ?? "medium"} onChange={event=>change({tower:{...draft.tower!,speed:event.target.value as TowerSpeed}})}>
@@ -618,7 +618,7 @@ export function DoorEditor({
         </div>;
       case "ring":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">En strek går rundt i en ring. Mottakeren trykker når streken er over ballen; da snur streken og en ny ball dukker opp. For tidlig eller for sent gir ingen poeng. Streken går litt fortere for hver gang. Poengene er andelen treff av det som var mulig på tiden.</p>
+          <p className="field-help competition-intro">En strek går rundt i en ring. Mottakeren trykker når streken er over gaven; da snur streken og en ny gave dukker opp. For tidlig eller for sent gir ingen poeng. Streken går litt fortere for hver gang. Poengene er andelen treff av det som var mulig på tiden.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Spilletid
               <select value={draft.ring?.timeLimit ?? 30} onChange={event=>change({ring:{...draft.ring!,timeLimit:Number(event.target.value)}})}>
@@ -631,7 +631,7 @@ export function DoorEditor({
         </div>;
       case "rhythm":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Brikker faller ned i tre baner. Mottakeren trykker når en brikke er i ringen nederst, og holder inne de lange brikkene hele veien. Det går fortere og fortere utover spilletiden. Poengene er andelen treff av det som var mulig.</p>
+          <p className="field-help competition-intro">Gaver faller ned i tre baner. Mottakeren trykker når en gave er i feltet nederst, og holder inne de lange gavene hele veien. Det går fortere og fortere utover spilletiden. Poengene er andelen treff av det som var mulig.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Spilletid
               <select value={draft.rhythm?.timeLimit ?? 30} onChange={event=>change({rhythm:{...draft.rhythm!,timeLimit:Number(event.target.value)}})}>

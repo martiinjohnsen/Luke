@@ -11532,7 +11532,8 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .ring-track { fill: none; stroke: color-mix(in srgb, var(--theme-color) 26%, var(--paper)); stroke-width: 44; }
 .ring-time-track { fill: none; stroke: color-mix(in srgb, var(--theme-color) 22%, var(--paper)); stroke-width: 11; }
 .ring-time { fill: none; stroke: var(--theme-color); stroke-width: 11; stroke-linecap: round; }
-.ring-ball { fill: var(--theme-color); }
+.ring-gift-box { fill: var(--theme-color); }
+.ring-gift-ribbon { fill: #fbf3df; }
 .ring-line { stroke: #fff; stroke-width: 10; stroke-linecap: round; filter: drop-shadow(0 1px 3px #0005); }
 .ring-pop { fill: none; stroke-width: 4; animation: ring-pop .35s ease-out forwards; transform-box: fill-box; transform-origin: center; }
 .ring-pop.is-hit { stroke: #3f8f5f; }
@@ -11551,7 +11552,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .rhythm-row { stroke: color-mix(in srgb, var(--line) 60%, transparent); stroke-width: 1.5; }
 .rhythm-target { fill: none; stroke-width: 6; }
 .rhythm-target.is-pressed { fill: color-mix(in srgb, var(--ink) 7%, transparent); }
-.rhythm-hold { font-size: 13px; font-weight: 700; fill: #fff; }
+.rhythm-hold { font-size: 11px; font-weight: 800; fill: #fff; }
 .rhythm-score { font-size: 28px; font-weight: 800; fill: var(--theme-color); }
 .rhythm-board, .rhythm-board * { -webkit-touch-callout: none; }
 body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -11593,3 +11594,8 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .rhythm-fountain .rhythm-glow { opacity: .35; animation: rhythm-glow .25s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
 @keyframes rhythm-glow { from { transform: scale(.85); opacity: .25; } to { transform: scale(1.15); opacity: .5; } }
 .rhythm-fountain circle:not(.rhythm-glow) { animation-duration: .5s; }
+/* Tiden er ute: tidslinjen fylles opp og tømmes igjen før resultatet. */
+.game-time-up { position: relative; height: 6px; border-radius: 100px; overflow: hidden; background: color-mix(in srgb, var(--theme-color) 14%, var(--paper)); }
+.game-time-up > span { position: absolute; inset: 0; border-radius: 100px; background: var(--theme-color); transform-origin: left center; animation: game-time-up 1.3s ease-in-out forwards; will-change: transform; }
+@keyframes game-time-up { 0% { transform: scaleX(0); } 45% { transform: scaleX(1); } 60% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .game-time-up > span { animation: none; transform: scaleX(0); } }

@@ -416,6 +416,13 @@ export type GameBlock = "memory" | "puzzle" | "whack" | "spot" | "tower" | "punc
 const COUNTED: string[] = ["whack", "tower", "punch", "ring", "rhythm"];
 /** Nedtelling før spill på tid (sekunder). */
 export const GAME_LEAD = 3;
+/** Når tiden er ute: tidslinjen fylles og tømmes før resultatet (sekunder). */
+export const GAME_END = 1.4;
+/** Tidslinjen under klokka. Når tiden er ute, fylles den opp og tømmes igjen (tiden er ute). */
+export function GameTimeBar({ limit, left }: { limit: number; left: number }) {
+  return left > 0 ? <progress className="timed-quiz-progress" max={limit} value={left} aria-hidden="true" />
+    : <div className="timed-quiz-progress game-time-up" aria-hidden="true"><span /></div>;
+}
 /** Stor, tydelig nedtelling midt på spillbrettet. */
 export function GameCountdown({ value }: { value: number }) {
   return value > 0 ? <span className="game-countdown" aria-live="polite"><span key={value}>{value}</span></span> : null;
@@ -434,10 +441,10 @@ export function GameStart({ block, limit, onStart, busy, error, scoring, loading
   const minus = scoring.minus > 0 ? " Går tiden ut, får du minuspoeng." : "";
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Bildet stokkes først, og tiden starter når bitene er stokket. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
-    : block === "tower" ? "En kloss glir fram og tilbake. Trykk hvor som helst for å legge den på tårnet. Det som stikker utenfor, faller av – bomm helt, og spillet er over. Du kan vente så lenge du vil før du trykker. Jo høyere tårn, jo flere poeng."
+    : block === "tower" ? "En gave glir fram og tilbake. Trykk hvor som helst for å legge den på tårnet. Det som stikker utenfor, faller av – bomm helt, og spillet er over. Du kan vente så lenge du vil før du trykker. Jo høyere tårn, jo flere poeng."
     : block === "punch" ? "Slå nissen (trykk på ham) så mange ganger du klarer før tiden er ute. Jo flere slag, jo flere poeng."
-    : block === "ring" ? "Trykk når streken er over ballen. Da snur streken, og en ny ball dukker opp. For tidlig eller for sent gir ikke poeng. Streken går litt fortere for hver gang. Klar flest mulig før tiden er ute."
-    : block === "rhythm" ? "Brikker faller ned i tre baner. Trykk på banen når brikken er i ringen nederst. Lange brikker med pil må holdes inne til hele brikken har gått gjennom ringen. Det går fortere og fortere."
+    : block === "ring" ? "Trykk når streken er over gaven. Da snur streken, og en ny gave dukker opp. For tidlig eller for sent gir ikke poeng. Streken går litt fortere for hver gang. Klar flest mulig før tiden er ute."
+    : block === "rhythm" ? "Gaver faller ned i tre baner. Trykk på banen når gaven er i feltet nederst. Lange gaver med pil må holdes inne til hele gaven har gått gjennom feltet. Det går fortere og fortere."
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (
@@ -1168,7 +1175,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
 }
 
 /* ---------------- Treff nissen ---------------- */
-const giftPalette = [["#c0505a", "#f3d27a"], ["#3f7f60", "#f4ece0"], ["#5b7fb0", "#f3d27a"], ["#8a63a3", "#f4ece0"], ["#d98a3d", "#fbf7f0"]];
+export const giftPalette = [["#c0505a", "#f3d27a"], ["#3f7f60", "#f4ece0"], ["#5b7fb0", "#f3d27a"], ["#8a63a3", "#f4ece0"], ["#d98a3d", "#fbf7f0"]];
 export function WhackGift({ index }: { index: number }) {
   const [box, ribbon] = giftPalette[index % giftPalette.length];
   return (
@@ -1212,15 +1219,15 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   const whack = door.whack!;
   const limit = whack.timeLimit, slots = whack.grid, columns = Math.round(Math.sqrt(slots));
   // Nedtelling før nissene kommer.
-  const game = useTimedGame(calendar, door, "whack", limit + GAME_LEAD, readOnly, given);
+  const game = useTimedGame(calendar, door, "whack", limit + GAME_LEAD + GAME_END, readOnly, given);
   const pops = useMemo(() => whackSchedule(game.startedAt ?? 1, slots, limit), [game.startedAt, slots, limit]);
   const colors = useMemo(() => giftColors(game.startedAt ?? 1, slots, columns, giftPalette.length), [game.startedAt, slots, columns]);
   const [hit, setHit] = useState<Map<number, number>>(new Map());
   const shown = useRef<boolean[]>([]);
   const sent = useRef(false);
   useEffect(() => { setHit(new Map((game.session?.hits ?? []).map((index) => [index, -1]))); sent.current = false; }, [game.startedAt]);
-  const elapsed = game.startedAt === null ? 0 : limit - game.remaining;
-  const shown_remaining = Math.min(limit, game.remaining);
+  const elapsed = game.startedAt === null ? 0 : limit + GAME_END - game.remaining;
+  const shown_remaining = Math.max(0, Math.min(limit, game.remaining - GAME_END));
   const santas = [...hit.keys()].filter((index) => !pops[index]?.elf).length, elves = hit.size - santas;
   const score = entryScore(game.state, "whack");
   // Tiden er ute: send inn automatisk (også når luka åpnes igjen etter at spillet ble avbrutt).
@@ -1240,7 +1247,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
     return null;
   }
   function tap(slot: number) {
-    if (!game.running) return;
+    if (!game.running || elapsed < 0 || elapsed >= limit) return;
     const current = active(slot);
     if (!current || current.hit) return;
     const next = new Map(hit); next.set(current.index, elapsed);
@@ -1255,7 +1262,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
     <Section readOnly={readOnly} block="whack" title="Treff nissen">
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="whack" running={game.running} remaining={shown_remaining} used={null} over={false} />
-        {game.running && <progress className="timed-quiz-progress" max={limit} value={shown_remaining} aria-hidden="true" />}
+        {game.running && <GameTimeBar limit={limit} left={shown_remaining} />}
         {game.done ? (
           <div className="quiz-result-message is-right" role="status">
             <p className="quiz-result-status">{readOnly ? "Traff" : "Du traff"} {result?.hits ?? 0} av {whackCounts(limit).santas} nisser{result?.elves ? ` og ${result.elves} ${result.elves === 1 ? "alv" : "alver"}` : ""}</p>
