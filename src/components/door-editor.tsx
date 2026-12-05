@@ -607,7 +607,7 @@ export function DoorEditor({
         </div>;
       case "punch":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Nissen står midt på skjermen. Mottakeren slår (trykker på) ham så mange ganger som mulig før tiden er ute, og han blir mer og mer forslått. Den som slår flest ganger i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
+          <p className="field-help competition-intro">Nissen står midt på skjermen. Mottakeren slår (trykker på) han så mange ganger som mulig før tiden er ute, og han blir mer og mer forslått. Den som slår flest ganger i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Spilletid
               <select value={draft.punch?.timeLimit ?? 10} onChange={event=>change({punch:{...draft.punch!,timeLimit:Number(event.target.value)}})}>

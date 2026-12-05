@@ -442,7 +442,7 @@ export function GameStart({ block, limit, onStart, busy, error, scoring, loading
   const warning = block === "memory" ? `Tiden starter når du trykker. Snu to kort om gangen og finn alle parene – jo raskere, jo flere poeng.${minus}`
     : block === "puzzle" ? `Bildet stokkes først, og tiden starter når bitene er stokket. Bytt plass på bitene (dra en bit oppå en annen, eller trykk på to biter) til bildet er helt – jo raskere, jo flere poeng.${minus}`
     : block === "tower" ? "En gave glir fram og tilbake. Trykk for å legge den på tårnet. Det som stikker utenfor, faller av. Jo høyere tårn, jo flere poeng."
-    : block === "punch" ? "Nissen har vært slem. Slå ham så mange ganger du klarer før tiden er ute. Jo flere slag, jo flere poeng."
+    : block === "punch" ? "Nissen har vært slem. Slå han så mange ganger du klarer før tiden er ute. Jo flere slag, jo flere poeng."
     : block === "ring" ? "Trykk når juletreet er over julekula. Da snur treet, og en ny kule dukker opp. For tidlig eller for sent gir ikke poeng. Treet går litt fortere for hver gang. Treff flest mulig før tiden er ute."
     : block === "rhythm" ? "Gaver faller ned i tre baner. Trykk på banen når gaven er i feltet. Lange gaver må holdes inne til hele gaven har gått gjennom feltet. Det går fortere og fortere."
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
