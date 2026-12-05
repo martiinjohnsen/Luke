@@ -78,8 +78,8 @@ type Target = "door" | "prize";
 const scopeOf = (root: Door, target: Target): Door => target === "prize" ? root.prize?.door ?? emptyDoor(root.day) : root;
 const taskKey = (id: DoorBlockId, target: Target) => target === "prize" ? `prize/${id}` : id;
 const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -129,6 +129,7 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   ring: "orbit",
   rhythm: "note",
   bid: "gavel",
+  middle: "middle",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -247,6 +248,7 @@ export function DoorEditor({
     if(block==="ring") patch.ring={timeLimit:30};
     if(block==="rhythm") patch.rhythm={timeLimit:30};
     if(block==="bid") patch.bid={};
+    if(block==="middle") patch.middle={};
     if(block==="either") patch.either={question:"",a:"",b:""};
     if(block==="whack") patch.whack={grid:9,timeLimit:30,minusScore:2};
     if(block==="spot") patch.spot={character:"gingerbread",timeLimit:10,minusScore:10};
@@ -645,7 +647,7 @@ export function DoorEditor({
       case "bid": {
         const most=Math.max(2,Math.floor((memberCount ?? 20)/2));
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakerne byr av poengene sine uten å vite hva de andre byr. Høyeste bud vinner potten, de andre taper det de bød (likt høyeste bud deler potten). Resultatet kommer når alle i gruppen har budt, ellers når dagen er over.</p>
+          <p className="field-help competition-intro">Mottakerne byr av poengene sine uten å vite hva de andre byr. Høyeste bud vinner potten, de andre taper det de bød (likt høyeste bud deler potten). Resultatet kommer når alle i gruppen har budt, ellers når dagen er over. Går ikke antallet opp, blir noen grupper én større.</p>
           <label className="quiz-scoring-check quiz-scoring-toggle bid-all"><span className="switch-label"><input type="checkbox" checked={draft.bid?.groupSize===undefined} onChange={event=>change({bid:{...draft.bid!,groupSize:event.target.checked ? undefined : Math.min(2,most)}})}/><span className="switch"/></span><span>Alle mot alle</span></label>
           {draft.bid?.groupSize!==undefined && <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall per gruppe
@@ -656,6 +658,22 @@ export function DoorEditor({
           </div>}
           <ScoreFields withMinus={false} maxLabel="Potten" {...entryScoring(draft,"bid")} onChange={({max})=>change({bid:{...draft.bid!,maxScore:max}})}/>
           <CommentEditor question={draft.bid ?? {}} onChange={patch=>change({bid:{...draft.bid!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({bid:{...previous.bid!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("bid")}/>
+        </div>;
+      }
+      case "middle": {
+        const most=Math.max(3,Math.floor((memberCount ?? 20)/2));
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Alle i gruppen velger et tall fra 1 til 100 uten å vite hva de andre velger. Den med lavest og den med høyest tall får 0 poeng, alle imellom får poengene. Resultatet kommer når alle i gruppen har valgt, ellers når dagen er over. Går ikke antallet opp, blir noen grupper én større.</p>
+          <label className="quiz-scoring-check quiz-scoring-toggle bid-all"><span className="switch-label"><input type="checkbox" checked={draft.middle?.groupSize===undefined} onChange={event=>change({middle:{...draft.middle!,groupSize:event.target.checked ? undefined : 3}})}/><span className="switch"/></span><span>Alle mot alle</span></label>
+          {draft.middle?.groupSize!==undefined && <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall per gruppe
+              <select value={Math.min(draft.middle.groupSize,most)} onChange={event=>change({middle:{...draft.middle!,groupSize:Number(event.target.value)}})}>
+                {Array.from({length:most-2},(_,i)=>i+3).map(size=><option key={size} value={size}>{size}</option>)}
+              </select>
+            </label>
+          </div>}
+          <ScoreFields withMinus={false} {...entryScoring(draft,"middle")} onChange={({max})=>change({middle:{...draft.middle!,maxScore:max}})}/>
+          <CommentEditor question={draft.middle ?? {}} onChange={patch=>change({middle:{...draft.middle!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({middle:{...previous.middle!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("middle")}/>
         </div>;
       }
       case "luck":

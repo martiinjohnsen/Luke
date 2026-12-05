@@ -63,6 +63,7 @@ export type IconName =
   | "orbit"
   | "note"
   | "gavel"
+  | "middle"
   | "spot"
   | "letters"
   | "clover"
@@ -227,6 +228,7 @@ const paths: Record<IconName, React.ReactNode> = {
   glove: <><path d="M7 11V7.5A3.5 3.5 0 0 1 10.5 4H14a4 4 0 0 1 4 4v5a5 5 0 0 1-5 5h-2.5A3.5 3.5 0 0 1 7 14.5Z"/><path d="M7 12H5.5a1.5 1.5 0 0 0 0 3H7"/><path d="M9 18.5V21h7v-3"/><path d="M11 8h4"/></>,
   orbit: <><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v4" strokeWidth="2.6"/><circle cx="17.3" cy="17.3" r="1.6" fill="currentColor"/></>,
   note: <><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></>,
+  middle: <><path d="M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3"/></>,
   gavel: <><g transform="rotate(-40 11 10)"><rect x="6" y="3.5" width="10" height="5.5" rx="1.5"/><path d="M11 9v10"/></g><path d="M13 21h8"/></>,
   bell: <><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></>,
   mallet: <g transform="rotate(-28 12 12)"><rect x="4.5" y="3.5" width="15" height="6.5" rx="2"/><path d="M9.5 3.5v6.5M14.5 3.5v6.5"/><path d="M12 10v11"/></g>,

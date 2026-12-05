@@ -5,7 +5,8 @@ insert into public.luke_calendars(id,owner_id,document) values('ng-test','ab0000
     'tower',jsonb_build_object('speed','medium','maxScore',100),'punch',jsonb_build_object('timeLimit',30,'maxScore',100),
     'ring',jsonb_build_object('timeLimit',30,'maxScore',100),'rhythm',jsonb_build_object('timeLimit',30,'maxScore',100)),
   jsonb_build_object('day',2,'kind','message','title','','body','','contentOrder',jsonb_build_array('bid'),'bid',jsonb_build_object('maxScore',100)),
-  jsonb_build_object('day',3,'kind','message','title','','body','','contentOrder',jsonb_build_array('bid'),'bid',jsonb_build_object('maxScore',100,'groupSize',2)))));
+  jsonb_build_object('day',3,'kind','message','title','','body','','contentOrder',jsonb_build_array('bid'),'bid',jsonb_build_object('maxScore',100,'groupSize',2)),
+  jsonb_build_object('day',4,'kind','message','title','','body','','contentOrder',jsonb_build_array('middle'),'middle',jsonb_build_object('maxScore',60)))));
 insert into public.luke_members(calendar_id,user_id,joined_at) select 'ng-test',('ab000000-0000-4000-8000-00000000000'||g)::uuid,'2020-11-01' from generate_series(2,4) g;
 insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) select 'ng-test',('ab000000-0000-4000-8000-00000000000'||g)::uuid,1,'game:'||b,now()-interval '40 seconds'
   from generate_series(2,3) g cross join unnest(array['tower','punch','ring','rhythm']) b;
@@ -38,6 +39,14 @@ do $$ declare s jsonb; begin
   assert (s->>'2:3:bid')::integer=50 and (s->>'3:3:bid')::integer=50,'Bid: equal highest bids share the pot: '||s::text;
   assert public.luke_rhythm_possible(30)=109 and public.luke_ring_possible(30) between 30 and 80,'Possible counts: '||public.luke_ring_possible(30);
   assert public.luke_bid_available('ng-test','ab000000-0000-4000-8000-000000000002',3)=100+100+100+50+100,'Available points exclude the bid of the day';
+end $$;
+-- Midten: lavest og høyest får 0, den i midten får poengene.
+insert into public.luke_entries(calendar_id,user_id,day,block,value) values
+  ('ng-test','ab000000-0000-4000-8000-000000000002',4,'middle','{"pick":10}'),('ng-test','ab000000-0000-4000-8000-000000000003',4,'middle','{"pick":50}'),
+  ('ng-test','ab000000-0000-4000-8000-000000000004',4,'middle','{"pick":90}');
+do $$ declare s jsonb; begin
+  select jsonb_object_agg(right(user_id::text,1),points) into s from public.luke_scores('ng-test',4) where block='middle';
+  assert (s->>'2')::integer=0 and (s->>'3')::integer=60 and (s->>'4')::integer=0,'Middle: only the middle numbers score: '||s::text;
 end $$;
 -- Gruppene: to per gruppe med fire deltakere gir to grupper.
 insert into auth.users(id,email,email_confirmed_at) values('ab000000-0000-4000-8000-000000000005','ng5@example.invalid',now());

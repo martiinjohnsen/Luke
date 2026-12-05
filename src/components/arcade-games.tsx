@@ -719,3 +719,114 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
     </Section>
   );
 }
+
+/* ---------------- Midten ---------------- */
+type MiddleMember = { id: string; name: string; avatar?: Avatar | null; self: boolean; done: boolean; pick?: number | null };
+type MiddleView = { pot: number; pick?: number | null; ended: boolean; all?: boolean; members: MiddleMember[]; points?: number };
+/** Forhåndsvisning: eksemplene velger tall, og eieren kan se resultatet som når runden er avgjort. */
+function exampleMiddle(calendar: AdventCalendar, door: Door, pot: number, mine: number | null, reveal: boolean): MiddleView {
+  const size = door.middle?.groupSize ? Math.min(door.middle.groupSize, EXAMPLE_NAMES.length + 1) : EXAMPLE_NAMES.length + 1;
+  const others: MiddleMember[] = EXAMPLE_NAMES.slice(0, size - 1).map((name) => ({ id: name, name, self: false, done: true, pick: 1 + Math.floor(exampleRandom(calendar.id, door.day, name, "middle") * 100) }));
+  const members = [{ id: "self", name: "Du", self: true, done: mine !== null, pick: mine }, ...others];
+  if (mine === null || !reveal) return { pot, pick: mine, ended: false, members: members.map((member) => ({ ...member, pick: member.self ? mine : null })) };
+  const picks = members.map((member) => member.pick ?? 0), lo = Math.min(...picks), hi = Math.max(...picks);
+  return { pot, pick: mine, ended: true, members: members.sort((a, b) => (a.pick ?? 0) - (b.pick ?? 0)), points: mine > lo && mine < hi ? pot : 0 };
+}
+export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) {
+  const entries = useEntries(calendar, door.day, readOnly, given);
+  const pot = Math.max(0, Math.min(100, door.middle?.maxScore ?? 100));
+  const [view, setView] = useState<MiddleView | null>(null), [error, setError] = useState(""), [text, setText] = useState(""), [busy, setBusy] = useState(false);
+  const [reveal, setReveal] = useState(false);
+  const openKey = `luke:game:${calendar.id}:${door.day}:middle`;
+  const [open, setOpen] = useState(false);
+  useEffect(() => { try { setOpen(!!localStorage.getItem(openKey)); } catch { /* Start på nytt. */ } }, [openKey]);
+  const mine = entries.state?.entries.middle?.value.pick ?? null;
+  useEffect(() => {
+    if (readOnly) return;
+    if (!entries.remote) { setView(exampleMiddle(calendar, door, pot, mine, reveal)); return; }
+    if (!entries.user) return;
+    let alive = true;
+    const load = () => void rpcForUser(entries.user!.id, "get_luke_middle", { p_calendar_id: calendar.id, p_day: door.day }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) setError(authMessage(error)); else { setError(""); setView(data as MiddleView); }
+    });
+    load();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [entries.remote, entries.user?.id, calendar.id, door.day, mine, reveal]);
+  const value = /^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null;
+  const valid = value !== null && value >= 1 && value <= 100;
+  async function choose() {
+    if (!valid || busy) return;
+    if (!(await askConfirm({ title: `Er du sikker på at du vil velge ${value}?`, message: "Lavest og høyest tall i gruppen får 0 poeng. Valget kan ikke endres.", confirm: "Velg" }))) return;
+    setBusy(true); setError("");
+    try { await entries.submit("middle", { pick: value! }, { points: entries.remote ? 0 : exampleMiddle(calendar, door, pot, value, true).points ?? 0 }); }
+    catch (failure) { setError(authMessage(failure)); } finally { setBusy(false); }
+  }
+  const placed = view?.pick ?? mine;
+  const hasPick = placed !== null && placed !== undefined;
+  const result = !!view?.ended && hasPick;
+  if (readOnly) return (
+    <Section readOnly block="middle" title="Midten">
+      <div className="timed-quiz timed-quiz-idle"><strong>Midten</strong><p>{mine === null ? "Valgte ikke." : `Valgte ${mine}.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "middle")} />}</div>
+    </Section>
+  );
+  if (!open && !hasPick) return (
+    <Section block="middle" title="Midten" badge={{ max: pot, minus: 0 }}>
+      <div className="timed-quiz timed-quiz-start">
+        <button type="button" className="timed-quiz-tap" onClick={async (event) => {
+          const box = event.currentTarget.closest(".competition-block");
+          if (!(await confirmStart())) return;
+          try { localStorage.setItem(openKey, "1"); } catch { /* Bare denne gangen. */ }
+          setOpen(true); centerCompetition(box);
+        }}>
+          <Icon name="tap" size={34} />
+          <strong>Trykk for å starte Midten</strong>
+          <span className="timed-quiz-limit"><Icon name="middle" size={15} />{pot} poeng i midten</span>
+          <span className="timed-quiz-warning">Velg et tall fra 1 til 100. Den med lavest og den med høyest tall får 0 poeng, alle andre får poengene. Ingen ser tallene før alle har valgt eller dagen er over.</span>
+        </button>
+      </div>
+    </Section>
+  );
+  const others = (view?.members ?? []).filter((member) => !member.self);
+  const picks = result ? view!.members.map((member) => member.pick).filter((pick): pick is number => typeof pick === "number") : [];
+  const lo = picks.length ? Math.min(...picks) : null, hi = picks.length ? Math.max(...picks) : null;
+  return (
+    <Section block="middle" title="Midten" badge={{ max: pot, minus: 0 }}>
+      <div className="number-game bid-game">
+        <div className="bid-facts">
+          <div><span>Poeng i midten</span><strong>{pot} p</strong></div>
+          <div><span>{hasPick ? "Ditt tall" : "Velg"}</span><strong>{hasPick ? placed : "1–100"}</strong></div>
+        </div>
+        {!hasPick && <>
+          <div className="bid-form">
+            <input type="text" inputMode="numeric" pattern="[0-9]*" placeholder="Tall fra 1 til 100" aria-label="Ditt tall fra 1 til 100" value={text} onChange={(event) => setText(event.target.value.replace(/\D/g, "").slice(0, 3))} />
+            <button type="button" className="button primary" disabled={!valid || busy} onClick={() => void choose()}>{busy ? "Velger …" : "Velg"}</button>
+          </div>
+          {value !== null && !valid && <p className="form-error">Velg et tall fra 1 til 100.</p>}
+        </>}
+        {result ? (
+          <div className={`quiz-result-message ${(view?.points ?? 0) > 0 ? "is-right" : "is-wrong"}`} role="status">
+            <p className="quiz-result-status">{(view?.points ?? 0) > 0 ? "Du var i midten!" : placed === lo ? "Du hadde det laveste tallet" : placed === hi ? "Du hadde det høyeste tallet" : "Ingen poeng denne gangen"}</p>
+            <ScoreLine score={entryScore(entries.state, "middle") ?? { points: view?.points ?? 0, done: true }} />
+          </div>
+        ) : hasPick ? (
+          <p className="field-help" role="status">Du valgte {placed}. Resultatet kommer når alle {view?.all ? "" : "i gruppen "}har valgt, eller når dagen er over.</p>
+        ) : null}
+        {others.length > 0 && <div className="bid-opponents">
+          <span className="bid-label">{view?.all ? "Mot alle" : others.length === 1 ? "Motstander" : "Motstandere"}</span>
+          <ul>{(result ? view!.members : others).map((member) => (
+            <li key={member.id} className={`${member.self ? "is-self" : ""}${result && member.pick !== lo && member.pick !== hi ? " is-winner" : ""}`}>
+              <AvatarFigure className="leaderboard-avatar" value={member.avatar ?? null} seed={member.name} />
+              <span>{member.self ? "Du" : member.name}</span>
+              {result ? <strong>{member.pick ?? "–"}</strong> : <span />}
+            </li>
+          ))}</ul>
+        </div>}
+        {!entries.remote && hasPick && !result && <button type="button" className="button secondary small-button bid-reveal" onClick={() => setReveal(true)}>Se resultatet (bare i forhåndsvisningen)</button>}
+        {(error || entries.error) && <p className="form-error" role="alert">{error || entries.error}</p>}
+        <EntryNote note={door.middle} sender={calendar.sender} show={result} />
+      </div>
+    </Section>
+  );
+}
