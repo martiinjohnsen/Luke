@@ -11608,3 +11608,11 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 @keyframes game-combo { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .ring-score-unit { font-size: 22px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .game-combo { animation: none; } }
+/* Rytme: kraftigere, knitrende sprut */
+.rhythm-splash .rhythm-shock { fill: none; stroke: currentColor; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: rhythm-shock .38s ease-out forwards; }
+@keyframes rhythm-shock { from { transform: scale(.5); opacity: .95; stroke-width: 8; } to { transform: scale(2.6); opacity: 0; stroke-width: 1; } }
+.rhythm-spark { stroke: #fff8e0; stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: 0; animation: rhythm-spark .22s steps(2, jump-none) infinite; }
+.rhythm-spark.is-burst { stroke-width: 3; animation: rhythm-spark-burst .3s ease-out forwards; }
+@keyframes rhythm-spark { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes rhythm-spark-burst { 0%, 20%, 45% { opacity: 1; } 10%, 35% { opacity: .2; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rhythm-shock, .rhythm-spark { animation: none; opacity: 0; } }

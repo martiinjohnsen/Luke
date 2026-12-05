@@ -2301,3 +2301,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v384: Kombo (x3) spretter fram der den står (tallet ligger i en flyttet gruppe og skaleres rundt sitt eget punkt), ikke inn fra siden. Cachen `luke-shell-2026-12-05-combo-pop-v384`.
 - v385: Ny instruks i Midten (Martins tekst). Cachen `luke-shell-2026-12-05-middle-text-v385`.
 - v386: Mørk modus: boksen rundt konkurranseikonene er nøytral grå (`--lift`), bare ikonet følger kalenderfargen. Cachen `luke-shell-2026-12-05-neutral-marks-v386`.
+- v387: Rytme: kraftigere sprut ved treff (ring som slår ut, 26 dråper i ulike størrelser, knitrende gnister) og tett, kontinuerlig sprut med gnister mens en lang gave holdes. Cachen `luke-shell-2026-12-05-rhythm-splash-v387`.
