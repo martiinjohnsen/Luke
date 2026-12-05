@@ -21,10 +21,18 @@ do $$ begin
   assert (select (result->>'correct')::boolean from public.luke_answers a,k1 where a.question_key=k1.b and a.user_id='ab000000-0000-4000-8000-000000000002'),'Choice answers are regraded against the new right option';
   assert not (select (result->>'correct')::boolean from public.luke_answers a,k1 where a.question_key=k1.b and a.user_id='ab000000-0000-4000-8000-000000000003'),'The old right option is now wrong';
 end $$;
--- Et helt nytt spørsmål tar ikke med seg de gamle svarene.
+-- Endres noe annet (teksten, poengene, tiden), følger svarene også med, og poengene regnes ut på nytt.
 update public.luke_calendars set document=jsonb_set(document,'{doors,0,questions,0,title}','"Noe annet"') where id='rk-test';
+create temp table k2 as select public.luke_question_key(1,0,q->0) a
+  from (select public.luke_questions(public.luke_door_at(document,1),document) q from public.luke_calendars where id='rk-test') x;
 do $$ begin
-  assert (select count(*) from public.luke_answers a,k1 where a.question_key=k1.a)=2,'A changed question keeps answers under the old key';
+  assert (select a from k1)<>(select a from k2),'The key changes with the title';
+  assert (select count(*) from public.luke_answers a,k2 where a.question_key=k2.a)=2,'Answers follow any edit of the question';
+end $$;
+-- Bytter spørsmålet type, blir svarene liggende.
+update public.luke_calendars set document=jsonb_set(document,'{doors,0,questions,0,type}','"choice"') where id='rk-test';
+do $$ begin
+  assert (select count(*) from public.luke_answers a,k2 where a.question_key=k2.a)=2,'A new question type keeps answers under the old key';
 end $$;
 rollback;
-select 'Rekey answers: a changed answer key moves and regrades the answers, a new question does not' as result;
+select 'Rekey answers: any edit of an answered question moves and regrades the answers, a new question type does not' as result;
