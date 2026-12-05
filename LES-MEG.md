@@ -2305,3 +2305,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v388: Mørk modus: kombo i Trykk er hvit som poengene. Cachen `luke-shell-2026-12-05-combo-white-v388`.
 - v389: Mørk modus: boksene øverst i Hemmelig bud og Midten er nøytrale (`--lift`, svak kant). Cachen `luke-shell-2026-12-05-bid-boxes-v389`.
 - v390: Tårn: ingen sløyfe på gavene (bare bånd i kryss). Cachen `luke-shell-2026-12-05-no-bow-v390`.
+- v391: Mørk modus: tallet og kombo i Tårn er hvite. Cachen `luke-shell-2026-12-05-tower-white-v391`.
