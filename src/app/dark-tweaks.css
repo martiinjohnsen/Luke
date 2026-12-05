@@ -547,3 +547,7 @@ html[data-theme="dark"] .topbar { border-bottom-color: var(--box-edge, #ffffff0d
 html[data-theme="dark"] .team-board .team-card, html[data-theme="dark"] .team-card { position: relative; overflow: hidden; background: color-mix(in srgb, #ffffff 8%, var(--surface, #1f1e23)); border: 1px solid #ffffff1a; padding-top: 15px; }
 html[data-theme="dark"] .team-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--team); }
 html[data-theme="dark"] .team-board.is-result .team-card.is-winner { border-color: var(--gold-line); }
+/* Standard kalenderfarge i mørk modus (redigeringen, når ingen kalender er valgt): en lysere lilla som synes mot mørk bakgrunn.
+   Kalendertemaene (.theme-*) setter sin egen farge lenger inn og overstyrer denne. */
+html[data-theme="dark"] { --theme-color: #9a83b4; --theme-pale: #2e2735; }
+html[data-theme="dark"] .competition-entry .missing-today span { color: var(--primary); }
