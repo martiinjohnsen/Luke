@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-05-dark-teams-v377";
+const CACHE = "luke-shell-2026-12-05-dark-teams2-v378";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
