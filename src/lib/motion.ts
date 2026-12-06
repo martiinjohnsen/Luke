@@ -219,7 +219,9 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     setTimeout(settle, duration + 200);
     dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1, offset: 0.95 }, { opacity: 1 }], { duration, easing: "linear" });
     // Selve knappen tones over i rammen helt i starten (lukkingen baklengs).
-    from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
+    const hideButton = from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
+    // Sikring (Safari på iPhone): skjulingen avsluttes også eksplisitt.
+    setTimeout(() => hideButton.cancel(), duration + 50);
     const copy = buttonCopy(from);
     if (copy) {
       copy.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" }).finished.then(remove(copy), remove(copy));
@@ -297,6 +299,11 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       frame.remove();
       copy?.remove();
       hide?.cancel();
+      // Sikring (Safari på iPhone kunne la luka bli stående usynlig): alle skjulinger på knappen avsluttes.
+      if (hidden) for (const animation of hidden.getAnimations()) {
+        const frames = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+        if (frames.length && frames.every((frame) => frame.opacity === "0" || frame.opacity === 0)) animation.cancel();
+      }
     };
     // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
     setTimeout(done, EXIT_MS + 500);

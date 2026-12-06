@@ -11741,3 +11741,5 @@ html.motion-busy :not(dialog):not(.dialog) { backdrop-filter: none !important; -
 /* Der vinduenes bakgrunn ikke får kalenderens farge (Safari på iPhone), bruker lukeovergangen samme standardfarge. */
 html.backdrop-no-vars .door-opening .luke-shade { background: color-mix(in srgb, color-mix(in srgb, #7d5a96 32%, #241c28) 40%, transparent); }
 html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background: color-mix(in srgb, color-mix(in srgb, #7d6a92 30%, #1c1b20) 62%, transparent); }
+/* Avataren i «Kontoen din» fyller ruten sin (mobilregelen som gjør ikoner i kortoverskrifter 18 px, gjaldt ikke den). */
+.settings-card-heading .account-avatar-icon svg.avatar-figure { width: 100%; height: 100%; }
