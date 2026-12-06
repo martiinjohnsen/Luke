@@ -11724,3 +11724,10 @@ html[data-theme="dark"] :is(.participants-content, .greeting-inbox-content) { ba
 :is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(23) { animation-delay: 484ms; }
 :is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(24) { animation-delay: 506ms; }
 @media (prefers-reduced-motion: reduce) { :is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card) { animation: none; } }
+/* Første gang en luke er åpnet: den skifter farge på plassen, og haken og «Gi hilsen» spretter fram. */
+.recipient-door-cell.just-opened > .recipient-door { transition: background-color .7s ease, border-color .7s ease, transform .25s, box-shadow .25s; animation: door-opened-pop .6s ease-out both; }
+.recipient-door-cell.just-opened > .recipient-door .door-status > svg { animation: tick-pop .55s cubic-bezier(0.34, 1.56, 0.64, 1) .25s both; }
+.recipient-door-cell.just-opened > .door-greeting-shortcut { animation: tick-pop .55s cubic-bezier(0.34, 1.56, 0.64, 1) .45s both; }
+@keyframes tick-pop { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
+@keyframes door-opened-pop { 0% { scale: 1; } 35% { scale: 1.06; } 70% { scale: .98; } 100% { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .recipient-door-cell.just-opened > *, .recipient-door-cell.just-opened .door-status > svg { animation: none !important; } }

@@ -129,6 +129,10 @@ export function RecipientView({
   }, [lockedAttempt]);
   // Luka som åpnes (knappen i kalenderen): overgangen starter fra den, og vinduet lukkes tilbake inn i den.
   const doorSource = useRef<HTMLElement | null>(null), doorCopy = useRef<HTMLElement | null>(null);
+  // Luka som åpnes for første gang vises uåpnet til den er tilbake på plassen (held), og får så en liten animasjon (fresh).
+  const [held, setHeld] = useState<number | null>(null), [fresh, setFresh] = useState<number | null>(null);
+  const heldRef = useRef<number | null>(null), greetingOrigin = useRef<number | null>(null);
+  const shownOpen = (value: number) => opened.includes(value) && value !== held;
   const revealDoor = useCallback(() => setDay(transitionDay), [transitionDay]);
   const finishOpening = useCallback(() => setTransitionDay(null), []);
   // Sikring: kalenderen blir aldri stående låst om overgangen ikke blir ferdig.
@@ -239,6 +243,7 @@ export function RecipientView({
     }
     interaction.current++;
     firstVisit.current = (remote || (owner && isDoorComplete(door))) && !opened.includes(door.day);
+    if (!opened.includes(door.day) && !reducedMotion()) { heldRef.current = door.day; setHeld(door.day); }
     openingRequest.current=null;
     if (!reducedMotion()) {
       doorSource.current = element ?? doorButton(door.day);
@@ -269,11 +274,21 @@ export function RecipientView({
     firstVisit.current=false;
     const ticket=++interaction.current;
     setDay(null);
+    // Første gang: luka glir tilbake uåpnet, og etter et øyeblikk skifter den farge, og haken og «Gi hilsen» spretter fram.
+    const first=closedDay!==null && heldRef.current===closedDay;
+    const shown=first ? wait(REVEAL_DELAY).then(()=>{
+      if(!alive.current) return;
+      heldRef.current=null;setHeld(null);setFresh(closedDay);
+      setTimeout(()=>{if(alive.current) setFresh(current=>current===closedDay ? null : current);},1600);
+    }) : Promise.resolve();
     if((!remote && !owner) || !offer || closedDay===null || calendar.greetings===false) return;
     try {
       await openingRequest.current;
       const show=await greetings.claim(calendar.id,closedDay,greetingPreview);
-      if(show && alive.current && ticket===interaction.current) {greetingContext.current=greetingPreview;setGreetingDay(closedDay);}
+      // Hilsenvinduet kommer ut av «Gi hilsen»-knappen når den har sprettet fram.
+      await shown;
+      if(first) await wait(900);
+      if(show && alive.current && ticket===interaction.current) {greetingContext.current=greetingPreview;greetingOrigin.current=closedDay;setGreetingDay(closedDay);}
     } catch(error) { if(alive.current) toast(authMessage(error)); }
   }
   async function answerQuestion(
@@ -438,16 +453,16 @@ export function RecipientView({
         <div className="recipient-door-grid">
           {shuffledDoors(calendar.doors,calendar.id)
             .map((door) => (
-              <div className="recipient-door-cell" key={door.day}>
+              <div className={`recipient-door-cell${fresh === door.day ? " just-opened" : ""}`} key={door.day}>
               <button
-                aria-label={`${door.day}. desember${door.day > limit ? ", låst" : opened.includes(door.day) ? ", allerede åpnet" : ", åpne luke"}`}
+                aria-label={`${door.day}. desember${door.day > limit ? ", låst" : shownOpen(door.day) ? ", allerede åpnet" : ", åpne luke"}`}
                 data-day={door.day}
-                className={`recipient-door ${opened.includes(door.day) && door.day <= limit ? "opened" : ""} ${door.day > limit ? "locked" : ""} ${lockedAttempt?.day === door.day ? "lock-attempt" : ""}`}
+                className={`recipient-door ${shownOpen(door.day) && door.day <= limit ? "opened" : ""} ${door.day > limit ? "locked" : ""} ${lockedAttempt?.day === door.day ? "lock-attempt" : ""}`}
                 onClick={(event) => open(door, event.currentTarget)}
               >
                 <strong>{door.day}</strong>
                 <span className="door-status">
-                  {opened.includes(door.day) && door.day <= limit ? (
+                  {shownOpen(door.day) && door.day <= limit ? (
                     <Icon name="check" size={15} />
                   ) : door.day > limit ? (
                     <Icon name="lock" size={14} />
@@ -463,7 +478,7 @@ export function RecipientView({
                   </span>
                 )}
               </button>
-              {(remote || owner) && calendar.greetings!==false && opened.includes(door.day) && door.day<=limit && <button type="button" className="door-greeting-shortcut button secondary" aria-label={`Gi eller rediger en hilsen til luke ${door.day}`} onClick={()=>{interaction.current++;greetingContext.current=greetingPreview;setGreetingDay(door.day);}}><Icon name="message" size={11}/><span>{greetings.items.some(item=>item.calendarId===calendar.id && item.day===door.day && item.revision>0 && (owner ? item.previewMode===greetingPreview?.mode && !!item.temporary===!savePreviewProgress : !item.owner)) ? "Din hilsen" : "Gi hilsen"}</span></button>}
+              {(remote || owner) && calendar.greetings!==false && shownOpen(door.day) && door.day<=limit && <button type="button" data-greeting-day={door.day} className="door-greeting-shortcut button secondary" aria-label={`Gi eller rediger en hilsen til luke ${door.day}`} onClick={()=>{interaction.current++;greetingContext.current=greetingPreview;setGreetingDay(door.day);}}><Icon name="message" size={11}/><span>{greetings.items.some(item=>item.calendarId===calendar.id && item.day===door.day && item.revision>0 && (owner ? item.previewMode===greetingPreview?.mode && !!item.temporary===!savePreviewProgress : !item.owner)) ? "Din hilsen" : "Gi hilsen"}</span></button>}
               </div>
             ))}
         </div>
@@ -544,10 +559,13 @@ export function RecipientView({
           onClose={() => void closeDoor()}
         />
       )}
-      {greetingDay!==null && (remote || owner) && calendar.greetings!==false && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} onClose={()=>setGreetingDay(null)}/>}
+      {greetingDay!==null && (remote || owner) && calendar.greetings!==false && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} origin={greetingOrigin.current===greetingDay ? ()=>document.querySelector(`[data-greeting-day="${greetingDay}"]`) : undefined} onClose={()=>{greetingOrigin.current=null;setGreetingDay(null);}}/>}
     </div>
   );
 }
+/** Hvor lenge luka står uåpnet på plassen før den skifter farge første gang (etter at vinduet er lukket). */
+const REVEAL_DELAY = 1300;
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Luka (knappen) for en dag i kalenderen. */
 function doorButton(day: number): HTMLElement | null {
   return document.querySelector<HTMLElement>(`.recipient-door[data-day="${day}"]`);

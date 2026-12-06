@@ -25,14 +25,14 @@ export function GreetingBadge({calendarId}:{calendarId:string}) {
   // Trykk tar deg til den nyeste nye hilsenen (uten å åpne den).
   return count ? <Link className="greeting-badge glass-choice" href={`/calendar/${calendarId}#hilsen-${unread[0].previewMode ? "__preview" : unread[0].userId}`} aria-label={`${count} uleste hilsener`}><Icon name="message" size={14}/><span>{count}</span></Link> : null;
 }
-export function GreetingComposer({calendarId,day,onClose,preview}:{calendarId:string;day:number;onClose:()=>void;preview?:PreviewGreeting}) {
+export function GreetingComposer({calendarId,day,onClose,preview,origin:openFrom}:{calendarId:string;day:number;onClose:()=>void;preview?:PreviewGreeting;/** Knappen vinduet kommer ut av (f.eks. «Gi hilsen» på luka). */origin?:()=>Element|null}) {
   const greetings=useGreetings();
   const {user}=useAccount();
   const record=greetings.items.find(item=>sameGreeting(item,calendarId,day,user?.id ?? "",preview?.mode) && !!item.temporary===!!(preview && !preview.save));
-  if(!greetings.ready && (!preview || preview.save)) return <Dialog title={`En hilsen tilbake · ${day}. desember`} onClose={onClose}><div className="dialog-content"><p role="status">{greetings.error || "Henter hilsenen din …"}</p><button type="button" className="button secondary" onClick={()=>void greetings.refresh()}>Prøv igjen</button></div></Dialog>;
-  return user ? <GreetingForm key={`${calendarId}:${day}:${user.id}:${preview?.mode ?? "recipient"}:${preview?.save ?? false}`} calendarId={calendarId} day={day} userId={user.id} record={record} preview={preview} onClose={onClose}/> : null;
+  if(!greetings.ready && (!preview || preview.save)) return <Dialog origin={openFrom} title={`En hilsen tilbake · ${day}. desember`} onClose={onClose}><div className="dialog-content"><p role="status">{greetings.error || "Henter hilsenen din …"}</p><button type="button" className="button secondary" onClick={()=>void greetings.refresh()}>Prøv igjen</button></div></Dialog>;
+  return user ? <GreetingForm key={`${calendarId}:${day}:${user.id}:${preview?.mode ?? "recipient"}:${preview?.save ?? false}`} calendarId={calendarId} day={day} userId={user.id} record={record} preview={preview} openFrom={openFrom} onClose={onClose}/> : null;
 }
-function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId:string;day:number;userId:string;record?:Greeting;onClose:()=>void;preview?:PreviewGreeting}) {
+function GreetingForm({calendarId,day,userId,record,onClose,preview,openFrom}:{calendarId:string;day:number;userId:string;record?:Greeting;onClose:()=>void;preview?:PreviewGreeting;openFrom?:()=>Element|null}) {
   const greetings=useGreetings(),{toast}=useStore();
   const formId=useId();
   const initial=()=>({body:record?.body ?? "",image:record?.image ?? null,audio:record?.audio ?? null,video:record?.video ?? null});
@@ -53,7 +53,7 @@ function GreetingForm({calendarId,day,userId,record,onClose,preview}:{calendarId
   }
   const blocked=busy || audioBusy || saving;
   async function close(){if(saving) return;if((!dirty && !busy && !audioBusy) || await askConfirm({title:"Lukke uten å lagre?",message:"Hilsenen er ikke lagret.",confirm:"Lukk",danger:true})) onClose();}
-  return <Dialog title={`En hilsen tilbake · ${day}. desember`} onClose={close} className="greeting-dialog" footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={close}>Lukk</button><button type="submit" form={formId} className="button primary" disabled={blocked || changedElsewhere || (!draft.body.trim() && !draft.image && !draft.audio && !draft.video)}>{saving ? "Lagrer …" : revision ? "Oppdater hilsen" : "Send hilsen"}<Icon name="heart" size={16}/></button></div>}>
+  return <Dialog origin={openFrom} title={`En hilsen tilbake · ${day}. desember`} onClose={close} className="greeting-dialog" footer={<div className="dialog-actions"><button type="button" className="button secondary" disabled={saving} onClick={close}>Lukk</button><button type="submit" form={formId} className="button primary" disabled={blocked || changedElsewhere || (!draft.body.trim() && !draft.image && !draft.audio && !draft.video)}>{saving ? "Lagrer …" : revision ? "Oppdater hilsen" : "Send hilsen"}<Icon name="heart" size={16}/></button></div>}>
   <form id={formId} className="greeting-form" onSubmit={async event=>{
     event.preventDefault();if(blocked || changedElsewhere) return;setSaving(true);setError("");
     try {await greetings.save(calendarId,day,draft,revision,preview);if(alive.current) {toast(preview ? "Prøvehilsenen vises under Hilsener tilbake i redigeringen." : revision ? "Hilsenen er oppdatert." : "Hilsenen er sendt.");onClose();}}

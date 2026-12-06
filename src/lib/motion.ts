@@ -41,7 +41,8 @@ export function recentTrigger(maxAge = 1500): Element | null {
 export function bump(element: Element | null | undefined, delay = 0) {
   if (!element || reducedMotion() || !(element instanceof HTMLElement || element instanceof SVGElement)) return;
   try {
-    element.animate([{ scale: "1" }, { scale: "1.06", offset: 0.45 }, { scale: "1" }], { duration: 360, delay, easing: EASE_OUT });
+    // Litt for langt, litt tilbake, og på plass (som en fjær).
+    element.animate([{ scale: "1" }, { scale: "1.08", offset: 0.35 }, { scale: "0.97", offset: 0.7 }, { scale: "1" }], { duration: 520, delay, easing: "ease-out" });
   } catch { /* Eldre nettlesere: ingen sprett. */ }
 }
 
@@ -95,11 +96,18 @@ const remove = (element: Element | null) => () => element?.remove();
 
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
+const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
+/** Utklipp som viser et vindu i størrelsen `w`×`h` midt i elementet (`rect`), med runde hjørner. */
+const windowClip = (rect: Box, width: number, height: number, radius: number) =>
+  `inset(${(rect.height - height) / 2}px ${(rect.width - width) / 2}px round ${radius}px)`;
+const fullClip = (radius: number) => `inset(-40px round ${radius + 40}px)`;
 
 export type DialogEnter = "origin" | "zoom";
 /**
- * Vinduet åpnes: vokser ut av knappen (`from`), eller fra midten («zoom», inn i luka eller gaven).
- * Uten knapp: spretter fram litt mindre fra midten.
+ * Vinduet åpnes. Fra en knapp: vinduet er klippet til knappens form der knappen står, og åpner seg ut
+ * til full størrelse (ingenting strekkes), mens en kopi av knappen ligger over og tones over i vinduet.
+ * Det går litt for langt og spretter tilbake. «zoom»: kommer fram fra midten (inn i luka eller gaven).
  */
 export function openDialog(dialog: HTMLDialogElement, from: Element | null, enter: DialogEnter = "origin") {
   if (reducedMotion()) return;
@@ -111,35 +119,47 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
   }
   const rect = dialog.getBoundingClientRect();
   const source = enter === "origin" ? visibleRect(from) : null;
-  const target = source ?? scaled(rect, enter === "zoom" ? 0.55 : 0.9);
-  const { start, end } = transformTo(dialog, target);
-  const duration = enter === "zoom" ? 560 : 500;
-  const easing = "cubic-bezier(0.32, 0.72, 0, 1)";
   try {
-    // Fra knappen: knappen selv vokser ut og går over i vinduet, som vokser fram fra nøyaktig samme sted.
-    dialog.animate([
-      { transform: start, transformOrigin: "50% 50%", opacity: 0, offset: 0 },
-      { opacity: 1, offset: source ? 0.38 : 0.4 },
-      { transform: end, transformOrigin: "50% 50%", opacity: 1, offset: 1 },
-    ], { duration, easing });
-    if (source && from instanceof HTMLElement) {
-      from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
-      const copy = buttonCopy(from);
-      if (copy) {
-        const move = `translate(${rect.left - source.left}px, ${rect.top - source.top}px) scale(${rect.width / source.width}, ${rect.height / source.height})`;
-        copy.animate([
-          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-          { opacity: 0.9, offset: 0.2 },
-          { opacity: 0, offset: 0.5 },
-          { transform: move, opacity: 0 },
-        ], { duration, easing, fill: "forwards" }).finished.then(remove(copy), remove(copy));
-        setTimeout(remove(copy), duration + 300);
+    if (!source || !(from instanceof HTMLElement)) {
+      const duration = enter === "zoom" ? 560 : ENTER_MS;
+      const start = transformTo(dialog, scaled(rect, enter === "zoom" ? 0.55 : 0.9)).start;
+      const pop = transformTo(dialog, scaled(rect, 1.015)).start, end = transformTo(dialog, rect).end;
+      dialog.animate([
+        { transform: start, transformOrigin: "50% 50%", opacity: 0 },
+        { opacity: 1, offset: 0.35 },
+        { transform: pop, transformOrigin: "50% 50%", offset: 0.75 },
+        { transform: end, transformOrigin: "50% 50%", opacity: 1 },
+      ], { duration, easing: MORPH_EASE });
+      for (const child of Array.from(dialog.children)) {
+        if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
+          child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.5, delay: duration * 0.2, easing: EASE_OUT, fill: "backwards" });
       }
+      return;
     }
-    // Innholdet kommer til syne når rammen har vokst nok til at teksten ikke ser strukket ut.
+    const duration = 540;
+    const center = centerOf(source), final = centerOf(rect);
+    const at = transformTo(dialog, { left: center.x - rect.width / 2, top: center.y - rect.height / 2, width: rect.width, height: rect.height }).start;
+    const pop = transformTo(dialog, scaled(rect, 1.03)).start, end = transformTo(dialog, rect).end;
+    const radius = radiusOf(dialog);
+    dialog.animate([
+      { transform: at, transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width, source.height, radiusOf(from)) },
+      { transform: pop, transformOrigin: "50% 50%", offset: 0.7 },
+      { transform: end, transformOrigin: "50% 50%", clipPath: fullClip(radius) },
+    ], { duration, easing: MORPH_EASE });
+    // Knappen selv ligger over og blir med ut, og tones over i vinduet (i sin egen størrelse, ikke strukket).
+    from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
+    const copy = buttonCopy(from);
+    if (copy) {
+      copy.animate([
+        { transform: "translate(0px, 0px)", opacity: 1 },
+        { opacity: 0, offset: 0.42 },
+        { transform: `translate(${final.x - center.x}px, ${final.y - center.y}px)`, opacity: 0 },
+      ], { duration, easing: MORPH_EASE, fill: "forwards" }).finished.then(remove(copy), remove(copy));
+      setTimeout(remove(copy), duration + 300);
+    }
     for (const child of Array.from(dialog.children)) {
       if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
-        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.5, delay: duration * (source ? 0.35 : 0.2), easing: EASE_OUT, fill: "backwards" });
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.45, delay: duration * 0.3, easing: EASE_OUT, fill: "backwards" });
     }
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
 }
@@ -210,28 +230,32 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT, fill: "forwards" }).finished.then(done, done);
         return;
       }
-      const end = target ?? scaled(rect, 0.9);
-      const sx = end.width / rect.width, sy = end.height / rect.height;
-      const move = `translate(${end.left - rect.left}px, ${end.top - rect.top}px) scale(${sx}, ${sy})`;
-      const duration = EXIT_MS + (target ? 140 : 0);
-      const easing = "cubic-bezier(0.5, 0, 0.2, 1)";
-      const animation = ghost.animate([
-        { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        { opacity: target ? 1 : 0.6, offset: target ? 0.45 : 0.5 },
-        { opacity: 0, offset: target ? 0.85 : 1 },
-        { transform: move, opacity: 0 },
-      ], { duration, easing, fill: "forwards" });
-      if (copy && target) {
-        const grown = `translate(${rect.left - target.left}px, ${rect.top - target.top}px) scale(${rect.width / target.width}, ${rect.height / target.height})`;
-        copy.animate([
-          { transform: grown, opacity: 0 },
-          { opacity: 0, offset: 0.45 },
-          { opacity: 1, offset: 0.85 },
-          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        ], { duration, easing, fill: "forwards" });
+      const duration = EXIT_MS + (target ? 160 : 0);
+      let animation: Animation;
+      if (target) {
+        // Vinduet lukker seg inn til knappens form og glir dit, og blir til knappen (kopien over) helt til slutt.
+        const from = centerOf(rect), to = centerOf(target);
+        const move = `translate(${to.x - from.x}px, ${to.y - from.y}px)`;
+        animation = ghost.animate([
+          { transform: "translate(0px, 0px)", clipPath: fullClip(radiusOf(dialog)) },
+          { transform: move, clipPath: windowClip(rect, target.width, target.height, radiusOf(hidden!)) },
+        ], { duration, easing: MORPH_EASE, fill: "forwards" });
+        copy?.animate([
+          { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)`, opacity: 0 },
+          { opacity: 0, offset: 0.4 },
+          { opacity: 1, offset: 0.8 },
+          { transform: "translate(0px, 0px)", opacity: 1 },
+        ], { duration, easing: MORPH_EASE, fill: "forwards" });
+        ghost.style.transformOrigin = "50% 50%";
+      } else {
+        animation = ghost.animate([
+          { transform: "scale(1)", opacity: 1 },
+          { transform: "scale(0.94)", opacity: 0 },
+        ], { duration, easing: EASE_IN_OUT, fill: "forwards" });
+        ghost.style.transformOrigin = "50% 50%";
       }
       for (const child of Array.from(ghost.children)) {
-        if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.4, easing: EASE_OUT, fill: "forwards" });
+        if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.35, easing: EASE_OUT, fill: "forwards" });
       }
       shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: EASE_OUT, fill: "forwards" });
       animation.finished.then(done, done);
