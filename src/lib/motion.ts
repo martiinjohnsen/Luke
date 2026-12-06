@@ -107,25 +107,38 @@ function pinTo(element: HTMLElement, rect: Box) {
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
 const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
-/** Åpne: rolig start, fart i midten, myk landing. Lukke: rolig start, raskere og raskere inn i knappen. */
-const OPEN_EASE = MORPH_EASE;
-/** Åpningen baklengs (speilet kurve), litt kortere. */
+/** Åpningen baklengs (speilet kurve). */
 const CLOSE_EASE = "cubic-bezier(0.55, 0.05, 0.8, 0.4)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
-/** Utklipp som viser et vindu i størrelsen `w`×`h` midt i elementet (`rect`), med runde hjørner. */
-const windowClip = (rect: Box, width: number, height: number, radius: number) =>
-  `inset(${Math.max(0, (rect.height - height) / 2)}px ${Math.max(0, (rect.width - width) / 2)}px round ${Math.max(16, radius) * 1.25}px)`;
-/** Hele vinduet, med vinduets egne runde hjørner. Klippet går aldri utenfor vinduet (da møtes rette kanter i skarpe hjørner);
- *  skyggen er derfor av mens vinduet beveger seg. */
-const fullClip = (radius: number) => `inset(0px round ${radius}px)`;
-/** Er knappen bredere eller høyere enn vinduet, strekkes vinduet bare så mye som trengs i den retningen. */
-const stretchFor = (rect: Box, target: Box) => ({ x: Math.max(1, target.width / rect.width), y: Math.max(1, target.height / rect.height) });
+const boxFrame = (box: Box, radius: number) => ({ left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: `${radius}px` });
+
+/**
+ * En enkel ramme med vinduets farge, kant og runde hjørner. Den endrer størrelse direkte (bredde, høyde og hjørner)
+ * fra knappen til vinduet og tilbake, så den aldri strekkes eller får skarpe hjørner. Innholdet tones inn og ut over den.
+ * `top`: i øverste lag (over et åpent vindu), der nettleseren støtter det.
+ */
+function morphFrame(dialog: HTMLElement, box: Box, top: boolean): HTMLElement {
+  const style = getComputedStyle(dialog);
+  const frame = document.createElement("div");
+  frame.setAttribute("data-motion-ghost", "");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = `position:fixed;inset:auto;margin:0;padding:0;box-sizing:border-box;pointer-events:none;z-index:2147483000;`
+    + `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;`
+    + `background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
+    + `box-shadow:0 18px 60px #24152f26;overflow:hidden`;
+  document.body.appendChild(frame);
+  if (top && typeof frame.showPopover === "function") {
+    frame.setAttribute("popover", "manual");
+    try { frame.showPopover(); } catch { /* Vanlig lag. */ }
+  }
+  return frame;
+}
 
 export type DialogEnter = "origin" | "zoom";
 /**
- * Vinduet åpnes. Fra en knapp: vinduet er klippet til knappens form der knappen står, og åpner seg ut
- * til full størrelse (ingenting strekkes), mens en kopi av knappen ligger over og tones over i vinduet.
- * Det går litt for langt og spretter tilbake. «zoom»: kommer fram fra midten (inn i luka eller gaven).
+ * Vinduet åpnes. Fra en knapp: knappen vokser litt og tones over i en ramme som vokser fra knappens form til
+ * vinduets (litt for langt, og tilbake), og vinduet med innholdet tones fram over rammen.
+ * «zoom»: kommer fram fra midten (inn i luka eller gaven).
  */
 export function openDialog(dialog: HTMLDialogElement, from: Element | null, enter: DialogEnter = "origin") {
   if (reducedMotion()) return;
@@ -154,58 +167,30 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       }
       return;
     }
-    const duration = 560;
-    const center = centerOf(source), final = centerOf(rect);
-    const stretch = stretchFor(rect, source);
-    const at = transformTo(dialog, { left: center.x - (rect.width * stretch.x) / 2, top: center.y - (rect.height * stretch.y) / 2, width: rect.width * stretch.x, height: rect.height * stretch.y }).start;
-    const pop = transformTo(dialog, scaled(rect, 1.03)).start, end = transformTo(dialog, rect).end;
-    // Mens vinduet beveger seg: dets egen bakgrunn (::backdrop) klippes sammen med vinduet i Chrome (et felt rundt),
-    // så den skjules, og en egen bakgrunn med samme farge og uskarphet dekker hele skjermen. De byttes i samme bilde.
-    const backdrop = getComputedStyle(dialog, "::backdrop");
-    const blur = backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter");
-    const shade = document.createElement("div");
-    shade.setAttribute("data-motion-ghost", "");
-    shade.setAttribute("aria-hidden", "true");
-    // Bakgrunnen kommer med en gang og er lik hele veien.
-    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdrop.backgroundColor};${blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""}`;
-    document.body.appendChild(shade);
-    dialog.classList.add("motion-opening");
-    // Uskarpheten i selve vinduet av mens det beveger seg (gir hakking); på igjen etterpå.
-    dialog.style.setProperty("backdrop-filter", "none");
-    dialog.style.setProperty("-webkit-backdrop-filter", "none");
-    dialog.style.willChange = "transform, clip-path, opacity";
-    dialog.style.boxShadow = "none";
-    const settle = () => {
-      dialog.classList.remove("motion-opening");
-      shade.remove();
-      dialog.style.removeProperty("backdrop-filter");
-      dialog.style.removeProperty("-webkit-backdrop-filter");
-      dialog.style.willChange = "";
-      dialog.style.boxShadow = "";
-    };
-    setTimeout(settle, duration + 10);
-    // Vinduet åpner seg ut fra knappen (klippet, ikke strukket) og tones inn mens knappen vokser og tones ut over det.
-    dialog.animate([
-      { transform: at, transformOrigin: "50% 50%", opacity: 0, clipPath: windowClip(rect, source.width / stretch.x, source.height / stretch.y, radiusOf(from)) },
-      { opacity: 1, offset: 0.22 },
-      { transform: pop, transformOrigin: "50% 50%", offset: 0.78 },
-      { transform: end, transformOrigin: "50% 50%", opacity: 1, clipPath: fullClip(radiusOf(dialog)) },
-    ], { duration, easing: OPEN_EASE });
-    // Selve knappen vokser opp til vinduet og går over i det.
+    const duration = 540;
+    const radius = radiusOf(dialog), buttonRadius = Math.max(12, radiusOf(from));
+    // Rammen ligger over vinduet (øverste lag) til vinduet er tonet fram.
+    const frame = morphFrame(dialog, source, true);
+    frame.animate([
+      { ...boxFrame(source, buttonRadius), opacity: 0 },
+      { opacity: 1, offset: 0.12 },
+      { ...boxFrame(scaled(rect, 1.02), radius), offset: 0.72 },
+      { opacity: 1, offset: 0.8 },
+      { ...boxFrame(rect, radius), opacity: 0 },
+    ], { duration, easing: MORPH_EASE, fill: "forwards" }).finished.then(remove(frame), remove(frame));
+    setTimeout(remove(frame), duration + 300);
+    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.9 }, { opacity: 1 }], { duration, easing: "linear" });
+    // Selve knappen vokser bare litt i starten og tones over i rammen.
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
     if (copy) {
-      // Knappen vokser bare litt i starten og tones ut (ingen lang strekk av teksten).
+      const center = centerOf(source), final = centerOf(rect);
       const grow = Math.min(1.12, rect.width / source.width), growY = Math.min(1.12, rect.height / source.height);
       copy.animate([
         { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
         { transform: `translate(${(final.x - center.x) * 0.12}px, ${(final.y - center.y) * 0.12}px) scale(${grow}, ${growY})`, opacity: 0 },
       ], { duration: duration * 0.26, easing: "ease-out", fill: "forwards" }).finished.then(remove(copy), remove(copy));
       setTimeout(remove(copy), duration + 300);
-    }
-    for (const child of Array.from(dialog.children)) {
-      if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
-        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.45, delay: duration * 0.3, easing: EASE_OUT, fill: "backwards" });
     }
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
 }
@@ -286,25 +271,25 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       const duration = target ? 480 : EXIT_MS;
       let animation: Animation;
       if (target) {
-        const from = centerOf(rect), to = centerOf(target);
-        const stretch = stretchFor(rect, target);
-        const move = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${stretch.x}, ${stretch.y})`;
-        // Nøyaktig åpningen baklengs: litt ut, så inn mot knappen og klippet til knappens form, tones ut helt på slutten.
-        animation = ghost.animate([
-          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1, clipPath: fullClip(radiusOf(dialog)) },
-          { transform: "translate(0px, 0px) scale(1.03, 1.03)", offset: 0.22 },
-          // Helt synlig til den nesten er inne i knappen (farten øker mot slutten, så 90 % av tiden er ca. 80 % av veien).
-          { opacity: 1, offset: 0.985 },
-          { transform: move, opacity: 0, clipPath: windowClip(rect, target.width / stretch.x, target.height / stretch.y, radiusOf(hidden!)) },
+        // Åpningen baklengs: innholdet tones bort, og en ramme med vinduets farge og runde hjørner går litt ut,
+        // så inn til knappens form og plass (bredde, høyde og hjørner endres direkte, ingenting strekkes).
+        const box = morphFrame(dialog, rect, false);
+        frame.insertBefore(box, ghost);
+        const radius = radiusOf(dialog), buttonRadius = Math.max(12, radiusOf(hidden!));
+        animation = box.animate([
+          { ...boxFrame(rect, radius), opacity: 1 },
+          { ...boxFrame(scaled(rect, 1.02), radius), offset: 0.22 },
+          { opacity: 1, offset: 0.97 },
+          { ...boxFrame(target, buttonRadius), opacity: 0 },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
-        // Knappen kommer til syne den siste fjerdedelen, fra litt større ned på plass (åpningen baklengs).
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.3, easing: "ease-in", fill: "forwards" });
+        // Knappen kommer til syne helt på slutten, fra litt større ned på plass.
         const grow = Math.min(1.06, rect.width / target.width), growY = Math.min(1.06, rect.height / target.height);
         copy?.animate([
           { transform: `scale(${grow}, ${growY})`, opacity: 0 },
-          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.94 },
+          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.92 },
           { transform: "scale(1, 1)", opacity: 1 },
         ], { duration, easing: "linear", fill: "forwards" });
-        ghost.style.transformOrigin = "50% 50%";
         bump(hidden, duration - 10);
       } else {
         animation = ghost.animate([
@@ -312,9 +297,9 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           { transform: "scale(0.94)", opacity: 0 },
         ], { duration, easing: EASE_IN_OUT, fill: "forwards" });
         ghost.style.transformOrigin = "50% 50%";
-      }
-      for (const child of Array.from(ghost.children)) {
-        if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.45, delay: target ? duration * 0.2 : 0, easing: "ease-in", fill: "forwards" });
+        for (const child of Array.from(ghost.children)) {
+          if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.45, easing: "ease-in", fill: "forwards" });
+        }
       }
       shade.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
       animation.finished.then(done, done);

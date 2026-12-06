@@ -11734,5 +11734,3 @@ html[data-theme="dark"] :is(.participants-content, .greeting-inbox-content) { bo
 @media (prefers-reduced-motion: reduce) { .recipient-door-cell.just-opened > *, .recipient-door-cell.just-opened .door-status > svg { animation: none !important; } }
 /* Luka er ute av kalenderen (åpen i vinduet) til vinduet har landet i den igjen. */
 .recipient-door-cell.is-out { visibility: hidden; }
-/* Mens et vindu vokser ut av knappen, står en egen bakgrunn for skjermen (motion.ts); vinduets egen skjules. */
-.dialog.motion-opening::backdrop { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
