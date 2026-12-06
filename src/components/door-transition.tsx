@@ -83,10 +83,14 @@ export function DoorTransition({
       ], { duration: 640, easing: EASE_OUT, fill: "forwards" }),
       // 2) Luka svinger opp, og lyset bak blir sterkere.
       front.animate([
-        { transform: "rotateY(0deg)" },
-        { transform: "rotateY(-8deg)", offset: 0.18 },
-        { transform: "rotateY(-112deg)" },
-      ], { duration: 560, delay: 600, easing: "cubic-bezier(0.55, 0, 0.2, 1)", fill: "both" }),
+        // Svinger opp, slår litt for langt, fjærer tilbake og legger seg (som en ekte dør på hengsler).
+        { transform: "rotateY(0deg)", easing: "cubic-bezier(0.55, 0, 0.6, 1)" },
+        { transform: "rotateY(-8deg)", offset: 0.14, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+        { transform: "rotateY(-122deg)", offset: 0.62, easing: "ease-in-out" },
+        { transform: "rotateY(-98deg)", offset: 0.8, easing: "ease-in-out" },
+        { transform: "rotateY(-108deg)", offset: 0.92, easing: "ease-out" },
+        { transform: "rotateY(-105deg)" },
+      ], { duration: 640, delay: 600, fill: "both" }),
       inside.animate([{ opacity: 0.5, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 520, delay: 560, easing: EASE_OUT, fill: "both" }),
       // 3) Man dras inn i luka.
       zoom.animate([

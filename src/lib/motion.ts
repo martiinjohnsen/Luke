@@ -90,9 +90,19 @@ function buttonCopy(button: HTMLElement): HTMLElement | null {
     copy.setAttribute("popover", "manual");
     try { copy.showPopover(); } catch { /* Vises i vanlig lag. */ }
   }
+  pinTo(copy, rect);
   return copy;
 }
 const remove = (element: Element | null) => () => element?.remove();
+/** Et fast plassert element kan havne feil når en forelder har filter/transform (glasskort). Flytt det dit det skal. */
+function pinTo(element: HTMLElement, rect: Box) {
+  const now = element.getBoundingClientRect();
+  const dx = rect.left - now.left, dy = rect.top - now.top;
+  if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+    element.style.left = `${parseFloat(element.style.left) + dx}px`;
+    element.style.top = `${parseFloat(element.style.top) + dy}px`;
+  }
+}
 
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
@@ -208,11 +218,10 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     const before = next && next.parentNode === parent ? next : null;
     if (!mark.swap) parent.insertBefore(shade, before);
     parent.insertBefore(ghost, before);
+    pinTo(ghost, rect);
     ghost.querySelectorAll<HTMLElement>(".dialog-scroll").forEach((node, index) => { node.scrollTop = scrolls[index] ?? 0; });
-    // Knappen er skjult til kopien har landet i den, så spretter den.
+    // Mot slutten blir vinduet til knappen igjen (en kopi av knappen tones inn over; den ekte står under hele tiden).
     const hidden = target && button instanceof HTMLElement ? button : null;
-    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: EXIT_MS + 450 });
-    // Mot slutten blir vinduet til knappen igjen.
     const copy = hidden ? buttonCopy(hidden) : null;
     let finished = false;
     const done = () => {
@@ -221,7 +230,6 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       ghost.remove();
       shade.remove();
       copy?.remove();
-      if (hidden) { hide?.cancel(); bump(hidden); }
     };
     // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
     setTimeout(done, EXIT_MS + 400);
@@ -230,7 +238,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT, fill: "forwards" }).finished.then(done, done);
         return;
       }
-      const duration = EXIT_MS + (target ? 160 : 0);
+      const duration = EXIT_MS + (target ? 120 : 0);
       let animation: Animation;
       if (target) {
         // Vinduet lukker seg inn til knappens form og glir dit, og blir til knappen (kopien over) helt til slutt.
@@ -247,6 +255,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           { transform: "translate(0px, 0px)", opacity: 1 },
         ], { duration, easing: MORPH_EASE, fill: "forwards" });
         ghost.style.transformOrigin = "50% 50%";
+        // Knappen spretter i det vinduet lander i den.
+        bump(hidden, duration * 0.62);
       } else {
         animation = ghost.animate([
           { transform: "scale(1)", opacity: 1 },
@@ -281,14 +291,6 @@ function toggleFor(element: Element): Element | null {
   }
   return null;
 }
-/** Punktet innholdet vokser ut av: midt på knappen (relativt til elementet). */
-function originFor(element: HTMLElement): string {
-  const rect = element.getBoundingClientRect();
-  const toggle = visibleRect(toggleFor(element));
-  if (!toggle) return "50% 0px";
-  const point = centerOf(toggle);
-  return `${Math.round(point.x - rect.left)}px ${Math.round(point.y - rect.top)}px`;
-}
 const SIZE = ["height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "borderTopWidth", "borderBottomWidth"] as const;
 function sizeFrame(element: HTMLElement) {
   const style = getComputedStyle(element);
@@ -305,34 +307,35 @@ function clipWhile(element: HTMLElement, animation: Animation) {
   animation.finished.then(restore, restore);
 }
 
-/** Innhold foldes ut: vokser fram fra knappen, og lister inni kommer én etter én. */
+/** Innhold foldes ut: rulles ned ut av knappen (ovenfra og ned), og lister inni kommer én etter én. */
 export function expand(element: HTMLElement) {
   if (reducedMotion() || element.hidden) return;
   running.get(element)?.cancel();
   const frame = sizeFrame(element);
   if (parseFloat(frame.height) < 1) return;
-  const origin = originFor(element);
   const animation = element.animate([
-    { ...ZERO, opacity: 0, transform: "translateY(-4px) scale(0.92)", transformOrigin: origin },
-    { ...frame, opacity: 1, transform: "none", transformOrigin: origin },
+    { ...ZERO, opacity: 0, transform: "translateY(-10px)", clipPath: "inset(0 0 100% 0 round 14px)" },
+    { opacity: 1, offset: 0.45 },
+    { ...frame, opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 0px)" },
   ], { duration: ENTER_MS, easing: EASE_OUT });
   clipWhile(element, animation);
   const lists = [...(element.matches("[data-stagger]") ? [element] : []), ...Array.from(element.querySelectorAll<HTMLElement>("[data-stagger]"))];
   for (const list of lists) staggerIn(Array.from(list.children) as HTMLElement[], 90);
 }
 
-/** Innhold foldes sammen: en kopi krymper inn i knappen og tar med seg plassen. */
+/** Innhold foldes sammen: en kopi rulles opp inn i knappen og tar med seg plassen; knappen spretter når den er inne. */
 function collapseGhost(ghost: HTMLElement) {
   const frame = sizeFrame(ghost);
-  const origin = originFor(ghost);
+  const toggle = toggleFor(ghost);
   const animation = ghost.animate([
-    { ...frame, opacity: 1, transform: "none", transformOrigin: origin },
-    { opacity: 0, offset: 0.75 },
-    { ...ZERO, opacity: 0, transform: "translateY(-4px) scale(0.92)", transformOrigin: origin },
+    { ...frame, opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 0px)" },
+    { opacity: 1, offset: 0.55 },
+    { ...ZERO, opacity: 0, transform: "translateY(-10px)", clipPath: "inset(0 0 100% 0 round 14px)" },
   ], { duration: EXIT_MS, easing: EASE_IN_OUT, fill: "forwards" });
   ghost.style.overflow = "clip";
   const done = () => ghost.remove();
   animation.finished.then(done, done);
+  bump(toggle, EXIT_MS * 0.6);
 }
 
 /** Rader som kommer til: én etter én ovenfra. */

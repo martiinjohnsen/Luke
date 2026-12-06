@@ -287,7 +287,7 @@ export function RecipientView({
       const show=await greetings.claim(calendar.id,closedDay,greetingPreview);
       // Hilsenvinduet kommer ut av «Gi hilsen»-knappen når den har sprettet fram.
       await shown;
-      if(first) await wait(900);
+      if(first) await wait(750);
       if(show && alive.current && ticket===interaction.current) {greetingContext.current=greetingPreview;greetingOrigin.current=closedDay;setGreetingDay(closedDay);}
     } catch(error) { if(alive.current) toast(authMessage(error)); }
   }
@@ -564,7 +564,7 @@ export function RecipientView({
   );
 }
 /** Hvor lenge luka står uåpnet på plassen før den skifter farge første gang (etter at vinduet er lukket). */
-const REVEAL_DELAY = 1300;
+const REVEAL_DELAY = 650;
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** Luka (knappen) for en dag i kalenderen. */
 function doorButton(day: number): HTMLElement | null {
