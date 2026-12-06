@@ -81,28 +81,46 @@ export function centerCompetition(element: Element | null) {
 }
 
 /*
- * Når konkurransen er ferdig, krymper boksen synlig fra spillets størrelse til poengboksens (6. des. 2026),
- * i stedet for at brettet bare forsvinner. Boksen holdes i spillets høyde til poengene er klare, og glir så ned.
+ * Når konkurransen er ferdig, krymper (eller vokser) rammen rundt spillet synlig fra spillets størrelse til poengboksens
+ * (6. des. 2026), i stedet for at brettet bare forsvinner. Rammen holdes i spillets høyde til poengene er klare, glir så
+ * til riktig høyde, og poengboksen spretter fram. Det er rammen (.timed-quiz) som animeres, ikke hele seksjonen.
  */
 const RESULT = ".quiz-result-message, .quiz-block-score";
-function shrinkToResult(box: HTMLElement, from: number) {
-  if (reduced()) return;
+const frameIn = (box: Element, inner: Element | null) =>
+  (inner?.isConnected ? inner.closest<HTMLElement>(".timed-quiz") : null) ?? box.querySelector<HTMLElement>(".timed-quiz");
+function shrinkToResult(box: HTMLElement, inner: Element | null, from: number) {
   const started = Date.now();
-  const clear = () => { box.style.height = ""; box.style.overflow = ""; box.style.transition = ""; box.classList.remove("is-shrinking"); };
-  box.style.height = `${from}px`; box.style.overflow = "hidden"; box.style.transition = "";
+  let frame = frameIn(box, inner);
+  const hold = (element: HTMLElement) => {
+    element.style.boxSizing = "border-box"; element.style.overflow = "hidden"; element.style.transition = "none";
+    element.style.height = `${from}px`;
+  };
+  const clear = (element: HTMLElement | null) => {
+    if (!element) return;
+    for (const key of ["height", "overflow", "transition", "boxSizing"] as const) element.style[key] = "";
+  };
+  if (frame) hold(frame);
   const go = () => {
     if (!box.isConnected) return;
-    // Ingen poengboks (f.eks. luka ble lukket, eller spillet fortsetter): slipp høyden uten animasjon.
-    if (!box.querySelector(RESULT)) { if (Date.now() - started < 4000) setTimeout(go, 100); else clear(); return; }
-    box.style.height = "auto";
-    const to = box.getBoundingClientRect().height;
-    box.style.height = `${from}px`;
-    if (Math.abs(to - from) < 8) { clear(); return; }
-    void box.offsetHeight;
-    box.classList.add("is-shrinking");
-    box.style.transition = "height 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
-    box.style.height = `${to}px`;
-    setTimeout(clear, 620);
+    const results = box.querySelectorAll<HTMLElement>(RESULT);
+    const result = results[results.length - 1];
+    // Ingen poengboks (luka ble lukket, eller spillet fortsetter): slipp høyden uten animasjon.
+    if (!result) { if (Date.now() - started < 4000) setTimeout(go, 100); else clear(frame); return; }
+    // Rammen kan ha blitt byttet ut da resultatet kom.
+    const target = result.closest<HTMLElement>(".timed-quiz") ?? frame;
+    if (target !== frame) { clear(frame); frame = target; if (frame) hold(frame); }
+    if (!frame) return;
+    const element = frame;
+    element.style.height = "auto";
+    const to = element.getBoundingClientRect().height;
+    element.style.height = `${from}px`;
+    void element.offsetHeight;
+    result.classList.add("is-popping");
+    setTimeout(() => result.classList.remove("is-popping"), 900);
+    if (Math.abs(to - from) < 8) { clear(element); return; }
+    element.style.transition = "height 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
+    element.style.height = `${to}px`;
+    setTimeout(() => clear(element), 680);
   };
   requestAnimationFrame(go);
 }
@@ -119,14 +137,15 @@ let active: HTMLElement | null = null;
 /** Pågår en konkurranse nå? */
 export function competitionRunning() { return !!active?.isConnected; }
 export function installCompetitionLock(): () => void {
-  let frame = 0, pending = 0, scroll: HTMLElement | null = null, anchor = 0, height = 0;
+  let frame = 0, pending = 0, scroll: HTMLElement | null = null, anchor = 0, height = 0, inner: Element | null = null;
   const stopTouch = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
   function release() {
     cancelAnimationFrame(frame);
     const ended = active;
     if (active) { active.classList.remove("is-locked"); active.removeEventListener("touchmove", stopTouch); }
     active = null; scroll = null;
-    if (ended?.isConnected && height > 0) shrinkToResult(ended, height);
+    if (ended?.isConnected && height > 0) shrinkToResult(ended, inner, height);
+    inner = null; height = 0;
   }
   function keep() {
     if (!active || !scroll) return;
@@ -134,7 +153,9 @@ export function installCompetitionLock(): () => void {
     const now = offsetIn(active, scroll);
     if (Math.abs(now - anchor) >= 1) scroll.scrollTop += now - anchor;
     anchor = now;
-    height = active.getBoundingClientRect().height;
+    // Rammen rundt spillet (høyden den skal krympe fra når spillet er ferdig).
+    const running = active.querySelector(RUNNING);
+    if (running) { inner = running; height = (running.closest(".timed-quiz") ?? running).getBoundingClientRect().height; }
     frame = requestAnimationFrame(keep);
   }
   function hold(element: HTMLElement) {
@@ -144,7 +165,8 @@ export function installCompetitionLock(): () => void {
     element.addEventListener("touchmove", stopTouch, { passive: false });
     scroll = scrollerOf(element);
     anchor = offsetIn(element, scroll);
-    height = element.getBoundingClientRect().height;
+    inner = element.querySelector(RUNNING);
+    height = inner ? (inner.closest(".timed-quiz") ?? inner).getBoundingClientRect().height : 0;
     frame = requestAnimationFrame(keep);
   }
   function check() {
