@@ -294,6 +294,20 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         const from = centerOf(rect), to = centerOf(target);
         ghost.style.backgroundColor = look.background;
         ghost.style.transformOrigin = "50% 50%";
+        // En plate i vinduets farge under kopien går fra vinduets til knappens størrelse og form, så overgangen
+        // fyller hele knappen også når knappen er bredere enn vinduet.
+        const plate = document.createElement("div");
+        plate.setAttribute("data-motion-ghost", "");
+        plate.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:2147483000;background:${look.background};`
+          + `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${look.radius}px`;
+        frame.insertBefore(plate, ghost);
+        const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
+        plate.animate([
+          { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius: `${look.radius}px`, opacity: 0 },
+          { opacity: 0, offset: 0.3 },
+          { opacity: 1, offset: 0.5 },
+          { left: `${target.left}px`, top: `${target.top}px`, width: `${target.width}px`, height: `${target.height}px`, borderRadius: `${buttonRadius}px`, opacity: 1 },
+        ], { duration, easing: CLOSE_EASE, fill: "forwards" });
         animation = ghost.animate([
           { transform: "translate(0px, 0px) scale(1)", clipPath: `inset(0px round ${look.radius}px)` },
           { transform: "translate(0px, 0px) scale(1.02)", offset: 0.2 },
