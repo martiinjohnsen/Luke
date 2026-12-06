@@ -9,6 +9,7 @@ import { useAccount } from "./account-provider";
 import { useStore } from "./provider";
 import { InstallButton } from "./pwa";
 import { Dialog } from "./dialog";
+import { installCompetitionLock } from "@/lib/center-competition";
 import { NewCalendar, startNew } from "./new-calendar";
 import { StartConfirmHost } from "./start-confirm";
 import { ConfirmHost } from "./confirm-host";
@@ -45,6 +46,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [newCalendar, setNewCalendar] = useState(false),
     [help, setHelp] = useState(false);
   const [compactNav, setCompactNav] = useState(false);
+  // Konkurranser som pågår, står stille på skjermen (se installCompetitionLock).
+  useEffect(() => installCompetitionLock(), []);
   useLayoutEffect(() => {
     const top = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     top();

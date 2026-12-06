@@ -1443,7 +1443,8 @@ input[type="radio"] {
   outline-offset: -3px;
 }
 .dialog::backdrop {
-  background: #32213d66;
+  /* Følger kalenderfargen (lilla #32213d når kalenderen er lilla eller mangler farge) */
+  background: color-mix(in srgb, color-mix(in srgb, var(--theme-color, #7d5a96) 32%, #241c28) 40%, transparent);
   backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
 }
@@ -10214,6 +10215,8 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 
 /* Konkurranser med innsending */
 .competition-block { display: grid; gap: 12px; }
+/* Mens konkurransen pågår: berøring i vinduet ruller eller zoomer ikke siden (rulling ved siden av virker) */
+.competition-block.is-locked, .door-quiz-player.is-locked { touch-action: none; overscroll-behavior: contain; }
 .competition-block > .competition-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .competition-prompt { margin: 0; font: 600 16px/1.4 var(--font); color: var(--primary-dark); }
 .competition-rules { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); }

@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {AdventCalendar} from '@/lib/model';
 import {authMessage,rpcForUser,supabase} from '@/lib/cloud/client';
+import {competitionRunning} from '@/lib/center-competition';
 import {type Participants,type Participant} from '@/lib/participants';
 import {useAccount} from './account-provider';
 import {useStore} from './provider';
@@ -73,7 +74,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   };hash();window.addEventListener("hashchange",hash);return ()=>window.removeEventListener("hashchange",hash);},[]);
   useEffect(()=>{
     if(!focus || !expanded) return;
-    const find=setTimeout(()=>document.querySelector(`[data-person="${CSS.escape(focus)}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}),150);
+    const find=setTimeout(()=>!competitionRunning() && document.querySelector(`[data-person="${CSS.escape(focus)}"]`)?.scrollIntoView({block:"center",behavior:"smooth"}),150);
     const clear=setTimeout(()=>setFocus(null),3000);
     return ()=>{clearTimeout(find);clearTimeout(clear);};
   },[focus,expanded,!!data]);

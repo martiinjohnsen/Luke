@@ -16,6 +16,7 @@ import { AvatarFigure } from "./avatar";
 import { ListTools, matchesSearch, type ListSort } from "./list-tools";
 import { useDragReorder } from "./drag-reorder";
 import { askConfirm } from "@/lib/confirm";
+import { competitionRunning } from "@/lib/center-competition";
 import { VideoBlock } from "./door-content";
 import { youtubeId } from "@/lib/model";
 import { DoorQuizPlayer, competitionKinds, competitionNames, localTimedTimes, stopwatch, timedSeconds } from "./door-quiz-player";
@@ -972,7 +973,7 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged, focu
     // Innhold over (lagkampen, deltakerne) lastes inn etter hvert og skyver innsendingen ned: sjekk flere ganger og rull på nytt hvis den ikke står midt på.
     const center = () => {
       const element = document.querySelector(`[data-entry="${CSS.escape(focus)}"]`);
-      if (!element) return;
+      if (!element || competitionRunning()) return;
       const box = element.getBoundingClientRect();
       if (Math.abs(box.top + box.height / 2 - window.innerHeight / 2) > 60) element.scrollIntoView({ block: "center", behavior: "smooth" });
     };

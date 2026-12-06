@@ -604,7 +604,7 @@ function useCenterOnStart(running: boolean) {
     const started = running && !was.current;
     was.current = running;
     if (!started) return;
-    const frame = requestAnimationFrame(() => requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "center", behavior: "smooth" })));
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => centerCompetition(ref.current)));
     return () => cancelAnimationFrame(frame);
   }, [running]);
   return ref;
@@ -704,7 +704,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     introOrder.current = order;
     introStarted.current = true;
     setIntro({ order, moving: false });
-    requestAnimationFrame(() => requestAnimationFrame(() => introRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })));
+    requestAnimationFrame(() => requestAnimationFrame(() => centerCompetition(introRef.current)));
     await new Promise((resolve) => setTimeout(resolve, 700));
     setIntro({ order, moving: true });
     await new Promise((resolve) => setTimeout(resolve, 1100));
