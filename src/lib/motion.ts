@@ -231,6 +231,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // Mot slutten blir vinduet til knappen igjen (en kopi av knappen tones inn over; den ekte står under hele tiden).
     const hidden = target && button instanceof HTMLElement ? button : null;
     const copy = hidden ? buttonCopy(hidden) : null;
+    // Den ekte knappen (eller luka) er borte til vinduet har landet; går tilbake av seg selv om noe skulle feile.
+    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: EXIT_MS + 700 });
     let finished = false;
     const done = () => {
       if (finished) return;
@@ -238,6 +240,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       ghost.remove();
       shade.remove();
       copy?.remove();
+      hide?.cancel();
     };
     // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
     setTimeout(done, EXIT_MS + 500);
