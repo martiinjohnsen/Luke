@@ -73,8 +73,12 @@ export function stealPoints(max: number, mine: StealChoice, other: StealChoice) 
   if (mine === "steal") return other === "share" ? max : 0;
   return other === "steal" ? Math.round(max / 3) : 0;
 }
-/** Reaksjonstid: 170 ms eller raskere gir full fart, 750 ms eller tregere gir bunnen (0,2). Samme som tjeneren. */
-export function reactionPerformance(ms: number) { return 0.25 + 0.75 * Math.min(1, Math.max(0, (0.75 - ms / 1000) / 0.58)); }
+/** Reaksjonstid: grensene følger antall figurer. Én figur: 170 ms gir full fart, 750 ms gir bunnen (1/4).
+ *  Hver ekstra figur gir 18,7 ms mer til full fart og 50 ms mer til bunnen (16 figurer: 450 ms og 1,5 s). Samme som tjeneren. */
+export function reactionPerformance(ms: number, count = 1) {
+  const n = Math.max(1, count), fast = 0.17 + (n - 1) * 0.28 / 15, slow = 0.75 + (n - 1) * 0.05;
+  return 0.25 + 0.75 * Math.min(1, Math.max(0, (slow - ms / 1000) / (slow - fast)));
+}
 /** Poengsamling: boksens verdi (skalert til maks) hvis man er alene om boksen, ellers 0. */
 export function collectPoints(scoring: Scoring, boxes: Record<string, number>, box: number) {
   return (boxes[String(box)] ?? 0) === 1 ? Math.round(scoring.max * box / 100) : 0;

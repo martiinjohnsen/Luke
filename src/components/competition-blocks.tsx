@@ -937,7 +937,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
       await submit("reaction", value as never, {
         value: { ok, ms: ok ? Math.round(value.ms!) : null, reason },
         seconds: ok ? Math.round(value.ms!) / 1000 : null,
-        points: ok ? competitionPoints(scoring, reactionPerformance(value.ms!), 0) : -scoring.minus,
+        points: ok ? competitionPoints(scoring, reactionPerformance(value.ms!, count), 0) : -scoring.minus,
       });
       pending.current = null;
       try { localStorage.removeItem(pendingKey); } catch {}

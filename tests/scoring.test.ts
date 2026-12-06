@@ -87,6 +87,9 @@ test("reaction speed and collect boxes", async () => {
   assert.equal(Math.round(reactionPerformance(250) * 100), 90);
   assert.equal(Math.round(reactionPerformance(400) * 100), 70);
   assert.equal(reactionPerformance(750), 0.25);
+  assert.equal(reactionPerformance(450, 16), 1);
+  assert.equal(reactionPerformance(1500, 16), 0.25);
+  assert.equal(Math.round(reactionPerformance(560, 16) * 100), 92);
   assert.equal(collectPoints({ max: 100, minus: 0 }, { 80: 1, 90: 2 }, 80), 80);
   assert.equal(collectPoints({ max: 100, minus: 0 }, { 80: 1, 90: 2 }, 90), 0);
   assert.equal(collectPoints({ max: 50, minus: 0 }, { 80: 1 }, 80), 40);
