@@ -2334,3 +2334,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v417: Mørk modus: tekstfeltene dempet igjen (halvveis mellom før og v414): bunnen nesten som flaten, kanten litt svakere. Cachen `luke-shell-2026-12-06-fields-v417`.
 - v418: Mørk modus: innholdsboksene i kalenderoppsummeringen (tekster, bilder, spørsmål …) er en smule lysere med litt tydeligere kant. Cachen `luke-shell-2026-12-06-summary-v418`.
 - v419: Mørk modus: samme litt tydeligere bunn og kant på alle tallboksene (nøkkeltall og utmerkelser i resultatene, «Dine resultater»). Cachen `luke-shell-2026-12-06-boxes-v419`.
+- v420: Mørk modus: tallboksene dempet til halvparten av økningen i v418/v419. Cachen `luke-shell-2026-12-06-boxes-v420`.
