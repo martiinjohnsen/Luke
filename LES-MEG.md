@@ -2401,4 +2401,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v484: Vindu fra knapp åpnes med OPEN_EASE cubic-bezier(0.38, 0, 0.18, 1) (roligere start enn MORPH_EASE, som forlot knappen nesten med en gang så det så ut som vinduet kom fra midten). Lukking uendret.
 - v485: Åpning fra knapp 560 ms med OPEN_EASE cubic-bezier(0.55, 0, 0.25, 1): rolig ved knappen i starten (knappen tones over i vinduet der), så raskt ut og kort landing (ingen lang treg hale). ENTER_MS tilbake til 440. Lukking uendret.
 - v486: Ved åpning fra knapp vokser også innholdet (scale fra 0,82), og klippet er regnet om så vinduet starter nøyaktig som knappen. Når et vindu lukkes etter mus/finger (usedPointer), settes fokus tilbake på knappen uten fokusring (focusVisible: false).
+- v487: Knappekopien (buttonCopy) setter ikke lenger font inline: computed font gir fast linjehøyde (21,7 px) som barna arvet i stedet for knappens relative linjehøyde, så innholdet i lukekopien i redigeringen sto ca. 9 px for lavt når den tok over.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

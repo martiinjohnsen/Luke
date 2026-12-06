@@ -71,7 +71,7 @@ function buttonCopy(button: HTMLElement): HTMLElement | null {
   const copy = quietClone(button);
   const style = getComputedStyle(button);
   copy.style.cssText += `;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;box-sizing:border-box;pointer-events:none;transform:none;translate:none;scale:none;rotate:none;transform-origin:50% 50%;z-index:2147483001;transition:none;animation:none;overflow:hidden;`
-    + `color:${style.color};background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};border-radius:${style.borderRadius};padding:${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft};box-shadow:${style.boxShadow};font:${style.font}`;
+    + `color:${style.color};background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};border-radius:${style.borderRadius};padding:${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft};box-shadow:${style.boxShadow}`;
   button.parentNode.insertBefore(copy, button.nextSibling);
   // Øverste lag (over vinduet) der nettleseren støtter det.
   if (typeof copy.showPopover === "function") {
