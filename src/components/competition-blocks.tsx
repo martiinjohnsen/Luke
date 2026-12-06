@@ -21,6 +21,7 @@ import { useDragReorder } from "./drag-reorder";
 import { eitherPoints, rpsPoints, stealPoints, type RpsChoice, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring, type StealChoice } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
 import { centerCompetition, confirmStart } from "@/lib/center-competition";
+import { notifyOwner } from "./push-prompt";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
 import { GAMBLE_ROUNDS, LUCK_CARDS, LUCK_GOLD, SHELL_SPEED, gamblePoints, whackCounts } from "@/lib/model";
 import { localGamble, type GambleAction, type GambleGame, type GambleKind, type GambleOutcome } from "@/lib/gamble";
@@ -116,6 +117,7 @@ export function useEntries(calendar: AdventCalendar, day: number, readOnly: bool
       // Innsendingen må ikke gå tapt: prøv på nytt ved forbigående feil.
       const { data, error } = await rpcWithRetry(user?.id ?? null, "submit_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_value: value });
       if (error) throw error;
+      if (block === "challenge" && user) notifyOwner(user.id, calendar.id, "challenge", day);
       const next = data as EntryState & { partial?: boolean };
       // Travel database: svaret er lagret, men poengene ble ikke regnet ut. Vis de lokale poengene til neste henting.
       if (next.partial) setState((previous) => ({

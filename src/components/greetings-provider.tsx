@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { rpcForUser, supabase, authMessage } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
+import { notifyOwner } from "./push-prompt";
 import { cleanUnusedMedia } from "@/lib/cloud/media";
 import { sameGreeting, temporaryGreeting, type Greeting, type GreetingDraft, type PreviewGreeting } from "@/lib/greetings";
 export type { Greeting, PreviewGreeting } from "@/lib/greetings";
@@ -72,7 +73,7 @@ export function GreetingsProvider({children}:{children:ReactNode}) {
         changeTemporary(temporaryGreeting(temporaryItems(),id,day,user.id,preview.mode,draft,revision));return;
       }
       if(preview) await mutate("luke_preview_greeting",{p_calendar_id:id,p_mode:preview.mode,p_day:day,p_action:"save",p_payload:{...draft,revision}});
-      else await mutate("save_luke_greeting",{p_calendar_id:id,p_day:day,p_body:draft.body,p_image:draft.image,p_audio:draft.audio,p_revision:revision,p_video:draft.video ?? null});
+      else {await mutate("save_luke_greeting",{p_calendar_id:id,p_day:day,p_body:draft.body,p_image:draft.image,p_audio:draft.audio,p_revision:revision,p_video:draft.video ?? null});if(user) notifyOwner(user.id,id,"greeting",day);}
     },
     read:async(id,items)=>{
       const trials=items.filter(item=>item.temporary),saved=items.filter(item=>!item.temporary);

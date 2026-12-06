@@ -14,7 +14,7 @@ function vapid() {
 export function pushPublicKey() { return vapid()?.publicKey ?? null; }
 
 export type PushTarget = { userId: string; endpoint: string; p256dh: string; auth: string };
-export type PushMessage = { title: string; body: string; url: string; tag?: string };
+export type PushMessage = { title: string; body: string; url: string; tag?: string; count?: number };
 /** Sender varselet til hver enhet. Returnerer hvem som fikk det og endepunktene som er borte (404/410). */
 export async function sendPush(targets: PushTarget[], message: PushMessage) {
   const keys = vapid();

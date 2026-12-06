@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-06-lock-v427";
+const CACHE = "luke-shell-2026-12-06-ownerpush-v428";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -103,6 +103,10 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let message = { title: "Luke", body: "", url: "/calendars", tag: undefined };
   try { message = { ...message, ...(event.data ? event.data.json() : {}) }; } catch { /* Ugyldig innhold: vis standardvarselet. */ }
+  // Tallet på appikonet (eieren: nye hilsener og innsendinger).
+  if (typeof message.count === "number" && self.navigator.setAppBadge) {
+    event.waitUntil((message.count > 0 ? self.navigator.setAppBadge(message.count) : self.navigator.clearAppBadge()).catch(() => {}));
+  }
   event.waitUntil(self.registration.showNotification(message.title, {
     body: message.body,
     icon: "/icons/luke-192-v4.png",

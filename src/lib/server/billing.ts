@@ -21,7 +21,7 @@ export function stripe() {
   return new Stripe(key, { maxNetworkRetries: 2, timeout: 15000 });
 }
 const liveMode = () => /^(?:sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY || "");
-function admin() {
+export function admin() {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) throw new BillingError("Betaling er ikke tilgjengelig ennå.", 503);
   return createClient(url(), process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
 }

@@ -47,7 +47,7 @@ export function PushPrompt() {
   return (
     <div className="push-prompt" role="region" aria-label="Varsler">
       <Icon name="bell" size={18} />
-      <p><strong>Slå på varsler</strong><span>{failed ? "Varsler kunne ikke slås på. Prøv igjen." : "Få beskjed når dagens luke venter på deg."}</span></p>
+      <p><strong>Slå på varsler</strong><span>{failed ? "Varsler kunne ikke slås på. Prøv igjen." : "Få beskjed når dagens luke venter, og når noen sender deg en hilsen eller en utfordring."}</span></p>
       <button type="button" className="button secondary small-button" onClick={() => { try { localStorage.setItem(DISMISSED, String(Date.now())); } catch {} setShow(false); }}>Ikke nå</button>
       <button type="button" className="button primary small-button" disabled={busy} onClick={() => void turnOn()}>{busy ? "Slår på …" : "Slå på"}</button>
     </div>
@@ -66,4 +66,35 @@ export async function sendReminder(userId: string, calendarId: string, userIds: 
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Påminnelsen kunne ikke sendes. Prøv igjen.");
   return result as { sent: number; waiting: number; missing: number };
+}
+
+/** Deltakeren har sendt en hilsen eller utfordringen: be tjeneren varsle eieren (feil ignoreres, innsendingen er lagret). */
+export function notifyOwner(userId: string, calendarId: string, kind: "greeting" | "challenge", day: number) {
+  void (async () => {
+    const { data } = await supabase().auth.getSession();
+    if (!data.session || data.session.user.id !== userId) return;
+    await fetch("/api/push/owner", {
+      method: "POST", cache: "no-store", keepalive: true,
+      headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ calendarId, kind, day }),
+    });
+  })().catch(() => {});
+}
+
+/** Tallet på appikonet (som andre apper): alt nytt eieren ikke har sett, hilsener og innsendinger til utfordringen. */
+export function useAppBadge(trigger: unknown) {
+  const { user } = useAccount();
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (count?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (!user || !nav.setAppBadge) return;
+    let alive = true;
+    const update = () => void Promise.resolve(rpcForUser(user.id, "get_luke_owner_unseen", {})).then(({ data, error }) => {
+      if (!alive || error || typeof data !== "number") return;
+      void (data > 0 ? nav.setAppBadge!(data) : nav.clearAppBadge?.())?.catch(() => {});
+    }).catch(() => {});
+    update();
+    const visible = () => { if (document.visibilityState === "visible") update(); };
+    document.addEventListener("visibilitychange", visible);
+    return () => { alive = false; document.removeEventListener("visibilitychange", visible); };
+  }, [user?.id, trigger]);
 }

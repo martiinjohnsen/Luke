@@ -10,6 +10,9 @@ import { useStore } from "./provider";
 import { InstallButton } from "./pwa";
 import { Dialog } from "./dialog";
 import { installCompetitionLock } from "@/lib/center-competition";
+import { useAppBadge } from "./push-prompt";
+import { useUnseenEntries } from "./entry-notices";
+import { useGreetings } from "./greetings-provider";
 import { NewCalendar, startNew } from "./new-calendar";
 import { StartConfirmHost } from "./start-confirm";
 import { ConfirmHost } from "./confirm-host";
@@ -48,6 +51,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [compactNav, setCompactNav] = useState(false);
   // Konkurranser som pågår, står stille på skjermen (se installCompetitionLock).
   useEffect(() => installCompetitionLock(), []);
+  // Tallet på appikonet oppdateres når hilsener eller innsendinger endres, og når appen vises igjen.
+  const greetingItems = useGreetings().items, unseenEntries = useUnseenEntries();
+  useAppBadge(`${path}:${greetingItems.filter((item) => item.owner && item.revision > item.seenRevision).length}:${unseenEntries.length}`);
   useLayoutEffect(() => {
     const top = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     top();
