@@ -73,8 +73,6 @@ export function DoorTransition({
     const animations = [
       // Den ekte luka (med hilsen-knappen) er borte mens kopien er ute av kalenderen. Går tilbake av seg selv.
       ...(source && rect ? [(source.closest<HTMLElement>(".recipient-door-cell") ?? source).animate([{ opacity: 0 }, { opacity: 0 }], { duration: DONE_AT + 60 })] : []),
-      // Mørkere bakgrunn; når vinduet kommer (med sin egen bakgrunn), forsvinner denne med en gang, så det ikke blir et lysglimt.
-      shade.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], { duration: REVEAL_AT + 60, easing: "linear", fill: "forwards" }),
       // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
       flight.animate([
         { transform: `translate(${dx}px, ${dy}px) scale(${1 / scale})` },
@@ -99,12 +97,25 @@ export function DoorTransition({
         { opacity: 0.6, offset: 0.4 },
         { transform: "scale(2.2)", opacity: 0 },
       ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
-      overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, delay: REVEAL_AT + 40, easing: EASE_OUT, fill: "both" }),
     ];
-    const reveal = setTimeout(() => callbacks.current.onReveal(), REVEAL_AT);
-    const done = setTimeout(() => callbacks.current.onDone(), DONE_AT);
+    // Bakgrunnen kommer med en gang og er lik hele veien (samme som vinduets). Den tas bort i det bildet vinduet
+    // faktisk er åpent, så det aldri er null eller to bakgrunner (blink).
+    let frame = 0;
+    const watch = () => {
+      if (document.querySelector("dialog.dialog[open]")) {
+        shade.style.visibility = "hidden";
+        // Resten av overgangen (luka som zoomes inn) tones bort over vinduet sin bakgrunn, og så er overgangen ferdig.
+        animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, easing: EASE_OUT, fill: "forwards" }));
+        done = setTimeout(() => callbacks.current.onDone(), DONE_AT - REVEAL_AT);
+        return;
+      }
+      frame = requestAnimationFrame(watch);
+    };
+    const reveal = setTimeout(() => { callbacks.current.onReveal(); frame = requestAnimationFrame(watch); }, REVEAL_AT);
+    let done = 0 as unknown as ReturnType<typeof setTimeout>;
     return () => {
       clearTimeout(reveal);
+      cancelAnimationFrame(frame);
       clearTimeout(done);
       animations.forEach((animation) => animation.cancel());
       front.remove();

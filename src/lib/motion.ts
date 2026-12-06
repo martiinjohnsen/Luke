@@ -166,9 +166,9 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const shade = document.createElement("div");
     shade.setAttribute("data-motion-ghost", "");
     shade.setAttribute("aria-hidden", "true");
-    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;${blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""}`;
+    // Bakgrunnen kommer med en gang og er lik hele veien.
+    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdrop.backgroundColor};${blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""}`;
     document.body.appendChild(shade);
-    shade.animate([{ backgroundColor: "transparent" }, { backgroundColor: backdrop.backgroundColor }], { duration: duration * 0.6, easing: EASE_OUT, fill: "forwards" });
     dialog.classList.add("motion-opening");
     // Uskarpheten i selve vinduet av mens det beveger seg (gir hakking); på igjen etterpå.
     dialog.style.setProperty("backdrop-filter", "none");
@@ -251,8 +251,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:transform,opacity;box-shadow:none`;
     const shade = document.createElement("div");
     shade.setAttribute("data-motion-ghost", "");
-    // Bare fargen (uskarphet som tones ut, får bildene bak til å flimre på iPhone).
-    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background}`;
+    // Samme farge og uskarphet som vinduets bakgrunn, uendret til vinduet er nesten inne; tones bort helt på slutten.
+    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background};${backdropStyle.filter && backdropStyle.filter !== "none" ? `backdrop-filter:${backdropStyle.filter};-webkit-backdrop-filter:${backdropStyle.filter};` : ""}`;
     const frame = document.createElement("div");
     frame.setAttribute("data-motion-ghost", "");
     frame.setAttribute("aria-hidden", "true");
@@ -316,7 +316,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       for (const child of Array.from(ghost.children)) {
         if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.45, delay: target ? duration * 0.2 : 0, easing: "ease-in", fill: "forwards" });
       }
-      shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: EASE_OUT, fill: "forwards" });
+      shade.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
       animation.finished.then(done, done);
     } catch { done(); }
   });
