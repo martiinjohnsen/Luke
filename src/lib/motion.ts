@@ -42,7 +42,10 @@ export function bump(element: Element | null | undefined, delay = 0) {
   if (!element || reducedMotion() || !(element instanceof HTMLElement || element instanceof SVGElement)) return;
   try {
     // Litt for langt, litt tilbake, og på plass (som en fjær).
-    element.animate([{ scale: "1" }, { scale: "1.07", offset: 0.35 }, { scale: "0.975", offset: 0.7 }, { scale: "1" }], { duration: 480, delay, easing: "ease-out" });
+    // Spretten er omtrent like mange piksler uansett størrelse (7 % på en bred knapp er altfor mye).
+    const rect = element.getBoundingClientRect();
+    const amount = Math.min(0.07, 7 / Math.max(1, rect.width, rect.height));
+    element.animate([{ scale: "1" }, { scale: String(1 + amount), offset: 0.35 }, { scale: String(1 - amount * 0.35), offset: 0.7 }, { scale: "1" }], { duration: 480, delay, easing: "ease-out" });
   } catch { /* Eldre nettlesere: ingen sprett. */ }
 }
 
@@ -185,12 +188,12 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const glass = frameStyle.getPropertyValue("backdrop-filter");
     frame.animate([
       { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}) },
-      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}), offset: 0.8 },
+      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}), offset: 0.42 },
       { backgroundColor: "rgba(0, 0, 0, 0)", borderColor: "rgba(0, 0, 0, 0)", boxShadow: "none", backgroundImage: "none", ...(glass && glass !== "none" ? { backdropFilter: "blur(0px)" } : {}) },
     ], { duration, easing: "linear", fill: "forwards" }).finished.then(remove(frame), remove(frame));
     setTimeout(remove(frame), duration + 300);
     // Vinduet er skjult til rammen dekker hele vinduet, og står så ferdig (helt tett) under rammen.
-    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.551 }, { opacity: 1 }], { duration, easing: "linear" });
+    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.36 }, { opacity: 1, offset: 0.361 }, { opacity: 1 }], { duration, easing: "linear" });
     // Selve knappen vokser bare litt i starten og tones over i rammen.
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
@@ -360,42 +363,47 @@ function clipWhile(element: HTMLElement, animation: Animation) {
   animation.finished.then(restore, restore);
 }
 
-/** Innhold foldes ut: rulles ned ut av knappen (ovenfra og ned), og lister inni kommer én etter én. */
+/** Hvor mye av elementet som er på skjermen nedenfor toppen (resten animeres ikke: det synes ikke). */
+function visibleHeight(element: HTMLElement, full: number) {
+  const top = element.getBoundingClientRect().top;
+  return Math.max(24, Math.min(full, window.innerHeight - Math.max(0, top)));
+}
+
+/** Innhold foldes ut: rulles ned ut av knappen (tett, ingen gjennomsiktighet), og lister inni kommer én etter én. */
 export function expand(element: HTMLElement) {
   if (reducedMotion() || element.hidden) return;
   running.get(element)?.cancel();
   const frame = sizeFrame(element);
-  if (parseFloat(frame.height) < 1) return;
-  // Stort innhold (lange lister): bare tones inn ovenfra. Å animere høyden gir hakking.
-  if (parseFloat(frame.height) > window.innerHeight * 0.6) {
-    element.animate([{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], { duration: ENTER_MS, easing: EASE_OUT });
-    return;
-  }
+  const full = parseFloat(frame.height);
+  if (full < 1) return;
+  const shown = visibleHeight(element, full);
   const animation = element.animate([
-    { ...ZERO, opacity: 0, transform: "translateY(-8px)" },
-    { ...frame, opacity: 1, transform: "none" },
+    { ...ZERO, opacity: 0 },
+    { opacity: 1, offset: 0.25 },
+    { ...frame, height: `${shown}px`, opacity: 1 },
   ], { duration: ENTER_MS, easing: EASE_OUT });
   clipWhile(element, animation);
   const lists = [...(element.matches("[data-stagger]") ? [element] : []), ...Array.from(element.querySelectorAll<HTMLElement>("[data-stagger]"))];
-  for (const list of lists) staggerIn(Array.from(list.children) as HTMLElement[], 90);
+  for (const list of lists) staggerIn((Array.from(list.children) as HTMLElement[]).slice(0, 24), 90);
 }
 
-/** Innhold foldes sammen: en kopi rulles opp inn i knappen og tar med seg plassen; knappen spretter når den er inne. */
+/** Innhold foldes sammen: en kopi rulles opp inn i knappen (tett til det siste), og knappen spretter når den er inne. */
 function collapseGhost(ghost: HTMLElement) {
   const frame = sizeFrame(ghost);
   const toggle = toggleFor(ghost);
-  // Kopien isoleres fra resten av siden (innholdet regnes ikke ut på nytt i hvert bilde, så store lister hakker ikke).
+  const shown = visibleHeight(ghost, parseFloat(frame.height));
+  // Kopien isoleres fra resten av siden (innholdet regnes ikke ut på nytt i hvert bilde).
   ghost.style.contain = "strict";
-  const tall = parseFloat(frame.height) > window.innerHeight * 0.6;
-  const animation = ghost.animate([
-    { ...frame, opacity: 1, transform: "none" },
-    { opacity: 0, offset: 0.8 },
-    { ...ZERO, opacity: 0, transform: "translateY(-8px)" },
-  ], { duration: tall ? EXIT_MS + 120 : EXIT_MS, easing: EASE_IN_OUT, fill: "forwards" });
   ghost.style.overflow = "clip";
+  const duration = EXIT_MS + 40;
+  const animation = ghost.animate([
+    { ...frame, height: `${shown}px`, opacity: 1 },
+    { opacity: 1, offset: 0.85 },
+    { ...ZERO, opacity: 0 },
+  ], { duration, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" });
   const done = () => ghost.remove();
   animation.finished.then(done, done);
-  bump(toggle, EXIT_MS * 0.6);
+  bump(toggle, duration * 0.85);
 }
 
 /** Rader som kommer til: én etter én ovenfra. */
@@ -423,40 +431,10 @@ function ghostAt(node: HTMLElement, parent: Node, after: Node | null, before: No
 }
 
 /** Starter de felles bevegelsene for hele appen. Returnerer en funksjon som stopper dem. */
-/** Målte høyder for utfoldet innhold (se installMotion). */
-const heights = new WeakMap<Element, number>();
-
-/**
- * Stort innhold (lange lister) foldes sammen som en tom ramme med samme form, farge og høyde: billig å tegne,
- * så det ikke hakker. Innholdet er allerede borte under den.
- */
-function collapseShell(node: HTMLElement, height: number, insert: (shell: HTMLElement) => boolean) {
-  const shell = node.cloneNode(false) as HTMLElement;
-  shell.setAttribute("data-motion-ghost", "");
-  shell.setAttribute("aria-hidden", "true");
-  shell.removeAttribute("id");
-  shell.hidden = false;
-  shell.style.cssText += `;pointer-events:none;overflow:hidden;box-sizing:border-box;height:${height}px`;
-  if (!insert(shell)) return;
-  const frame = sizeFrame(shell);
-  const toggle = toggleFor(shell);
-  const animation = shell.animate([
-    { ...frame, height: `${height}px`, opacity: 1 },
-    { opacity: 1, offset: 0.7 },
-    { ...ZERO, opacity: 0 },
-  ], { duration: EXIT_MS + 80, easing: EASE_IN_OUT, fill: "forwards" });
-  const done = () => shell.remove();
-  animation.finished.then(done, done);
-  bump(toggle, (EXIT_MS + 80) * 0.6);
-}
-const isTall = (node: Element) => (heights.get(node) ?? 0) > window.innerHeight * 0.6;
-
 export function installMotion(): () => void {
   const click = (event: Event) => {
     const target = (event.target as Element | null)?.closest?.("button, a, summary, [role=button], label, input[type=checkbox]");
     if (target) lastTrigger = { element: target, at: performance.now() };
-    // Høyden på det som er foldet ut, måles før det fjernes (etterpå kan den ikke måles).
-    if (target?.closest("[aria-expanded]")) document.querySelectorAll<HTMLElement>("[data-expand]").forEach((element) => heights.set(element, element.getBoundingClientRect().height));
   };
   document.addEventListener("click", click, true);
 
@@ -478,7 +456,6 @@ export function installMotion(): () => void {
         const nowHidden = element.hidden, wasHidden = record.oldValue !== null;
         if (nowHidden === wasHidden) continue;
         if (!nowHidden) expand(element);
-        else if (isTall(element)) collapseShell(element, heights.get(element)!, (shell) => { element.parentNode?.insertBefore(shell, element); return true; });
         else {
           const ghost = quietClone(element);
           ghost.hidden = false;
@@ -514,16 +491,6 @@ export function installMotion(): () => void {
     const ghosts: HTMLElement[] = [];
     for (const item of removed) {
       const anchor = item.previous ? lastAfter.get(item.previous) ?? item.previous : null;
-      if (!item.list && isTall(item.node)) {
-        collapseShell(item.node, heights.get(item.node)!, (shell) => {
-          if (anchor && anchor.parentNode === item.parent) item.parent.insertBefore(shell, anchor.nextSibling);
-          else if (item.next && item.next.parentNode === item.parent) item.parent.insertBefore(shell, item.next);
-          else if ((item.parent as Element).isConnected) item.parent.appendChild(shell);
-          else return false;
-          return true;
-        });
-        continue;
-      }
       const ghost = ghostAt(item.node, item.parent, anchor, item.next);
       if (!ghost) continue;
       if (item.previous) lastAfter.set(item.previous, ghost);
