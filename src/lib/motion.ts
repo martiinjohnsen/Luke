@@ -125,7 +125,9 @@ function morphFrame(dialog: HTMLElement, box: Box, top: boolean): HTMLElement {
   frame.style.cssText = `position:fixed;inset:auto;margin:0;padding:0;box-sizing:border-box;pointer-events:none;z-index:2147483000;`
     + `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;`
     + `background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
-    + `box-shadow:0 18px 60px #24152f26;overflow:hidden`;
+    + `box-shadow:0 18px 60px #24152f26;overflow:hidden;`
+    // Samme glass som vinduet (uten uskarpheten bak ser glasset gjennomsiktig ut).
+    + (() => { const blur = style.getPropertyValue("backdrop-filter") || style.getPropertyValue("-webkit-backdrop-filter"); return blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""; })();
   document.body.appendChild(frame);
   if (top && typeof frame.showPopover === "function") {
     frame.setAttribute("popover", "manual");
@@ -177,11 +179,18 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       { ...boxFrame(scaled(rect, 1.02), radius), offset: 0.72 },
       boxFrame(rect, radius),
     ], { duration, easing: MORPH_EASE, fill: "forwards" });
-    frame.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" })
-      .finished.then(remove(frame), remove(frame));
+    // Rammen er tett hele veien; til slutt tones fargen, kanten og uskarpheten bort (ikke opacity: glass som
+    // tones med opacity blir gjennomsiktig og kan blinke), og vinduet står ferdig under.
+    const frameStyle = getComputedStyle(frame);
+    const glass = frameStyle.getPropertyValue("backdrop-filter");
+    frame.animate([
+      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}) },
+      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}), offset: 0.8 },
+      { backgroundColor: "rgba(0, 0, 0, 0)", borderColor: "rgba(0, 0, 0, 0)", boxShadow: "none", backgroundImage: "none", ...(glass && glass !== "none" ? { backdropFilter: "blur(0px)" } : {}) },
+    ], { duration, easing: "linear", fill: "forwards" }).finished.then(remove(frame), remove(frame));
     setTimeout(remove(frame), duration + 300);
-    // Vinduet er helt fram før rammen over begynner å tones bort.
-    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.82 }, { opacity: 1 }], { duration, easing: "linear" });
+    // Vinduet er skjult til rammen dekker hele vinduet, og står så ferdig (helt tett) under rammen.
+    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.551 }, { opacity: 1 }], { duration, easing: "linear" });
     // Selve knappen vokser bare litt i starten og tones over i rammen.
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
@@ -279,11 +288,13 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         frame.insertBefore(box, ghost);
         const radius = radiusOf(dialog), buttonRadius = Math.max(12, radiusOf(hidden!));
         animation = box.animate([
-          { ...boxFrame(rect, radius), opacity: 1 },
+          boxFrame(rect, radius),
           { ...boxFrame(scaled(rect, 1.02), radius), offset: 0.22 },
-          { opacity: 1, offset: 0.97 },
-          { ...boxFrame(target, buttonRadius), opacity: 0 },
+          boxFrame(target, buttonRadius),
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
+        // Kopien viser bare innholdet (rammen under er boksen med glasset), og innholdet tones bort.
+        ghost.style.background = "none";
+        ghost.style.borderColor = "transparent";
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.3, easing: "ease-in", fill: "forwards" });
         // Knappen kommer til syne helt på slutten, fra litt større ned på plass.
         const grow = Math.min(1.06, rect.width / target.width), growY = Math.min(1.06, rect.height / target.height);
