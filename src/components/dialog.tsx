@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 import { installDialogLayout } from "@/lib/dialog-layout";
-import { closeDialog, openDialog, recentTrigger, type DialogEnter } from "@/lib/motion";
+import { closeDialog, openDialog, recentTrigger, usedPointer, type DialogEnter } from "@/lib/motion";
 export function Dialog({
   title,
   onClose,
@@ -65,7 +65,8 @@ export function Dialog({
       stopLayout();
       observer.disconnect();
       document.body.style.overflow = previousOverflow;
-      returnFocus.current?.focus({ preventScroll: true });
+      // Tilbake til knappen som åpnet vinduet; med mus eller finger uten fokusring (den lilla ringen rundt knappen).
+      returnFocus.current?.focus({ preventScroll: true, ...(usedPointer() ? { focusVisible: false } : {}) } as FocusOptions);
     };
   }, []);
   return (

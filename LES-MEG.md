@@ -2400,4 +2400,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v483: Åpning er tregere: vindu fra knapp 720 ms (før 520), ENTER_MS 520 (før 440) for utfolding, lister og vinduer uten knapp. Lukking er uendret (Martin: «perfekt nå», ikke rør).
 - v484: Vindu fra knapp åpnes med OPEN_EASE cubic-bezier(0.38, 0, 0.18, 1) (roligere start enn MORPH_EASE, som forlot knappen nesten med en gang så det så ut som vinduet kom fra midten). Lukking uendret.
 - v485: Åpning fra knapp 560 ms med OPEN_EASE cubic-bezier(0.55, 0, 0.25, 1): rolig ved knappen i starten (knappen tones over i vinduet der), så raskt ut og kort landing (ingen lang treg hale). ENTER_MS tilbake til 440. Lukking uendret.
+- v486: Ved åpning fra knapp vokser også innholdet (scale fra 0,82), og klippet er regnet om så vinduet starter nøyaktig som knappen. Når et vindu lukkes etter mus/finger (usedPointer), settes fokus tilbake på knappen uten fokusring (focusVisible: false).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

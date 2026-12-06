@@ -31,6 +31,9 @@ export function visibleRect(element: Element | null | undefined): DOMRect | null
 
 /* ---------------- Knappen som sist ble trykket ---------------- */
 let lastTrigger: { element: Element; at: number } | null = null;
+/** Om siste handling var med mus/finger (ikke tastatur): da vises ingen fokusring når et vindu lukkes. */
+let pointerInput = true;
+export function usedPointer() { return pointerInput; }
 /** Knappen som nettopp ble trykket (innen `maxAge` ms), brukt som utgangspunkt for vinduer som åpnes. */
 export function recentTrigger(maxAge = 1500): Element | null {
   if (!lastTrigger || performance.now() - lastTrigger.at > maxAge) return null;
@@ -171,6 +174,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     // Selve vinduet, med innholdet, åpner seg ut fra knappen: klippet til knappens form (aldri utenfor vinduet,
     // så hjørnene alltid er runde) og flyttet dit knappen står. Ingenting strekkes.
     const shift = baseShift(dialog);
+    const START = 0.82;
     // Chrome klipper også vinduets ::backdrop, så den skjules mens vinduet beveger seg, og en lik bakgrunn
     // (samme farge og uskarphet, med en gang) dekker hele skjermen. De byttes i samme bilde.
     const backdrop = getComputedStyle(dialog, "::backdrop");
@@ -193,7 +197,8 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       for (const name of ["background-color", "backdrop-filter", "-webkit-backdrop-filter", "box-shadow", "will-change"]) dialog.style.removeProperty(name);
     };
     const animation = dialog.animate([
-      { ...place(shift, 1, { x: center.x - final.x, y: center.y - final.y }), transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width, source.height, Math.max(12, radiusOf(from))) },
+      // Innholdet vokser også (fra 82 %), men mindre enn vinduet; klippet er regnet om så vinduet starter nøyaktig som knappen.
+      { ...place(shift, START, { x: center.x - final.x, y: center.y - final.y }), transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width / START, source.height / START, Math.max(12, radiusOf(from)) / START) },
       { ...place(shift, 1.02), transformOrigin: "50% 50%", offset: 0.72 },
       { ...place(shift, 1), transformOrigin: "50% 50%", clipPath: `inset(0px round ${look.radius}px)` },
     ], { duration, easing: OPEN_EASE });
@@ -477,7 +482,10 @@ export function installMotion(): () => void {
   document.addEventListener("click", click, true);
   // Glasset gjøres skarpt allerede når man trykker ned på en knapp som folder ut eller inn: byttet koster et par bilder,
   // og da er det gjort før selve animasjonen starter (når man slipper).
+  const keyboard = () => { pointerInput = false; };
+  document.addEventListener("keydown", keyboard, true);
   const press = (event: Event) => {
+    pointerInput = true;
     if ((event.target as Element | null)?.closest?.("[aria-expanded]") && !reducedMotion()) calmGlass(900);
   };
   document.addEventListener("pointerdown", press, true);
@@ -555,5 +563,5 @@ export function installMotion(): () => void {
     ghosts.slice(60).forEach((ghost) => ghost.remove());
   });
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
-  return () => { observer.disconnect(); document.removeEventListener("click", click, true); document.removeEventListener("pointerdown", press, true); };
+  return () => { observer.disconnect(); document.removeEventListener("click", click, true); document.removeEventListener("pointerdown", press, true); document.removeEventListener("keydown", keyboard, true); };
 }
