@@ -114,9 +114,10 @@ const CLOSE_EASE = "cubic-bezier(0.55, 0.05, 0.8, 0.4)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
 /** Utklipp som viser et vindu i størrelsen `w`×`h` midt i elementet (`rect`), med runde hjørner. */
 const windowClip = (rect: Box, width: number, height: number, radius: number) =>
-  `inset(${(rect.height - height) / 2}px ${(rect.width - width) / 2}px round ${radius}px)`;
-/** Hele vinduet med skyggen (skyggen rekker ca. 125 px ut; kuttes den, blir det et felt rundt vinduet). */
-const fullClip = (radius: number) => `inset(-180px round ${radius + 180}px)`;
+  `inset(${Math.max(0, (rect.height - height) / 2)}px ${Math.max(0, (rect.width - width) / 2)}px round ${Math.max(16, radius) * 1.25}px)`;
+/** Hele vinduet, med vinduets egne runde hjørner. Klippet går aldri utenfor vinduet (da møtes rette kanter i skarpe hjørner);
+ *  skyggen er derfor av mens vinduet beveger seg. */
+const fullClip = (radius: number) => `inset(0px round ${radius}px)`;
 /** Er knappen bredere eller høyere enn vinduet, strekkes vinduet bare så mye som trengs i den retningen. */
 const stretchFor = (rect: Box, target: Box) => ({ x: Math.max(1, target.width / rect.width), y: Math.max(1, target.height / rect.height) });
 
@@ -173,12 +174,14 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     dialog.style.setProperty("backdrop-filter", "none");
     dialog.style.setProperty("-webkit-backdrop-filter", "none");
     dialog.style.willChange = "transform, clip-path, opacity";
+    dialog.style.boxShadow = "none";
     const settle = () => {
       dialog.classList.remove("motion-opening");
       shade.remove();
       dialog.style.removeProperty("backdrop-filter");
       dialog.style.removeProperty("-webkit-backdrop-filter");
       dialog.style.willChange = "";
+      dialog.style.boxShadow = "";
     };
     setTimeout(settle, duration + 10);
     // Vinduet åpner seg ut fra knappen (klippet, ikke strukket) og tones inn mens knappen vokser og tones ut over det.
@@ -245,7 +248,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     const button = mark.swap ? null : to();
     const target = visibleRect(button);
     ghost.removeAttribute("open");
-    ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:transform,opacity`;
+    ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:transform,opacity;box-shadow:none`;
     const shade = document.createElement("div");
     shade.setAttribute("data-motion-ghost", "");
     // Bare fargen (uskarphet som tones ut, får bildene bak til å flimre på iPhone).
