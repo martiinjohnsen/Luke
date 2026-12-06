@@ -715,10 +715,13 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     introStarted.current = true;
     setIntro({ order, moving: false });
     requestAnimationFrame(() => requestAnimationFrame(() => centerCompetition(introRef.current)));
+    const block = introRef.current?.closest(".competition-block") ?? null;
     await new Promise((resolve) => setTimeout(resolve, 700));
     setIntro({ order, moving: true });
     await new Promise((resolve) => setTimeout(resolve, 1100));
     await game.start();
+    // Brettet byttes ut når spillet starter: tilpass og midtstill på nytt (med «Hold for å se bildet» under).
+    requestAnimationFrame(() => requestAnimationFrame(() => centerCompetition(block)));
   }
   useEffect(() => {
     const saved = game.session?.tiles;

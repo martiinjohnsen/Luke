@@ -12,23 +12,52 @@ function offsetIn(element: Element, scroll: HTMLElement) {
   return element.getBoundingClientRect().top - (isPage(scroll) ? 0 : scroll.getBoundingClientRect().top) + scroll.scrollTop;
 }
 
+/** Spillebrettene: alle har fast form (bredden bestemmer høyden), så de kan gjøres smalere til konkurransen får plass. */
+const BOARDS = ".puzzle-board, .memory-board, .whack-board, .rhythm-board, .tower-board, .punch-board, .ring-board, .reaction-board, .shell-table, .luck-cards, .spot-pair";
+function fitBoards(box: Element, view: number, margin: number) {
+  const boards = [...box.querySelectorAll<HTMLElement>(BOARDS)];
+  const over = box.getBoundingClientRect().height + margin * 2 - view;
+  if (!boards.length || over <= 1) return;
+  const total = boards.reduce((sum, board) => sum + board.getBoundingClientRect().height, 0);
+  if (total <= 0) return;
+  // Ikke mindre enn 45 % (da er det bedre å vise toppen og la resten stikke litt under).
+  const factor = Math.max(0.45, 1 - over / total);
+  for (const board of boards) {
+    const width = board.getBoundingClientRect().width;
+    if (width <= 0) continue;
+    // Aldri mindre enn 45 % av den opprinnelige bredden, også om det sjekkes flere ganger.
+    const base = Number(board.dataset.fitWidth) || width;
+    board.dataset.fitWidth = String(base);
+    board.style.maxWidth = `${Math.floor(Math.max(base * 0.45, width * factor))}px`;
+    board.style.marginInline = "auto";
+  }
+}
+function place(box: Element, smooth: boolean, onlyIfHidden = false) {
+  if (!box.isConnected) return;
+  const scroll = scrollerOf(box);
+  const page = isPage(scroll);
+  const view = page ? window.innerHeight : scroll.clientHeight;
+  const margin = page ? 72 : 10;
+  fitBoards(box, view, margin);
+  const rect = box.getBoundingClientRect();
+  const top = page ? 0 : scroll.getBoundingClientRect().top;
+  if (onlyIfHidden && rect.top >= top + 2 && rect.bottom <= top + view - 2) return;
+  const target = offsetIn(box, scroll) - (rect.height + margin * 2 <= view ? (view - rect.height) / 2 : margin);
+  scroll.scrollTo({ top: Math.max(0, target), behavior: smooth && !reduced() ? "smooth" : "auto" });
+}
+
 /**
- * Når en konkurranse startes, rulles hele konkurransevinduet (overskrift, tid og brett) fram, midt i det synlige feltet.
- * Er det høyere enn feltet, vises toppen. Målt mot feltet som faktisk ruller (luka-dialogen), ikke hele vinduet.
+ * Når en konkurranse startes: hele konkurransevinduet (overskrift, tid, brett og knapper under) skal stå i feltet.
+ * Er det for høyt, gjøres spillebrettet smalere (og dermed lavere) til alt får plass; så midtstilles det.
+ * Målt mot feltet som faktisk ruller (luka-dialogen), ikke hele vinduet. Sjekkes på nytt litt etter
+ * (brettet kan dukke opp eller vokse etter starten).
  */
 export function centerCompetition(element: Element | null) {
   if (!element) return;
-  setTimeout(() => {
-    if (!element.isConnected) return;
-    const box = element.closest(".competition-block") ?? element;
-    const scroll = scrollerOf(box);
-    const page = isPage(scroll);
-    const view = page ? window.innerHeight : scroll.clientHeight;
-    const margin = page ? 72 : 12;
-    const height = box.getBoundingClientRect().height;
-    const top = offsetIn(box, scroll) - (height + margin * 2 <= view ? (view - height) / 2 : margin);
-    scroll.scrollTo({ top: Math.max(0, top), behavior: reduced() ? "auto" : "smooth" });
-  }, 80);
+  const box = element.closest(".competition-block") ?? element;
+  setTimeout(() => place(box, true), 80);
+  setTimeout(() => place(box, true, true), 700);
+  setTimeout(() => place(box, false, true), 1500);
 }
 
 /*
