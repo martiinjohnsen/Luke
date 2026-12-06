@@ -208,7 +208,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       box(rect, look.radius),
     ], { duration, easing: CLOSE_EASE, fill: "forwards" }).finished.then(settle, settle);
     setTimeout(settle, duration + 200);
-    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.78 }, { opacity: 1 }], { duration, easing: "linear" });
+    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1, offset: 0.95 }, { opacity: 1 }], { duration, easing: "linear" });
     // Selve knappen tones over i rammen helt i starten (lukkingen baklengs).
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
