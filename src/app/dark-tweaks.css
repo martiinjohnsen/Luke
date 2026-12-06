@@ -685,3 +685,10 @@ html[data-theme="dark"] :is(.person-filters .filter-count, .add-block-count, .na
 html[data-theme="dark"] .summary-content-grid .summary-stat, html[data-theme="dark"] .calendar-palette .summary-content-grid .summary-stat, html[data-theme="dark"] .quiz-key-numbers > div, html[data-theme="dark"] .own-results-stats > div { background: color-mix(in srgb, #ffffff 2%, var(--lift, #29282d)); border-color: #ffffff14; }
 /* v421: «Maks x p»-merket ved konkurransene kommer litt mer fram (som tallboksene, en anelse tydeligere) */
 html[data-theme="dark"] .score-badge { background: color-mix(in srgb, #ffffff 3%, var(--lift, #29282d)); border-color: #ffffff17; }
+/* v425: Ikonboksene (profil, innstillinger, oversikt, quizkort) har farge i lys modus, så de har en dempet tone av handlingsfargen også i mørk modus, ikke nesten svart. */
+html[data-theme="dark"] :is(.soft-icon, .stat-icon, .quiz-card-icon) { background: color-mix(in srgb, var(--control-accent, #a17fbd) 28%, var(--lift, #29282d)); border-color: transparent; }
+html[data-theme="dark"] :is(.soft-icon, .stat-icon).peach { background: color-mix(in srgb, #e9a99b 22%, var(--lift, #29282d)); }
+html[data-theme="dark"] :is(.soft-icon, .stat-icon).sand { background: color-mix(in srgb, #d9c08f 20%, var(--lift, #29282d)); }
+/* Følg koppen: koppene en anelse lysere */
+html[data-theme="dark"] .shell-cup-main { fill: color-mix(in srgb, var(--theme-color, var(--primary)) 67%, #17161a); }
+html[data-theme="dark"] .shell-cup-rim { fill: color-mix(in srgb, var(--theme-color, var(--primary)) 49%, #000); }
