@@ -157,6 +157,10 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const stretch = stretchFor(rect, source);
     const at = transformTo(dialog, { left: center.x - (rect.width * stretch.x) / 2, top: center.y - (rect.height * stretch.y) / 2, width: rect.width * stretch.x, height: rect.height * stretch.y }).start;
     const pop = transformTo(dialog, scaled(rect, 1.03)).start, end = transformTo(dialog, rect).end;
+    // Uskarpheten bak vinduet av mens det beveger seg (gir hakking); på igjen etterpå.
+    dialog.style.setProperty("backdrop-filter", "none");
+    dialog.style.setProperty("-webkit-backdrop-filter", "none");
+    setTimeout(() => { dialog.style.removeProperty("backdrop-filter"); dialog.style.removeProperty("-webkit-backdrop-filter"); }, duration + 20);
     // Vinduet åpner seg ut fra knappen (klippet, ikke strukket) og tones inn mens knappen vokser og tones ut over det.
     dialog.animate([
       { transform: at, transformOrigin: "50% 50%", opacity: 0, clipPath: windowClip(rect, source.width / stretch.x, source.height / stretch.y, radiusOf(from)) },
@@ -208,25 +212,32 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
   const backdropStyle = { background: backdrop.backgroundColor, filter: backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter") };
   const scrolls = Array.from(dialog.querySelectorAll<HTMLElement>(".dialog-scroll")).map((node) => node.scrollTop);
   const ghost = quietClone(dialog);
-  // Kopien settes inn der vinduet sto (samme forelder), så den får samme stil og temafarger.
-  const parent = dialog.parentNode, next = dialog.nextSibling;
+  // Kopien legges rett på siden (så ingen forelder klipper eller flytter den), i en usynlig ramme med
+  // kalenderens temaklasser, så den får samme farger.
+  const palette = dialog.closest(".calendar-palette");
+  const themeClasses = palette ? Array.from(palette.classList).filter((name) => name === "calendar-palette" || name.startsWith("theme-")).join(" ") : "";
   const mark = { at: performance.now(), swap: false };
   closing = mark;
   queueMicrotask(() => {
-    if (dialog.isConnected || !parent || !(parent as Element).isConnected) return;
+    if (dialog.isConnected) return;
     // Et nytt vindu er satt inn i samme oppdatering (neste steg): bare kryssfade, ingen ny bakgrunn.
     if (document.querySelector("dialog.dialog:not([open])")) mark.swap = true;
     const button = mark.swap ? null : to();
     const target = visibleRect(button);
     ghost.removeAttribute("open");
-    ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0`;
+    ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:transform,opacity`;
     const shade = document.createElement("div");
     shade.setAttribute("data-motion-ghost", "");
     // Bare fargen (uskarphet som tones ut, får bildene bak til å flimre på iPhone).
     shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background}`;
-    const before = next && next.parentNode === parent ? next : null;
-    if (!mark.swap) parent.insertBefore(shade, before);
-    parent.insertBefore(ghost, before);
+    const frame = document.createElement("div");
+    frame.setAttribute("data-motion-ghost", "");
+    frame.setAttribute("aria-hidden", "true");
+    frame.className = themeClasses;
+    frame.style.cssText = "display:contents;background:none";
+    if (!mark.swap) frame.appendChild(shade);
+    frame.appendChild(ghost);
+    document.body.appendChild(frame);
     pinTo(ghost, rect);
     ghost.querySelectorAll<HTMLElement>(".dialog-scroll").forEach((node, index) => { node.scrollTop = scrolls[index] ?? 0; });
     // Mot slutten blir vinduet til knappen igjen (en kopi av knappen tones inn over; den ekte står under hele tiden).
@@ -238,8 +249,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     const done = () => {
       if (finished) return;
       finished = true;
-      ghost.remove();
-      shade.remove();
+      frame.remove();
       copy?.remove();
       hide?.cancel();
     };
@@ -261,14 +271,14 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1, clipPath: fullClip(radiusOf(dialog)) },
           { transform: "translate(0px, 0px) scale(1.03, 1.03)", offset: 0.22 },
           // Helt synlig til den nesten er inne i knappen (farten øker mot slutten, så 90 % av tiden er ca. 80 % av veien).
-          { opacity: 1, offset: 0.92 },
+          { opacity: 1, offset: 0.96 },
           { transform: move, opacity: 0, clipPath: windowClip(rect, target.width / stretch.x, target.height / stretch.y, radiusOf(hidden!)) },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
         // Knappen kommer til syne den siste fjerdedelen, fra litt større ned på plass (åpningen baklengs).
         const grow = Math.min(1.06, rect.width / target.width), growY = Math.min(1.06, rect.height / target.height);
         copy?.animate([
           { transform: `scale(${grow}, ${growY})`, opacity: 0 },
-          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.84 },
+          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.9 },
           { transform: "scale(1, 1)", opacity: 1 },
         ], { duration, easing: "linear", fill: "forwards" });
         ghost.style.transformOrigin = "50% 50%";
