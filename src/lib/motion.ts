@@ -158,10 +158,29 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const stretch = stretchFor(rect, source);
     const at = transformTo(dialog, { left: center.x - (rect.width * stretch.x) / 2, top: center.y - (rect.height * stretch.y) / 2, width: rect.width * stretch.x, height: rect.height * stretch.y }).start;
     const pop = transformTo(dialog, scaled(rect, 1.03)).start, end = transformTo(dialog, rect).end;
-    // Uskarpheten bak vinduet av mens det beveger seg (gir hakking); på igjen etterpå.
+    // Mens vinduet beveger seg: dets egen bakgrunn (::backdrop) klippes sammen med vinduet i Chrome (et felt rundt),
+    // så den skjules, og en egen bakgrunn med samme farge og uskarphet dekker hele skjermen. De byttes i samme bilde.
+    const backdrop = getComputedStyle(dialog, "::backdrop");
+    const blur = backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter");
+    const shade = document.createElement("div");
+    shade.setAttribute("data-motion-ghost", "");
+    shade.setAttribute("aria-hidden", "true");
+    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;${blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""}`;
+    document.body.appendChild(shade);
+    shade.animate([{ backgroundColor: "transparent" }, { backgroundColor: backdrop.backgroundColor }], { duration: duration * 0.6, easing: EASE_OUT, fill: "forwards" });
+    dialog.classList.add("motion-opening");
+    // Uskarpheten i selve vinduet av mens det beveger seg (gir hakking); på igjen etterpå.
     dialog.style.setProperty("backdrop-filter", "none");
     dialog.style.setProperty("-webkit-backdrop-filter", "none");
-    setTimeout(() => { dialog.style.removeProperty("backdrop-filter"); dialog.style.removeProperty("-webkit-backdrop-filter"); }, duration + 20);
+    dialog.style.willChange = "transform, clip-path, opacity";
+    const settle = () => {
+      dialog.classList.remove("motion-opening");
+      shade.remove();
+      dialog.style.removeProperty("backdrop-filter");
+      dialog.style.removeProperty("-webkit-backdrop-filter");
+      dialog.style.willChange = "";
+    };
+    setTimeout(settle, duration + 10);
     // Vinduet åpner seg ut fra knappen (klippet, ikke strukket) og tones inn mens knappen vokser og tones ut over det.
     dialog.animate([
       { transform: at, transformOrigin: "50% 50%", opacity: 0, clipPath: windowClip(rect, source.width / stretch.x, source.height / stretch.y, radiusOf(from)) },
