@@ -43,6 +43,8 @@ export function recentTrigger(maxAge = 1500): Element | null {
 /** Knappen spretter litt når noe lander i den. */
 export function bump(element: Element | null | undefined, delay = 0) {
   if (!element || reducedMotion() || !(element instanceof HTMLElement || element instanceof SVGElement)) return;
+  // Knapper som får sin egen sprett etterpå (f.eks. luka som skifter farge første gang), spretter ikke her.
+  if (element.closest("[data-no-bump]")) return;
   try {
     // Litt for langt, litt tilbake, og på plass (som en fjær).
     // Spretten er omtrent like mange piksler uansett størrelse (7 % på en bred knapp er altfor mye).
@@ -389,7 +391,8 @@ function calmGlass(ms: number) {
 /** Hvor mye av elementet som er på skjermen nedenfor toppen (resten animeres ikke: det synes ikke). */
 function visibleHeight(element: HTMLElement, full: number) {
   const top = element.getBoundingClientRect().top;
-  return Math.max(24, Math.min(full, window.innerHeight - Math.max(0, top)));
+  // Litt forbi skjermkanten, så bunnkanten ikke synes nederst og forsvinner brått når animasjonen er ferdig.
+  return Math.max(24, Math.min(full, window.innerHeight - Math.max(0, top) + 80));
 }
 
 /** Innhold foldes ut: rulles ned ut av knappen (tett, ingen gjennomsiktighet), og lister inni kommer én etter én. */

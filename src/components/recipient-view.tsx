@@ -456,6 +456,7 @@ export function RecipientView({
               <button
                 aria-label={`${door.day}. desember${door.day > limit ? ", låst" : shownOpen(door.day) ? ", allerede åpnet" : ", åpne luke"}`}
                 data-day={door.day}
+                data-no-bump={held === door.day ? "" : undefined}
                 className={`recipient-door ${shownOpen(door.day) && door.day <= limit ? "opened" : ""} ${door.day > limit ? "locked" : ""} ${lockedAttempt?.day === door.day ? "lock-attempt" : ""}`}
                 onClick={(event) => open(door, event.currentTarget)}
               >
