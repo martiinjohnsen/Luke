@@ -92,6 +92,8 @@ function pinTo(element: HTMLElement, rect: Box) {
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
 const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+/** Åpning fra en knapp: roligere start, så man ser at vinduet vokser ut av knappen (ikke bare kommer fra midten). */
+const OPEN_EASE = "cubic-bezier(0.38, 0, 0.18, 1)";
 /** Åpningen baklengs (speilet kurve). */
 const CLOSE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
@@ -194,7 +196,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       { ...place(shift, 1, { x: center.x - final.x, y: center.y - final.y }), transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width, source.height, Math.max(12, radiusOf(from))) },
       { ...place(shift, 1.02), transformOrigin: "50% 50%", offset: 0.72 },
       { ...place(shift, 1), transformOrigin: "50% 50%", clipPath: `inset(0px round ${look.radius}px)` },
-    ], { duration, easing: MORPH_EASE });
+    ], { duration, easing: OPEN_EASE });
     animation.finished.then(settle, settle);
     setTimeout(settle, duration + 200);
     // Selve knappen vokser bare litt i starten og tones over i rammen.

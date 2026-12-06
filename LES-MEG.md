@@ -2398,4 +2398,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v481: Ved lukking skjules den ekte knappen/luka nøyaktig like lenge som lukkingen (closeDuration), ikke EXIT_MS + 700; på mobil kom «ferdig» fra animasjonen sent, så luka var borte mens den skiftet farge.
 - v482: Ved lukking tones platen bort 92–100 % og knappekopien inn 90–100 %, så vinduet går helt inn i knappen før det forsvinner.
 - v483: Åpning er tregere: vindu fra knapp 720 ms (før 520), ENTER_MS 520 (før 440) for utfolding, lister og vinduer uten knapp. Lukking er uendret (Martin: «perfekt nå», ikke rør).
+- v484: Vindu fra knapp åpnes med OPEN_EASE cubic-bezier(0.38, 0, 0.18, 1) (roligere start enn MORPH_EASE, som forlot knappen nesten med en gang så det så ut som vinduet kom fra midten). Lukking uendret.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
