@@ -281,8 +281,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
 /* ---------------- Slå nissen ---------------- */
 /** Hvor forslått nissen er (0–7), ut fra antall slag og spilletiden. */
 export function punchDamage(hits: number, limit: number) {
-  // Per sekund spilletid: de raskeste klarer 12–14 slag i sekundet, så de siste skadene kommer sent.
-  const steps = [1, 2.4, 4, 5.8, 7.6, 9.4, 11.2];
+  // Per sekund spilletid. Med én finger av gangen (v431) klarer de raskeste rundt 7–8 slag i sekundet, så skadene kommer tidligere.
+  const steps = [0.6, 1.4, 2.3, 3.3, 4.4, 5.5, 6.6];
   return steps.filter((step) => hits >= Math.max(1, Math.round(step * limit))).length;
 }
 /**
