@@ -128,7 +128,7 @@ export function RecipientView({
     return () => clearTimeout(timer);
   }, [lockedAttempt]);
   // Luka som åpnes (knappen i kalenderen): overgangen starter fra den, og vinduet lukkes tilbake inn i den.
-  const doorSource = useRef<HTMLElement | null>(null);
+  const doorSource = useRef<HTMLElement | null>(null), doorCopy = useRef<HTMLElement | null>(null);
   const revealDoor = useCallback(() => setDay(transitionDay), [transitionDay]);
   const finishOpening = useCallback(() => setTransitionDay(null), []);
   // Sikring: kalenderen blir aldri stående låst om overgangen ikke blir ferdig.
@@ -242,6 +242,7 @@ export function RecipientView({
     openingRequest.current=null;
     if (!reducedMotion()) {
       doorSource.current = element ?? doorButton(door.day);
+      doorCopy.current = (doorSource.current?.cloneNode(true) as HTMLElement | undefined) ?? null;
       setTransitionDay(door.day);
     } else setDay(door.day);
     if (remote) {
@@ -493,6 +494,7 @@ export function RecipientView({
           day={transitionDay}
           theme={calendar.theme}
           source={doorSource.current}
+          copy={doorCopy.current}
           onReveal={revealDoor}
           onDone={finishOpening}
         />

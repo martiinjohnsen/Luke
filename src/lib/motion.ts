@@ -72,6 +72,27 @@ const scaled = (box: Box, factor: number): Box => ({
   height: box.height * factor,
 });
 
+/**
+ * En kopi av knappen (samme farge, ikon og tekst) som ligger øverst over alt, også over vinduet.
+ * Den vokser sammen med vinduet og går gradvis over i det (og motsatt når vinduet lukkes).
+ */
+function buttonCopy(button: HTMLElement): HTMLElement | null {
+  const rect = button.getBoundingClientRect();
+  if (!button.parentNode || rect.width < 4) return null;
+  const copy = quietClone(button);
+  const style = getComputedStyle(button);
+  copy.style.cssText += `;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;box-sizing:border-box;pointer-events:none;transform-origin:0 0;z-index:2147483001;transition:none;animation:none;overflow:hidden;`
+    + `color:${style.color};background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};border-radius:${style.borderRadius};padding:${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft};box-shadow:${style.boxShadow};font:${style.font}`;
+  button.parentNode.insertBefore(copy, button.nextSibling);
+  // Øverste lag (over vinduet) der nettleseren støtter det.
+  if (typeof copy.showPopover === "function") {
+    copy.setAttribute("popover", "manual");
+    try { copy.showPopover(); } catch { /* Vises i vanlig lag. */ }
+  }
+  return copy;
+}
+const remove = (element: Element | null) => () => element?.remove();
+
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
 
@@ -95,24 +116,31 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
   const duration = enter === "zoom" ? 560 : 500;
   const easing = "cubic-bezier(0.32, 0.72, 0, 1)";
   try {
-    // Fra knappen: rammen er synlig fra første bilde, nøyaktig over knappen, og vokser ut derfra.
-    // Knappen er borte mens den «er» vinduet, og kommer tilbake når vinduet har vokst ut.
+    // Fra knappen: knappen selv vokser ut og går over i vinduet, som vokser fram fra nøyaktig samme sted.
     dialog.animate([
-      { transform: start, transformOrigin: "50% 50%", opacity: source ? 1 : 0, offset: 0 },
-      ...(source ? [] : [{ opacity: 1, offset: 0.4 }]),
+      { transform: start, transformOrigin: "50% 50%", opacity: 0, offset: 0 },
+      { opacity: 1, offset: source ? 0.38 : 0.4 },
       { transform: end, transformOrigin: "50% 50%", opacity: 1, offset: 1 },
     ], { duration, easing });
     if (source && from instanceof HTMLElement) {
-      const previous = from.style.visibility;
-      from.style.visibility = "hidden";
-      setTimeout(() => { from.style.visibility = previous; }, duration * 0.7);
+      from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
+      const copy = buttonCopy(from);
+      if (copy) {
+        const move = `translate(${rect.left - source.left}px, ${rect.top - source.top}px) scale(${rect.width / source.width}, ${rect.height / source.height})`;
+        copy.animate([
+          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
+          { opacity: 0.9, offset: 0.2 },
+          { opacity: 0, offset: 0.5 },
+          { transform: move, opacity: 0 },
+        ], { duration, easing, fill: "forwards" }).finished.then(remove(copy), remove(copy));
+        setTimeout(remove(copy), duration + 300);
+      }
     }
     // Innholdet kommer til syne når rammen har vokst nok til at teksten ikke ser strukket ut.
     for (const child of Array.from(dialog.children)) {
       if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
-        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.5, delay: duration * (source ? 0.3 : 0.2), easing: EASE_OUT, fill: "backwards" });
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.5, delay: duration * (source ? 0.35 : 0.2), easing: EASE_OUT, fill: "backwards" });
     }
-    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.8, easing: EASE_OUT, pseudoElement: "::backdrop" });
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
 }
 
@@ -155,22 +183,25 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0`;
     const shade = document.createElement("div");
     shade.setAttribute("data-motion-ghost", "");
-    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background};${backdropStyle.filter && backdropStyle.filter !== "none" ? `backdrop-filter:${backdropStyle.filter};-webkit-backdrop-filter:${backdropStyle.filter};` : ""}`;
+    // Bare fargen (uskarphet som tones ut, får bildene bak til å flimre på iPhone).
+    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background}`;
     const before = next && next.parentNode === parent ? next : null;
     if (!mark.swap) parent.insertBefore(shade, before);
     parent.insertBefore(ghost, before);
     ghost.querySelectorAll<HTMLElement>(".dialog-scroll").forEach((node, index) => { node.scrollTop = scrolls[index] ?? 0; });
     // Knappen er skjult til kopien har landet i den, så spretter den.
     const hidden = target && button instanceof HTMLElement ? button : null;
-    const previous = hidden?.style.visibility ?? "";
-    if (hidden) hidden.style.visibility = "hidden";
+    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: EXIT_MS + 450 });
+    // Mot slutten blir vinduet til knappen igjen.
+    const copy = hidden ? buttonCopy(hidden) : null;
     let finished = false;
     const done = () => {
       if (finished) return;
       finished = true;
       ghost.remove();
       shade.remove();
-      if (hidden) { hidden.style.visibility = previous; bump(hidden); }
+      copy?.remove();
+      if (hidden) { hide?.cancel(); bump(hidden); }
     };
     // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
     setTimeout(done, EXIT_MS + 400);
@@ -182,12 +213,23 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       const end = target ?? scaled(rect, 0.9);
       const sx = end.width / rect.width, sy = end.height / rect.height;
       const move = `translate(${end.left - rect.left}px, ${end.top - rect.top}px) scale(${sx}, ${sy})`;
-      const duration = EXIT_MS + (target ? 80 : 0);
+      const duration = EXIT_MS + (target ? 140 : 0);
+      const easing = "cubic-bezier(0.5, 0, 0.2, 1)";
       const animation = ghost.animate([
         { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        { opacity: target ? 1 : 0.6, offset: target ? 0.9 : 0.5 },
-        { transform: move, opacity: target ? 0.85 : 0 },
-      ], { duration, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" });
+        { opacity: target ? 1 : 0.6, offset: target ? 0.45 : 0.5 },
+        { opacity: 0, offset: target ? 0.85 : 1 },
+        { transform: move, opacity: 0 },
+      ], { duration, easing, fill: "forwards" });
+      if (copy && target) {
+        const grown = `translate(${rect.left - target.left}px, ${rect.top - target.top}px) scale(${rect.width / target.width}, ${rect.height / target.height})`;
+        copy.animate([
+          { transform: grown, opacity: 0 },
+          { opacity: 0, offset: 0.45 },
+          { opacity: 1, offset: 0.85 },
+          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
+        ], { duration, easing, fill: "forwards" });
+      }
       for (const child of Array.from(ghost.children)) {
         if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.4, easing: EASE_OUT, fill: "forwards" });
       }

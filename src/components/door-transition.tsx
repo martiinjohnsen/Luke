@@ -16,6 +16,7 @@ export function DoorTransition({
   day,
   theme,
   source,
+  copy,
   onReveal,
   onDone,
 }: {
@@ -23,6 +24,8 @@ export function DoorTransition({
   theme: Theme;
   /** Luka i kalenderen (knappen). Uten: en luke kommer fram midt på skjermen. */
   source: HTMLElement | null;
+  /** Kopi av luka tatt da den ble trykket på (før den ble merket som åpnet). */
+  copy: HTMLElement | null;
   onReveal: () => void;
   onDone: () => void;
 }) {
@@ -42,14 +45,19 @@ export function DoorTransition({
     const width = window.innerWidth, height = window.innerHeight;
     const rect = visibleRect(source);
     const box = rect ?? { left: width / 2 - 40, top: height / 2 - 47, width: 80, height: 94 };
-    Object.assign(flight.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
-    // Luka selv: en kopi av knappen (samme farge, tall og merker), ellers en enkel luke med tallet.
+    // Størrelsen midt på skjermen. Luka tegnes i full størrelse (zoom), så den er skarp, og krympes ned til knappen ved start.
+    const scale = Math.min(250, width * 0.56, (height * 0.5) / (box.height / box.width)) / box.width;
+    const big = { width: box.width * scale, height: box.height * scale };
+    Object.assign(flight.style, { left: `${(width - big.width) / 2}px`, top: `${(height - big.height) / 2}px`, width: `${big.width}px`, height: `${big.height}px` });
+    Object.assign(cell.style, { width: `${box.width}px`, height: `${box.height}px`, zoom: String(scale) });
+    // Luka selv: kopien av knappen fra før den ble trykket på (samme farge, tall og form), ellers en enkel luke med tallet.
     let front: HTMLElement;
-    if (source && rect) {
-      front = source.cloneNode(true) as HTMLElement;
+    if (copy && rect) {
+      front = copy;
       front.querySelectorAll(".door-chain").forEach((node) => node.remove());
       front.classList.remove("lock-attempt");
       front.removeAttribute("aria-label");
+      front.removeAttribute("data-day");
       front.setAttribute("aria-hidden", "true");
       front.tabIndex = -1;
     } else {
@@ -61,19 +69,17 @@ export function DoorTransition({
     }
     front.classList.add("luke-front");
     cell.appendChild(front);
-    if (source && rect) inside.style.borderRadius = getComputedStyle(source).borderRadius;
-    // Den ekte luka (med hilsen-knappen under) er borte mens kopien er ute av kalenderen.
-    const hidden = source && rect ? source.closest<HTMLElement>(".recipient-door-cell") ?? source : null;
-    if (hidden) hidden.style.visibility = "hidden";
-    const scale = Math.min(250, width * 0.56, (height * 0.5) / (box.height / box.width)) / box.width;
-    const dx = width / 2 - (box.left + box.width / 2), dy = height / 2 - (box.top + box.height / 2);
+    if (source && rect) inside.style.borderRadius = `${parseFloat(getComputedStyle(source).borderRadius) * scale}px`;
+    const dx = box.left + box.width / 2 - width / 2, dy = box.top + box.height / 2 - height / 2;
     const animations = [
+      // Den ekte luka (med hilsen-knappen) er borte mens kopien er ute av kalenderen. Går tilbake av seg selv.
+      ...(source && rect ? [(source.closest<HTMLElement>(".recipient-door-cell") ?? source).animate([{ opacity: 0 }, { opacity: 0 }], { duration: DONE_AT + 60 })] : []),
       shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: EASE_OUT, fill: "forwards" }),
       // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
       flight.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${1 / scale})` },
+        { transform: "translate(0px, 0px) scale(1.04)", offset: 0.78 },
         { transform: "translate(0px, 0px) scale(1)" },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale * 1.04})`, offset: 0.78 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
       ], { duration: 640, easing: EASE_OUT, fill: "forwards" }),
       // 2) Luka svinger opp, og lyset bak blir sterkere.
       front.animate([
@@ -98,7 +104,6 @@ export function DoorTransition({
       clearTimeout(done);
       animations.forEach((animation) => animation.cancel());
       front.remove();
-      if (hidden) hidden.style.visibility = "";
     };
   }, []);
   return (
