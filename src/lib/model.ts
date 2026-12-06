@@ -305,8 +305,8 @@ export const RING_LIMITS = [10, 15, 20, 25, 30, 45, 60] as const;
 export const RHYTHM_LIMITS = [10, 15, 20, 25, 30, 45, 60] as const;
 /** Trykk: 7 % raskere per vending. Farten kan bli 4,8 ganger så høy, avstanden til neste kule høyst 3 ganger (70 grader ved start). */
 const ringPace = (turns: number) => 1 + 0.07 * turns;
-/** Trykk: streken starter på 120 grader i sekundet. */
-export function ringSpeed(turns: number) { return 120 * Math.min(4.8, ringPace(turns)); }
+/** Trykk: streken starter på 120 grader i sekundet og når toppfarten (2,7 ganger) etter omtrent 15 sekunder. */
+export function ringSpeed(turns: number) { return 120 * Math.min(2.7, ringPace(turns)); }
 /** Trykk: snittavstanden til neste kule. */
 export function ringDistance(turns: number) { return 70 * Math.min(2.6, ringPace(turns)); }
 /** Trykk: mulige treff på tiden med perfekt spill og snittavstand (samme som tjeneren). */
