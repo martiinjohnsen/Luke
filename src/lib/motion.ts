@@ -276,7 +276,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // Den ekte knappen (eller luka) er borte til vinduet har landet; går tilbake av seg selv om noe skulle feile.
     // Den ekte knappen (eller luka) er skjult nøyaktig like lenge som lukkingen varer, så den er tilbake i det vinduet
     // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
-    const closeDuration = target ? 480 : EXIT_MS;
+    const closeDuration = target ? 540 : EXIT_MS;
     const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
     let finished = false;
     const done = () => {
@@ -306,7 +306,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           + `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${look.radius}px;will-change:left,top,width,height`;
         frame.insertBefore(plate, ghost);
         const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
-        const inner = scaled(target, 0.92), over = scaled(rect, 1.02);
+        const inner = target, over = scaled(rect, 1.02);
         const box = (b: Box, radius: number) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${radius}px` });
         animation = plate.animate([
           box(rect, look.radius),
@@ -316,7 +316,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         // Platen tones bort helt på slutten mens knappen tones inn (glassknapper og luker er delvis gjennomsiktige).
         plate.animate([{ opacity: 1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
         ghost.animate([{ opacity: 1 }, { opacity: 0, offset: 0.22 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
-        copy?.animate([{ opacity: 0, transform: "scale(0.92)" }, { opacity: 0, transform: "scale(0.92)", offset: 0.9 }, { opacity: 1, transform: "scale(1)" }], { duration, easing: "linear", fill: "forwards" });
+        copy?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration, easing: "linear", fill: "forwards" });
         bump(hidden, duration - 10);
       } else {
         animation = ghost.animate([
@@ -408,7 +408,7 @@ export function expand(element: HTMLElement) {
   ], { duration: ENTER_MS, easing: EASE_OUT });
   clipWhile(element, animation);
   const lists = [...(element.matches("[data-stagger]") ? [element] : []), ...Array.from(element.querySelectorAll<HTMLElement>("[data-stagger]"))];
-  for (const list of lists) staggerIn((Array.from(list.children) as HTMLElement[]).slice(0, 24), 90);
+  for (const list of lists) staggerIn(Array.from(list.children) as HTMLElement[], 90);
 }
 
 /** Innhold foldes sammen: en kopi rulles opp inn i knappen (tett til det siste), og knappen spretter når den er inne. */
@@ -433,7 +433,7 @@ function collapseGhost(ghost: HTMLElement) {
 
 /** Rader som kommer til: én etter én ovenfra. */
 function staggerIn(items: HTMLElement[], delay = 0) {
-  items.slice(0, 40).forEach((item, index) => {
+  items.forEach((item, index) => {
     if (!(item instanceof HTMLElement) || item.hasAttribute("data-motion-ghost")) return;
     try {
       item.animate([

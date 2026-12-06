@@ -41,25 +41,6 @@ export function DoorTransition({
     const cell = overlay.querySelector<HTMLElement>(".luke-cell")!;
     const inside = overlay.querySelector<HTMLElement>(".luke-inside")!;
     const shade = overlay.querySelector<HTMLElement>(".luke-shade")!;
-    // Bakgrunnen skal være nøyaktig lik vinduets bakgrunn (::backdrop), så byttet når vinduet kommer ikke synes.
-    // Safari på iPhone gir ikke ::backdrop kalenderens farge (den arver ikke fargevariablene), så fargen telefonen
-    // faktisk bruker, leses fra et usynlig prøvevindu og brukes her.
-    try {
-      const probe = document.createElement("dialog");
-      probe.className = "dialog recipient-door-dialog";
-      probe.style.cssText = "opacity:0;pointer-events:none;animation:none";
-      overlay.appendChild(probe);
-      const focused = document.activeElement;
-      probe.showModal();
-      const backdrop = getComputedStyle(probe, "::backdrop");
-      shade.style.background = backdrop.backgroundColor;
-      const blur = backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter");
-      shade.style.setProperty("backdrop-filter", blur || "none");
-      shade.style.setProperty("-webkit-backdrop-filter", blur || "none");
-      probe.close();
-      probe.remove();
-      if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
-    } catch { /* CSS-fargen brukes. */ }
     const width = window.innerWidth, height = window.innerHeight;
     const rect = visibleRect(source);
     const box = rect ?? { left: width / 2 - 40, top: height / 2 - 47, width: 80, height: 94 };
@@ -138,6 +119,8 @@ export function DoorTransition({
       clearTimeout(done);
       animations.forEach((animation) => animation.cancel());
       front.remove();
+      // Overgangen fjernes fra siden uansett (den skal aldri bli liggende igjen oppå kalenderen).
+      setTimeout(() => { if (overlay.isConnected && !overlay.querySelector(".luke-cell > .luke-front")) overlay.remove(); }, 0);
     };
   }, []);
   return (
