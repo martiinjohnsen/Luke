@@ -2338,3 +2338,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v421: Mørk modus: «Maks x p»-merket ved konkurransene har litt lysere bunn og tydeligere kant. Cachen `luke-shell-2026-12-06-badge-v421`.
 - v422: Midten: «Velg 1–100»-boksen er fjernet; før valget står bare «Poeng i midten», midtstilt. Etter valget vises også «Ditt tall». Cachen `luke-shell-2026-12-06-middle-v422`.
 - v423: Rytme: lange «hold inne»-gaver kommer litt sjeldnere (sjanse per rad 14 % → 11 %, alle tider). Mulige poeng er uendret (telles per rad). Cachen `luke-shell-2026-12-06-rhythm-v423`.
+- v424: Trykk: avstanden til neste kule stopper på 2,6 ganger startavstanden (før 3), så kulene kommer litt nærmere mot slutten; farten er uendret. Mulige treff (appen og `luke_ring_possible`, migrering `202612060001_ring_closer`, kjørt i produksjon før push): 10–60 s gir 17/25/36/49/64/112/159. Cachen `luke-shell-2026-12-06-ring-v424`.

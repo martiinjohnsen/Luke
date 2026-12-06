@@ -308,7 +308,7 @@ const ringPace = (turns: number) => 1 + 0.07 * turns;
 /** Trykk: streken starter på 120 grader i sekundet. */
 export function ringSpeed(turns: number) { return 120 * Math.min(4.8, ringPace(turns)); }
 /** Trykk: snittavstanden til neste kule. */
-export function ringDistance(turns: number) { return 70 * Math.min(3, ringPace(turns)); }
+export function ringDistance(turns: number) { return 70 * Math.min(2.6, ringPace(turns)); }
 /** Trykk: mulige treff på tiden med perfekt spill og snittavstand (samme som tjeneren). */
 export function ringPossible(seconds: number) {
   let time = 0, count = 0;
