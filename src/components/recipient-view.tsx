@@ -287,7 +287,7 @@ export function RecipientView({
       const show=await greetings.claim(calendar.id,closedDay,greetingPreview);
       // Hilsenvinduet kommer ut av «Gi hilsen»-knappen når den har sprettet fram.
       await shown;
-      if(first) await wait(750);
+      if(first) await wait(1150);
       if(show && alive.current && ticket===interaction.current) {greetingContext.current=greetingPreview;greetingOrigin.current=closedDay;setGreetingDay(closedDay);}
     } catch(error) { if(alive.current) toast(authMessage(error)); }
   }

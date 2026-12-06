@@ -42,7 +42,7 @@ export function bump(element: Element | null | undefined, delay = 0) {
   if (!element || reducedMotion() || !(element instanceof HTMLElement || element instanceof SVGElement)) return;
   try {
     // Litt for langt, litt tilbake, og på plass (som en fjær).
-    element.animate([{ scale: "1" }, { scale: "1.08", offset: 0.35 }, { scale: "0.97", offset: 0.7 }, { scale: "1" }], { duration: 520, delay, easing: "ease-out" });
+    element.animate([{ scale: "1" }, { scale: "1.035", offset: 0.35 }, { scale: "0.992", offset: 0.7 }, { scale: "1" }], { duration: 460, delay, easing: "ease-out" });
   } catch { /* Eldre nettlesere: ingen sprett. */ }
 }
 
@@ -82,7 +82,7 @@ function buttonCopy(button: HTMLElement): HTMLElement | null {
   if (!button.parentNode || rect.width < 4) return null;
   const copy = quietClone(button);
   const style = getComputedStyle(button);
-  copy.style.cssText += `;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;box-sizing:border-box;pointer-events:none;transform-origin:0 0;z-index:2147483001;transition:none;animation:none;overflow:hidden;`
+  copy.style.cssText += `;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;min-width:0;min-height:0;max-width:none;max-height:none;margin:0;box-sizing:border-box;pointer-events:none;transform:none;translate:none;scale:none;rotate:none;transform-origin:50% 50%;z-index:2147483001;transition:none;animation:none;overflow:hidden;`
     + `color:${style.color};background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};border-radius:${style.borderRadius};padding:${style.paddingTop} ${style.paddingRight} ${style.paddingBottom} ${style.paddingLeft};box-shadow:${style.boxShadow};font:${style.font}`;
   button.parentNode.insertBefore(copy, button.nextSibling);
   // Øverste lag (over vinduet) der nettleseren støtter det.
@@ -112,6 +112,8 @@ const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).bord
 const windowClip = (rect: Box, width: number, height: number, radius: number) =>
   `inset(${(rect.height - height) / 2}px ${(rect.width - width) / 2}px round ${radius}px)`;
 const fullClip = (radius: number) => `inset(-40px round ${radius + 40}px)`;
+/** Er knappen bredere eller høyere enn vinduet, strekkes vinduet bare så mye som trengs i den retningen. */
+const stretchFor = (rect: Box, target: Box) => ({ x: Math.max(1, target.width / rect.width), y: Math.max(1, target.height / rect.height) });
 
 export type DialogEnter = "origin" | "zoom";
 /**
@@ -148,11 +150,12 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     }
     const duration = 540;
     const center = centerOf(source), final = centerOf(rect);
-    const at = transformTo(dialog, { left: center.x - rect.width / 2, top: center.y - rect.height / 2, width: rect.width, height: rect.height }).start;
+    const stretch = stretchFor(rect, source);
+    const at = transformTo(dialog, { left: center.x - (rect.width * stretch.x) / 2, top: center.y - (rect.height * stretch.y) / 2, width: rect.width * stretch.x, height: rect.height * stretch.y }).start;
     const pop = transformTo(dialog, scaled(rect, 1.03)).start, end = transformTo(dialog, rect).end;
     const radius = radiusOf(dialog);
     dialog.animate([
-      { transform: at, transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width, source.height, radiusOf(from)) },
+      { transform: at, transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width / stretch.x, source.height / stretch.y, radiusOf(from) / Math.max(stretch.x, stretch.y)) },
       { transform: pop, transformOrigin: "50% 50%", offset: 0.7 },
       { transform: end, transformOrigin: "50% 50%", clipPath: fullClip(radius) },
     ], { duration, easing: MORPH_EASE });
@@ -169,7 +172,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     }
     for (const child of Array.from(dialog.children)) {
       if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
-        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.45, delay: duration * 0.3, easing: EASE_OUT, fill: "backwards" });
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.45, delay: duration * (stretch.x > 1 || stretch.y > 1 ? 0.45 : 0.3), easing: EASE_OUT, fill: "backwards" });
     }
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
 }
@@ -243,10 +246,11 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       if (target) {
         // Vinduet lukker seg inn til knappens form og glir dit, og blir til knappen (kopien over) helt til slutt.
         const from = centerOf(rect), to = centerOf(target);
-        const move = `translate(${to.x - from.x}px, ${to.y - from.y}px)`;
+        const stretch = stretchFor(rect, target);
+        const move = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${stretch.x}, ${stretch.y})`;
         animation = ghost.animate([
-          { transform: "translate(0px, 0px)", clipPath: fullClip(radiusOf(dialog)) },
-          { transform: move, clipPath: windowClip(rect, target.width, target.height, radiusOf(hidden!)) },
+          { transform: "translate(0px, 0px) scale(1, 1)", clipPath: fullClip(radiusOf(dialog)) },
+          { transform: move, clipPath: windowClip(rect, target.width / stretch.x, target.height / stretch.y, radiusOf(hidden!) / Math.max(stretch.x, stretch.y)) },
         ], { duration, easing: MORPH_EASE, fill: "forwards" });
         copy?.animate([
           { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)`, opacity: 0 },
@@ -314,9 +318,8 @@ export function expand(element: HTMLElement) {
   const frame = sizeFrame(element);
   if (parseFloat(frame.height) < 1) return;
   const animation = element.animate([
-    { ...ZERO, opacity: 0, transform: "translateY(-10px)", clipPath: "inset(0 0 100% 0 round 14px)" },
-    { opacity: 1, offset: 0.45 },
-    { ...frame, opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 0px)" },
+    { ...ZERO, opacity: 0, transform: "translateY(-8px)" },
+    { ...frame, opacity: 1, transform: "none" },
   ], { duration: ENTER_MS, easing: EASE_OUT });
   clipWhile(element, animation);
   const lists = [...(element.matches("[data-stagger]") ? [element] : []), ...Array.from(element.querySelectorAll<HTMLElement>("[data-stagger]"))];
@@ -328,9 +331,9 @@ function collapseGhost(ghost: HTMLElement) {
   const frame = sizeFrame(ghost);
   const toggle = toggleFor(ghost);
   const animation = ghost.animate([
-    { ...frame, opacity: 1, transform: "none", clipPath: "inset(0 0 0 0 round 0px)" },
-    { opacity: 1, offset: 0.55 },
-    { ...ZERO, opacity: 0, transform: "translateY(-10px)", clipPath: "inset(0 0 100% 0 round 14px)" },
+    { ...frame, opacity: 1, transform: "none" },
+    { opacity: 0, offset: 0.8 },
+    { ...ZERO, opacity: 0, transform: "translateY(-8px)" },
   ], { duration: EXIT_MS, easing: EASE_IN_OUT, fill: "forwards" });
   ghost.style.overflow = "clip";
   const done = () => ghost.remove();

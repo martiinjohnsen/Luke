@@ -41,7 +41,6 @@ export function DoorTransition({
     const cell = overlay.querySelector<HTMLElement>(".luke-cell")!;
     const inside = overlay.querySelector<HTMLElement>(".luke-inside")!;
     const shade = overlay.querySelector<HTMLElement>(".luke-shade")!;
-    const glow = overlay.querySelector<HTMLElement>(".luke-glow")!;
     const width = window.innerWidth, height = window.innerHeight;
     const rect = visibleRect(source);
     const box = rect ?? { left: width / 2 - 40, top: height / 2 - 47, width: 80, height: 94 };
@@ -98,7 +97,6 @@ export function DoorTransition({
         { opacity: 1, offset: 0.55 },
         { transform: "scale(4)", opacity: 0 },
       ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
-      glow.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.45 }, { opacity: 0 }], { duration: 620, delay: 960, easing: "ease-in-out", fill: "both" }),
       overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, delay: REVEAL_AT + 40, easing: EASE_OUT, fill: "both" }),
     ];
     const reveal = setTimeout(() => callbacks.current.onReveal(), REVEAL_AT);
@@ -119,7 +117,6 @@ export function DoorTransition({
           <div className="recipient-door-cell luke-cell" />
         </div>
       </div>
-      <div className="luke-glow" />
     </div>
   );
 }
