@@ -2336,3 +2336,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v419: Mørk modus: samme litt tydeligere bunn og kant på alle tallboksene (nøkkeltall og utmerkelser i resultatene, «Dine resultater»). Cachen `luke-shell-2026-12-06-boxes-v419`.
 - v420: Mørk modus: tallboksene dempet til halvparten av økningen i v418/v419. Cachen `luke-shell-2026-12-06-boxes-v420`.
 - v421: Mørk modus: «Maks x p»-merket ved konkurransene har litt lysere bunn og tydeligere kant. Cachen `luke-shell-2026-12-06-badge-v421`.
+- v422: Midten: «Velg 1–100»-boksen er fjernet; før valget står bare «Poeng i midten», midtstilt. Etter valget vises også «Ditt tall». Cachen `luke-shell-2026-12-06-middle-v422`.

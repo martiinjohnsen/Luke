@@ -821,9 +821,10 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
   return (
     <Section block="middle" title="Midten" badge={{ max: pot, minus: 0 }}>
       <div className="number-game bid-game">
-        <div className="bid-facts">
+        {/* Før valget: bare «Poeng i midten», midtstilt (feltet sier allerede 1–100). Etterpå: også ditt tall. */}
+        <div className={`bid-facts${hasPick ? "" : " is-single"}`}>
           <div><span>Poeng i midten</span><strong>{pot} p</strong></div>
-          <div><span>{hasPick ? "Ditt tall" : "Velg"}</span><strong>{hasPick ? placed : "1–100"}</strong></div>
+          {hasPick && <div><span>Ditt tall</span><strong>{placed}</strong></div>}
         </div>
         {!hasPick && <>
           <div className="bid-form">
