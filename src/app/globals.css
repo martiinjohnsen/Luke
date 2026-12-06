@@ -11531,7 +11531,9 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .tower-board.is-final { cursor: default; }
 .tower-world { transition: transform .35s ease; }
 .tower-count { font-family: var(--serif); font-size: 96px; fill: color-mix(in srgb, var(--theme-color) 85%, var(--paper)); }
-.tower-world .is-perfect polygon:last-child { filter: brightness(1.35); }
+.tower-glow { fill: #fff; opacity: 0; pointer-events: none; animation: tower-glow .45s ease-out; }
+@keyframes tower-glow { from { opacity: .4; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tower-glow { animation: none; } }
 .tower-hint { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
 /* ---------------- Slå nissen ---------------- */
 .punch-board { position: relative; width: min(100%, 320px); margin: 6px auto 0; padding: 18px 18px 8px; border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--theme-color) 10%, var(--paper)), color-mix(in srgb, var(--theme-color) 24%, var(--paper))); border: 1px solid color-mix(in srgb, var(--theme-color) 28%, transparent); box-shadow: inset 0 2px 8px #0001; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }

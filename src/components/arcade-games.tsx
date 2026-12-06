@@ -94,10 +94,10 @@ const TOWER_SPEED = { low: 1.9, medium: 2.5, high: 3.3 } as const;
 const LAYER = 0.24, RANGE = 1.55, UNIT = 92, FALL = 1.2, RIBBON = "#fbf3df";
 const isoXY = (x: number, y: number, z: number) => [(x - z) * 0.866 * UNIT, (x + z) * 0.5 * UNIT - y * UNIT];
 const iso = (x: number, y: number, z: number) => isoXY(x, y, z).map((value) => value.toFixed(1)).join(",");
-/** Kalenderfargen, som glir jevnt litt lysere og tilbake igjen. */
+/** Kalenderfargen, som glir jevnt lysere oppover (5 % per gave, opptil halvveis mot hvitt) og tilbake igjen. */
 function layerColor(index: number) {
-  const phase = index % 16, step = phase <= 8 ? phase : 16 - phase;
-  return `color-mix(in srgb, var(--theme-color) ${100 - step * 3}%, #fff)`;
+  const phase = index % 20, step = phase <= 10 ? phase : 20 - phase;
+  return `color-mix(in srgb, var(--theme-color) ${100 - step * 5}%, #fff)`;
 }
 function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className }: { slab: Slab; bottom: number; top: number; color: string; ribbon?: string | null; bow?: boolean; className?: string }) {
   const { x, z, w, d } = slab;
@@ -135,7 +135,11 @@ function Box({ slab, bottom, top, color, ribbon = RIBBON, bow = false, className
 }
 /** Tårnet som står (tegnes bare på nytt når en gave legges på). Bare den øverste har sløyfe synlig. */
 const StackBoxes = memo(function StackBoxes({ stack, perfect }: { stack: Slab[]; perfect: number }) {
-  return <>{stack.slice(1).map((slab, index) => <Box key={index} slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} className={index === perfect ? "is-perfect" : undefined} />)}</>;
+  // Perfekt plassert: et mykt lys som toner ut over lokket (ikke et filter, som kunne blinke hvitt i nettleseren).
+  return <>{stack.slice(1).map((slab, index) => <g key={index}>
+    <Box slab={slab} bottom={index * LAYER} top={(index + 1) * LAYER} color={layerColor(index + 1)} />
+    {index === perfect && <polygon className="tower-glow" points={[[slab.x, slab.z], [slab.x + slab.w, slab.z], [slab.x + slab.w, slab.z + slab.d], [slab.x, slab.z + slab.d]].map(([px, pz]) => iso(px, (index + 1) * LAYER, pz)).join(" ")} />}
+  </g>)}</>;
 });
 /** Kombo: «x3» spretter fram midt på brettet, under tallet (i kalenderfargen). */
 function Combo({ value, x, y }: { value: number; x: number; y: number }) {
