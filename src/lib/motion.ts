@@ -8,7 +8,7 @@
  */
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 export const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
-export const ENTER_MS = 520;
+export const ENTER_MS = 440;
 export const EXIT_MS = 300;
 export const STAGGER_MS = 38;
 const MAX_STAGGER = 14;
@@ -93,7 +93,7 @@ function pinTo(element: HTMLElement, rect: Box) {
 let closing: { at: number; swap: boolean } | null = null;
 const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 /** Åpning fra en knapp: roligere start, så man ser at vinduet vokser ut av knappen (ikke bare kommer fra midten). */
-const OPEN_EASE = "cubic-bezier(0.38, 0, 0.18, 1)";
+const OPEN_EASE = "cubic-bezier(0.55, 0, 0.25, 1)";
 /** Åpningen baklengs (speilet kurve). */
 const CLOSE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
@@ -165,7 +165,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       }
       return;
     }
-    const duration = 720;
+    const duration = 560;
     const look = lookOf(dialog);
     const center = centerOf(source), final = centerOf(rect);
     // Selve vinduet, med innholdet, åpner seg ut fra knappen: klippet til knappens form (aldri utenfor vinduet,
