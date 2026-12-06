@@ -479,7 +479,7 @@ function rhythmChart(seed: string, rows: number): Note[] {
     if (lane === previous && random("again") < 0.6) lane = (lane + 1 + Math.floor(random("shift") * 2)) % 3;
     const long = 2 + Math.floor(random("len") * 2);
     // Den første lange gaven kommer tidlig (rad 3), mens det ennå går sakte, så man rekker å lese «hold inne».
-    const len = row === 3 && rows > 8 ? 2 : row > 3 && row + long <= rows && random("long") < 0.14 ? long : 1;
+    const len = row === 3 && rows > 8 ? 2 : row > 3 && row + long <= rows && random("long") < 0.11 ? long : 1;
     notes.push({ lane, row, len });
     previous = lane; row += len;
   }

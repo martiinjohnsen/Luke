@@ -2337,3 +2337,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v420: Mørk modus: tallboksene dempet til halvparten av økningen i v418/v419. Cachen `luke-shell-2026-12-06-boxes-v420`.
 - v421: Mørk modus: «Maks x p»-merket ved konkurransene har litt lysere bunn og tydeligere kant. Cachen `luke-shell-2026-12-06-badge-v421`.
 - v422: Midten: «Velg 1–100»-boksen er fjernet; før valget står bare «Poeng i midten», midtstilt. Etter valget vises også «Ditt tall». Cachen `luke-shell-2026-12-06-middle-v422`.
+- v423: Rytme: lange «hold inne»-gaver kommer litt sjeldnere (sjanse per rad 14 % → 11 %, alle tider). Mulige poeng er uendret (telles per rad). Cachen `luke-shell-2026-12-06-rhythm-v423`.
