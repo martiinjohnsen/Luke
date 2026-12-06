@@ -277,7 +277,7 @@ export function NumberBlock({ door, calendar, readOnly = false, given, result = 
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="number" title="Velg et tall" badge={chosen === null && !closed ? scoring : null}>
+    <Section readOnly={readOnly} block="number" title="Velg et tall" badge={scoring}>
       <div className="number-game">
         {readOnly && <SummaryHeader block="number" points={score?.points} detail={result ? "" : undefined} />}
         {door.number?.prompt && <p className="competition-prompt">{door.number.prompt.trim() === "Skriv et tall!" ? "Velg et tall!" : door.number.prompt}</p>}
@@ -350,7 +350,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="challenge" title="Utfordring" badge={mine ? null : entryScoring(door, "challenge")}>
+    <Section readOnly={readOnly} block="challenge" title="Utfordring" badge={entryScoring(door, "challenge")}>
       <div className="challenge-game">
         {readOnly && <SummaryHeader block="challenge" detail={mine?.rank ? `Plass ${mine.rank} · ${entryScore(state, "challenge")?.points ?? 0} poeng` : mine?.scored ? `${entryScore(state, "challenge")?.points ?? 0} poeng` : "Ikke vurdert ennå"} />}
         {door.challenge?.title && <p className="competition-prompt">{door.challenge.title}</p>}
@@ -656,7 +656,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
     return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
   }
   return (
-    <Section readOnly={readOnly} block="memory" title="Memory">
+    <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}>
       <div ref={centerRef} className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="memory" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
@@ -760,7 +760,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <NotPlayed block="puzzle" />}</Section>;
     // Samme oppsett som når spillet er i gang (klokke, strek, instruks og knapp), så ingenting flytter seg når tiden starter.
     if (intro) return (
-      <Section block="puzzle" title="Puslespill">
+      <Section block="puzzle" title="Puslespill" badge={game.scoring}>
         <div ref={introRef} className="timed-quiz is-running">
           <GameHeader block="puzzle" running remaining={limit} used={null} over={false} />
           <progress className="timed-quiz-progress" max={limit} value={limit} aria-hidden="true" />
@@ -780,7 +780,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     return <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}><GameStart block="puzzle" limit={limit} scoring={game.scoring} onStart={startShuffled} centered busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
   }
   return (
-    <Section readOnly={readOnly} block="puzzle" title="Puslespill">
+    <Section readOnly={readOnly} block="puzzle" title="Puslespill" badge={game.scoring}>
       <div ref={centerRef} className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="puzzle" running={game.running} remaining={game.remaining} used={used ?? null} over={game.over} />
         {game.running && <progress className="timed-quiz-progress" max={limit} value={game.remaining} aria-hidden="true" />}
@@ -848,7 +848,7 @@ export function CollectBlock({ door, calendar, readOnly = false, given, result =
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={chosen === null && !closed ? { ...scoring, minus: 0 } : null}>
+    <Section readOnly={readOnly} block="collect" title="Poengsamling" badge={{ ...scoring, minus: 0 }}>
       <div className="number-game collect-game">
         {readOnly && <SummaryHeader block="collect" points={score?.points} detail={result ? "" : undefined} />}
         <div className="collect-boxes" role="radiogroup" aria-label="Velg en boks" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -973,7 +973,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   const resultText = result?.ok ? `Reaksjonstid: ${stopwatch((result.ms ?? 0) / 1000)}` : result?.reason === "early" ? "Tjuvstart! Du trykket før figurene kom." : result?.reason === "late" ? "Du trykket for sent." : "Feil figur, eller ingen trykk.";
   const rows = Math.ceil(count / columns);
   if (readOnly || mine) return (
-    <Section readOnly={readOnly} block="reaction" title="Reaksjonstid">
+    <Section readOnly={readOnly} block="reaction" title="Reaksjonstid" badge={scoring}>
       <div className="timed-quiz reaction-game">
         {readOnly ? <SummaryHeader block="reaction" points={score?.points} /> : <header className="timed-quiz-header"><strong><Icon name="bolt" size={16} />Reaksjonstid</strong></header>}
         {mine ? (
@@ -1000,7 +1000,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
     </Section>
   );
   return (
-    <Section block="reaction" title="Reaksjonstid">
+    <Section block="reaction" title="Reaksjonstid" badge={scoring}>
       <div className={`reaction-board is-${phase}`} onPointerDown={(event) => { if (event.target === event.currentTarget) tap(event, null); }}
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, aspectRatio: `${columns} / ${rows}` }} aria-live="off">
         {phase === "showing" && figures.map((card, index) => (
@@ -1070,7 +1070,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="steal" title="Del eller stjel" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+    <Section readOnly={readOnly} block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
       <div className="number-game steal-game">
         {readOnly && <SummaryHeader block="steal" points={score?.points} />}
         {!readOnly && (
@@ -1140,7 +1140,7 @@ export function EitherBlock({ door, calendar, readOnly = false, given, result = 
     </Section>
   );
   return (
-    <Section readOnly={readOnly} block="either" title="Enten eller" badge={chosen === null && !closed ? { ...scoring, minus: 0 } : null}>
+    <Section readOnly={readOnly} block="either" title="Enten eller" badge={{ ...scoring, minus: 0 }}>
       <div className="number-game either-game">
         {readOnly && <SummaryHeader block="either" points={score?.points} detail={result ? "" : undefined} />}
         {either.question.trim() && <p className="competition-prompt">{either.question}</p>}
@@ -1272,7 +1272,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
     return <Section block="whack" title="Treff nissen" badge={game.scoring}><GameStart block="whack" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
-    <Section readOnly={readOnly} block="whack" title="Treff nissen">
+    <Section readOnly={readOnly} block="whack" title="Treff nissen" badge={game.scoring}>
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="whack" running={game.running} remaining={shown_remaining} used={null} over={false} />
         {game.running && <GameTimeBar limit={limit} left={shown_remaining} />}
@@ -1347,7 +1347,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
     return <Section block="spot" title="Finn forskjellen" badge={game.scoring}><GameStart block="spot" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
-    <Section readOnly={readOnly} block="spot" title="Finn forskjellen">
+    <Section readOnly={readOnly} block="spot" title="Finn forskjellen" badge={game.scoring}>
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="spot" running={running && !found} remaining={left} used={used} over={over} />
         {running && !found && <progress className="timed-quiz-progress" max={limit} value={left} aria-hidden="true" />}
@@ -1614,7 +1614,7 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
       : value?.outcome === "won" ? (readOnly ? "Klarte alle fem rundene" : "Du klarte alle fem rundene!")
       : rounds === 0 ? (readOnly ? "Stakk av med en gang" : "Du stakk av med en gang") : `${readOnly ? "Stakk" : "Du stakk"} av etter ${rounds} ${rounds === 1 ? "runde" : "runder"}`;
     return (
-      <Section readOnly={readOnly} block={block} title={title}>
+      <Section readOnly={readOnly} block={block} title={title} badge={{ ...scoring, minus: 0 }}>
         <div className="timed-quiz">
           <GambleHeader block={block} round={null} />
           {entry ? (
@@ -1628,7 +1628,7 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
       </Section>
     );
   }
-  if (!gamble.loaded || (game && game.status !== "playing")) return <Section block={block} title={title}><p className="field-help" role="status">Laster …</p></Section>;
+  if (!gamble.loaded || (game && game.status !== "playing")) return <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}><p className="field-help" role="status">Laster …</p></Section>;
   if (!game) {
     const text = block === "luck"
       ? "Du starter med 0 poeng. Snu ett kort om gangen: gull gir flere poeng, rødt betyr at du taper alt. Sjansen blir mindre for hver runde. Stikk av med gevinsten når du vil."
@@ -1658,7 +1658,7 @@ export function GambleBlock({ block, door, calendar, readOnly = false, given }: 
   }
   const done = (apply: () => void) => { apply(); setInRound(false); setResumed(false); setLock(null); };
   return (
-    <Section block={block} title={title}>
+    <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}>
       <div ref={box} className={`timed-quiz gamble${inRound ? " is-running" : ""}`} style={inRound && lock ? { minHeight: lock } : undefined}>
         <GambleHeader block={block} round={round + 1} />
         {!inRound && (
@@ -1742,7 +1742,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
   );
   const outcome = result ? (result.partnerChoice === null || result.partnerChoice === chosen ? "draw" : result.points >= scoring.max ? "win" : "loss") : null;
   return (
-    <Section readOnly={readOnly} block="rps" title="Stein, saks, papir" badge={chosen === null ? { ...scoring, minus: 0 } : null}>
+    <Section readOnly={readOnly} block="rps" title="Stein, saks, papir" badge={{ ...scoring, minus: 0 }}>
       <div className="number-game steal-game rps-game">
         {readOnly && <SummaryHeader block="rps" points={score?.points} />}
         {!readOnly && (

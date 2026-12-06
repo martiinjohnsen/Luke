@@ -7,11 +7,17 @@ function scrollerOf(element: Element): HTMLElement {
   return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
 }
 const isPage = (scroll: HTMLElement) => scroll === document.scrollingElement || scroll === document.documentElement;
-/** Hvor elementet står i beholderen (endres ikke av rulling, bare av at innhold over vokser eller krymper). */
+/**
+ * Hvor elementet står i innholdet (endres ikke av rulling, bare av at innhold over vokser eller krymper).
+ * Måles mot et element som ruller sammen med innholdet, ikke mot scrollTop: på iPhone henger scrollTop etter under
+ * glidende rulling, og da trodde låsen at konkurransen flyttet seg og dro siden tilbake.
+ */
 function offsetIn(element: Element, scroll: HTMLElement) {
-  return element.getBoundingClientRect().top - (isPage(scroll) ? 0 : scroll.getBoundingClientRect().top) + scroll.scrollTop;
+  const reference = isPage(scroll) ? document.body
+    : [...scroll.children].find((child) => !/^(sticky|fixed)$/.test(getComputedStyle(child).position)) ?? null;
+  if (!reference) return element.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+  return element.getBoundingClientRect().top - reference.getBoundingClientRect().top;
 }
-
 /** Spillebrettene: alle har fast form (bredden bestemmer høyden), så de kan gjøres smalere til konkurransen får plass. */
 const BOARDS = ".puzzle-board, .memory-board, .whack-board, .rhythm-board, .tower-board, .punch-board, .ring-board, .reaction-board, .shell-table, .luck-cards, .spot-pair";
 /** Selve konkurransevinduet: alt i boksen unntatt overskriften over (ikon, navn, «Maks 100 p»). */
@@ -66,43 +72,39 @@ function place(box: HTMLElement, smooth: boolean, recheck = false) {
 export function centerCompetition(element: Element | null) {
   if (!element) return;
   const box = (element.closest(".competition-block") ?? element.closest(".door-quiz-player") ?? element) as HTMLElement;
-  setTimeout(() => place(box, true), 80);
-  for (const wait of [700, 1500, 2500, 4000]) setTimeout(() => place(box, wait < 2000, true), wait);
+  const timers = [setTimeout(() => place(box, true), 80)];
+  // Blar man selv (f.eks. ved siden av konkurransen), stoppes de senere sjekkene, så man ikke dras tilbake.
+  const stop = () => { timers.forEach(clearTimeout); window.removeEventListener("touchstart", stop); window.removeEventListener("wheel", stop); };
+  setTimeout(() => { window.addEventListener("touchstart", stop, { passive: true }); window.addEventListener("wheel", stop, { passive: true }); }, 60);
+  for (const wait of [700, 1500, 2500, 4000]) timers.push(setTimeout(() => place(box, wait < 2000, true), wait));
+  timers.push(setTimeout(stop, 4100));
 }
 
 /*
- * Når en konkurranse er ferdig: poengboksen rulles fram (6. des. 2026). Står brettet igjen (tårnet, nissen), midtstilles
- * hele vinduet fra tiden øverst til poengene; ellers bare poengboksen. «Kommentar fra …» under tas ikke med.
- * Ikke hvis en ny konkurranse er startet i mellomtiden (da skal man ikke dras vekk fra den).
+ * Når konkurransen er ferdig, krymper boksen synlig fra spillets størrelse til poengboksens (6. des. 2026),
+ * i stedet for at brettet bare forsvinner. Boksen holdes i spillets høyde til poengene er klare, og glir så ned.
  */
 const RESULT = ".quiz-result-message, .quiz-block-score";
-function showResult(box: HTMLElement) {
+function shrinkToResult(box: HTMLElement, from: number) {
+  if (reduced()) return;
   const started = Date.now();
-  let shown = false;
-  const attempt = () => {
-    if (!box.isConnected || competitionRunning()) return;
-    const results = box.querySelectorAll<HTMLElement>(RESULT);
-    const result = results[results.length - 1];
-    if (!result) { if (Date.now() - started < 8000) setTimeout(attempt, 250); return; }
-    const scroll = scrollerOf(box);
-    const page = isPage(scroll);
-    const view = page ? window.innerHeight : scroll.clientHeight;
-    const margin = page ? 72 : 10;
-    const top = page ? 0 : scroll.getBoundingClientRect().top;
-    const frame = result.closest<HTMLElement>(".timed-quiz");
-    const board = frame ? [...frame.querySelectorAll<HTMLElement>(BOARDS)].some((item) => item.getBoundingClientRect().height > 0) : false;
-    const end = result.getBoundingClientRect();
-    const start = board && frame ? frame.getBoundingClientRect().top : end.top;
-    const height = end.bottom - start;
-    // Allerede i syne: ingenting å gjøre.
-    if (start >= top + 2 && end.bottom <= top + view - 2) return;
-    // For høyt: poengene nederst i feltet (de er det viktigste).
-    const target = height + margin * 2 <= view ? start - top - (view - height) / 2 : end.bottom - top - view + margin;
-    scroll.scrollTo({ top: Math.max(0, scroll.scrollTop + target), behavior: reduced() ? "auto" : "smooth" });
-    // Poengene kan komme litt etter (regnes ut på tjeneren); sjekk én gang til.
-    if (!shown) { shown = true; setTimeout(attempt, 1400); }
+  const clear = () => { box.style.height = ""; box.style.overflow = ""; box.style.transition = ""; box.classList.remove("is-shrinking"); };
+  box.style.height = `${from}px`; box.style.overflow = "hidden"; box.style.transition = "";
+  const go = () => {
+    if (!box.isConnected) return;
+    // Ingen poengboks (f.eks. luka ble lukket, eller spillet fortsetter): slipp høyden uten animasjon.
+    if (!box.querySelector(RESULT)) { if (Date.now() - started < 4000) setTimeout(go, 100); else clear(); return; }
+    box.style.height = "auto";
+    const to = box.getBoundingClientRect().height;
+    box.style.height = `${from}px`;
+    if (Math.abs(to - from) < 8) { clear(); return; }
+    void box.offsetHeight;
+    box.classList.add("is-shrinking");
+    box.style.transition = "height 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
+    box.style.height = `${to}px`;
+    setTimeout(clear, 620);
   };
-  setTimeout(attempt, 350);
+  requestAnimationFrame(go);
 }
 
 /*
@@ -117,14 +119,14 @@ let active: HTMLElement | null = null;
 /** Pågår en konkurranse nå? */
 export function competitionRunning() { return !!active?.isConnected; }
 export function installCompetitionLock(): () => void {
-  let frame = 0, pending = 0, scroll: HTMLElement | null = null, anchor = 0;
+  let frame = 0, pending = 0, scroll: HTMLElement | null = null, anchor = 0, height = 0;
   const stopTouch = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
   function release() {
     cancelAnimationFrame(frame);
     const ended = active;
     if (active) { active.classList.remove("is-locked"); active.removeEventListener("touchmove", stopTouch); }
     active = null; scroll = null;
-    if (ended?.isConnected) showResult(ended);
+    if (ended?.isConnected && height > 0) shrinkToResult(ended, height);
   }
   function keep() {
     if (!active || !scroll) return;
@@ -132,6 +134,7 @@ export function installCompetitionLock(): () => void {
     const now = offsetIn(active, scroll);
     if (Math.abs(now - anchor) >= 1) scroll.scrollTop += now - anchor;
     anchor = now;
+    height = active.getBoundingClientRect().height;
     frame = requestAnimationFrame(keep);
   }
   function hold(element: HTMLElement) {
@@ -141,6 +144,7 @@ export function installCompetitionLock(): () => void {
     element.addEventListener("touchmove", stopTouch, { passive: false });
     scroll = scrollerOf(element);
     anchor = offsetIn(element, scroll);
+    height = element.getBoundingClientRect().height;
     frame = requestAnimationFrame(keep);
   }
   function check() {

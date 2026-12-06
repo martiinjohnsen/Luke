@@ -61,16 +61,13 @@ export function DoorQuizPlayer({
     else segments.push({ group, seconds: question.timeLimit, items: [{ index: position + offset, question }] });
   });
   const scoring = quizScoring(questions);
-  const plainDone = segments.every((segment) => segment.group || segment.items.every(({ index, question }) => answers[questionKey(door.day, index, question)]));
-  const anyAnswered = segments.some((segment) => segment.items.some(({ index, question }) => answers[questionKey(door.day, index, question)]));
-  // Poengboksen står alltid ved overskriften (til man har begynt).
-  const showBadge = segments.some((segment) => segment.group) ? !anyAnswered : !plainDone;
+  // Poengboksen står alltid ved overskriften, også mens man spiller og etterpå (som i de andre konkurransene).
   return (
     <section className="door-quiz-player">
       {!readOnly && <h3 className="competition-heading">
         <CompetitionMarks questions={questions} />
         <span>{questions.every((question) => question.sentence) ? (questions.some((question) => question.letters) ? "Ordgåte" : "Setningsgåte") : "Quiz"}</span>
-        {showBadge && <ScoreBadge scoring={scoring} />}
+        <ScoreBadge scoring={scoring} />
       </h3>}
       {segments.map((segment, part) => segment.group ? (
         <TimedSection

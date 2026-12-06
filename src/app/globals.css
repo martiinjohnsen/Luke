@@ -11661,3 +11661,8 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .quiz-play-options:has(> :nth-child(7)) { gap: 5px; }
 .quiz-play-options:has(> :nth-child(7)) > .quiz-play-option { min-height: 34px; padding: 6px 10px; border-radius: 10px; }
 .quiz-play-options:has(> :nth-child(7)) > .quiz-play-option > .answer-letter { min-width: 22px; height: 22px; font-size: 13px; }
+
+/* Konkurransen er ferdig: boksen krymper til poengboksen, og poengene glir inn (se shrinkToResult). */
+.is-shrinking :is(.quiz-result-message, .quiz-block-score) { animation: result-in 0.5s ease both; }
+@keyframes result-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .is-shrinking :is(.quiz-result-message, .quiz-block-score) { animation: none; } }

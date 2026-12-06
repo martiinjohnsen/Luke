@@ -244,7 +244,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   // I oversikten (også eieren): det ferdige tårnet når det er lagret.
   const showBoard = readOnly ? !!finalStack && view.length > 1 : (!finished || view.length > 1);
   return (
-    <Section readOnly={readOnly} block="tower" title="Tårn">
+    <Section readOnly={readOnly} block="tower" title="Tårn" badge={game.scoring}>
       <div className={`timed-quiz${playing ? " is-running" : ""}`}>
         <GameHeader block="tower" running={false} remaining={0} used={null} over={false} />
         {showBoard && (
@@ -356,7 +356,7 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
   const count = game.done?.value.count ?? hits;
   const hit = active && performance.now() - hitAt < 140;
   return (
-    <Section readOnly={readOnly} block="punch" title="Slå nissen">
+    <Section readOnly={readOnly} block="punch" title="Slå nissen" badge={game.scoring}>
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="punch" running={game.running} remaining={Math.max(0, limit - Math.max(0, play))} used={null} over={false} />
         {game.running && <GameTimeBar limit={limit} left={Math.max(0, limit - Math.max(0, play))} />}
@@ -447,7 +447,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const share = Math.min(1, Math.max(0, limit - Math.max(0, t)) / limit), inner = 2 * Math.PI * 68;
   const showBoard = !readOnly && game.running;
   return (
-    <Section readOnly={readOnly} block="ring" title="Trykk">
+    <Section readOnly={readOnly} block="ring" title="Trykk" badge={game.scoring}>
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="ring" running={game.running} remaining={Math.max(0, limit - Math.max(0, t))} used={null} over={false} />
         {game.running && <GameTimeBar limit={limit} left={Math.max(0, limit - Math.max(0, t))} />}
@@ -615,7 +615,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const showBoard = !readOnly && running;
   const remaining = limit - Math.max(0, playTime());
   return (
-    <Section readOnly={readOnly} block="rhythm" title="Rytme">
+    <Section readOnly={readOnly} block="rhythm" title="Rytme" badge={game.scoring}>
       <div className={`timed-quiz${game.running ? " is-running" : ""}`}>
         <GameHeader block="rhythm" running={game.running} remaining={Math.max(0, Math.min(limit, remaining))} used={null} over={false} />
         {game.running && <GameTimeBar limit={limit} left={Math.max(0, Math.min(limit, remaining))} />}
