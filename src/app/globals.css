@@ -11732,3 +11732,5 @@ html[data-theme="dark"] :is(.participants-content, .greeting-inbox-content) { bo
 @keyframes tick-pop { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
 @keyframes door-opened-pop { 0% { scale: 1; } 35% { scale: 1.06; } 70% { scale: .98; } 100% { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .recipient-door-cell.just-opened > *, .recipient-door-cell.just-opened .door-status > svg { animation: none !important; } }
+/* Luka er ute av kalenderen (åpen i vinduet) til vinduet har landet i den igjen. */
+.recipient-door-cell.is-out { visibility: hidden; }

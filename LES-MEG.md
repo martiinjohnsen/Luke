@@ -2370,4 +2370,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v453: Ingen treg start lenger: åpne bruker MORPH_EASE (rask start), lukke CLOSE_EASE (rask start, rolig nok slutt til å lande før spretten). Knappekopien strekkes bare litt (maks 1,25) og bare helt i starten ved åpning (tones ut på ca. 26 % av tiden), og kommer bare til syne de siste 30 % ved lukking.
 - v454: Ved lukking er den ekte knappen eller luka skjult (opacity-animasjon som går tilbake av seg selv) til vinduet har landet; da fjernes kopien og den ekte vises i samme bilde.
 - v455: Lukking er åpningen baklengs: vinduet trekker seg litt ut (1,03), går inn mot knappen og klippes til knappens form, tones ut de siste 22 %, mens knappekopien kommer fra 1,12 ned på plass den siste fjerdedelen (480 ms, speilet kurve). Knappekopien ved åpning vokser maks 1,12.
+- v456: Luka er borte fra kalenderen (.recipient-door-cell.is-out, visibility: hidden) mens den åpnes og er åpen; når vinduet lukkes, holdes den skjult av lukkeanimasjonen til vinduet har landet.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

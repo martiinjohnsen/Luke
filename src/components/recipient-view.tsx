@@ -445,7 +445,7 @@ export function RecipientView({
         <div className="recipient-door-grid">
           {shuffledDoors(calendar.doors,calendar.id)
             .map((door) => (
-              <div className={`recipient-door-cell${fresh === door.day ? " just-opened" : ""}`} key={door.day}>
+              <div className={`recipient-door-cell${fresh === door.day ? " just-opened" : ""}${!reducedMotion() && (day === door.day || transitionDay === door.day) ? " is-out" : ""}`} key={door.day}>
               <button
                 aria-label={`${door.day}. desember${door.day > limit ? ", låst" : shownOpen(door.day) ? ", allerede åpnet" : ", åpne luke"}`}
                 data-day={door.day}
