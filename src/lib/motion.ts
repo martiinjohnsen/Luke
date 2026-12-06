@@ -115,7 +115,8 @@ const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).bord
 /** Utklipp som viser et vindu i størrelsen `w`×`h` midt i elementet (`rect`), med runde hjørner. */
 const windowClip = (rect: Box, width: number, height: number, radius: number) =>
   `inset(${(rect.height - height) / 2}px ${(rect.width - width) / 2}px round ${radius}px)`;
-const fullClip = (radius: number) => `inset(-40px round ${radius + 40}px)`;
+/** Hele vinduet med skyggen (skyggen rekker ca. 125 px ut; kuttes den, blir det et felt rundt vinduet). */
+const fullClip = (radius: number) => `inset(-180px round ${radius + 180}px)`;
 /** Er knappen bredere eller høyere enn vinduet, strekkes vinduet bare så mye som trengs i den retningen. */
 const stretchFor = (rect: Box, target: Box) => ({ x: Math.max(1, target.width / rect.width), y: Math.max(1, target.height / rect.height) });
 
@@ -271,14 +272,14 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1, clipPath: fullClip(radiusOf(dialog)) },
           { transform: "translate(0px, 0px) scale(1.03, 1.03)", offset: 0.22 },
           // Helt synlig til den nesten er inne i knappen (farten øker mot slutten, så 90 % av tiden er ca. 80 % av veien).
-          { opacity: 1, offset: 0.96 },
+          { opacity: 1, offset: 0.985 },
           { transform: move, opacity: 0, clipPath: windowClip(rect, target.width / stretch.x, target.height / stretch.y, radiusOf(hidden!)) },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
         // Knappen kommer til syne den siste fjerdedelen, fra litt større ned på plass (åpningen baklengs).
         const grow = Math.min(1.06, rect.width / target.width), growY = Math.min(1.06, rect.height / target.height);
         copy?.animate([
           { transform: `scale(${grow}, ${growY})`, opacity: 0 },
-          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.9 },
+          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.94 },
           { transform: "scale(1, 1)", opacity: 1 },
         ], { duration, easing: "linear", fill: "forwards" });
         ghost.style.transformOrigin = "50% 50%";
