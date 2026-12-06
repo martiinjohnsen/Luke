@@ -128,14 +128,19 @@ function solid(color: string) {
  * fra knappen til vinduet og tilbake, så den aldri strekkes eller får skarpe hjørner. Innholdet tones inn og ut over den.
  * `top`: i øverste lag (over et åpent vindu), der nettleseren støtter det.
  */
-function morphFrame(dialog: HTMLElement, box: Box, top: boolean): HTMLElement {
+/** Utseendet til vinduet (leses mens det er på siden; etter at det er fjernet, har det ingen stil). */
+type Look = { background: string; image: string; border: string; radius: number };
+function lookOf(dialog: HTMLElement): Look {
   const style = getComputedStyle(dialog);
+  return { background: solid(style.backgroundColor), image: style.backgroundImage, border: `${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor}`, radius: parseFloat(style.borderTopLeftRadius) || 20 };
+}
+function morphFrame(look: Look, box: Box, top: boolean): HTMLElement {
   const frame = document.createElement("div");
   frame.setAttribute("data-motion-ghost", "");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = `position:fixed;inset:auto;margin:0;padding:0;box-sizing:border-box;pointer-events:none;z-index:2147483000;`
     + `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;`
-    + `background-color:${solid(style.backgroundColor)};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
+    + `background-color:${look.background};background-image:${look.image};border:${look.border};border-radius:${look.radius}px;`
     // Tett farge, ingen uskarphet: rammen ligger over vinduet, og uskarphet ville gjort innholdet under uskarpt.
     + `box-shadow:0 18px 60px #24152f26;overflow:hidden;`;
   document.body.appendChild(frame);
@@ -182,7 +187,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const duration = 540;
     const radius = radiusOf(dialog), buttonRadius = Math.max(12, radiusOf(from));
     // Rammen ligger over vinduet (øverste lag) til vinduet er tonet fram.
-    const frame = morphFrame(dialog, source, true);
+    const frame = morphFrame(lookOf(dialog), source, true);
     // Form og størrelse følger fartskurven; synligheten går på vanlig tid, så rammen og vinduet alltid dekker sammen.
     frame.animate([
       boxFrame(source, buttonRadius),
@@ -240,6 +245,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
   const backdropStyle = { background: backdrop.backgroundColor, filter: backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter") };
   const scrolls = Array.from(dialog.querySelectorAll<HTMLElement>(".dialog-scroll")).map((node) => node.scrollTop);
   const ghost = quietClone(dialog);
+  const look = lookOf(dialog);
   // Kopien legges rett på siden (så ingen forelder klipper eller flytter den), i en usynlig ramme med
   // kalenderens temaklasser, så den får samme farger.
   const palette = dialog.closest(".calendar-palette");
@@ -293,9 +299,9 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       if (target) {
         // Åpningen baklengs: innholdet tones bort, og en ramme med vinduets farge og runde hjørner går litt ut,
         // så inn til knappens form og plass (bredde, høyde og hjørner endres direkte, ingenting strekkes).
-        const box = morphFrame(dialog, rect, false);
+        const box = morphFrame(look, rect, false);
         frame.insertBefore(box, ghost);
-        const radius = radiusOf(dialog), buttonRadius = Math.max(12, radiusOf(hidden!));
+        const radius = look.radius, buttonRadius = Math.max(12, radiusOf(hidden!));
         animation = box.animate([
           boxFrame(rect, radius),
           { ...boxFrame(scaled(rect, 1.02), radius), offset: 0.22 },
