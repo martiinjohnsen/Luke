@@ -270,7 +270,10 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     const hidden = target && button instanceof HTMLElement ? button : null;
     const copy = hidden ? buttonCopy(hidden) : null;
     // Den ekte knappen (eller luka) er borte til vinduet har landet; går tilbake av seg selv om noe skulle feile.
-    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: EXIT_MS + 700 });
+    // Den ekte knappen (eller luka) er skjult nøyaktig like lenge som lukkingen varer, så den er tilbake i det vinduet
+    // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
+    const closeDuration = target ? 480 : EXIT_MS;
+    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
     let finished = false;
     const done = () => {
       if (finished) return;
@@ -286,7 +289,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT, fill: "forwards" }).finished.then(done, done);
         return;
       }
-      const duration = target ? 480 : EXIT_MS;
+      const duration = closeDuration;
       let animation: Animation;
       if (target) {
         // Åpningen baklengs: vinduet med innholdet lukker seg inn til knappens form og glir dit (tett hele veien),
