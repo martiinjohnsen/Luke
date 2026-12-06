@@ -71,6 +71,41 @@ export function centerCompetition(element: Element | null) {
 }
 
 /*
+ * Når en konkurranse er ferdig: poengboksen rulles fram (6. des. 2026). Står brettet igjen (tårnet, nissen), midtstilles
+ * hele vinduet fra tiden øverst til poengene; ellers bare poengboksen. «Kommentar fra …» under tas ikke med.
+ * Ikke hvis en ny konkurranse er startet i mellomtiden (da skal man ikke dras vekk fra den).
+ */
+const RESULT = ".quiz-result-message, .quiz-block-score";
+function showResult(box: HTMLElement) {
+  const started = Date.now();
+  let shown = false;
+  const attempt = () => {
+    if (!box.isConnected || competitionRunning()) return;
+    const results = box.querySelectorAll<HTMLElement>(RESULT);
+    const result = results[results.length - 1];
+    if (!result) { if (Date.now() - started < 8000) setTimeout(attempt, 250); return; }
+    const scroll = scrollerOf(box);
+    const page = isPage(scroll);
+    const view = page ? window.innerHeight : scroll.clientHeight;
+    const margin = page ? 72 : 10;
+    const top = page ? 0 : scroll.getBoundingClientRect().top;
+    const frame = result.closest<HTMLElement>(".timed-quiz");
+    const board = frame ? [...frame.querySelectorAll<HTMLElement>(BOARDS)].some((item) => item.getBoundingClientRect().height > 0) : false;
+    const end = result.getBoundingClientRect();
+    const start = board && frame ? frame.getBoundingClientRect().top : end.top;
+    const height = end.bottom - start;
+    // Allerede i syne: ingenting å gjøre.
+    if (start >= top + 2 && end.bottom <= top + view - 2) return;
+    // For høyt: poengene nederst i feltet (de er det viktigste).
+    const target = height + margin * 2 <= view ? start - top - (view - height) / 2 : end.bottom - top - view + margin;
+    scroll.scrollTo({ top: Math.max(0, scroll.scrollTop + target), behavior: reduced() ? "auto" : "smooth" });
+    // Poengene kan komme litt etter (regnes ut på tjeneren); sjekk én gang til.
+    if (!shown) { shown = true; setTimeout(attempt, 1400); }
+  };
+  setTimeout(attempt, 350);
+}
+
+/*
  * Lås mens en konkurranse pågår (6. desember 2026: «Slå nissen» og «Reaksjonstid» flyttet seg midt i spillet, så trykk bommet).
  * - Berøring som starter inne i konkurransevinduet ruller ikke siden (rulling ved siden av vinduet virker som før).
  * - Vokser eller krymper innhold over (deltakere, lagkamp, reaksjoner som lastes på nytt), rulles feltet like mye,
@@ -86,8 +121,10 @@ export function installCompetitionLock(): () => void {
   const stopTouch = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
   function release() {
     cancelAnimationFrame(frame);
+    const ended = active;
     if (active) { active.classList.remove("is-locked"); active.removeEventListener("touchmove", stopTouch); }
     active = null; scroll = null;
+    if (ended?.isConnected) showResult(ended);
   }
   function keep() {
     if (!active || !scroll) return;

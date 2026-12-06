@@ -21,7 +21,7 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claim.sub','ab000000-0000-4000-8000-000000000003',true);
 do $$ begin
-  perform public.submit_luke_entry('ng-test',1,'tower','{"count":15}');
+  perform public.submit_luke_entry('ng-test',1,'tower','{"count":15,"best":40}');
   perform public.submit_luke_entry('ng-test',1,'punch','{"count":25}');
   -- For høye tall avvises ikke (resultatet skal aldri gå tapt), men settes ned til grensen.
   perform public.submit_luke_entry('ng-test',1,'rhythm','{"count":5000}');
@@ -29,6 +29,8 @@ end $$;
 reset role;
 do $$ begin
   assert (select (value->>'count')::integer from public.luke_entries where calendar_id='ng-test' and user_id='ab000000-0000-4000-8000-000000000003' and day=1 and block='rhythm')=public.luke_rhythm_possible(30),'Rhythm results are capped at the possible';
+  -- Beste kombo lagres (fra 202612060009), aldri over antallet.
+  assert (select coalesce(value->>'best','15') from public.luke_entries where calendar_id='ng-test' and user_id='ab000000-0000-4000-8000-000000000003' and day=1 and block='tower')='15','Best combo is stored and capped at the count';
 end $$;
 insert into public.luke_entries(calendar_id,user_id,day,block,value) values
   ('ng-test','ab000000-0000-4000-8000-000000000002',2,'bid','{"bid":50}'),('ng-test','ab000000-0000-4000-8000-000000000003',2,'bid','{"bid":30}'),

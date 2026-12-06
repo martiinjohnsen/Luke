@@ -7893,6 +7893,11 @@ input[type="radio"] {
   color: var(--primary-dark);
   text-align: left;
 }
+.result-combo {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 2px 0 0 !important;
+}
 .quiz-result-status {
   font-size: 13px;
   line-height: 1.5;

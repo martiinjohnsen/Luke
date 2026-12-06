@@ -61,15 +61,10 @@ function useGameTouch(active: boolean, board: React.RefObject<HTMLElement | null
   }, [active, board]);
 }
 const Countdown = GameCountdown;
-/** Resultatet. Når spillet nettopp ble ferdig (brettet forsvant), holdes resultatet i syne i stedet for at siden hopper videre. */
-function Result({ text, score, fresh = false }: { text: string; score: Parameters<typeof ScoreLine>[0]["score"]; fresh?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!fresh) return;
-    const box = ref.current?.getBoundingClientRect();
-    if (box && (box.top < 80 || box.bottom > window.innerHeight - 40)) ref.current?.scrollIntoView({ block: "center", behavior: "auto" });
-  }, [fresh]);
-  return <div ref={ref} className="quiz-result-message is-right" role="status"><p className="quiz-result-status">{text}</p><ScoreLine score={score} /></div>;
+/** Resultatet, med beste kombo der spillet har det. Rulles fram når spillet er ferdig (se showResult i center-competition.ts). */
+function Result({ text, score, best }: { text: string; score: Parameters<typeof ScoreLine>[0]["score"]; best?: number }) {
+  return <div className="quiz-result-message is-right" role="status"><p className="quiz-result-status">{text}</p>
+    {best !== undefined && <p className="result-combo">Beste kombo: {best}</p>}<ScoreLine score={score} /></div>;
 }
 /** Starter spillet eller viser «Ikke spilt» i oversikten. Kalles som funksjon, så boksen (Section) blir den samme når spillet starter og kan rulles fram. */
 function notStarted(block: GameBlock, game: ReturnType<typeof useTimedGame>, limit: number, readOnly: boolean) {
@@ -166,7 +161,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const [falling, setFalling] = useState<Falling[]>([]);
   const [over, setOver] = useState(false), [perfect, setPerfect] = useState(0), [combo, setCombo] = useState(0);
   const moveStart = useRef(performance.now());
-  const sent = useRef(false);
+  const sent = useRef(false), best = useRef(0);
   const board = useRef<HTMLDivElement>(null);
   // Det ferdige tårnet blir stående etter spillet (som nissen i «Slå nissen»); lagres på enheten så det også vises senere.
   const towerKey = `luke:tower:${calendar.id}:${door.day}`;
@@ -207,7 +202,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     const size = axis === "x" ? top.w : top.d;
     const now = performance.now(), color = layerColor(count + 1);
     const centered = Math.abs(delta) < 0.033 * size + 0.008;
-    if (centered) { delta = 0; setPerfect(now); setCombo((value) => value + 1); } else setCombo(0);
+    if (centered) { delta = 0; setPerfect(now); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; }); } else setCombo(0);
     const y = count * LAYER;
     const placed: Slab = axis === "x" ? { ...base, x: top.x + delta } : { ...base, z: top.z + delta };
     const rx = placed.x + placed.w / 2, rz = placed.z + placed.d / 2, whole = Math.min(placed.w, placed.d);
@@ -216,7 +211,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
       setFalling((list) => [...list, { slab: { ...placed, rx, rz, whole }, y, born: now, color, behind: delta < 0 }]);
       setOver(true); sent.current = true; keepTower(stack);
       const built = stack;
-      setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0).then(() => shareTower(built)), FALL * 1000);
+      setTimeout(() => void game.finish({ count, best: best.current }, 0, count > 0 ? game.scoring.max : 0).then(() => shareTower(built)), FALL * 1000);
       return;
     }
     const start = (axis === "x" ? top.x : top.z), lo = Math.max(start, start + delta), hi = Math.min(start + size, start + delta + size);
@@ -270,7 +265,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
             {waiting && <Countdown value={Math.ceil((moveStart.current - performance.now()) / 1000)} />}
           </div>
         )}
-        {(game.done || readOnly) && <Result fresh={!readOnly && stack.length > 1} text={`${readOnly ? "Bygde" : "Du bygde"} et tårn på ${result} ${result === 1 ? "gave" : "gaver"}`} score={entryScore(game.state, "tower")} />}
+        {(game.done || readOnly) && <Result best={game.done?.value.best} text={`${readOnly ? "Bygde" : "Du bygde"} et tårn på ${result} ${result === 1 ? "gave" : "gaver"}`} score={entryScore(game.state, "tower")} />}
         <EntryNote note={door.tower} sender={calendar.sender} show={!readOnly && !!game.done} />
         <GameFailure game={game} />
       </div>
@@ -386,14 +381,14 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
 const RING_HIT = 12, RING_OVER = 26;
 /** Julekula ligger litt innenfor midten av feltet, så den med hetta ser midtstilt ut. */
 const BAUBLE_R = 100;
-type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
+type RingState = { line: number; dir: 1 | -1; ball: number; turns: number; hits: number; tries: number; combo: number; best: number; flash: { at: number; ok: boolean; angle: number } | null; frameAt: number };
 /** Ny ball: lenger unna jo fortere streken går, aldri helt inntil (snittet er det tjeneren regner med). */
 function nextBall(line: number, dir: 1 | -1, turns: number) { return line + dir * ringDistance(turns) * (0.85 + Math.random() * 0.3); }
 export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const limit = door.ring!.timeLimit;
   // Nedtelling, spilletid og et lite opphold før resultatet.
   const game = useTimedGame(calendar, door, "ring", limit + LEAD + GAME_END, readOnly, given);
-  const state = useRef<RingState>({ line: -90, dir: 1, ball: nextBall(-90, 1, 0), turns: 0, hits: 0, tries: 0, combo: 0, flash: null, frameAt: 0 });
+  const state = useRef<RingState>({ line: -90, dir: 1, ball: nextBall(-90, 1, 0), turns: 0, hits: 0, tries: 0, combo: 0, best: 0, flash: null, frameAt: 0 });
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const hits = game.session?.moves ?? 0, misses = game.session?.misses ?? 0;
@@ -403,7 +398,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const live = () => { const t = play(); return t >= 0 && t < limit; };
   function judge(ok: boolean) {
     const s = state.current;
-    s.tries++; if (ok) { s.hits++; s.combo++; } else s.combo = 0;
+    s.tries++; if (ok) { s.hits++; s.combo++; s.best = Math.max(s.best, s.combo); } else s.combo = 0;
     s.flash = { at: performance.now(), ok, angle: s.ball };
     s.dir = (s.dir === 1 ? -1 : 1); s.turns++;
     s.ball = nextBall(s.line, s.dir, s.turns);
@@ -431,7 +426,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
     arcRef.current?.setAttribute("stroke-dasharray", `${(circle * left).toFixed(1)} ${circle.toFixed(1)}`);
   });
   useGameTouch(game.running, board);
-  useAutoFinish(game, readOnly, () => void game.finish({ count: state.current.hits, tries: state.current.tries }, 0, relativePoints(game.scoring.max, state.current.hits, ringPossible(limit))));
+  useAutoFinish(game, readOnly, () => void game.finish({ count: state.current.hits, tries: state.current.tries, best: state.current.best }, 0, relativePoints(game.scoring.max, state.current.hits, ringPossible(limit))));
   function tap(event: React.PointerEvent) {
     event.preventDefault();
     if (!game.running || !live()) return;
@@ -483,7 +478,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
             {game.running && <Countdown value={Math.ceil(-t)} />}
           </div>
         )}
-        {game.done ? <Result fresh={!readOnly && s.tries > 0} text={`${readOnly ? "Traff" : "Du traff"} ${done?.count ?? 0} av ${ringPossible(limit)} mulige`} score={entryScore(game.state, "ring")} />
+        {game.done ? <Result best={done?.best} text={`${readOnly ? "Traff" : "Du traff"} ${done?.count ?? 0} av ${ringPossible(limit)} mulige`} score={entryScore(game.state, "ring")} />
           : !game.running && <p className="field-help" role="status">Sender …</p>}
         <EntryNote note={door.ring} sender={calendar.sender} show={!readOnly && !!game.done} />
         <GameFailure game={game} />
@@ -558,7 +553,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const notes = useMemo(() => rhythmChart(`${calendar.id}:${door.day}:rhythm`, rows), [calendar.id, door.day, rows]);
   const judged = useRef(new Map<number, "hit" | "miss">());
   const holds = useRef(new Map<number, number>());
-  const score = useRef(0);
+  const score = useRef(0), best = useRef(0);
   const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [pressed, setPressed] = useState<number[]>([]), [shown, setShown] = useState(0);
   const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
   const splashId = useRef(0);
@@ -575,7 +570,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const hit = (index: number, points: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
-    game.saveProgress({ moves: score.current }); splash(notes[index].lane); setCombo((value) => value + 1);
+    game.saveProgress({ moves: score.current }); splash(notes[index].lane); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; });
   };
   const miss = (index: number) => {
     judged.current.set(index, "miss"); setCombo(0);
@@ -600,7 +595,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
     if (released) syncHolding();
   });
   useGameTouch(running, board);
-  useAutoFinish(game, readOnly, () => void game.finish({ count: score.current }, 0, relativePoints(game.scoring.max, score.current, rhythmPossible(limit))));
+  useAutoFinish(game, readOnly, () => void game.finish({ count: score.current, best: best.current }, 0, relativePoints(game.scoring.max, score.current, rhythmPossible(limit))));
   function press(lane: number, pointer: number) {
     if (!running) return;
     setPressed((list) => list.includes(lane) ? list : [...list, lane]);
@@ -650,7 +645,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
             </div>
           </div>
         )}
-        {game.done ? <Result fresh={!readOnly && judged.current.size > 0} text={`${readOnly ? "Traff" : "Du traff"} ${game.done.value.count ?? 0} av ${rhythmPossible(limit)} mulige`} score={entryScore(game.state, "rhythm")} />
+        {game.done ? <Result best={game.done.value.best} text={`${readOnly ? "Traff" : "Du traff"} ${game.done.value.count ?? 0} av ${rhythmPossible(limit)} mulige`} score={entryScore(game.state, "rhythm")} />
           : !game.running && <p className="field-help" role="status">Sender …</p>}
         <EntryNote note={door.rhythm} sender={calendar.sender} show={!readOnly && !!game.done} />
         <GameFailure game={game} />
