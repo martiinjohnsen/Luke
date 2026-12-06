@@ -2333,3 +2333,4 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v416: Mørk modus: alle tallsirkler og tellerbobler (antall igjen på «Legg til ting», «x av 24 klare», «1 ny», «Ny», filtertall, gjennomgangstall) har samme farge, handlingsfargen litt lysere enn før, med hvitt tall. Cachen `luke-shell-2026-12-06-badges-v416`.
 - v417: Mørk modus: tekstfeltene dempet igjen (halvveis mellom før og v414): bunnen nesten som flaten, kanten litt svakere. Cachen `luke-shell-2026-12-06-fields-v417`.
 - v418: Mørk modus: innholdsboksene i kalenderoppsummeringen (tekster, bilder, spørsmål …) er en smule lysere med litt tydeligere kant. Cachen `luke-shell-2026-12-06-summary-v418`.
+- v419: Mørk modus: samme litt tydeligere bunn og kant på alle tallboksene (nøkkeltall og utmerkelser i resultatene, «Dine resultater»). Cachen `luke-shell-2026-12-06-boxes-v419`.
