@@ -301,7 +301,13 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.45, easing: "ease-in", fill: "forwards" });
         }
       }
-      shade.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
+      // Fargen og uskarpheten tones gradvis ned til null (å tone ut et uskarpt lag med opacity blinker av og til).
+      const blur = backdropStyle.filter && backdropStyle.filter !== "none" ? backdropStyle.filter : "blur(0px)";
+      shade.animate([
+        { backgroundColor: backdropStyle.background, backdropFilter: blur },
+        { backgroundColor: backdropStyle.background, backdropFilter: blur, offset: 0.75 },
+        { backgroundColor: "rgba(0, 0, 0, 0)", backdropFilter: "blur(0px)" },
+      ], { duration, easing: "linear", fill: "forwards" });
       animation.finished.then(done, done);
     } catch { done(); }
   });
