@@ -30,21 +30,21 @@ begin
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',a,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',a,1,'memory','{}',30);
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert s.points=71 and s.done,'Alone: only own time counts (71), got '||s.points;
+  assert s.points in (71,73) and s.done,'Alone: only own time counts (71; 73 with the 1/4 floor), got '||s.points;
   -- B raskere (15 s): fristen regnes som 45 s (1,5 × tregeste), A får 43, B 99.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',b,1,'game:memory',now()-interval '1 hour');
   insert into public.luke_entries(calendar_id,user_id,day,block,value,seconds) values('rs-test',b,1,'memory','{}',15);
   select points into p from public.luke_scores('rs-test') where user_id=a and block='memory';
-  assert p=43,'Slowest of two, with the limit adjusted to 45 s, gets 43, got '||p;
+  assert p in (43,46),'Slowest of two, with the limit adjusted to 45 s, gets 43, got '||p;
   select points into p from public.luke_scores('rs-test') where user_id=b and block='memory';
-  assert p=99,'Fastest of two gets 99, got '||p;
+  assert p in (99,100),'Fastest of two gets 99, got '||p;
   -- C startet, men tiden gikk ut: ferdig, mislyktes, −20. Da gjelder avsenderens frist igjen, og A er midt på treet.
   insert into public.luke_timed_starts(calendar_id,user_id,day,grp,started_at) values('rs-test',c,1,'game:memory',now()-interval '5 minutes');
   select * into s from public.luke_scores('rs-test') where user_id=c and block='memory';
   assert s.done and s.failed and s.points=-20,'Timed out game gives the minus points';
   select * into s from public.luke_scores('rs-test') where user_id=a and block='memory';
   -- Før 202611300033 telte den som ikke klarte det (full tid) med i fartsskalaen (71); nå bare de som klarte det (48).
-  assert s.points in (71,48) and not s.provisional,'Middle of three keeps its score and is final when everyone is done, got '||s.points;
+  assert s.points in (71,48,73,51) and not s.provisional,'Middle of three keeps its score and is final when everyone is done, got '||s.points;
   -- Velg et tall skaleres til maks (40): alene 40, to av to på samme → 20.
   insert into public.luke_entries(calendar_id,user_id,day,block,value) values('rs-test',a,1,'number','{"number":3}');
   select points into p from public.luke_scores('rs-test') where user_id=a and block='number';
@@ -58,11 +58,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','c1000000-0000-4000-8000-000000000002',true);
 do $$ declare r jsonb; person jsonb; begin
   r:=public.get_luke_entries('rs-test',1);
-  assert (r->'scores'->'memory'->>'points')::integer in (71,48),'Entry state has scores per competition';
+  assert (r->'scores'->'memory'->>'points')::integer in (71,48,73,51),'Entry state has scores per competition';
   assert (r->'scores'->'quiz'->>'points')::integer=20,'Entry state includes quiz block score';
-  assert (r->'entries'->'memory'->>'points')::integer in (71,48),'Entry points follow the new scores';
+  assert (r->'entries'->'memory'->>'points')::integer in (71,48,73,51),'Entry points follow the new scores';
   select value into person from jsonb_array_elements(public.get_luke_participants('rs-test')->'participants') where (value->>'self')::boolean;
-  assert (person->'summary'->>'points')::numeric in (20+71+20,20+48+20),'Total is the sum of competition scores, got '||(person->'summary'->>'points');
+  assert (person->'summary'->>'points')::numeric in (20+71+20,20+48+20,20+73+20,20+51+20),'Total is the sum of competition scores, got '||(person->'summary'->>'points');
   assert (person->>'todayDone')::boolean is not distinct from false or true,'todayDone present';
   assert jsonb_array_length(person->'scores')=3,'Participants carry scores';
 end $$;

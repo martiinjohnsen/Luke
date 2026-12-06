@@ -35,8 +35,8 @@ insert into public.luke_entries(calendar_id,user_id,day,block,value) values
   ('ng-test','ab000000-0000-4000-8000-000000000002',3,'bid','{"bid":20}'),('ng-test','ab000000-0000-4000-8000-000000000003',3,'bid','{"bid":20}');
 do $$ declare s jsonb; begin
   select jsonb_object_agg(right(user_id::text,1)||':'||day||':'||block,points) into s from public.luke_scores('ng-test');
-  assert (s->>'2:1:tower')::integer=100 and (s->>'3:1:tower')::integer=50,'Tower: share of the best height: '||s::text;
-  assert (s->>'2:1:punch')::integer=100 and (s->>'3:1:punch')::integer=25,'Punch: share of the most hits: '||s::text;
+  assert (s->>'2:1:tower')::integer=100 and (s->>'3:1:tower')::integer=63,'Tower: 1/4 at the bottom, max for the best, straight line between: '||s::text;
+  assert (s->>'2:1:punch')::integer=100 and (s->>'3:1:punch')::integer=44,'Punch: 1/4 at the bottom, max for the best: '||s::text;
   assert (s->>'2:1:ring')::integer=100,'Ring: all possible hits give max: '||s::text;
   assert (s->>'2:1:rhythm')::integer=50,'Rhythm: share of the possible notes (124 on 30 s): '||s::text;
   assert (s->>'2:2:bid')::integer=100 and (s->>'3:2:bid')::integer=-30 and (s->>'4:2:bid')::integer=0,'Bid: highest wins the pot, the others lose their bid: '||s::text;
@@ -59,13 +59,15 @@ do $$ begin
   assert (select count(distinct grp) from public.luke_bid_groups('ng-test',3))=2 and (select count(distinct grp) from public.luke_bid_groups('ng-test',2))=1,'Groups of two, or everyone together';
 end $$;
 -- Tårn: bunnen er det dårligste resultatet uten ekstremt lave. 2 (ekstremt lavt), 10, 12, 14, 15, 30: bunnen er 10.
+-- Median 13; de rett over vanlig nivå får mye (15 gir 77), toppen (30) maks, bunnen og det ekstremt lave 1/4.
 insert into auth.users(id,email,email_confirmed_at) select ('ab000000-0000-4000-8000-00000000001'||g)::uuid,'ngt'||g||'@example.invalid',now() from generate_series(1,4) g;
 insert into public.luke_members(calendar_id,user_id,joined_at) select 'ng-test',('ab000000-0000-4000-8000-00000000001'||g)::uuid,'2020-11-01' from generate_series(1,4) g;
 insert into public.luke_entries(calendar_id,user_id,day,block,value) select 'ng-test',('ab000000-0000-4000-8000-00000000001'||g)::uuid,1,'tower',jsonb_build_object('count',case when g=4 then 2 else 8+2*g end) from generate_series(1,4) g;
 do $$ declare s jsonb; begin
   select jsonb_object_agg(user_id::text,points) into s from public.luke_scores('ng-test',1) where block='tower';
-  assert (s->>'ab000000-0000-4000-8000-000000000002')::integer=100 and (s->>'ab000000-0000-4000-8000-000000000003')::integer=25
-    and (s->>'ab000000-0000-4000-8000-000000000011')::integer=0 and (s->>'ab000000-0000-4000-8000-000000000014')::integer=0,'Tower: from the worst (without outliers) to the best: '||s::text;
+  assert (s->>'ab000000-0000-4000-8000-000000000002')::integer=100 and (s->>'ab000000-0000-4000-8000-000000000003')::integer=77
+    and (s->>'ab000000-0000-4000-8000-000000000012')::integer=43 and (s->>'ab000000-0000-4000-8000-000000000013')::integer=67
+    and (s->>'ab000000-0000-4000-8000-000000000011')::integer=25 and (s->>'ab000000-0000-4000-8000-000000000014')::integer=25,'Tower: worst 1/4 (also extremely low), best max, S-curve around the median between: '||s::text;
 end $$;
 -- Utfordring sendt inn etter at dagen er over: kan sendes, eieren kan gi poeng, og poengene teller.
 update public.luke_calendars set document=jsonb_set(document,'{doors}',(document->'doors')||jsonb_build_array(jsonb_build_object('day',5,'kind','message','title','','body','',

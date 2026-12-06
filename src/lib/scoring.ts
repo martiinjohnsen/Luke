@@ -74,7 +74,7 @@ export function stealPoints(max: number, mine: StealChoice, other: StealChoice) 
   return other === "steal" ? Math.round(max / 3) : 0;
 }
 /** Reaksjonstid: 170 ms eller raskere gir full fart, 750 ms eller tregere gir bunnen (0,2). Samme som tjeneren. */
-export function reactionPerformance(ms: number) { return 0.2 + 0.8 * Math.min(1, Math.max(0, (0.75 - ms / 1000) / 0.58)); }
+export function reactionPerformance(ms: number) { return 0.25 + 0.75 * Math.min(1, Math.max(0, (0.75 - ms / 1000) / 0.58)); }
 /** Poengsamling: boksens verdi (skalert til maks) hvis man er alene om boksen, ellers 0. */
 export function collectPoints(scoring: Scoring, boxes: Record<string, number>, box: number) {
   return (boxes[String(box)] ?? 0) === 1 ? Math.round(scoring.max * box / 100) : 0;
@@ -92,7 +92,7 @@ export function speedShare(seconds: number, limit: number): number {
   const rest = Math.max(0, (x - 0.1) / 0.9);
   return (1 + Math.cos(Math.PI * Math.pow(rest, 1.1))) / 2;
 }
-export function timedPerformance(seconds: number, limit: number) { return 0.2 + 0.8 * speedShare(seconds, limit); }
+export function timedPerformance(seconds: number, limit: number) { return 0.25 + 0.75 * speedShare(seconds, limit); }
 /** Quiz og setnings-/ordgåte på tid: man trenger tid til å lese og svare, så de første sekundene (opptil 3, høyst 15 % av fristen) er gratis. Samme som tjeneren. */
 export function quizGrace(limit: number) { return Math.min(3, 0.15 * limit); }
 /** Quiz: riktig svar gir alltid minst halvparten; resten faller rett med tiden (samme som tjeneren). */
@@ -101,7 +101,7 @@ export function quizTimedPerformance(seconds: number, limit: number) { const gra
 export function competitionPoints(scoring: Scoring, performance: number, failShare: number, rank: number | null = null): number {
   if (performance <= 0) return Math.round(-scoring.minus * failShare);
   // Plasseringen endrer egen score med høyst ±10 %, aldri over maks og aldri under bunnen på 20 %.
-  const blend = rank === null ? performance : Math.max(Math.min(performance, 0.2), Math.min(1, performance * (1 + 0.1 * (2 * rank - 1))));
+  const blend = rank === null ? performance : Math.max(Math.min(performance, 0.25), Math.min(1, performance * (1 + 0.1 * (2 * rank - 1))));
   return Math.round(scoring.max * blend - scoring.minus * failShare);
 }
 /** «Velg et tall»: 100 minus andelen som valgte samme tall; har alle valgt likt, deles 100 på antallet. Skaleres til maks. */

@@ -11,14 +11,14 @@ test("time curve: fast is near max, slow never below the floor when completed", 
   assert.equal(Math.round(speedShare(60, 60) * 1000), 0);
   assert.equal(competitionPoints(full, timedPerformance(5, 20), 0), 96);
   assert.equal(competitionPoints(full, timedPerformance(1, 10), 0), 100);
-  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0), 71);
-  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0, 0), 64);
-  assert.equal(competitionPoints(full, timedPerformance(18, 20), 0), 23);
-  assert.equal(competitionPoints(full, timedPerformance(20, 20), 0), 20);
+  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0), 73);
+  assert.equal(competitionPoints(full, timedPerformance(30, 60), 0, 0), 66);
+  assert.equal(competitionPoints(full, timedPerformance(18, 20), 0), 28);
+  assert.equal(competitionPoints(full, timedPerformance(20, 20), 0), 25);
 });
 
 test("max points scale the score, and minus points apply to failures", () => {
-  assert.equal(competitionPoints({ max: 40, minus: 0 }, timedPerformance(30, 60), 0), 28);
+  assert.equal(competitionPoints({ max: 40, minus: 0 }, timedPerformance(30, 60), 0), 29);
   assert.equal(competitionPoints({ max: 100, minus: 30 }, 0, 1), -30);
   assert.equal(competitionPoints({ max: 50, minus: 10 }, 0.5, 0.5), 20);
 });
@@ -27,7 +27,7 @@ test("rank blending lifts the best and lowers the worst, but keeps the floor", (
   const slow = timedPerformance(35, 60), fast = timedPerformance(25, 60);
   assert.ok(competitionPoints(full, fast, 0, 1) > competitionPoints(full, fast, 0));
   assert.ok(competitionPoints(full, slow, 0, 0) < competitionPoints(full, slow, 0));
-  assert.ok(competitionPoints(full, timedPerformance(60, 60), 0, 0) >= 20);
+  assert.ok(competitionPoints(full, timedPerformance(60, 60), 0, 0) >= 25);
 });
 
 test("number pick share: alone 100, split when everyone picks the same, otherwise inverse share", () => {
@@ -84,9 +84,9 @@ test("daily trends: today's points and places climbed since yesterday", async ()
 test("reaction speed and collect boxes", async () => {
   const { reactionPerformance, collectPoints } = await import("../src/lib/scoring.ts");
   assert.equal(reactionPerformance(170), 1);
-  assert.equal(Math.round(reactionPerformance(250) * 100), 89);
-  assert.equal(Math.round(reactionPerformance(400) * 100), 68);
-  assert.equal(reactionPerformance(750), 0.2);
+  assert.equal(Math.round(reactionPerformance(250) * 100), 90);
+  assert.equal(Math.round(reactionPerformance(400) * 100), 70);
+  assert.equal(reactionPerformance(750), 0.25);
   assert.equal(collectPoints({ max: 100, minus: 0 }, { 80: 1, 90: 2 }, 80), 80);
   assert.equal(collectPoints({ max: 100, minus: 0 }, { 80: 1, 90: 2 }, 90), 0);
   assert.equal(collectPoints({ max: 50, minus: 0 }, { 80: 1 }, 80), 40);
