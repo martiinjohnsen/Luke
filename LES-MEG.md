@@ -2396,4 +2396,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v479: Fjernede elementer som skal glø bort (sammenfolding, rader i lister) bruker det fjernede elementet selv (ghostAt), ikke en kopi; React er ferdig med det. Gjøres stille: inert, aria-hidden, uten id-er, iframe/video/lyd tas ut. Kopien av lange lister kostet to bilder i starten.
 - v480: motion-busy settes allerede ved pointerdown på [aria-expanded] (calmGlass 900 ms), så omtegningen når glasset slås av skjer før animasjonen starter; målt 60 bilder/s både ut og inn på Personer.
 - v481: Ved lukking skjules den ekte knappen/luka nøyaktig like lenge som lukkingen (closeDuration), ikke EXIT_MS + 700; på mobil kom «ferdig» fra animasjonen sent, så luka var borte mens den skiftet farge.
+- v482: Ved lukking tones platen bort 92–100 % og knappekopien inn 90–100 %, så vinduet går helt inn i knappen før det forsvinner.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
