@@ -51,24 +51,6 @@ export function bump(element: Element | null | undefined, delay = 0) {
 
 /* ---------------- Vinduer: fra knappen og tilbake ---------------- */
 
-/** transform-verdier som legger elementet (med sin egen transform fra CSS) over `target`. */
-function transformTo(element: HTMLElement, target: Box) {
-  const base = getComputedStyle(element).transform;
-  const now = element.getBoundingClientRect();
-  const previous = element.style.transform;
-  element.style.transform = "none";
-  const layout = element.getBoundingClientRect();
-  element.style.transform = previous;
-  const baseText = base && base !== "none" ? ` ${base}` : "";
-  const layoutCenter = centerOf(layout), visual = centerOf(now), goal = centerOf(target);
-  const shift = { x: visual.x - layoutCenter.x, y: visual.y - layoutCenter.y };
-  const sx = Math.max(0.02, target.width / Math.max(1, now.width)), sy = Math.max(0.02, target.height / Math.max(1, now.height));
-  const tx = goal.x - layoutCenter.x - sx * shift.x, ty = goal.y - layoutCenter.y - sy * shift.y;
-  return {
-    start: `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})${baseText}`,
-    end: `translate(0px, 0px) scale(1, 1)${baseText}`,
-  };
-}
 const scaled = (box: Box, factor: number): Box => ({
   left: box.left + (box.width * (1 - factor)) / 2,
   top: box.top + (box.height * (1 - factor)) / 2,
@@ -132,6 +114,23 @@ function lookOf(dialog: HTMLElement): Look {
   return { background: solid(style.backgroundColor), radius: parseFloat(style.borderTopLeftRadius) || 20 };
 }
 
+/**
+ * Hvor langt vinduets egen CSS-transform (f.eks. translate(-50%, -50%)) flytter midten. Animasjonene bruker de
+ * egne egenskapene translate og scale, så vinduets transform virker hele tiden (også om vinduet blir høyere
+ * mens innholdet lastes; med faste piksler hoppet vinduet på slutten).
+ */
+function baseShift(element: HTMLElement) {
+  const now = element.getBoundingClientRect();
+  const previous = element.style.transform;
+  element.style.transform = "none";
+  const layout = element.getBoundingClientRect();
+  element.style.transform = previous;
+  return { x: centerOf(now).x - centerOf(layout).x, y: centerOf(now).y - centerOf(layout).y };
+}
+/** translate/scale som gir midten flyttet `offset` fra der den ender, med størrelse `size`. */
+const place = (shift: { x: number; y: number }, size: number, offset = { x: 0, y: 0 }) =>
+  ({ translate: `${offset.x - (size - 1) * shift.x}px ${offset.y - (size - 1) * shift.y}px`, scale: String(size) });
+
 export type DialogEnter = "origin" | "zoom";
 /**
  * Vinduet åpnes. Fra en knapp: knappen vokser litt og tones over i en ramme som vokser fra knappens form til
@@ -151,13 +150,12 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
   try {
     if (!source || !(from instanceof HTMLElement)) {
       const duration = enter === "zoom" ? 560 : ENTER_MS;
-      const start = transformTo(dialog, scaled(rect, enter === "zoom" ? 0.55 : 0.9)).start;
-      const pop = transformTo(dialog, scaled(rect, 1.015)).start, end = transformTo(dialog, rect).end;
+      const shift = baseShift(dialog);
       dialog.animate([
-        { transform: start, transformOrigin: "50% 50%", opacity: 0 },
+        { ...place(shift, enter === "zoom" ? 0.55 : 0.9), transformOrigin: "50% 50%", opacity: 0 },
         { opacity: 1, offset: 0.35 },
-        { transform: pop, transformOrigin: "50% 50%", offset: 0.75 },
-        { transform: end, transformOrigin: "50% 50%", opacity: 1 },
+        { ...place(shift, 1.015), transformOrigin: "50% 50%", offset: 0.75 },
+        { ...place(shift, 1), transformOrigin: "50% 50%", opacity: 1 },
       ], { duration, easing: MORPH_EASE });
       for (const child of Array.from(dialog.children)) {
         if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
@@ -170,8 +168,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const center = centerOf(source), final = centerOf(rect);
     // Selve vinduet, med innholdet, åpner seg ut fra knappen: klippet til knappens form (aldri utenfor vinduet,
     // så hjørnene alltid er runde) og flyttet dit knappen står. Ingenting strekkes.
-    const at = transformTo(dialog, { left: center.x - rect.width / 2, top: center.y - rect.height / 2, width: rect.width, height: rect.height }).start;
-    const pop = transformTo(dialog, scaled(rect, 1.02)).start, end = transformTo(dialog, rect).end;
+    const shift = baseShift(dialog);
     // Chrome klipper også vinduets ::backdrop, så den skjules mens vinduet beveger seg, og en lik bakgrunn
     // (samme farge og uskarphet, med en gang) dekker hele skjermen. De byttes i samme bilde.
     const backdrop = getComputedStyle(dialog, "::backdrop");
@@ -194,9 +191,9 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       for (const name of ["background-color", "backdrop-filter", "-webkit-backdrop-filter", "box-shadow", "will-change"]) dialog.style.removeProperty(name);
     };
     const animation = dialog.animate([
-      { transform: at, transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width, source.height, Math.max(12, radiusOf(from))) },
-      { transform: pop, transformOrigin: "50% 50%", offset: 0.72 },
-      { transform: end, transformOrigin: "50% 50%", clipPath: `inset(0px round ${look.radius}px)` },
+      { ...place(shift, 1, { x: center.x - final.x, y: center.y - final.y }), transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width, source.height, Math.max(12, radiusOf(from))) },
+      { ...place(shift, 1.02), transformOrigin: "50% 50%", offset: 0.72 },
+      { ...place(shift, 1), transformOrigin: "50% 50%", clipPath: `inset(0px round ${look.radius}px)` },
     ], { duration, easing: MORPH_EASE });
     animation.finished.then(settle, settle);
     setTimeout(settle, duration + 200);
