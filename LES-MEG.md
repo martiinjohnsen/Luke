@@ -2410,4 +2410,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v493: Rader som kommer én etter én: avstanden er min(38 ms, 420 ms / antall), så også lange lister (39 personer i Svar dag for dag) er på plass på under et halvt sekund, i rekkefølge.
 - v494: Utfolding/sammenfolding av lange lister animerer høyden til 80 px forbi skjermkanten (bunnkanten synes ikke og hopper ikke på slutten). bump hopper over elementer i [data-no-bump]; luka som venter på fargeskiftet første gang har data-no-bump, så den spretter bare én gang (ved fargeskiftet), ikke også når vinduet lander.
 - v495: Åpning fra knapp 420 ms (før 520). Vinduer som åpnes mens et annet vindu er åpent (f.eks. «Start oppgaven?» i en luke, bekreftelser), får ingen åpnings- eller lukkeanimasjon (data-motion-stacked); kopien med bakgrunn som krympet inn i startknappen ga flash når en konkurranse startet.
+- v496: Rytme: lange gaver kan trykkes opptil 0,75 rad for sent (HOLD_LATE, vanlige 0,46) og slippes opptil en halv rad før slutten (HOLD_EARLY) og teller fortsatt som klart.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

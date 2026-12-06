@@ -490,6 +490,8 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
 /* ---------------- Rytme ---------------- */
 type Note = { lane: number; row: number; len: number };
 const WINDOW = 0.46, ROW = 92, HIT = 352, HEIGHT = 400;
+/** Lange gaver er snillere: de kan trykkes litt senere og slippes litt før slutten (i rader). */
+const HOLD_LATE = 0.75, HOLD_EARLY = 0.5;
 const LANE_COLORS = ["#c0505a", "#e0ad45", "#5b7fb0"];
 /** Brikkene: én per rad (aldri to ved siden av hverandre), noen lange. Samme for alle den dagen. */
 function rhythmChart(seed: string, rows: number): Note[] {
@@ -590,7 +592,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
       if (judged.current.has(index)) return;
       if (holds.current.has(index)) {
         if (p >= note.row + note.len) { holds.current.delete(index); hit(index, note.len); released = true; }
-      } else if (p > note.row + 1 + WINDOW) miss(index);
+      } else if (p > note.row + 1 + (note.len > 1 ? HOLD_LATE : WINDOW)) miss(index);
     });
     if (released) syncHolding();
   });
@@ -600,7 +602,8 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
     if (!running) return;
     setPressed((list) => list.includes(lane) ? list : [...list, lane]);
     const p = rhythmProgress(playTime(), limit);
-    const index = notes.findIndex((note, i) => note.lane === lane && !judged.current.has(i) && !holds.current.has(i) && Math.abs(note.row + 1 - p) <= WINDOW);
+    const index = notes.findIndex((note, i) => note.lane === lane && !judged.current.has(i) && !holds.current.has(i)
+      && note.row + 1 - p <= WINDOW && p - (note.row + 1) <= (note.len > 1 ? Math.min(HOLD_LATE, note.len - 1) : WINDOW));
     if (index < 0) return;
     if (notes[index].len === 1) hit(index, 1);
     else { holds.current.set(index, pointer); noteElement(index)?.setAttribute("clip-path", `url(#${clip})`); syncHolding(); }
@@ -608,7 +611,14 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   function release(lane: number, pointer: number) {
     setPressed((list) => list.filter((item) => item !== lane));
     let changed = false;
-    for (const [index, owner] of holds.current) if (owner === pointer) { holds.current.delete(index); miss(index); changed = true; }
+    const p = rhythmProgress(playTime(), limit);
+    for (const [index, owner] of holds.current) if (owner === pointer) {
+      holds.current.delete(index);
+      // Sluppet litt før slutten av gaven: teller som klart.
+      const note = notes[index];
+      if (p >= note.row + note.len - HOLD_EARLY) hit(index, note.len); else miss(index);
+      changed = true;
+    }
     if (changed) syncHolding();
   }
   if (!game.done && game.startedAt === null) return notStarted("rhythm", game, limit, readOnly);
