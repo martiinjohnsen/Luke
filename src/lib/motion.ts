@@ -95,8 +95,6 @@ function pinTo(element: HTMLElement, rect: Box) {
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
 const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
-/** Åpning fra en knapp: roligere start, så man ser at vinduet vokser ut av knappen (ikke bare kommer fra midten). */
-const OPEN_EASE = "cubic-bezier(0.55, 0, 0.25, 1)";
 /** Åpningen baklengs (speilet kurve). */
 const CLOSE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
@@ -168,52 +166,54 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       }
       return;
     }
-    const duration = 560;
+    // Lukkingen baklengs: en tett ramme i vinduets farge vokser ut av knappen (henger fast i den til den er helt ute,
+    // litt for langt og tilbake), knappen tones over i rammen i starten, og innholdet kommer når rammen er nesten full.
+    const duration = 520;
     const look = lookOf(dialog);
-    const center = centerOf(source), final = centerOf(rect);
-    // Selve vinduet, med innholdet, åpner seg ut fra knappen: klippet til knappens form (aldri utenfor vinduet,
-    // så hjørnene alltid er runde) og flyttet dit knappen står. Ingenting strekkes.
-    const shift = baseShift(dialog);
-    const START = 0.82;
-    // Chrome klipper også vinduets ::backdrop, så den skjules mens vinduet beveger seg, og en lik bakgrunn
-    // (samme farge og uskarphet, med en gang) dekker hele skjermen. De byttes i samme bilde.
+    const style = getComputedStyle(dialog);
     const backdrop = getComputedStyle(dialog, "::backdrop");
     const blur = backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter");
+    // Vinduets egen bakgrunn (::backdrop) ligger i øverste lag over rammen, så den skjules mens rammen vokser;
+    // en lik bakgrunn (samme farge og uskarphet, med en gang) står under rammen. De byttes i samme bilde.
     const shade = document.createElement("div");
     shade.setAttribute("data-motion-ghost", "");
     shade.setAttribute("aria-hidden", "true");
     shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdrop.backgroundColor};${blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""}`;
-    document.body.appendChild(shade);
+    const buttonRadius = Math.max(12, radiusOf(from)) * 1.2;
+    const plate = document.createElement("div");
+    plate.setAttribute("data-motion-ghost", "");
+    plate.setAttribute("aria-hidden", "true");
+    plate.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:2147483000;box-sizing:border-box;background:${look.background};`
+      + `border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
+      + `left:${source.left}px;top:${source.top}px;width:${source.width}px;height:${source.height}px;border-radius:${buttonRadius}px`;
+    document.body.append(shade, plate);
     dialog.classList.add("motion-opening");
-    // Tett vindu uten egen uskarphet og skygge mens det beveger seg (glass ser gjennomsiktig ut, og skyggen kuttes av klippet).
+    // Vinduet er tett (ingen glass) og skjult til rammen er nesten full; så tones det inn oppå rammen (samme farge,
+    // så bare innholdet synes å komme fram).
     dialog.style.backgroundColor = look.background;
     dialog.style.setProperty("backdrop-filter", "none");
     dialog.style.setProperty("-webkit-backdrop-filter", "none");
     dialog.style.boxShadow = "none";
-    dialog.style.willChange = "transform, clip-path";
     const settle = () => {
       dialog.classList.remove("motion-opening");
       shade.remove();
-      for (const name of ["background-color", "backdrop-filter", "-webkit-backdrop-filter", "box-shadow", "will-change"]) dialog.style.removeProperty(name);
+      plate.remove();
+      for (const name of ["background-color", "backdrop-filter", "-webkit-backdrop-filter", "box-shadow"]) dialog.style.removeProperty(name);
     };
-    const animation = dialog.animate([
-      // Innholdet vokser også (fra 82 %), men mindre enn vinduet; klippet er regnet om så vinduet starter nøyaktig som knappen.
-      { ...place(shift, START, { x: center.x - final.x, y: center.y - final.y }), transformOrigin: "50% 50%", clipPath: windowClip(rect, source.width / START, source.height / START, Math.max(12, radiusOf(from)) / START) },
-      { ...place(shift, 1.02), transformOrigin: "50% 50%", offset: 0.72 },
-      { ...place(shift, 1), transformOrigin: "50% 50%", clipPath: `inset(0px round ${look.radius}px)` },
-    ], { duration, easing: OPEN_EASE });
-    animation.finished.then(settle, settle);
+    const over = scaled(rect, 1.02);
+    const box = (b: Box, radius: number) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${radius}px` });
+    plate.animate([
+      box(source, buttonRadius),
+      { ...box(over, look.radius), offset: 0.8 },
+      box(rect, look.radius),
+    ], { duration, easing: CLOSE_EASE, fill: "forwards" }).finished.then(settle, settle);
     setTimeout(settle, duration + 200);
-    // Selve knappen vokser bare litt i starten og tones over i rammen.
+    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.78 }, { opacity: 1 }], { duration, easing: "linear" });
+    // Selve knappen tones over i rammen helt i starten (lukkingen baklengs).
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
     if (copy) {
-      const center = centerOf(source), final = centerOf(rect);
-      const grow = Math.min(1.12, rect.width / source.width), growY = Math.min(1.12, rect.height / source.height);
-      copy.animate([
-        { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        { transform: `translate(${(final.x - center.x) * 0.12}px, ${(final.y - center.y) * 0.12}px) scale(${grow}, ${growY})`, opacity: 0 },
-      ], { duration: duration * 0.26, easing: "ease-out", fill: "forwards" }).finished.then(remove(copy), remove(copy));
+      copy.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" }).finished.then(remove(copy), remove(copy));
       setTimeout(remove(copy), duration + 300);
     }
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
@@ -312,9 +312,11 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           + `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${look.radius}px`;
         frame.insertBefore(plate, ghost);
         const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
+        // Platen går litt lenger inn enn knappen (suges inn), og knappen spretter ut til sin størrelse.
+        const inner = scaled(target, 0.92);
         plate.animate([
           { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius: `${look.radius}px` },
-          { left: `${target.left}px`, top: `${target.top}px`, width: `${target.width}px`, height: `${target.height}px`, borderRadius: `${buttonRadius}px` },
+          { left: `${inner.left}px`, top: `${inner.top}px`, width: `${inner.width}px`, height: `${inner.height}px`, borderRadius: `${buttonRadius}px` },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
         // Platen er synlig mens den trengs, og tones bort mens knappen tones inn (glassknapper og luker er delvis
         // gjennomsiktige, så en plate under ville skinne gjennom).
@@ -326,7 +328,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
         // Innholdet tones bort mot slutten (platen under har samme farge), og knappen tones inn over platen.
         ghost.animate([{ opacity: 1 }, { opacity: 1, offset: 0.22 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
-        copy?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration, easing: "linear", fill: "forwards" });
+        copy?.animate([{ opacity: 0, transform: "scale(0.92)" }, { opacity: 0, transform: "scale(0.92)", offset: 0.9 }, { opacity: 1, transform: "scale(1)" }], { duration, easing: "linear", fill: "forwards" });
         bump(hidden, duration - 10);
       } else {
         animation = ghost.animate([
