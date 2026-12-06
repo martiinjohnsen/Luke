@@ -98,9 +98,6 @@ const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 /** Åpningen baklengs (speilet kurve). */
 const CLOSE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
-/** Klipp som viser et vindu på `width`×`height` midt i elementet, med runde hjørner; aldri utenfor elementet. */
-const windowClip = (rect: Box, width: number, height: number, radius: number) =>
-  `inset(${Math.max(0, (rect.height - height) / 2)}px ${Math.max(0, (rect.width - width) / 2)}px round ${Math.max(14, radius) * 1.2}px)`;
 
 /** Vinduets farge, men tett (glass er delvis gjennomsiktig og trenger uskarpheten bak seg). */
 function solid(color: string) {
@@ -299,35 +296,26 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       const duration = closeDuration;
       let animation: Animation;
       if (target) {
-        // Åpningen baklengs: vinduet med innholdet lukker seg inn til knappens form og glir dit (tett hele veien),
-        // og blir til knappen helt på slutten.
-        const from = centerOf(rect), to = centerOf(target);
-        ghost.style.backgroundColor = look.background;
-        ghost.style.transformOrigin = "50% 50%";
-        // En plate i vinduets farge under kopien går fra vinduets til knappens størrelse og form, så overgangen
-        // fyller hele knappen også når knappen er bredere enn vinduet.
+        // Åpningen baklengs: innholdet står stille og tones bort tidlig, og en tett plate i vinduets farge går litt ut
+        // og så inn i knappen (litt lenger inn enn knappen), før knappen spretter ut til sin størrelse.
+        ghost.style.background = "none";
+        ghost.style.borderColor = "transparent";
         const plate = document.createElement("div");
         plate.setAttribute("data-motion-ghost", "");
-        plate.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:2147483000;background:${look.background};`
-          + `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${look.radius}px`;
+        plate.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:2147483000;box-sizing:border-box;background:${look.background};`
+          + `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${look.radius}px;will-change:left,top,width,height`;
         frame.insertBefore(plate, ghost);
         const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
-        // Platen går litt lenger inn enn knappen (suges inn), og knappen spretter ut til sin størrelse.
-        const inner = scaled(target, 0.92);
-        plate.animate([
-          { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius: `${look.radius}px` },
-          { left: `${inner.left}px`, top: `${inner.top}px`, width: `${inner.width}px`, height: `${inner.height}px`, borderRadius: `${buttonRadius}px` },
+        const inner = scaled(target, 0.92), over = scaled(rect, 1.02);
+        const box = (b: Box, radius: number) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${radius}px` });
+        animation = plate.animate([
+          box(rect, look.radius),
+          { ...box(over, look.radius), offset: 0.2 },
+          box(inner, buttonRadius),
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
-        // Platen er synlig mens den trengs, og tones bort mens knappen tones inn (glassknapper og luker er delvis
-        // gjennomsiktige, så en plate under ville skinne gjennom).
+        // Platen tones bort helt på slutten mens knappen tones inn (glassknapper og luker er delvis gjennomsiktige).
         plate.animate([{ opacity: 1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
-        animation = ghost.animate([
-          { transform: "translate(0px, 0px) scale(1)", clipPath: `inset(0px round ${look.radius}px)` },
-          { transform: "translate(0px, 0px) scale(1.02)", offset: 0.2 },
-          { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(1)`, clipPath: windowClip(rect, target.width, target.height, Math.max(12, radiusOf(hidden!))) },
-        ], { duration, easing: CLOSE_EASE, fill: "forwards" });
-        // Innholdet tones bort mot slutten (platen under har samme farge), og knappen tones inn over platen.
-        ghost.animate([{ opacity: 1 }, { opacity: 1, offset: 0.22 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
+        ghost.animate([{ opacity: 1 }, { opacity: 0, offset: 0.22 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
         copy?.animate([{ opacity: 0, transform: "scale(0.92)" }, { opacity: 0, transform: "scale(0.92)", offset: 0.9 }, { opacity: 1, transform: "scale(1)" }], { duration, easing: "linear", fill: "forwards" });
         bump(hidden, duration - 10);
       } else {
