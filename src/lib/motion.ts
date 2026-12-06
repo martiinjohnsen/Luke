@@ -303,11 +303,12 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         frame.insertBefore(plate, ghost);
         const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
         plate.animate([
-          { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius: `${look.radius}px`, opacity: 0 },
-          { opacity: 0, offset: 0.3 },
-          { opacity: 1, offset: 0.5 },
-          { left: `${target.left}px`, top: `${target.top}px`, width: `${target.width}px`, height: `${target.height}px`, borderRadius: `${buttonRadius}px`, opacity: 1 },
+          { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, borderRadius: `${look.radius}px` },
+          { left: `${target.left}px`, top: `${target.top}px`, width: `${target.width}px`, height: `${target.height}px`, borderRadius: `${buttonRadius}px` },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
+        // Platen er synlig mens den trengs, og tones bort mens knappen tones inn (glassknapper og luker er delvis
+        // gjennomsiktige, så en plate under ville skinne gjennom).
+        plate.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.45 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
         animation = ghost.animate([
           { transform: "translate(0px, 0px) scale(1)", clipPath: `inset(0px round ${look.radius}px)` },
           { transform: "translate(0px, 0px) scale(1.02)", offset: 0.2 },

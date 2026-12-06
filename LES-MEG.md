@@ -2390,4 +2390,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v473: Åpningsanimasjonene bruker de egne CSS-egenskapene translate og scale (place/baseShift), ikke transform med faste piksler, så vinduets translate(-50%, -50%) virker hele tiden; Oversikt hoppet ca. 45 px på slutten fordi den ble høyere mens innholdet lastet. transformTo er fjernet.
 - v474: Ved lukking ligger en plate i vinduets farge under kopien og går fra vinduets til knappens størrelse og form (left/top/width/height/radius), så overgangen fyller hele knappen også når knappen er bredere enn vinduet (klippet kan ikke gå utenfor vinduet).
 - v475: Ved lukking tones innholdet i vinduskopien bort 62–86 % (platen under har samme farge), og knappekopien tones inn 80–100 %.
+- v476: Platen ved lukking tones bort 80–100 % mens knappekopien tones inn (glassknapper og luker er delvis gjennomsiktige; platen skinte gjennom og gjorde luka hvit et øyeblikk).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
