@@ -470,6 +470,12 @@ export function installMotion(): () => void {
     if (target) lastTrigger = { element: target, at: performance.now() };
   };
   document.addEventListener("click", click, true);
+  // Glasset gjøres skarpt allerede når man trykker ned på en knapp som folder ut eller inn: byttet koster et par bilder,
+  // og da er det gjort før selve animasjonen starter (når man slipper).
+  const press = (event: Event) => {
+    if ((event.target as Element | null)?.closest?.("[aria-expanded]") && !reducedMotion()) calmGlass(900);
+  };
+  document.addEventListener("pointerdown", press, true);
 
   const known = new WeakSet<Element>();
   const register = (root: Element) => {
@@ -544,5 +550,5 @@ export function installMotion(): () => void {
     ghosts.slice(60).forEach((ghost) => ghost.remove());
   });
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
-  return () => { observer.disconnect(); document.removeEventListener("click", click, true); };
+  return () => { observer.disconnect(); document.removeEventListener("click", click, true); document.removeEventListener("pointerdown", press, true); };
 }
