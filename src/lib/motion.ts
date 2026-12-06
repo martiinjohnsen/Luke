@@ -313,7 +313,9 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
           { transform: "translate(0px, 0px) scale(1.02)", offset: 0.2 },
           { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(1)`, clipPath: windowClip(rect, target.width, target.height, Math.max(12, radiusOf(hidden!))) },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
-        copy?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.82 }, { opacity: 1 }], { duration, easing: "linear", fill: "forwards" });
+        // Innholdet tones bort mot slutten (platen under har samme farge), og knappen tones inn over platen.
+        ghost.animate([{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0, offset: 0.86 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
+        copy?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], { duration, easing: "linear", fill: "forwards" });
         bump(hidden, duration - 10);
       } else {
         animation = ghost.animate([
