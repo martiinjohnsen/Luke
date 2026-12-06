@@ -115,6 +115,14 @@ const CLOSE_EASE = "cubic-bezier(0.55, 0.05, 0.8, 0.4)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
 const boxFrame = (box: Box, radius: number) => ({ left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, borderRadius: `${radius}px` });
 
+/** Vinduets farge, men tett (glass er delvis gjennomsiktig og trenger uskarpheten bak seg). */
+function solid(color: string) {
+  const match = color.match(/rgba?\(([^)]+)\)/);
+  if (!match) return color;
+  const [r, g, b, a = "1"] = match[1].split(/[ ,/]+/).filter(Boolean);
+  return `rgba(${r}, ${g}, ${b}, ${Math.max(0.97, parseFloat(a))})`;
+}
+
 /**
  * En enkel ramme med vinduets farge, kant og runde hjørner. Den endrer størrelse direkte (bredde, høyde og hjørner)
  * fra knappen til vinduet og tilbake, så den aldri strekkes eller får skarpe hjørner. Innholdet tones inn og ut over den.
@@ -127,10 +135,9 @@ function morphFrame(dialog: HTMLElement, box: Box, top: boolean): HTMLElement {
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = `position:fixed;inset:auto;margin:0;padding:0;box-sizing:border-box;pointer-events:none;z-index:2147483000;`
     + `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;`
-    + `background-color:${style.backgroundColor};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
-    + `box-shadow:0 18px 60px #24152f26;overflow:hidden;`
-    // Samme glass som vinduet (uten uskarpheten bak ser glasset gjennomsiktig ut).
-    + (() => { const blur = style.getPropertyValue("backdrop-filter") || style.getPropertyValue("-webkit-backdrop-filter"); return blur && blur !== "none" ? `backdrop-filter:${blur};-webkit-backdrop-filter:${blur};` : ""; })();
+    + `background-color:${solid(style.backgroundColor)};background-image:${style.backgroundImage};border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
+    // Tett farge, ingen uskarphet: rammen ligger over vinduet, og uskarphet ville gjort innholdet under uskarpt.
+    + `box-shadow:0 18px 60px #24152f26;overflow:hidden;`;
   document.body.appendChild(frame);
   if (top && typeof frame.showPopover === "function") {
     frame.setAttribute("popover", "manual");
@@ -185,11 +192,10 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     // Rammen er tett hele veien; til slutt tones fargen, kanten og uskarpheten bort (ikke opacity: glass som
     // tones med opacity blir gjennomsiktig og kan blinke), og vinduet står ferdig under.
     const frameStyle = getComputedStyle(frame);
-    const glass = frameStyle.getPropertyValue("backdrop-filter");
     frame.animate([
-      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}) },
-      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, ...(glass && glass !== "none" ? { backdropFilter: glass } : {}), offset: 0.42 },
-      { backgroundColor: "rgba(0, 0, 0, 0)", borderColor: "rgba(0, 0, 0, 0)", boxShadow: "none", backgroundImage: "none", ...(glass && glass !== "none" ? { backdropFilter: "blur(0px)" } : {}) },
+      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor },
+      { backgroundColor: frameStyle.backgroundColor, borderColor: frameStyle.borderTopColor, offset: 0.42 },
+      { backgroundColor: "rgba(0, 0, 0, 0)", borderColor: "rgba(0, 0, 0, 0)", boxShadow: "none", backgroundImage: "none" },
     ], { duration, easing: "linear", fill: "forwards" }).finished.then(remove(frame), remove(frame));
     setTimeout(remove(frame), duration + 300);
     // Vinduet er skjult til rammen dekker hele vinduet, og står så ferdig (helt tett) under rammen.
