@@ -88,6 +88,17 @@ function useAutoFinish(game: ReturnType<typeof useTimedGame>, readOnly: boolean,
 
 /* ---------------- Tårn ---------------- */
 /** En gave sett ovenfra på skrå. rx/rz er midten av båndet (gaven den kom fra), så en avkuttet bit beholder båndet der det var. */
+/** Tårnet til lagring: hver gave som [x, z, w, d, rx, rz, whole] (avrundet). */
+function packTower(list: Slab[]): number[][] {
+  const r = (value: number) => Math.round(value * 1e4) / 1e4;
+  return list.map((slab) => [slab.x, slab.z, slab.w, slab.d, ...(slab.rx !== undefined ? [slab.rx, slab.rz ?? 0, slab.whole ?? Math.min(slab.w, slab.d)] : [])].map(r));
+}
+function unpackTower(value: unknown): Slab[] | null {
+  if (!Array.isArray(value) || value.length < 2) return null;
+  const list = value.filter((item): item is number[] => Array.isArray(item) && item.length >= 4 && item.every((n) => typeof n === "number"));
+  if (list.length !== value.length) return null;
+  return list.map(([x, z, w, d, rx, rz, whole]) => rx === undefined ? { x, z, w, d } : { x, z, w, d, rx, rz, whole });
+}
 type Slab = { x: number; z: number; w: number; d: number; rx?: number; rz?: number; /** Størrelsen på gaven biten kom fra (bånd og sløyfe like store på alle bitene). */ whole?: number };
 type Falling = { slab: Slab; y: number; born: number; color: string; behind: boolean };
 const TOWER_SPEED = { low: 1.9, medium: 2.5, high: 3.3 } as const;
@@ -163,6 +174,11 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     try { const value = JSON.parse(window.localStorage.getItem(towerKey) ?? "null"); return Array.isArray(value) && value.length > 1 ? value as Slab[] : null; } catch { return null; }
   });
   const keepTower = (list: Slab[]) => { try { window.localStorage.setItem(towerKey, JSON.stringify(list)); } catch {} };
+  // Tårnet lagres også på tjeneren (etter innsendingen), så eieren og deltakerens andre enheter ser det i oversikten.
+  const shareTower = (list: Slab[]) => {
+    if (!game.remote || !game.user) return;
+    void Promise.resolve(rpcForUser(game.user.id, "save_luke_tower_stack", { p_calendar_id: calendar.id, p_day: door.day, p_stack: packTower(list) })).catch(() => {});
+  };
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   // Nedtelling før gaven begynner å gli.
   useEffect(() => { moveStart.current = performance.now() + LEAD * 1000; }, [game.startedAt]);
@@ -198,7 +214,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
       // Bom: gaven faller ned først, så kommer resultatet.
       setFalling((list) => [...list, { slab: { ...placed, rx, rz, whole }, y, born: now, color, behind: delta < 0 }]);
       setOver(true); sent.current = true; keepTower(stack);
-      setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0), FALL * 1000);
+      const built = stack;
+      setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0).then(() => shareTower(built)), FALL * 1000);
       return;
     }
     const start = (axis === "x" ? top.x : top.z), lo = Math.max(start, start + delta), hi = Math.min(start + size, start + delta + size);
@@ -215,7 +232,9 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   if (!game.done && game.startedAt === null) return notStarted("tower", game, 0, readOnly);
   const result = game.done?.value.count ?? count;
   // Ferdig: tårnet fra denne økten, ellers det lagrede (bare om høyden stemmer med resultatet).
-  const finalStack = game.done && stack.length === 1 && savedStack && savedStack.length - 1 === result ? savedStack : null;
+  const serverStack = unpackTower(game.done?.value.stack);
+  const finalStack = game.done && stack.length === 1
+    ? (serverStack && serverStack.length - 1 === result ? serverStack : savedStack && savedStack.length - 1 === result ? savedStack : null) : null;
   const view = finalStack ?? stack, shownCount = view.length - 1;
   const height = shownCount * LAYER;
   const now = performance.now();
@@ -226,7 +245,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} /></g>;
   });
   const finished = !!game.done;
-  const showBoard = !readOnly && (!finished || view.length > 1);
+  // I oversikten (også eieren): det ferdige tårnet når det er lagret.
+  const showBoard = readOnly ? !!finalStack && view.length > 1 : (!finished || view.length > 1);
   return (
     <Section readOnly={readOnly} block="tower" title="Tårn">
       <div className={`timed-quiz${playing ? " is-running" : ""}`}>
