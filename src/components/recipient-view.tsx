@@ -47,8 +47,8 @@ import { useGreetings, type PreviewGreeting } from "./greetings-provider";
 import {
   DoorTransition,
   Celebration,
-  type DoorOrigin,
 } from "./door-transition";
+import { reducedMotion } from "@/lib/motion";
 export function RecipientView({
   calendar,
   owner = false,
@@ -77,7 +77,6 @@ export function RecipientView({
     [overviewOpen, setOverviewOpen] = useState(false),
     [competitionOpen, setCompetitionOpen] = useState(false),
     [transitionDay, setTransitionDay] = useState<number | null>(null),
-    [origin, setOrigin] = useState<DoorOrigin>(),
     [lockedAttempt, setLockedAttempt] = useState<{
       day: number;
       nonce: number;
@@ -128,10 +127,10 @@ export function RecipientView({
     const timer = setTimeout(() => setLockedAttempt(null), 1700);
     return () => clearTimeout(timer);
   }, [lockedAttempt]);
-  const finishOpening = useCallback(() => {
-    setDay(transitionDay);
-    setTransitionDay(null);
-  }, [transitionDay]);
+  // Luka som åpnes (knappen i kalenderen): overgangen starter fra den, og vinduet lukkes tilbake inn i den.
+  const doorSource = useRef<HTMLElement | null>(null);
+  const revealDoor = useCallback(() => setDay(transitionDay), [transitionDay]);
+  const finishOpening = useCallback(() => setTransitionDay(null), []);
   const limit =
     owner && testMode
       ? 24
@@ -162,6 +161,8 @@ export function RecipientView({
   const prizeData = usePrizes(calendar.id, remote);
   const [prizeQueue, setPrizeQueue] = useState<WonPrize[]>([]);
   const [prizeOpening, setPrizeOpening] = useState(true);
+  // Premievinduet kommer fram mens man fortsatt zoomes inn i gaven (ingen pause mellom).
+  const [prizeShown, setPrizeShown] = useState(false);
   const [prizesReady, setPrizesReady] = useState(false);
   useEffect(() => {
     if (prizesReady) return;
@@ -170,6 +171,7 @@ export function RecipientView({
     setPrizeQueue(unseenPrizes(account.user.id, calendar.id, prizeData.prizes));
     setPrizesReady(true);
   }, [prizesReady, owner, remote, prizeData.ready, account.user?.id]);
+  const prizeRevealed = useCallback(() => setPrizeShown(true), []);
   const prizeOpened = useCallback(() => setPrizeOpening(false), []);
   /** Forhåndsvisningen: «all» åpner alle luker; ellers ser eieren kalenderen som den dagen (null = i dag), med premien og resultatene fra dagen før. */
   function choosePreviewDate(value: string) {
@@ -181,6 +183,7 @@ export function RecipientView({
     if (before < 1 || before > 24) return;
     const prize = calendar.doors.find((door) => door.day === before)?.prize;
     setPrizeOpening(true);
+    setPrizeShown(false);
     setPrizeQueue(prize ? [{ day: before, rank: 1, places: prize.places, basis: prize.basis, door: prize.door }] : []);
     setYesterday(hasCompetition(calendar, before) ? before : null);
   }
@@ -189,6 +192,7 @@ export function RecipientView({
     if (current && !owner && account.user) markPrizeSeen(account.user.id, calendar.id, current.day);
     setPrizeQueue((queue) => queue.slice(1));
     setPrizeOpening(true);
+    setPrizeShown(false);
   }
   const opened = remote
     ? (store.progress[calendar.id]?.opened ?? [])
@@ -230,17 +234,8 @@ export function RecipientView({
     interaction.current++;
     firstVisit.current = (remote || (owner && isDoorComplete(door))) && !opened.includes(door.day);
     openingRequest.current=null;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      const rect = element?.getBoundingClientRect();
-      setOrigin(
-        rect
-          ? {
-            x: rect.x + rect.width / 2,
-            y: rect.y + rect.height / 2,
-            width: rect.width,
-          }
-          : undefined,
-      );
+    if (!reducedMotion()) {
+      doorSource.current = element ?? doorButton(door.day);
       setTransitionDay(door.day);
     } else setDay(door.day);
     if (remote) {
@@ -439,6 +434,7 @@ export function RecipientView({
               <div className="recipient-door-cell" key={door.day}>
               <button
                 aria-label={`${door.day}. desember${door.day > limit ? ", låst" : opened.includes(door.day) ? ", allerede åpnet" : ", åpne luke"}`}
+                data-day={door.day}
                 className={`recipient-door ${opened.includes(door.day) && door.day <= limit ? "opened" : ""} ${door.day > limit ? "locked" : ""} ${lockedAttempt?.day === door.day ? "lock-attempt" : ""}`}
                 onClick={(event) => open(door, event.currentTarget)}
               >
@@ -487,10 +483,12 @@ export function RecipientView({
       </footer>
       {transitionDay !== null && (
         <DoorTransition
+          key={transitionDay}
           day={transitionDay}
           theme={calendar.theme}
-          origin={origin}
-          onComplete={finishOpening}
+          source={doorSource.current}
+          onReveal={revealDoor}
+          onDone={finishOpening}
         />
       )}{" "}
       {overviewOpen && (
@@ -509,9 +507,8 @@ export function RecipientView({
           }}
         />
       )}
-      {prizeQueue.length > 0 && (prizeOpening
-        ? <PrizeTransition key={prizeQueue[0].day} theme={calendar.theme} onComplete={prizeOpened} />
-        : <PrizeDialog key={prizeQueue[0].day} prize={prizeQueue[0]} calendar={calendar} preview={owner} onClose={closePrize} />)}
+      {prizeQueue.length > 0 && prizeOpening && <PrizeTransition key={`gift-${prizeQueue[0].day}`} theme={calendar.theme} onReveal={prizeRevealed} onComplete={prizeOpened} />}
+      {prizeQueue.length > 0 && (prizeShown || !prizeOpening) && <PrizeDialog key={prizeQueue[0].day} prize={prizeQueue[0]} calendar={calendar} preview={owner} zoom={prizeOpening} onClose={closePrize} />}
       {yesterday !== null && prizesReady && prizeQueue.length === 0 && (
         <YesterdayResults calendar={calendar} day={yesterday} preview={yesterdayExample} people={yesterdayExample ? [] : competitors} onClose={() => setYesterday(null)} />
       )}
@@ -542,6 +539,10 @@ export function RecipientView({
       {greetingDay!==null && (remote || owner) && calendar.greetings!==false && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} onClose={()=>setGreetingDay(null)}/>}
     </div>
   );
+}
+/** Luka (knappen) for en dag i kalenderen. */
+function doorButton(day: number): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`.recipient-door[data-day="${day}"]`);
 }
 function DoorChain() {
   return (
@@ -633,6 +634,8 @@ function DoorViewer({
     <Dialog
       title={`${door.day}. desember`}
       onClose={onClose}
+      origin={() => doorButton(door.day)}
+      enter="zoom"
       className="recipient-door-dialog"
       overlay={<Celebration key={door.day} effect={door.effect} />}
     >

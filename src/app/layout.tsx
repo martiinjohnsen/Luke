@@ -6,6 +6,7 @@ import { AccountProvider } from "@/components/account-provider";
 import { GlassProvider } from "@/components/glass-provider";
 import { GreetingsProvider } from "@/components/greetings-provider";
 import { themeBootScript } from "@/lib/theme";
+import { MotionRoot } from "@/components/motion-root";
 import "./globals.css";
 import "./dark-theme.css";
 import "./dark-tweaks.css";
@@ -44,6 +45,7 @@ export default function RootLayout({
     <html lang="nb" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
       <body>
+        <MotionRoot />
         <PwaProvider>
           <AccountProvider>
             <GlassProvider>

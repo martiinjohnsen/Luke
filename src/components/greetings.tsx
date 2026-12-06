@@ -109,10 +109,10 @@ export function GreetingInbox({calendarId,enabled,onEnabledChange}:{calendarId:s
         <label className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!enabled} onChange={event=>onEnabledChange(event.target.checked)}/><span className="switch"/></label>
       </div>}
     </div>
-    {open && <div className="greeting-inbox-content">
+    {open && <div className="greeting-inbox-content" data-expand>
       {days.length>0 && <PersonFilters people={days} value={dayFilter} total={items.length} onChange={id=>{setDayFilter(id);setVisibleCount(30);}} label="Velg dato"/>}
       {(error || greetings.error) && <p className="form-error" role="alert">{error || greetings.error}</p>}
-      {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">Ingen hilsener denne dagen.</p> : <ul className="greeting-list">{visible.map(item=>{
+      {!items.length ? <p className="field-help">Hilsener fra mottakeren og dine egne prøvehilsener dukker opp her.</p> : !filtered.length ? <p className="field-help">Ingen hilsener denne dagen.</p> : <ul className="greeting-list" data-stagger>{visible.map(item=>{
         const key=greetingKey(item),shown=expanded.has(key),isNew=item.revision>item.seenRevision;
         const name=item.previewMode ? "Prøvehilsen fra deg" : item.name;
         return <li key={key} className={`greeting-row${isNew ? " is-new" : ""}${shown ? " is-open" : ""}`}>
@@ -122,7 +122,7 @@ export function GreetingInbox({calendarId,enabled,onEnabledChange}:{calendarId:s
             <span className="greeting-row-when"><span>{item.day}. des.</span><time dateTime={item.updatedAt} title={`Sendt ${sentAt(item.updatedAt)}`}>{sentTime(item.updatedAt)}</time></span>
             <Icon name="chevron" size={15}/>
           </button>
-          {shown && <div className="greeting-row-body">
+          {shown && <div className="greeting-row-body" data-expand>
             {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${item.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${item.name}`}/>}{item.video && youtubeId(item.video) && <VideoBlock url={item.video} title={`Video fra ${item.name}`}/>}
             <small className="greeting-row-sent">Sendt {sentAt(item.updatedAt)}</small>
           </div>}

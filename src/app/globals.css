@@ -10655,7 +10655,7 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .teams-toggle > .quiz-scoring-toggle { margin: 0; min-height: 0; }
 .teams-toggle > .quiz-scoring-toggle > span:last-child { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
 .teams-toggle > .quiz-scoring-toggle svg { color: var(--primary); }
-.teams-toggle > .field-help { margin: 8px 0 0; font-size: 11px; line-height: 1.5; }
+.teams-toggle > .field-help, .teams-toggle-body > .field-help { margin: 8px 0 0; font-size: 11px; line-height: 1.5; }
 .content-stack-tools .button { gap: 5px; }
 /* Poengfelt med «p» bak tallet; boksen ser ut som et vanlig felt, tallet kan skrives eller blas. */
 .score-input { display: flex; align-items: center; gap: 3px; width: 110px; max-width: 100%; min-height: 42px; box-sizing: border-box; padding: 0 13px; border: 1px solid #e2d8e9; border-radius: 11px; background: #ffffffa8; color: #514357; font-size: 13px; cursor: ns-resize; transition: border-color .2s, box-shadow .2s; }
@@ -11057,7 +11057,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .group-quiz-day-toggle > svg { margin-left: auto; color: var(--muted); transition: rotate .2s; }
 .group-quiz-day-toggle[aria-expanded=true] > svg { rotate: 90deg; }
 .group-quiz-day.is-open { padding-bottom: 14px; }
-.group-quiz-day > .team-board { margin: 12px 0 4px; padding-top: 0; border-top: 0; }
+.group-quiz-day > .team-board, .owner-day-body > .team-board { margin: 12px 0 4px; padding-top: 0; border-top: 0; }
 .owner-day-people { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .owner-day-people > button { padding: 5px 7px 5px 5px; gap: 6px; border-radius: 10px; }
 .owner-day-avatar { width: 24px; height: 26px; flex: 0 0 24px; border-radius: 7px; }
@@ -11455,7 +11455,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .prize-toggle .prize-text { margin: 12px 0 0; }
 .prize-toggle .content-stack, .prize-toggle > div > .content-stack { margin-top: 10px; }
 .prize-toggle .prize-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.prize-toggle > .form-error, .prize-toggle .field-error { margin: 6px 0 0; }
+.prize-toggle > .form-error, .teams-toggle-body > .form-error, .prize-toggle .field-error { margin: 6px 0 0; }
 @media (max-width: 600px) { .prize-toggle .prize-places, .prize-toggle .prize-basis { width: 100%; max-width: none; } }
 .prize-place { margin: -6px 0 12px; text-align: center; font-size: 13px; color: var(--muted); }
 .collection-item > header > button > svg:first-child { margin-right: 4px; }
@@ -11666,3 +11666,62 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .is-popping { animation: result-pop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) both; transform-origin: 50% 60%; }
 @keyframes result-pop { 0% { opacity: 0; transform: scale(0.82); } 55% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .is-popping { animation: none; } }
+
+/* Luka åpnes: selve luka dras inn til midten, svinger opp, og man dras inn i lyset (door-transition.tsx). */
+.door-opening { position: fixed; inset: 0; z-index: 100; pointer-events: all; overflow: hidden; background: none !important; }
+.door-opening .luke-shade { position: absolute; inset: 0; background: color-mix(in srgb, color-mix(in srgb, var(--theme-color, #7d5a96) 32%, #241c28) 40%, transparent); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); opacity: 0; }
+.door-opening .luke-flight { position: absolute; transform-origin: 50% 50%; will-change: transform; }
+.door-opening .luke-zoom { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.door-opening .luke-inside { position: absolute; inset: 0; overflow: hidden; border-radius: 13px; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0, #fdf0cf 38%, color-mix(in srgb, var(--theme-color) 30%, #f0d39b) 100%); box-shadow: inset 0 0 0 1px #ffffff90, inset 0 4px 16px #6b4a2a38; }
+.door-opening .luke-rays { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, #ffffff38 0 8deg, transparent 8deg 22deg); mask-image: radial-gradient(circle, #000 0, transparent 60%); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 60%); }
+.door-opening .luke-cell { position: absolute; inset: 0; aspect-ratio: auto; min-height: 0; transition: none; perspective: 520px; }
+.door-opening .luke-cell:hover { transform: none; }
+.door-opening .luke-front { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: none !important; animation: none !important; cursor: default; background-color: color-mix(in srgb, var(--theme-color) 7%, #fdfbfe) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: inset 0 1px 0 #fff, 0 14px 40px #2b1b3030 !important; }
+.door-opening .luke-front.opened { background-color: color-mix(in srgb, var(--theme-color) 15%, #fbf7fd) !important; }
+.door-opening .luke-front.locked { background-color: color-mix(in srgb, var(--theme-color) 4%, #f8f5fa) !important; }
+.door-opening .luke-glow { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, #fffaf0 0, #fff4dcd0 32%, transparent 72%); }
+html[data-theme="dark"] .door-opening .luke-shade { background: color-mix(in srgb, color-mix(in srgb, var(--theme-color, #7d6a92) 30%, #1c1b20) 62%, transparent); }
+html[data-theme="dark"] .door-opening .luke-front { background-color: color-mix(in srgb, var(--theme-color) 14%, #18161b) !important; box-shadow: inset 0 1px 0 #ffffff14, 0 14px 40px #00000070 !important; }
+html[data-theme="dark"] .door-opening .luke-front.opened { background-color: color-mix(in srgb, var(--theme-color) 22%, #19171c) !important; }
+html[data-theme="dark"] .door-opening .luke-inside { background: radial-gradient(ellipse at 50% 42%, #fff6dc 0, #f1d391 34%, color-mix(in srgb, var(--theme-color) 45%, #3a2b1c) 100%); box-shadow: inset 0 0 0 1px #ffffff1f, inset 0 4px 18px #00000060; }
+html[data-theme="dark"] .door-opening .luke-glow { background: radial-gradient(circle at 50% 50%, #fff3d6e0 0, #f6dfa880 30%, transparent 70%); }
+@media (prefers-reduced-motion: reduce) { .door-opening { display: none; } }
+
+/* Felles bevegelser (src/lib/motion.ts): det som foldes ut, kommer ut av knappen og har en ramme rundt seg. */
+.participants-content, .greeting-inbox-content { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--primary) 3%, #ffffff59); box-shadow: inset 0 1px 0 #ffffffa6; }
+html[data-theme="dark"] :is(.participants-content, .greeting-inbox-content) { background: var(--glass); box-shadow: inset 0 1px 0 #ffffff12; }
+/* Menyer spretter ut av knappen (øverst til høyre). */
+.card-menu[open] > div { transform-origin: 100% 0; animation: menu-pop .28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes menu-pop { from { opacity: 0; transform: translateY(-6px) scale(.9); } to { opacity: 1; transform: none; } }
+/* Bytte visning (Én person / Flere): innholdet glir inn. */
+.motion-swap { animation: motion-swap .38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes motion-swap { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .card-menu[open] > div, .motion-swap { animation: none; } }
+
+/* Lukene og kalenderkortene kommer fram én etter én når siden åpnes. */
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card) { animation: grid-in .5s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes grid-in { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(2) { animation-delay: 22ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(3) { animation-delay: 44ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(4) { animation-delay: 66ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(5) { animation-delay: 88ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(6) { animation-delay: 110ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(7) { animation-delay: 132ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(8) { animation-delay: 154ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(9) { animation-delay: 176ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(10) { animation-delay: 198ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(11) { animation-delay: 220ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(12) { animation-delay: 242ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(13) { animation-delay: 264ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(14) { animation-delay: 286ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(15) { animation-delay: 308ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(16) { animation-delay: 330ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(17) { animation-delay: 352ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(18) { animation-delay: 374ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(19) { animation-delay: 396ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(20) { animation-delay: 418ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(21) { animation-delay: 440ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(22) { animation-delay: 462ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(23) { animation-delay: 484ms; }
+:is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card):nth-child(24) { animation-delay: 506ms; }
+@media (prefers-reduced-motion: reduce) { :is(.recipient-door-grid > .recipient-door-cell, .door-grid > .editor-door, .calendar-grid > .calendar-card) { animation: none; } }

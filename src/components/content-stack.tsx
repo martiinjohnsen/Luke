@@ -249,7 +249,7 @@ export function ContentStack({
               </svg>
             </button>
           </header>
-          <div id={`${prefix}-${block}`} className="content-block-body" hidden={!!drag || collapsed.has(block)}>
+          <div id={`${prefix}-${block}`} className="content-block-body" data-expand={drag ? undefined : ""} hidden={!!drag || collapsed.has(block)}>
             {renderBlock(block)}
           </div>
         </section>

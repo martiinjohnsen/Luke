@@ -43,12 +43,13 @@ export function markPrizeSeen(userId: string, calendarId: string, day: number) {
 }
 
 /** Gaven i kalenderfargen kommer fram midt på skjermen, rister, åpner seg, og man zoomes inn i den. */
-export function PrizeTransition({ theme, onComplete }: { theme: Theme; onComplete: () => void }) {
+export function PrizeTransition({ theme, onReveal, onComplete }: { theme: Theme; onReveal: () => void; onComplete: () => void }) {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reveal = setTimeout(onReveal, reduced ? 0 : 2050);
     const timeout = setTimeout(onComplete, reduced ? 0 : 2500);
-    return () => clearTimeout(timeout);
-  }, [onComplete]);
+    return () => { clearTimeout(reveal); clearTimeout(timeout); };
+  }, [onReveal, onComplete]);
   return (
     <div className={`door-transition prize-transition theme-${theme}`} role="status" aria-label="Åpner premien">
       <div className="opening-glow" />
@@ -78,10 +79,10 @@ export function PrizeTransition({ theme, onComplete }: { theme: Theme; onComplet
 }
 
 /** Premievinduet: som en luke, med premien og plasseringen. */
-export function PrizeDialog({ prize, calendar, preview = false, onClose }: { prize: WonPrize; calendar: AdventCalendar; preview?: boolean; onClose: () => void }) {
+export function PrizeDialog({ prize, calendar, preview = false, zoom = false, onClose }: { prize: WonPrize; calendar: AdventCalendar; preview?: boolean; /** Kommer fra gaven (zoomes inn) i stedet for fra en knapp. */ zoom?: boolean; onClose: () => void }) {
   const door: Door = { ...prize.door, day: prize.day };
   return (
-    <Dialog title="Din premie" onClose={onClose} className="recipient-door-dialog prize-dialog" overlay={<Celebration effect="confetti" />}>
+    <Dialog title="Din premie" onClose={onClose} {...(zoom ? { origin: null, enter: "zoom" as const } : {})} className="recipient-door-dialog prize-dialog" overlay={<Celebration effect="confetti" />}>
       <DoorReveal door={door} calendar={calendar} answers={{}} onAnswer={() => {}}
         heading="Din premie"
         intro={<p className="prize-place">{preview

@@ -386,7 +386,7 @@ function Leaderboard({ people, salt, reactions, onReact, trends, between }: { pe
       {between}
       <h3 className="leaderboard-table-title">{all ? "Ledertavle" : "Ledertavle – topp 10"}</h3>
       {/* Bare de ti beste (eller alle); er du lenger ned, står du rett under tabellen med din egen plass. */}
-      <ol className="ranked-list">{(all ? ranked : [...ranked.slice(0, 10), ...ranked.slice(10).filter((entry) => entry.person.self)]).map(({ person, rank }, position) => {
+      <ol className="ranked-list" data-stagger-list>{(all ? ranked : [...ranked.slice(0, 10), ...ranked.slice(10).filter((entry) => entry.person.self)]).map(({ person, rank }, position) => {
         const badges = awardsFor(person, people, salt);
         return (
           <li key={person.id} className={`${person.self ? "is-self" : ""}${!all && position >= 10 ? " is-outside" : ""}${rank <= 3 ? ` place-${rank}` : ""}`}>
@@ -491,7 +491,7 @@ function TeamsBoard({ view, people, example, title = "Dagens lag", result = fals
                   {team.helpers > 0 && team.members.length <= 5 && <span className="team-avatar team-helper" title="Medhjelper"><Icon name="user" size={18} /></span>}
                 </div>
                 <p className="team-total">{team.total}<span> poeng</span></p>
-                <ul className="team-names">
+                <ul className="team-names" data-stagger-list>
                   {rowsOf(team).slice(0, all ? undefined : 10).map((row, position) => {
                     if (row.helper || !row.member) return <li key={`helper-${position}`} className="is-helper"><span><small className="team-rank">{position + 1}.</small><span className="name-full">Medhjelper (snitt)</span><em className="name-first team-helper-name">Medhjelper</em></span><span>{Math.round(row.value)}</span></li>;
                     const member = row.member;
@@ -650,7 +650,7 @@ function Results({ title, calendar, summary, answers, readOnly, available, activ
                   <span><strong>{day}. desember</strong><small>{status}</small></span>
                   {locked ? <Icon name="lock" size={16} /> : done ? <Icon name="chevron" size={16} /> : null}
                 </button>
-                {expanded && <div className="own-results-detail"><DayDetail item={item} calendar={calendar} answers={answers} state={state} scores={dayScores.get(day)!} /></div>}
+                {expanded && <div className="own-results-detail" data-expand><DayDetail item={item} calendar={calendar} answers={answers} state={state} scores={dayScores.get(day)!} /></div>}
               </section>
             );
           })}
@@ -742,10 +742,10 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen
         <div><strong>{day}. desember{!locked && unseenChallenges(people, day, seen) > 0 && <span className="participants-new">{unseenChallenges(people, day, seen)} {unseenChallenges(people, day, seen) === 1 ? "ny" : "nye"}</span>}</strong><small>{locked ? `Åpner ${day}. desember` : `${people.filter((p) => personStatus(p).done).length} av ${people.length} ferdige`}</small></div>
         {!locked && <Icon name="chevron" size={16} />}
       </button>
-      {open && people.length > 0 && <>
+      {open && people.length > 0 && <div className="owner-day-body" data-expand>
         <ListTools search={search} onSearch={setSearch} sort={sort} onSort={setSort} label="Søk etter personer" />
         {!shown.length && <p className="field-help">Ingen treff.</p>}
-        <div className="owner-day-people">
+        <div className="owner-day-people" data-stagger>
           {shown.map((entry) => {
             const status = personStatus(entry);
             const pressed = selected === entry.id;
@@ -757,9 +757,9 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen
             );
           })}
         </div>
-      </>}
+      </div>}
       {open && person && (
-        <div className="owner-day-detail" aria-label={`Svar fra ${person.name} ${day}. desember`}>
+        <div className="owner-day-detail" data-expand aria-label={`Svar fra ${person.name} ${day}. desember`}>
           <h4>{person.name} · {day}. desember</h4>
           <DayDetail item={item} calendar={calendar} answers={ownerAnswers(calendar, person)} state={personState(person)} scores={personScores(person)} />
         </div>
@@ -884,7 +884,10 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
   onClose: () => void;
 }) {
   const canSwitch = owner || preview;
-  const [mode, setMode] = useState<Mode>(people.length > 1 || focus ? "group" : "single");
+  const [mode, setModeValue] = useState<Mode>(people.length > 1 || focus ? "group" : "single");
+  // Innholdet glir inn når man bytter visning (ikke når oversikten åpnes).
+  const [switched, setSwitched] = useState(false);
+  const setMode = (next: Mode) => { if (next !== mode) setSwitched(true); setModeValue(next); };
   const salt = calendar.id;
   const self = people.find((person) => person.self);
   const ownScores = preview && summary ? localScores(calendar, answers ?? {}, available) : [];
@@ -922,7 +925,7 @@ export function CompetitionOverview({ calendar, people, available, todayCompetit
         </div>
       ) : undefined}
     >
-      <div className="calendar-overview competition-overview">
+      <div key={mode} className={`calendar-overview competition-overview${switched ? " motion-swap" : ""}`}>
         {today > 0 && <h3 className="overview-date">{dateHeading(calendar.year, today)}</h3>}
         {canSwitch && mode === "group" && people.length < 2 && <p className="competition-example-note">Slik ser oversikten ut når kalenderen deles med flere. Eksempeldeltakerne vises bare for deg.</p>}
         {mode === "group" && shown.length > 1
@@ -1138,7 +1141,7 @@ function ChallengeList({ focus, max, mode, setMode, search, setSearch, sort, set
             {rankRow && <span className="quiz-order-handle" aria-hidden="true" {...(canMove ? drag.handlers(index) : {})}><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>}
           </div>
           {expanded && (
-            <div className="challenge-card-body">
+            <div className="challenge-card-body" data-expand>
               {entry.value?.text && <p>{entry.value.text}</p>}
               {entry.value?.image && <MediaImage className="challenge-image" src={entry.value.image} alt={`Bilde fra ${person.name}`} />}
               {entry.value?.audio && <AudioPlayer src={entry.value.audio} label={`Lyd fra ${person.name}`} compact />}
@@ -1326,7 +1329,7 @@ function ChallengeBoard({ door, people, day }: { door: Door; people: readonly Pa
       <div className="number-game quiz-leaderboard challenge-board">
       <header className="timed-quiz-header"><strong><Icon name="trophy" size={16} />Gårsdagens utfordring</strong></header>
       {door.challenge?.title && <p className="challenge-board-title">{door.challenge.title}</p>}
-      <ol className="ranked-list">{shown.map((row, position) => {
+      <ol className="ranked-list" data-stagger-list>{shown.map((row, position) => {
         const place = rankOf.get(row.person.id) ?? 0;
         return (
           <li key={row.person.id} className={`${row.person.self ? "is-self" : ""}${position >= 5 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>
@@ -1379,7 +1382,7 @@ export function YesterdayResults({ calendar, people, day, preview = false, onClo
         {teams && teams.members.length > 0 && <TeamsBoard view={{ ...teams, ended: true }} people={shown} title="Lagkampen" result />}
         <section className="quiz-leaderboard" aria-label="Gårsdagens ledertavle">
           <h3 className="leaderboard-table-title">{all ? "Gårsdagens resultatliste" : "Gårsdagens topp 10"}</h3>
-          {top.length ? <ol className="ranked-list">{top.map((person, position) => {
+          {top.length ? <ol className="ranked-list" data-stagger-list>{top.map((person, position) => {
             const place = rankOf.get(person.id) ?? 0;
             return (
               <li key={person.id} className={`${person.self ? "is-self" : ""}${!all && position >= 10 ? " is-outside" : ""}${place <= 3 ? ` place-${place}` : ""}`}>

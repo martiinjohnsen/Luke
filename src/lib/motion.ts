@@ -1,0 +1,374 @@
+/**
+ * Felles bevegelser i hele appen, så alt som åpnes og lukkes oppfører seg likt:
+ *  - vinduer (Dialog) kommer ut av knappen som åpnet dem, og krymper tilbake inn i den når de lukkes;
+ *  - innhold som foldes ut ([data-expand]) vokser fram fra knappen, og foldes sammen inn i den igjen;
+ *  - nye rader i lister ([data-stagger-list]) kommer én etter én, og rader som fjernes, glir bort;
+ *  - lister i innhold som foldes ut ([data-stagger]) kommer fram én etter én.
+ * Samme kurve og tider overalt. Ingenting animeres når systemet ber om redusert bevegelse.
+ */
+export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+export const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
+export const ENTER_MS = 440;
+export const EXIT_MS = 300;
+export const STAGGER_MS = 38;
+const MAX_STAGGER = 14;
+
+export function reducedMotion(): boolean {
+  return typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+type Box = { left: number; top: number; width: number; height: number };
+const centerOf = (box: Box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+
+/** Rektangelet til et element som faktisk er synlig på skjermen (ellers null). */
+export function visibleRect(element: Element | null | undefined): DOMRect | null {
+  if (!element || !element.isConnected) return null;
+  const rect = element.getBoundingClientRect();
+  if (rect.width < 4 || rect.height < 4) return null;
+  if (rect.bottom < 0 || rect.right < 0 || rect.top > window.innerHeight || rect.left > window.innerWidth) return null;
+  return rect;
+}
+
+/* ---------------- Knappen som sist ble trykket ---------------- */
+let lastTrigger: { element: Element; at: number } | null = null;
+/** Knappen som nettopp ble trykket (innen `maxAge` ms), brukt som utgangspunkt for vinduer som åpnes. */
+export function recentTrigger(maxAge = 1500): Element | null {
+  if (!lastTrigger || performance.now() - lastTrigger.at > maxAge) return null;
+  return lastTrigger.element.isConnected ? lastTrigger.element : null;
+}
+
+/** Knappen spretter litt når noe lander i den. */
+export function bump(element: Element | null | undefined, delay = 0) {
+  if (!element || reducedMotion() || !(element instanceof HTMLElement || element instanceof SVGElement)) return;
+  try {
+    element.animate([{ scale: "1" }, { scale: "1.06", offset: 0.45 }, { scale: "1" }], { duration: 360, delay, easing: EASE_OUT });
+  } catch { /* Eldre nettlesere: ingen sprett. */ }
+}
+
+/* ---------------- Vinduer: fra knappen og tilbake ---------------- */
+
+/** transform-verdier som legger elementet (med sin egen transform fra CSS) over `target`. */
+function transformTo(element: HTMLElement, target: Box) {
+  const base = getComputedStyle(element).transform;
+  const now = element.getBoundingClientRect();
+  const previous = element.style.transform;
+  element.style.transform = "none";
+  const layout = element.getBoundingClientRect();
+  element.style.transform = previous;
+  const baseText = base && base !== "none" ? ` ${base}` : "";
+  const layoutCenter = centerOf(layout), visual = centerOf(now), goal = centerOf(target);
+  const shift = { x: visual.x - layoutCenter.x, y: visual.y - layoutCenter.y };
+  const sx = Math.max(0.02, target.width / Math.max(1, now.width)), sy = Math.max(0.02, target.height / Math.max(1, now.height));
+  const tx = goal.x - layoutCenter.x - sx * shift.x, ty = goal.y - layoutCenter.y - sy * shift.y;
+  return {
+    start: `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})${baseText}`,
+    end: `translate(0px, 0px) scale(1, 1)${baseText}`,
+  };
+}
+const scaled = (box: Box, factor: number): Box => ({
+  left: box.left + (box.width * (1 - factor)) / 2,
+  top: box.top + (box.height * (1 - factor)) / 2,
+  width: box.width * factor,
+  height: box.height * factor,
+});
+
+/** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
+let closing: { at: number; swap: boolean } | null = null;
+
+export type DialogEnter = "origin" | "zoom";
+/**
+ * Vinduet åpnes: vokser ut av knappen (`from`), eller fra midten («zoom», inn i luka eller gaven).
+ * Uten knapp: spretter fram litt mindre fra midten.
+ */
+export function openDialog(dialog: HTMLDialogElement, from: Element | null, enter: DialogEnter = "origin") {
+  if (reducedMotion()) return;
+  dialog.style.animation = "none";
+  if (closing?.swap && performance.now() - closing.at < 250) {
+    // Neste steg i samme vindu: det gamle tones ut, det nye tones inn på samme sted.
+    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
+    return;
+  }
+  const rect = dialog.getBoundingClientRect();
+  const source = enter === "origin" ? visibleRect(from) : null;
+  const target = source ?? scaled(rect, enter === "zoom" ? 0.55 : 0.9);
+  const { start, end } = transformTo(dialog, target);
+  const duration = enter === "zoom" ? 560 : ENTER_MS;
+  try {
+    dialog.animate([
+      { transform: start, transformOrigin: "50% 50%", opacity: 0, offset: 0 },
+      { opacity: 1, offset: source ? 0.16 : 0.4 },
+      { transform: end, transformOrigin: "50% 50%", opacity: 1, offset: 1 },
+    ], { duration, easing: EASE_OUT });
+    // Innholdet kommer til syne når rammen har vokst litt, så teksten ikke strekkes.
+    for (const child of Array.from(dialog.children)) {
+      if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.55, delay: duration * 0.22, easing: EASE_OUT, fill: "backwards" });
+    }
+    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.8, easing: EASE_OUT, pseudoElement: "::backdrop" });
+  } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
+}
+
+/** Tomme kopier av forfedrene (display: contents), så kopien av vinduet får samme stil og temafarger. */
+function styleChain(element: Element): { outer: HTMLElement; inner: HTMLElement } | null {
+  const chain: Element[] = [];
+  for (let node = element.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) chain.push(node);
+  const outer = document.createElement("div");
+  outer.setAttribute("data-motion-ghost", "");
+  outer.setAttribute("aria-hidden", "true");
+  outer.style.display = "contents";
+  let inner: HTMLElement = outer;
+  for (const node of chain.reverse()) {
+    const copy = document.createElement(node.tagName === "DIALOG" ? "div" : node.tagName.toLowerCase());
+    copy.className = node.getAttribute("class") ?? "";
+    for (const name of ["data-theme", "data-glass", "data-block"]) { const value = node.getAttribute(name); if (value !== null) copy.setAttribute(name, value); }
+    copy.style.cssText = "display: contents !important";
+    inner.appendChild(copy);
+    inner = copy as HTMLElement;
+  }
+  return { outer, inner };
+}
+
+/** En stille kopi: uten id-er, videoer som spilles av, eller noe som kan trykkes på. */
+function quietClone<T extends Element>(element: T): T {
+  const copy = element.cloneNode(true) as T;
+  copy.setAttribute("data-motion-ghost", "");
+  copy.setAttribute("aria-hidden", "true");
+  copy.setAttribute("inert", "");
+  copy.removeAttribute("id");
+  copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  copy.querySelectorAll("iframe, video, audio").forEach((node) => { node.removeAttribute("src"); node.removeAttribute("autoplay"); });
+  copy.querySelectorAll("canvas").forEach((node) => node.remove());
+  return copy;
+}
+
+/**
+ * Vinduet lukkes: en kopi krymper tilbake inn i knappen (`to`), eller tones ut litt mindre midt på skjermen.
+ * Kalles mens vinduet fortsatt er på siden (rett før det fjernes); kopien legges inn først når det faktisk er borte.
+ */
+export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null) {
+  if (reducedMotion() || !dialog.isConnected) return;
+  const rect = dialog.getBoundingClientRect();
+  if (rect.width < 4) return;
+  const backdrop = getComputedStyle(dialog, "::backdrop");
+  const backdropStyle = { background: backdrop.backgroundColor, filter: backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter") };
+  const scrolls = Array.from(dialog.querySelectorAll<HTMLElement>(".dialog-scroll")).map((node) => node.scrollTop);
+  const ghost = quietClone(dialog);
+  const chain = styleChain(dialog);
+  const mark = { at: performance.now(), swap: false };
+  closing = mark;
+  queueMicrotask(() => {
+    if (dialog.isConnected || !chain) return; // Ble ikke fjernet likevel (f.eks. dobbel kjøring i utvikling).
+    // Et nytt vindu er satt inn i samme oppdatering (neste steg): bare kryssfade, ingen ny bakgrunn.
+    if (document.querySelector("dialog.dialog:not([open])")) mark.swap = true;
+    const target = mark.swap ? null : visibleRect(to());
+    ghost.removeAttribute("open");
+    ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0`;
+    const shade = document.createElement("div");
+    shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background};${backdropStyle.filter && backdropStyle.filter !== "none" ? `backdrop-filter:${backdropStyle.filter};-webkit-backdrop-filter:${backdropStyle.filter};` : ""}`;
+    if (!mark.swap) chain.inner.appendChild(shade);
+    chain.inner.appendChild(ghost);
+    document.body.appendChild(chain.outer);
+    ghost.querySelectorAll<HTMLElement>(".dialog-scroll").forEach((node, index) => { node.scrollTop = scrolls[index] ?? 0; });
+    const done = () => chain.outer.remove();
+    try {
+      if (mark.swap) {
+        ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT, fill: "forwards" }).finished.then(done, done);
+        return;
+      }
+      const end = target ?? scaled(rect, 0.9);
+      const sx = end.width / rect.width, sy = end.height / rect.height;
+      const move = `translate(${end.left - rect.left}px, ${end.top - rect.top}px) scale(${sx}, ${sy})`;
+      const animation = ghost.animate([
+        { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
+        { opacity: 1, offset: target ? 0.7 : 0.2 },
+        { transform: move, opacity: 0 },
+      ], { duration: EXIT_MS + (target ? 60 : 0), easing: EASE_IN_OUT, fill: "forwards" });
+      for (const child of Array.from(ghost.children)) {
+        if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EXIT_MS * 0.45, easing: EASE_OUT, fill: "forwards" });
+      }
+      shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EXIT_MS + 60, easing: EASE_OUT, fill: "forwards" });
+      animation.finished.then(done, done);
+      if (target) bump(to(), EXIT_MS);
+    } catch { done(); }
+  });
+}
+
+/* ---------------- Innhold som foldes ut og inn ---------------- */
+
+/** Knappen som styrer innholdet: den nærmeste [aria-expanded] foran elementet. */
+function toggleFor(element: Element): Element | null {
+  // Knappen som nettopp ble trykket, når den hører til samme del av siden (f.eks. en person i en liste).
+  const pressed = recentTrigger(700);
+  if (pressed && element.parentElement?.contains(pressed) && !element.contains(pressed)) return pressed;
+  let node: Element | null = element;
+  for (let depth = 0; node && depth < 4; depth++, node = node.parentElement) {
+    for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+      if (sibling.hasAttribute("data-motion-ghost")) continue;
+      if (sibling.matches("[aria-expanded]")) return sibling;
+      const inside = sibling.querySelectorAll("[aria-expanded]");
+      if (inside.length) return inside[inside.length - 1];
+    }
+  }
+  return null;
+}
+/** Punktet innholdet vokser ut av: midt på knappen (relativt til elementet). */
+function originFor(element: HTMLElement): string {
+  const rect = element.getBoundingClientRect();
+  const toggle = visibleRect(toggleFor(element));
+  if (!toggle) return "50% 0px";
+  const point = centerOf(toggle);
+  return `${Math.round(point.x - rect.left)}px ${Math.round(point.y - rect.top)}px`;
+}
+const SIZE = ["height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "borderTopWidth", "borderBottomWidth"] as const;
+function sizeFrame(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  return Object.fromEntries(SIZE.map((key) => [key, style[key]])) as Record<(typeof SIZE)[number], string>;
+}
+const ZERO = Object.fromEntries(SIZE.map((key) => [key, "0px"]));
+const running = new WeakMap<Element, Animation>();
+
+function clipWhile(element: HTMLElement, animation: Animation) {
+  const previous = element.style.overflow;
+  element.style.overflow = "clip";
+  const restore = () => { if (running.get(element) === animation) { element.style.overflow = previous; running.delete(element); } };
+  running.set(element, animation);
+  animation.finished.then(restore, restore);
+}
+
+/** Innhold foldes ut: vokser fram fra knappen, og lister inni kommer én etter én. */
+export function expand(element: HTMLElement) {
+  if (reducedMotion() || element.hidden) return;
+  running.get(element)?.cancel();
+  const frame = sizeFrame(element);
+  if (parseFloat(frame.height) < 1) return;
+  const origin = originFor(element);
+  const animation = element.animate([
+    { ...ZERO, opacity: 0, transform: "translateY(-4px) scale(0.92)", transformOrigin: origin },
+    { ...frame, opacity: 1, transform: "none", transformOrigin: origin },
+  ], { duration: ENTER_MS, easing: EASE_OUT });
+  clipWhile(element, animation);
+  const lists = [...(element.matches("[data-stagger]") ? [element] : []), ...Array.from(element.querySelectorAll<HTMLElement>("[data-stagger]"))];
+  for (const list of lists) staggerIn(Array.from(list.children) as HTMLElement[], 90);
+}
+
+/** Innhold foldes sammen: en kopi krymper inn i knappen og tar med seg plassen. */
+function collapseGhost(ghost: HTMLElement) {
+  const frame = sizeFrame(ghost);
+  const origin = originFor(ghost);
+  const animation = ghost.animate([
+    { ...frame, opacity: 1, transform: "none", transformOrigin: origin },
+    { opacity: 0, offset: 0.75 },
+    { ...ZERO, opacity: 0, transform: "translateY(-4px) scale(0.92)", transformOrigin: origin },
+  ], { duration: EXIT_MS, easing: EASE_IN_OUT, fill: "forwards" });
+  ghost.style.overflow = "clip";
+  const done = () => ghost.remove();
+  animation.finished.then(done, done);
+}
+
+/** Rader som kommer til: én etter én ovenfra. */
+function staggerIn(items: HTMLElement[], delay = 0) {
+  items.slice(0, 40).forEach((item, index) => {
+    if (!(item instanceof HTMLElement) || item.hasAttribute("data-motion-ghost")) return;
+    try {
+      item.animate([
+        { opacity: 0, transform: "translateY(-8px) scale(0.98)" },
+        { opacity: 1, transform: "none" },
+      ], { duration: ENTER_MS, delay: delay + Math.min(index, MAX_STAGGER) * STAGGER_MS, easing: EASE_OUT, fill: "backwards" });
+    } catch { /* Ingen animasjon. */ }
+  });
+}
+
+/** En kopi av et element som akkurat ble fjernet, satt inn der det sto. */
+function ghostAt(node: HTMLElement, parent: Node, after: Node | null, before: Node | null): HTMLElement | null {
+  const ghost = quietClone(node);
+  ghost.style.pointerEvents = "none";
+  if (after && after.parentNode === parent) parent.insertBefore(ghost, after.nextSibling);
+  else if (before && before.parentNode === parent) parent.insertBefore(ghost, before);
+  else if (!after && !before && (parent as Element).isConnected) parent.appendChild(ghost);
+  else return null;
+  return ghost;
+}
+
+/** Starter de felles bevegelsene for hele appen. Returnerer en funksjon som stopper dem. */
+export function installMotion(): () => void {
+  const click = (event: Event) => {
+    const target = (event.target as Element | null)?.closest?.("button, a, summary, [role=button], label, input[type=checkbox]");
+    if (target) lastTrigger = { element: target, at: performance.now() };
+  };
+  document.addEventListener("click", click, true);
+
+  const known = new WeakSet<Element>();
+  const register = (root: Element) => {
+    const lists = [...(root.matches("[data-stagger-list]") ? [root] : []), ...Array.from(root.querySelectorAll("[data-stagger-list]"))];
+    for (const list of lists) { known.add(list); for (const child of Array.from(list.children)) known.add(child); }
+  };
+  register(document.body);
+
+  const observer = new MutationObserver((records) => {
+    const calm = reducedMotion();
+    const added = new Map<Element, HTMLElement[]>();
+    const removed: { node: HTMLElement; parent: Node; previous: Node | null; next: Node | null; list: boolean }[] = [];
+    for (const record of records) {
+      if (record.type === "attributes") {
+        const element = record.target as HTMLElement;
+        if (calm || !element.matches("[data-expand]") || element.hasAttribute("data-motion-ghost")) continue;
+        const nowHidden = element.hidden, wasHidden = record.oldValue !== null;
+        if (nowHidden === wasHidden) continue;
+        if (!nowHidden) expand(element);
+        else {
+          const ghost = quietClone(element);
+          ghost.hidden = false;
+          ghost.style.pointerEvents = "none";
+          element.parentNode?.insertBefore(ghost, element);
+          collapseGhost(ghost);
+        }
+        continue;
+      }
+      const parent = record.target as Element;
+      for (const node of Array.from(record.addedNodes)) {
+        if (!(node instanceof HTMLElement) || node.hasAttribute("data-motion-ghost")) continue;
+        const fresh = !known.has(node);
+        if (known.has(parent) && parent.matches("[data-stagger-list]") && fresh) {
+          const list = added.get(parent) ?? [];
+          list.push(node);
+          added.set(parent, list);
+        }
+        known.add(node);
+        register(node);
+        if (!calm && fresh && node.matches("[data-expand]")) expand(node);
+      }
+      for (const node of Array.from(record.removedNodes)) {
+        if (calm || !(node instanceof HTMLElement) || node.isConnected || node.hasAttribute("data-motion-ghost")) continue;
+        const list = parent.matches("[data-stagger-list]") && parent.isConnected;
+        if (list || node.matches("[data-expand]")) removed.push({ node, parent, previous: record.previousSibling, next: record.nextSibling, list });
+      }
+    }
+    if (calm) return;
+    for (const [list, items] of added) if (list.isConnected) staggerIn(items);
+    // Fjernede rader settes inn igjen som kopier i riktig rekkefølge og glir bort (nederste først).
+    const lastAfter = new Map<Node, Node>();
+    const ghosts: HTMLElement[] = [];
+    for (const item of removed) {
+      const anchor = item.previous ? lastAfter.get(item.previous) ?? item.previous : null;
+      const ghost = ghostAt(item.node, item.parent, anchor, item.next);
+      if (!ghost) continue;
+      if (item.previous) lastAfter.set(item.previous, ghost);
+      if (item.list) ghosts.push(ghost);
+      else collapseGhost(ghost);
+    }
+    ghosts.reverse().slice(0, 60).forEach((ghost, index) => {
+      ghost.style.overflow = "clip";
+      const frame = sizeFrame(ghost);
+      const animation = ghost.animate([
+        { ...frame, opacity: 1, transform: "none" },
+        { opacity: 0, offset: 0.6 },
+        { ...ZERO, opacity: 0, transform: "translateY(-6px) scale(0.98)" },
+      ], { duration: EXIT_MS, delay: Math.min(index, MAX_STAGGER) * (STAGGER_MS / 2), easing: EASE_IN_OUT, fill: "both" });
+      const done = () => ghost.remove();
+      animation.finished.then(done, done);
+    });
+    ghosts.slice(60).forEach((ghost) => ghost.remove());
+  });
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+  return () => { observer.disconnect(); document.removeEventListener("click", click, true); };
+}

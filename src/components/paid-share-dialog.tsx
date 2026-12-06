@@ -231,7 +231,7 @@ export function PaidShareDialog({calendar,onClose,initialOrderId}:{calendar:Adve
             <div><strong>Lenke</strong><span>Gruppe · {item.count ?? 0} har koblet seg til{item.active ? '' : ' · slått av'}</span></div>
             {(item.count ?? 0)>0 && <button className="button secondary small-button" type="button" aria-expanded={openLink===item.orderId} onClick={()=>setOpenLink(openLink===item.orderId ? null : item.orderId!)}>{openLink===item.orderId ? 'Skjul' : 'Vis alle'}</button>}
             <button className="icon-button invitation-remove" type="button" aria-label="Fjern lenken og alle som kom inn via den" title="Fjern lenken" disabled={busy} onClick={()=>void revokeLink(item.orderId!,item.count ?? 0)}><Icon name="trash" size={16}/></button>
-            {openLink===item.orderId && <MemberList calendarId={calendar.id} ids={item.members ?? []} busy={busy} onRemove={removeMember}/>}
+            {openLink===item.orderId && <div data-expand><MemberList calendarId={calendar.id} ids={item.members ?? []} busy={busy} onRemove={removeMember}/></div>}
           </li> : <li key={item.email}>
             <div><strong>{item.email}</strong><span>{item.kinds.includes('group') ? 'Gruppe' : 'Enkeltperson'} · {item.hasAccess ? 'Har kalenderen' : item.accepted ? 'Kan legges til igjen' : 'Ikke åpnet'}</span></div>
             <button className="icon-button invitation-remove" type="button" aria-label={`Trekk tilbake invitasjonen til ${item.email}`} title="Trekk tilbake invitasjonen" disabled={busy} onClick={()=>void revoke(item.email)}><Icon name="trash" size={16}/></button>

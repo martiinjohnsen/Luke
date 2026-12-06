@@ -1,47 +1,116 @@
 "use client";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "./icons";
 import type { DoorEffect, Theme } from "@/lib/model";
-export type DoorOrigin = { x: number; y: number; width: number };
+import { EASE_OUT, reducedMotion, visibleRect } from "@/lib/motion";
+
+/** Når innholdet i luka begynner å komme fram, og når overgangen er helt ferdig (ms). */
+const REVEAL_AT = 1120;
+const DONE_AT = 1560;
+/**
+ * Luka du trykket på, blir dratt inn til midten av skjermen, svinger opp som en dør,
+ * og man dras inn i lyset bak den. Kopien av knappen har kalenderens farger og lys eller mørk modus.
+ * Innholdet (vinduet) begynner å komme fram mens man fortsatt zoomes inn, så det blir ingen pause.
+ */
 export function DoorTransition({
   day,
   theme,
-  origin,
-  onComplete,
+  source,
+  onReveal,
+  onDone,
 }: {
   day: number;
   theme: Theme;
-  origin?: DoorOrigin;
-  onComplete: () => void;
+  /** Luka i kalenderen (knappen). Uten: en luke kommer fram midt på skjermen. */
+  source: HTMLElement | null;
+  onReveal: () => void;
+  onDone: () => void;
 }) {
-  useEffect(() => {
-    const timeout = setTimeout(onComplete, 1100);
-    return () => clearTimeout(timeout);
-  }, [onComplete]);
-  const style = {
-    "--start-x": `${origin ? origin.x - window.innerWidth / 2 : 0}px`,
-    "--start-y": `${origin ? origin.y - window.innerHeight / 2 : 0}px`,
-    "--start-scale": origin ? origin.width / 180 : 0.5,
-  } as CSSProperties;
+  const root = useRef<HTMLDivElement>(null);
+  const callbacks = useRef({ onReveal, onDone });
+  callbacks.current = { onReveal, onDone };
+  useLayoutEffect(() => {
+    const overlay = root.current;
+    if (!overlay) return;
+    if (reducedMotion()) { callbacks.current.onReveal(); callbacks.current.onDone(); return; }
+    const flight = overlay.querySelector<HTMLElement>(".luke-flight")!;
+    const zoom = overlay.querySelector<HTMLElement>(".luke-zoom")!;
+    const cell = overlay.querySelector<HTMLElement>(".luke-cell")!;
+    const inside = overlay.querySelector<HTMLElement>(".luke-inside")!;
+    const shade = overlay.querySelector<HTMLElement>(".luke-shade")!;
+    const glow = overlay.querySelector<HTMLElement>(".luke-glow")!;
+    const width = window.innerWidth, height = window.innerHeight;
+    const rect = visibleRect(source);
+    const box = rect ?? { left: width / 2 - 40, top: height / 2 - 47, width: 80, height: 94 };
+    Object.assign(flight.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    // Luka selv: en kopi av knappen (samme farge, tall og merker), ellers en enkel luke med tallet.
+    let front: HTMLElement;
+    if (source && rect) {
+      front = source.cloneNode(true) as HTMLElement;
+      front.querySelectorAll(".door-chain").forEach((node) => node.remove());
+      front.classList.remove("lock-attempt");
+      front.removeAttribute("aria-label");
+      front.setAttribute("aria-hidden", "true");
+      front.tabIndex = -1;
+    } else {
+      front = document.createElement("span");
+      front.className = "recipient-door";
+      const number = document.createElement("strong");
+      number.textContent = String(day);
+      front.appendChild(number);
+    }
+    front.classList.add("luke-front");
+    cell.appendChild(front);
+    if (source && rect) inside.style.borderRadius = getComputedStyle(source).borderRadius;
+    // Den ekte luka (med hilsen-knappen under) er borte mens kopien er ute av kalenderen.
+    const hidden = source && rect ? source.closest<HTMLElement>(".recipient-door-cell") ?? source : null;
+    if (hidden) hidden.style.visibility = "hidden";
+    const scale = Math.min(250, width * 0.56, (height * 0.5) / (box.height / box.width)) / box.width;
+    const dx = width / 2 - (box.left + box.width / 2), dy = height / 2 - (box.top + box.height / 2);
+    const animations = [
+      shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: EASE_OUT, fill: "forwards" }),
+      // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
+      flight.animate([
+        { transform: "translate(0px, 0px) scale(1)" },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale * 1.04})`, offset: 0.78 },
+        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+      ], { duration: 640, easing: EASE_OUT, fill: "forwards" }),
+      // 2) Luka svinger opp, og lyset bak blir sterkere.
+      front.animate([
+        { transform: "rotateY(0deg)", filter: "brightness(1)" },
+        { transform: "rotateY(-8deg)", offset: 0.18 },
+        { transform: "rotateY(-112deg)", filter: "brightness(0.8)" },
+      ], { duration: 560, delay: 600, easing: "cubic-bezier(0.55, 0, 0.2, 1)", fill: "both" }),
+      inside.animate([{ opacity: 0.5, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 520, delay: 560, easing: EASE_OUT, fill: "both" }),
+      // 3) Man dras inn i luka.
+      zoom.animate([
+        { transform: "scale(1)", opacity: 1 },
+        { opacity: 1, offset: 0.55 },
+        { transform: "scale(7)", opacity: 0 },
+      ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
+      glow.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.45 }, { opacity: 0 }], { duration: 620, delay: 960, easing: "ease-in-out", fill: "both" }),
+      overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, delay: REVEAL_AT + 40, easing: EASE_OUT, fill: "both" }),
+    ];
+    const reveal = setTimeout(() => callbacks.current.onReveal(), REVEAL_AT);
+    const done = setTimeout(() => callbacks.current.onDone(), DONE_AT);
+    return () => {
+      clearTimeout(reveal);
+      clearTimeout(done);
+      animations.forEach((animation) => animation.cancel());
+      front.remove();
+      if (hidden) hidden.style.visibility = "";
+    };
+  }, []);
   return (
-    <div
-      className={`door-transition theme-${theme}`}
-      role="status"
-      aria-label={`Åpner luke ${day}`}
-    >
-      <div className="opening-glow" />
-      <div className="door-flight" style={style}>
-        <div className="opening-frame">
-          <div className="opening-light" />
-          <div className="opening-panel opening-left">
-            <i />
-          </div>
-          <div className="opening-panel opening-right">
-            <i />
-          </div>
-          <strong className="opening-number">{day}</strong>
+    <div ref={root} className={`door-opening calendar-palette theme-${theme}`} role="status" aria-label={`Åpner luke ${day}`}>
+      <div className="luke-shade" />
+      <div className="luke-flight">
+        <div className="luke-zoom">
+          <div className="luke-inside"><span className="luke-rays" /></div>
+          <div className="recipient-door-cell luke-cell" />
         </div>
       </div>
+      <div className="luke-glow" />
     </div>
   );
 }

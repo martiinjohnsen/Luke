@@ -126,14 +126,14 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
         <label className="switch-label"><input type="checkbox" aria-label="Tillat hilsener tilbake fra mottakerne" checked={!!greetingsEnabled} onChange={event=>onGreetingsChange(event.target.checked)}/><span className="switch"/></label>
       </div>}
     </div>
-    {expanded && <div className="participants-content">
+    {expanded && <div className="participants-content" data-expand>
       {(failure || error || greetings.error) && <p className="form-error" role="alert">{failure || error || greetings.error}<button className="text-link" type="button" onClick={()=>{void refresh();void greetings.refresh();}}>Prøv igjen</button></p>}
       {!data && !error ? <p role="status">Henter personer …</p> : !people.length && !previewPerson.length ? <p className="field-help">Samarbeidspartnere og mottakere vises her når de har lagt kalenderen til på kontoen sin.</p> : <>
         <PersonFilters people={[{id:'collaborators',name:'Samarbeidspartnere',count:collaboratorCount},{id:'recipients',name:'Mottakere',count:recipientCount},...people]} value={activeFilter} onChange={setFilter} label="Velg personer med kalenderen" total={people.length}/>
         {days.length>0 && <PersonFilters people={days} value={dayFilter} total={items.length} onChange={setDayFilter} label="Velg dato for hilsenene"/>}
         <ListTools search={search} onSearch={setSearch} sort={sort} onSort={setSort} label="Søk etter personer" first="recent"/>
         {!visiblePeople.length && <p className="field-help">{search.trim() ? 'Ingen treff.' : dayFilter!=="all" ? 'Ingen hilsener denne dagen.' : activeFilter==="collaborators" ? 'Ingen samarbeidspartnere ennå.' : 'Ingen mottakere ennå.'}</p>}
-        <ul className="participant-list participant-grid">
+        <ul className="participant-list participant-grid" data-stagger>
           {visiblePeople.flatMap(p=>{
             const list=greetingsOf(p.id),isNew=list.some(item=>item.revision>item.seenRevision),shown=open.has(p.id) && list.length>0;
             const card=<li key={p.id} data-person={p.id} className={`participant-card${isNew ? " has-new" : ""}${shown ? " is-open" : ""}${focus===p.id ? " is-focus" : ""}`}>
@@ -148,7 +148,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
             </li>;
             if(!shown) return [card];
             // Hilsenen(e) vises under kortet, over hele bredden.
-            return [card,<li key={`${p.id}:greetings`} className="participant-greetings">
+            return [card,<li key={`${p.id}:greetings`} className="participant-greetings" data-expand>
               {list.map(item=><article key={`${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`} className={`participant-greeting-body${fresh.has(greetingKey(item)) ? " is-new" : ""}`}>
                 <header><strong>{p.name}</strong><span>{item.day}. desember</span><time dateTime={item.updatedAt}>Sendt {sentAt(item.updatedAt)}</time></header>
                 {item.body && <p>{item.body}</p>}{item.image && <MediaImage src={item.image} alt={`Et bilde fra ${p.name}`} loading="lazy"/>}{item.audio && <AudioPlayer src={item.audio} label={`Lydhilsen fra ${p.name}`}/>}{item.video && youtubeId(item.video) && <VideoBlock url={item.video} title={`Video fra ${p.name}`}/>}

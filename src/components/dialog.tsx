@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 import { installDialogLayout } from "@/lib/dialog-layout";
+import { closeDialog, openDialog, recentTrigger, type DialogEnter } from "@/lib/motion";
 export function Dialog({
   title,
   onClose,
@@ -11,6 +12,8 @@ export function Dialog({
   overlay,
   footer,
   actions,
+  origin,
+  enter = "origin",
 }: {
   title: string;
   onClose: () => void;
@@ -20,8 +23,23 @@ export function Dialog({
   overlay?: ReactNode;
   footer?: ReactNode;
   actions?: ReactNode;
+  /** Knappen vinduet kommer ut av og lukkes inn i. Uten: knappen som nettopp ble trykket. null: ingen. */
+  origin?: Element | null | (() => Element | null);
+  /** «zoom»: vinduet kommer fram fra midten (etter at en luke eller gave er åpnet). */
+  enter?: DialogEnter;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // Knappen huskes når vinduet åpnes (en funksjon slår opp på nytt når vinduet lukkes).
+  const [source] = useState(() => {
+    if (typeof origin === "function") return { current: origin };
+    const fixed = origin === undefined ? recentTrigger() : origin;
+    return { current: () => fixed };
+  });
+  // Lukkes: en kopi krymper tilbake inn i knappen (mens vinduet fortsatt er på siden).
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => { if (dialog) closeDialog(dialog, () => source.current()); };
+  }, []);
   const returnFocus = useRef<HTMLElement | null>(null);
   useEffect(() => {
     returnFocus.current = document.activeElement as HTMLElement;
@@ -30,6 +48,7 @@ export function Dialog({
     // Measure before showModal can focus a field and open the keyboard.
     const stopLayout = installDialogLayout(dialog);
     dialog.showModal();
+    openDialog(dialog, source.current(), enter);
     // Ikke vis fokusring på første knapp når vinduet åpnes; skrivefelt med autofokus beholder fokus.
     const first = document.activeElement;
     if (first instanceof HTMLElement && dialog.contains(first) && !first.matches("input, textarea, select, [contenteditable]")) {
