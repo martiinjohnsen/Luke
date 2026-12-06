@@ -139,9 +139,13 @@ export type DialogEnter = "origin" | "zoom";
  * vinduets (litt for langt, og tilbake), og vinduet med innholdet tones fram over rammen.
  * «zoom»: kommer fram fra midten (inn i luka eller gaven).
  */
+/** Et annet vindu er allerede åpent (f.eks. «Start oppgaven?» inne i en luke): da vises og fjernes vinduet uten animasjon. */
+const stacked = (dialog: HTMLDialogElement) => Array.from(document.querySelectorAll("dialog.dialog[open]")).some((other) => other !== dialog && !other.hasAttribute("data-motion-ghost"));
+
 export function openDialog(dialog: HTMLDialogElement, from: Element | null, enter: DialogEnter = "origin") {
   if (reducedMotion()) return;
   dialog.style.animation = "none";
+  if (stacked(dialog)) { dialog.dataset.motionStacked = ""; return; }
   if (closing?.swap && performance.now() - closing.at < 250) {
     // Neste steg i samme vindu: det gamle tones ut, det nye tones inn på samme sted.
     dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
@@ -167,7 +171,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     }
     // Lukkingen baklengs: en tett ramme i vinduets farge vokser ut av knappen (henger fast i den til den er helt ute,
     // litt for langt og tilbake), knappen tones over i rammen i starten, og innholdet kommer når rammen er nesten full.
-    const duration = 520;
+    const duration = 420;
     const look = lookOf(dialog);
     const style = getComputedStyle(dialog);
     const backdrop = getComputedStyle(dialog, "::backdrop");
@@ -236,7 +240,7 @@ function quietClone<T extends Element>(element: T): T {
  * Kalles mens vinduet fortsatt er på siden (rett før det fjernes); kopien legges inn først når det faktisk er borte.
  */
 export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null) {
-  if (reducedMotion() || !dialog.isConnected) return;
+  if (reducedMotion() || !dialog.isConnected || "motionStacked" in dialog.dataset) return;
   const rect = dialog.getBoundingClientRect();
   if (rect.width < 4) return;
   const backdrop = getComputedStyle(dialog, "::backdrop");
