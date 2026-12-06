@@ -865,6 +865,8 @@ export function DoorEditor({
     <Dialog
       title={`Luke ${door.day} · ${door.day}. desember`}
       onClose={close}
+      // Kommer ut av og lukkes inn i luka som redigeres (også etter neste/forrige).
+      origin={() => document.querySelector(`.editor-door[data-day="${door.day}"]`)}
       wide
       className={previewing ? "door-editor-previewing" : ""}
       actions={

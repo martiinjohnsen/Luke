@@ -94,6 +94,11 @@ function pinTo(element: HTMLElement, rect: Box) {
   }
 }
 
+/** Bytte innhold i samme vindu (f.eks. neste luke i lukeredigeringen): det gamle forsvinner og det nye står uten animasjon. */
+let swapAt = 0;
+export function swapNext() { swapAt = performance.now(); }
+const swapping = () => performance.now() - swapAt < 1500;
+
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
 let closing: { at: number; swap: boolean } | null = null;
 const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
@@ -146,6 +151,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
   if (reducedMotion()) return;
   dialog.style.animation = "none";
   if (stacked(dialog)) { dialog.dataset.motionStacked = ""; return; }
+  if (swapping()) { swapAt = 0; return; }
   if (closing?.swap && performance.now() - closing.at < 250) {
     // Neste steg i samme vindu: det gamle tones ut, det nye tones inn på samme sted.
     dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
@@ -171,7 +177,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     }
     // Lukkingen baklengs: en tett ramme i vinduets farge vokser ut av knappen (henger fast i den til den er helt ute,
     // litt for langt og tilbake), knappen tones over i rammen i starten, og innholdet kommer når rammen er nesten full.
-    const duration = 420;
+    const duration = 340;
     const look = lookOf(dialog);
     const style = getComputedStyle(dialog);
     const backdrop = getComputedStyle(dialog, "::backdrop");
@@ -240,7 +246,7 @@ function quietClone<T extends Element>(element: T): T {
  * Kalles mens vinduet fortsatt er på siden (rett før det fjernes); kopien legges inn først når det faktisk er borte.
  */
 export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null) {
-  if (reducedMotion() || !dialog.isConnected || "motionStacked" in dialog.dataset) return;
+  if (reducedMotion() || !dialog.isConnected || "motionStacked" in dialog.dataset || swapping()) return;
   const rect = dialog.getBoundingClientRect();
   if (rect.width < 4) return;
   const backdrop = getComputedStyle(dialog, "::backdrop");
@@ -282,7 +288,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // Den ekte knappen (eller luka) er borte til vinduet har landet; går tilbake av seg selv om noe skulle feile.
     // Den ekte knappen (eller luka) er skjult nøyaktig like lenge som lukkingen varer, så den er tilbake i det vinduet
     // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
-    const closeDuration = target ? 540 : EXIT_MS;
+    const closeDuration = target ? 460 : EXIT_MS;
     const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
     let finished = false;
     const done = () => {

@@ -1,4 +1,5 @@
 "use client";
+import { swapNext } from "@/lib/motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -196,6 +197,8 @@ export function CalendarEditor({ id }: { id: string }) {
       })
     )
       return;
+    // Neste/forrige luke: vinduet bytter innhold uten å lukke og åpne seg.
+    if (nextDay) swapNext();
     setEditing(nextDay ?? null);
     store.toast(`Luke ${door.day} er lagret.`);
   }
@@ -351,6 +354,7 @@ export function CalendarEditor({ id }: { id: string }) {
                 return (
                   <button
                     key={door.day}
+                    data-day={door.day}
                     className={`editor-door ${complete ? "filled" : partial ? "partial" : ""}`}
                     onClick={() => setEditing(door.day)}
                     aria-label={`Luke ${door.day}, ${complete ? "klar" : partial ? "under arbeid" : "tom"}${door.title ? `: ${door.title}` : ""}`}
