@@ -374,6 +374,18 @@ function clipWhile(element: HTMLElement, animation: Animation) {
   animation.finished.then(restore, restore);
 }
 
+/**
+ * Mens noe foldes ut eller inn, flytter alt under seg i hvert bilde. Uskarpt glass (backdrop-filter) på siden må da
+ * tegnes på nytt hver gang og halverer bildefrekvensen. Glasset gjøres skarpt så lenge (bak det er det stort sett en jevn
+ * bakgrunn, så det synes ikke), og slås på igjen etterpå. Gjelder ikke vinduer (.dialog) og deres bakgrunn.
+ */
+let busy = 0;
+function calmGlass(ms: number) {
+  busy++;
+  document.documentElement.classList.add("motion-busy");
+  setTimeout(() => { if (--busy <= 0) { busy = 0; document.documentElement.classList.remove("motion-busy"); } }, ms);
+}
+
 /** Hvor mye av elementet som er på skjermen nedenfor toppen (resten animeres ikke: det synes ikke). */
 function visibleHeight(element: HTMLElement, full: number) {
   const top = element.getBoundingClientRect().top;
@@ -388,6 +400,7 @@ export function expand(element: HTMLElement) {
   const full = parseFloat(frame.height);
   if (full < 1) return;
   const shown = visibleHeight(element, full);
+  calmGlass(ENTER_MS + 60);
   const animation = element.animate([
     { ...ZERO, opacity: 0 },
     { opacity: 1, offset: 0.25 },
@@ -407,6 +420,7 @@ function collapseGhost(ghost: HTMLElement) {
   ghost.style.contain = "strict";
   ghost.style.overflow = "clip";
   const duration = EXIT_MS + 40;
+  calmGlass(duration + 60);
   const animation = ghost.animate([
     { ...frame, height: `${shown}px`, opacity: 1 },
     { opacity: 1, offset: 0.85 },

@@ -2392,4 +2392,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v475: Ved lukking tones innholdet i vinduskopien bort 62–86 % (platen under har samme farge), og knappekopien tones inn 80–100 %.
 - v476: Platen ved lukking tones bort 80–100 % mens knappekopien tones inn (glassknapper og luker er delvis gjennomsiktige; platen skinte gjennom og gjorde luka hvit et øyeblikk).
 - v477: Ved lukking tones innholdet bort 22–50 %, og platen (vinduets farge) er synlig fra start til 80 %, så resten av veien er en tett, rolig plate som krymper inn i knappen.
+- v478: Målt i Chrome: utfolding/sammenfolding av Personer ga 30 bilder/s fordi glass (backdrop-filter) på siden under måtte tegnes på nytt i hvert bilde; uten glass 60 bilder/s. Under expand/collapse får html klassen motion-busy (calmGlass), som slår av backdrop-filter på alt unntatt vinduer.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
