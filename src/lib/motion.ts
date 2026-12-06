@@ -446,7 +446,15 @@ function staggerIn(items: HTMLElement[], delay = 0) {
 
 /** En kopi av et element som akkurat ble fjernet, satt inn der det sto. */
 function ghostAt(node: HTMLElement, parent: Node, after: Node | null, before: Node | null): HTMLElement | null {
-  const ghost = quietClone(node);
+  // Det fjernede elementet selv brukes (React er ferdig med det): å kopiere en lang liste kostet bilder i starten.
+  // Det gjøres stille: ingen id-er, ingenting som kan trykkes på, og videoer/lyd tas ut (de ville lastet på nytt).
+  const ghost = node;
+  ghost.setAttribute("data-motion-ghost", "");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.setAttribute("inert", "");
+  ghost.removeAttribute("id");
+  ghost.querySelectorAll("[id]").forEach((child) => child.removeAttribute("id"));
+  ghost.querySelectorAll("iframe, video, audio").forEach((media) => media.remove());
   ghost.style.pointerEvents = "none";
   if (after && after.parentNode === parent) parent.insertBefore(ghost, after.nextSibling);
   else if (before && before.parentNode === parent) parent.insertBefore(ghost, before);

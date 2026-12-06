@@ -2393,4 +2393,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v476: Platen ved lukking tones bort 80–100 % mens knappekopien tones inn (glassknapper og luker er delvis gjennomsiktige; platen skinte gjennom og gjorde luka hvit et øyeblikk).
 - v477: Ved lukking tones innholdet bort 22–50 %, og platen (vinduets farge) er synlig fra start til 80 %, så resten av veien er en tett, rolig plate som krymper inn i knappen.
 - v478: Målt i Chrome: utfolding/sammenfolding av Personer ga 30 bilder/s fordi glass (backdrop-filter) på siden under måtte tegnes på nytt i hvert bilde; uten glass 60 bilder/s. Under expand/collapse får html klassen motion-busy (calmGlass), som slår av backdrop-filter på alt unntatt vinduer.
+- v479: Fjernede elementer som skal glø bort (sammenfolding, rader i lister) bruker det fjernede elementet selv (ghostAt), ikke en kopi; React er ferdig med det. Gjøres stille: inert, aria-hidden, uten id-er, iframe/video/lyd tas ut. Kopien av lange lister kostet to bilder i starten.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
