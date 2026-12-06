@@ -62,9 +62,6 @@ export function usePreviewProgress(userId: string | null, calendarId: string, ye
       finally { loading = false; }
     };
     const refresh = () => { if (document.visibilityState === "visible") void reload(); };
-    const channel = supabase().channel(`preview:${identity}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "luke_preview_progress", filter: `calendar_id=eq.${calendarId}` }, refresh)
-      .subscribe();
     void reload();
     window.addEventListener("focus", refresh);
     window.addEventListener("online", refresh);
@@ -77,7 +74,6 @@ export function usePreviewProgress(userId: string | null, calendarId: string, ye
       window.removeEventListener("focus", refresh);
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", refresh);
-      void supabase().removeChannel(channel);
     };
   }, [userId, calendarId, year, identity, request, accept, report]);
 

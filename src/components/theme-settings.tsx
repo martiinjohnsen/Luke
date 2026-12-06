@@ -37,12 +37,10 @@ export function ThemeHost() {
       window.dispatchEvent(new Event(CHANGE));
     }).catch(() => {});
     sync();
-    const channel = supabase().channel(`theme:${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "luke_theme_settings", filter: `user_id=eq.${userId}` }, sync).subscribe();
     const visible = () => { if (document.visibilityState === "visible") sync(); };
     window.addEventListener("focus", sync);
     document.addEventListener("visibilitychange", visible);
-    return () => { active = false; window.removeEventListener("focus", sync); document.removeEventListener("visibilitychange", visible); void supabase().removeChannel(channel); };
+    return () => { active = false; window.removeEventListener("focus", sync); document.removeEventListener("visibilitychange", visible); };
   }, [ready, userId]);
   return null;
 }

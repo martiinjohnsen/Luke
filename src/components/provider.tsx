@@ -326,29 +326,8 @@ export function Provider({ children }: { children: ReactNode }) {
   }, [account.ready, account.user?.id, persistCloud]);
   useEffect(() => {
     if (!account.user) return;
-    let debounce: ReturnType<typeof setTimeout>;
-    // Høyst én henting per 15 s fra sanntidsendringer: med mange deltakere kom det endringer hvert sekund,
-    // og hver telefon hentet hele kontoen på nytt hver gang (1. desember 2026).
-    let last = 0;
-    const changed = () => {
-      clearTimeout(debounce);
-      const wait = Math.max(180, last + 15000 - Date.now());
-      debounce = setTimeout(() => { last = Date.now(); void refreshRef.current(); }, wait);
-    };
-    const channel = supabase().channel(`workspace:${account.user.id}`);
-    for (const table of [
-      "luke_updates",
-      "luke_members",
-      "luke_profiles",
-      "luke_progress",
-      "luke_answers",
-    ])
-      channel.on(
-        "postgres_changes",
-        { event: "*", schema: "public", table },
-        changed,
-      );
-    channel.subscribe();
+    // Ingen sanntidsabonnement (6. des. 2026): tabellene var ikke med i sanntidsoppsettet, men lyttingen kostet databasen mest.
+    // Kontoen hentes når appen vises igjen, ved nett tilbake, ved midnatt og jevnlig.
     const resume = () => {
       if (document.visibilityState !== "visible") return;
       if (dirty.current && !blocked.current)
@@ -372,9 +351,7 @@ export function Provider({ children }: { children: ReactNode }) {
     const poll=setInterval(resume,75000+Math.random()*30000);
     return () => {
       clearInterval(poll);
-      clearTimeout(debounce);
       clearTimeout(midnight);
-      void supabase().removeChannel(channel);
       window.removeEventListener("focus", resume);
       window.removeEventListener("online", resume);
       document.removeEventListener("visibilitychange", resume);

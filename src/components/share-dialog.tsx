@@ -35,10 +35,9 @@ function useInvitations(calendarId: string, enabled: boolean) {
     };
     refresh.current=load;void load();
     const resume=()=>{if (document.visibilityState==='visible') void load();};
-    const channel=supabase().channel(`invitations:${identity}`).on('postgres_changes',{event:'*',schema:'public',table:'luke_updates',filter:`calendar_id=eq.${calendarId}`},()=>void load()).subscribe();
     const timer=setInterval(resume,45000);
     window.addEventListener('focus',resume);window.addEventListener('online',resume);document.addEventListener('visibilitychange',resume);
-    return ()=>{alive=false;clearInterval(timer);void supabase().removeChannel(channel);window.removeEventListener('focus',resume);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);};
+    return ()=>{alive=false;clearInterval(timer);window.removeEventListener('focus',resume);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);};
   },[identity,enabled]);
   return {...(state.identity===identity ? state : {items:undefined,error:''}),refresh:()=>refresh.current()};
 }

@@ -1,4 +1,5 @@
 "use client";
+import { backgroundOk, forgetShared, sharedRpc } from "@/lib/cloud/shared-rpc";
 import { EXAMPLE_NAMES, exampleCollectCounts, exampleEitherCounts, exampleNumberCounts, exampleRandom } from "@/lib/examples";
 import { AvatarFigure } from "./avatar";
 import type { Avatar } from "@/lib/avatar";
@@ -89,12 +90,12 @@ export function useEntries(calendar: AdventCalendar, day: number, readOnly: bool
       if (!user) return;
       let alive = true;
       // Hentes på nytt jevnlig, så fordelingen i «Velg et tall» og poengene følger med når andre svarer.
-      const load = () => void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
+      const load = () => void sharedRpc(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
         if (!alive) return;
         if (error) setError(authMessage(error)); else { setError(""); setState(data as EntryState); }
       });
       load();
-      const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+      const timer = setInterval(() => { if (backgroundOk()) load(); }, 30000);
       const visible = () => { if (document.visibilityState === "visible") load(); };
       document.addEventListener("visibilitychange", visible);
       return () => { alive = false; clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
@@ -117,6 +118,7 @@ export function useEntries(calendar: AdventCalendar, day: number, readOnly: bool
       // Innsendingen må ikke gå tapt: prøv på nytt ved forbigående feil.
       const { data, error } = await rpcWithRetry(user?.id ?? null, "submit_luke_entry", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_value: value });
       if (error) throw error;
+      forgetShared("get_luke_entries");
       if (block === "challenge" && user) notifyOwner(user.id, calendar.id, "challenge", day);
       const next = data as EntryState & { partial?: boolean };
       // Travel database: svaret er lagret, men poengene ble ikke regnet ut. Vis de lokale poengene til neste henting.
@@ -197,11 +199,11 @@ function useLiveNumbers(calendar: AdventCalendar, day: number, enabled: boolean,
   useEffect(() => {
     if (!enabled || !user) return;
     let alive = true;
-    const load = () => void rpcForUser(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
+    const load = () => void sharedRpc(user.id, "get_luke_entries", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => {
       if (alive && !error) setNumbers((data as EntryState | null)?.[field] ?? null);
     });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    const timer = setInterval(() => { if (backgroundOk()) load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, [enabled, user?.id, calendar.id, day, field]);
   return numbers;
@@ -1031,7 +1033,7 @@ function useDuelState<T>(rpc: "get_luke_steal" | "get_luke_rps", calendar: Adven
     let alive = true;
     const load = () => void rpcForUser(user.id, rpc, { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setState(data as T); });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    const timer = setInterval(() => { if (backgroundOk()) load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, [enabled, user?.id, calendar.id, day, trigger]);
   return state;

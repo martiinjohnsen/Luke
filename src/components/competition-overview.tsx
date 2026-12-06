@@ -1,4 +1,5 @@
 "use client";
+import { backgroundOk } from "@/lib/cloud/shared-rpc";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, doorBlockOrder, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse, type TeamCount } from "@/lib/model";
@@ -94,7 +95,7 @@ function useReactions(calendar: AdventCalendar, remote: boolean) {
   }, [user, remote, calendar.id]);
   useEffect(() => {
     void load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") void load(); }, 30000);
+    const timer = setInterval(() => { if (backgroundOk()) void load(); }, 60000);
     return () => clearInterval(timer);
   }, [load]);
   const reactions: Record<string, Reaction> = { ...server, ...(local ? { [PREVIEW_SELF]: local } : {}) };
@@ -423,7 +424,7 @@ function useServerTeams(calendar: AdventCalendar, day: number, enabled: boolean)
     let alive = true;
     const load = () => void rpcForUser(user.id, "get_luke_teams", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setTeams((data as TeamView | null) ?? null); });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    const timer = setInterval(() => { if (backgroundOk()) load(); }, 60000);
     return () => { alive = false; clearInterval(timer); };
   }, [enabled, user?.id, calendar.id, day]);
   return teams;
@@ -689,7 +690,7 @@ function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
     let alive = true;
     const load = () => void rpcForUser(user.id, "get_luke_owner_live", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error && data) setData(data as OwnerLive); });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 45000);
+    const timer = setInterval(() => { if (backgroundOk()) load(); }, 60000);
     return () => { alive = false; clearInterval(timer); };
   }, [enabled, user?.id, calendar.id, day]);
   return data;

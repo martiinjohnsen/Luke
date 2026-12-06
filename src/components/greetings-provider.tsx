@@ -36,11 +36,9 @@ export function GreetingsProvider({children}:{children:ReactNode}) {
     void refresh();
     let last=Date.now();
     const resume=()=>{if(document.visibilityState === "visible" && Date.now()-last>30000){last=Date.now();void refresh();}};
-    const channel=supabase().channel(`greetings:${user.id}`).on("postgres_changes",{event:"*",schema:"public",table:"luke_greetings"},resume)
-      .on("postgres_changes",{event:"*",schema:"public",table:"luke_preview_progress",filter:`user_id=eq.${user.id}`},resume).subscribe();
     const timer=setInterval(resume,120000+Math.random()*30000);
     window.addEventListener("focus",resume);window.addEventListener("online",resume);document.addEventListener("visibilitychange",resume);
-    return ()=>{sequence.current++;clearInterval(timer);void supabase().removeChannel(channel);window.removeEventListener("focus",resume);window.removeEventListener("online",resume);document.removeEventListener("visibilitychange",resume);};
+    return ()=>{sequence.current++;clearInterval(timer);window.removeEventListener("focus",resume);window.removeEventListener("online",resume);document.removeEventListener("visibilitychange",resume);};
   },[user?.id,refresh]);
   async function mutate(name:string,args:Record<string,unknown>) {
     const userId=user?.id;if(!userId) throw new Error("Logg inn for å sende en hilsen.");

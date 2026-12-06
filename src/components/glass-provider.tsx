@@ -82,8 +82,6 @@ export function GlassProvider({ children }: { children: ReactNode }) {
     schedule.current = () => { clearTimeout(timer); timer = setTimeout(() => void save(),450); };
     flush.current = () => { clearTimeout(timer); void save(); };
     retry.current = refresh;
-    const channel = supabase().channel(`glass:${userId}`)
-      .on("postgres_changes",{ event:"*",schema:"public",table:"luke_glass_settings",filter:`user_id=eq.${userId}` },refresh).subscribe();
     void load();
     window.addEventListener("focus",refresh);
     window.addEventListener("online",refresh);
@@ -96,7 +94,6 @@ export function GlassProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("focus",refresh);
       window.removeEventListener("online",refresh);
       document.removeEventListener("visibilitychange",refresh);
-      void supabase().removeChannel(channel);
     };
   }, [userId]);
   const setLevel = useCallback((value: number) => {

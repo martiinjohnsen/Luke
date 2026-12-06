@@ -1,5 +1,6 @@
 "use client";
 /* Tårn, Slå nissen, Trykk, Rytme og Hemmelig bud. */
+import { backgroundOk } from "@/lib/cloud/shared-rpc";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, Door, EntryBlock } from "@/lib/model";
 import { RHYTHM_END, RHYTHM_LIMITS, rhythmPossible, rhythmProgress, ringDistance, ringPossible, ringSpeed } from "@/lib/model";
@@ -697,7 +698,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
       if (error) setError(authMessage(error)); else { setError(""); setView(data as BidView); }
     });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    const timer = setInterval(() => { if (backgroundOk()) load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, [entries.remote, entries.user?.id, calendar.id, door.day, mine, reveal]);
   const amount = /^\d{1,6}$/.test(text.trim()) ? Number(text.trim()) : null;
@@ -810,7 +811,7 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
       if (error) setError(authMessage(error)); else { setError(""); setView(data as MiddleView); }
     });
     load();
-    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30000);
+    const timer = setInterval(() => { if (backgroundOk()) load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
   }, [entries.remote, entries.user?.id, calendar.id, door.day, mine, reveal]);
   const value = /^\d{1,3}$/.test(text.trim()) ? Number(text.trim()) : null;
