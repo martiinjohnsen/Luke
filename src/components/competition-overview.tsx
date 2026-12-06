@@ -1,7 +1,7 @@
 "use client";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse, type TeamCount } from "@/lib/model";
+import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, doorBlockOrder, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse, type TeamCount } from "@/lib/model";
 import { challengeRankPoints, collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
@@ -253,7 +253,11 @@ function competitionDays(calendar: AdventCalendar) {
       const names = [...new Set(competitionKinds(questions).map((kind) => kind === "timed" ? "Quiz" : competitionNames[kind])), ...blocks.map((block) => entryNames[block])];
       // Flere konkurranser samme dag: «Flere» (poengene er dagens sum).
       const quizzes = quizBlocks(door, calendar);
-      return { day: door.day, door, count: questions.length + blocks.length, questions: questions.length, blocks, quizzes, ids: [...quizzes.map((quiz) => quiz.id as string), ...blocks], label: names.length > 1 ? "Flere" : names[0] ?? "" };
+      // Samme rekkefølge som i selve luka (det eieren har lagt opp); det som ikke står i rekkefølgen, kommer til slutt.
+      const all = [...quizzes.map((quiz) => quiz.id as string), ...blocks];
+      const placed = doorBlockOrder(door).filter((id) => all.includes(id));
+      const ids = [...placed, ...all.filter((id) => !placed.includes(id as DoorBlockId))];
+      return { day: door.day, door, count: questions.length + blocks.length, questions: questions.length, blocks, quizzes, ids, label: names.length > 1 ? "Flere" : names[0] ?? "" };
     })
     .filter((item) => item.count > 0);
 }
@@ -302,8 +306,12 @@ function dayStatus(item: DayItem, scores: DayScores, answered = 0) {
 /** Alle konkurransene en dag, slik de ble besvart (bare visning). */
 function DayDetail({ item, calendar, answers, state, scores }: { item: DayItem; calendar: AdventCalendar; answers: QuizProgress; state: EntryState; scores: DayScores }) {
   return <>
-    {item.quizzes.map((quiz) => <DoorQuizPlayer key={quiz.id} door={{ ...blockDoor(item.door, quiz.id as DoorBlockId), extra: undefined }} offset={quiz.items[0]?.index ?? 0} blockId={quiz.id} scores={scores} calendar={calendar} answers={answers} onAnswer={noAnswer} readOnly />)}
-    <EntryBlocksView door={item.door} calendar={calendar} blocks={item.blocks} state={{ ...state, scores }} />
+    {/* I samme rekkefølge som i luka. */}
+    {item.ids.map((id) => {
+      const quiz = item.quizzes.find((entry) => entry.id === id);
+      return quiz ? <DoorQuizPlayer key={quiz.id} door={{ ...blockDoor(item.door, quiz.id as DoorBlockId), extra: undefined }} offset={quiz.items[0]?.index ?? 0} blockId={quiz.id} scores={scores} calendar={calendar} answers={answers} onAnswer={noAnswer} readOnly />
+        : <EntryBlocksView key={id} door={item.door} calendar={calendar} blocks={[id as EntryBlock]} state={{ ...state, scores }} />;
+    })}
   </>;
 }
 function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calendar: AdventCalendar; blocks: EntryBlock[]; state: EntryState }) {

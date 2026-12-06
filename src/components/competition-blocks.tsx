@@ -169,8 +169,12 @@ export function Section({ block, children, title, readOnly = false, badge }: { b
   );
 }
 
+/** Oversikten: konkurransen er ikke spilt (samme oppsett som de andre: tegn, navn og 0 poeng). */
+export function NotPlayed({ block }: { block: EntryBlock }) {
+  return <div className="timed-quiz"><SummaryHeader block={block} points={0} /><p className="quiz-not-answered">Ikke spilt</p></div>;
+}
 /** Overskrift inne i boksen i oversikten: tegn, navn og poeng. */
-function SummaryHeader({ block, points, detail }: { block: EntryBlock; points?: number; detail?: string }) {
+export function SummaryHeader({ block, points, detail }: { block: EntryBlock; points?: number; detail?: string }) {
   return (
     <header className="timed-quiz-header">
       <strong><Icon name={entryIcons[block]} size={16} />{entryNames[block]}</strong>
@@ -644,7 +648,7 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   }, [found.size, game.running]);
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="memory" title="Memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Memory</strong><p>Ikke spilt.</p></div>}</Section>;
+    if (readOnly) return <Section readOnly={readOnly} block="memory" title="Memory">{game.score?.failed ? <TimedOut block="memory" score={game.score} readOnly /> : <NotPlayed block="memory" />}</Section>;
     return <Section readOnly={readOnly} block="memory" title="Memory" badge={game.scoring}><GameStart block="memory" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} loading={!imagesReady} error={game.failure || game.error} /></Section>;
   }
   return (
@@ -746,7 +750,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
     backgroundPosition: `${(tile % size) / (size - 1) * 100}% ${Math.floor(tile / size) / (size - 1) * 100}%`,
   });
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Puslespill</strong><p>Ikke spilt.</p></div>}</Section>;
+    if (readOnly) return <Section readOnly={readOnly} block="puzzle" title="Puslespill">{game.score?.failed ? <TimedOut block="puzzle" score={game.score} readOnly /> : <NotPlayed block="puzzle" />}</Section>;
     // Samme oppsett som når spillet er i gang (klokke, strek, instruks og knapp), så ingenting flytter seg når tiden starter.
     if (intro) return (
       <Section block="puzzle" title="Puslespill">
@@ -1257,7 +1261,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   }
   const result = game.done?.value;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly block="whack" title="Treff nissen"><div className="timed-quiz timed-quiz-idle"><strong>Treff nissen</strong><p>Ikke spilt.</p></div></Section>;
+    if (readOnly) return <Section readOnly block="whack" title="Treff nissen"><NotPlayed block="whack" /></Section>;
     return <Section block="whack" title="Treff nissen" badge={game.scoring}><GameStart block="whack" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (
@@ -1332,7 +1336,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
   );
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
-    if (readOnly) return <Section readOnly block="spot" title="Finn forskjellen">{game.score?.failed ? <TimedOut block="spot" score={game.score} readOnly /> : <div className="timed-quiz timed-quiz-idle"><strong>Finn forskjellen</strong><p>Ikke spilt.</p></div>}</Section>;
+    if (readOnly) return <Section readOnly block="spot" title="Finn forskjellen">{game.score?.failed ? <TimedOut block="spot" score={game.score} readOnly /> : <NotPlayed block="spot" />}</Section>;
     return <Section block="spot" title="Finn forskjellen" badge={game.scoring}><GameStart block="spot" limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
   }
   return (

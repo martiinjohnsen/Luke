@@ -12,7 +12,7 @@ import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
 import type { Avatar } from "@/lib/avatar";
 import { ScoreLine } from "./score-parts";
-import { EntryNote, GAME_END, GAME_LEAD, GameCountdown, GameTimeBar, giftPalette, GameFailure, GameHeader, GameStart, Section, entryIcons, entryNames, entryScore, useEntries, useTimedGame, type EntryState, type GameBlock } from "./competition-blocks";
+import { EntryNote, GAME_END, GAME_LEAD, GameCountdown, GameTimeBar, giftPalette, GameFailure, GameHeader, GameStart, NotPlayed, Section, entryIcons, entryNames, entryScore, useEntries, useTimedGame, type EntryState, type GameBlock } from "./competition-blocks";
 
 type Props = { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState };
 const LEAD = GAME_LEAD;
@@ -72,7 +72,7 @@ function Result({ text, score, fresh = false }: { text: string; score: Parameter
 }
 /** Starter spillet eller viser «Ikke spilt» i oversikten. Kalles som funksjon, så boksen (Section) blir den samme når spillet starter og kan rulles fram. */
 function notStarted(block: GameBlock, game: ReturnType<typeof useTimedGame>, limit: number, readOnly: boolean) {
-  if (readOnly) return <Section readOnly block={block} title={entryNames[block]}><div className="timed-quiz timed-quiz-idle"><strong>{entryNames[block]}</strong><p>Ikke spilt.</p></div></Section>;
+  if (readOnly) return <Section readOnly block={block} title={entryNames[block]}><NotPlayed block={block} /></Section>;
   return <Section block={block} title={entryNames[block]} badge={game.scoring}><GameStart block={block} limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
 }
 /** Tidsspill: send inn automatisk når tiden er ute (også når luka åpnes igjen). */
