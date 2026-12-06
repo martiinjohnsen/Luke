@@ -145,6 +145,8 @@ export function RecipientView({
   const [yesterday, setYesterday] = useState<number | null>(null);
   const yesterdayChecked = useRef(false);
   const competitors = (participants.data?.participants ?? []).filter((person) => person.role !== "collaborator");
+  // Eieren ser ekte tall når mottakere faktisk har spilt den dagen; ellers tenkte eksempeldeltakere.
+  const yesterdayExample = owner && !competitors.some((person) => !person.self && (person.scores ?? []).some((score) => score.day === yesterday && score.done));
   useEffect(() => {
     if (yesterdayChecked.current) return;
     if (owner) { yesterdayChecked.current = true; return; }
@@ -511,7 +513,7 @@ export function RecipientView({
         ? <PrizeTransition key={prizeQueue[0].day} theme={calendar.theme} onComplete={prizeOpened} />
         : <PrizeDialog key={prizeQueue[0].day} prize={prizeQueue[0]} calendar={calendar} preview={owner} onClose={closePrize} />)}
       {yesterday !== null && prizesReady && prizeQueue.length === 0 && (
-        <YesterdayResults calendar={calendar} day={yesterday} preview={owner} people={owner ? [] : competitors} onClose={() => setYesterday(null)} />
+        <YesterdayResults calendar={calendar} day={yesterday} preview={yesterdayExample} people={yesterdayExample ? [] : competitors} onClose={() => setYesterday(null)} />
       )}
       {competitionOpen && (
         <CompetitionOverview

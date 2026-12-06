@@ -656,3 +656,20 @@ html[data-theme="dark"] .team-avatar { border-color: var(--surface, #1f1e23); bo
 html[data-theme="dark"] .dialog-header, html[data-theme="dark"] .calendar-palette .dialog-header { background: color-mix(in srgb, #ffffff 3%, var(--surface, #1f1e23)) !important; }
 /* Bakteppet bak vinduene: et svakt slør i kalenderfargen (grønt i en grønn kalender, svak lilla i redigeringen), ikke lys lavendel. */
 html[data-theme="dark"] .dialog::backdrop { background: color-mix(in srgb, color-mix(in srgb, var(--theme-color, #7d6a92) 30%, #1c1b20) 62%, transparent); }
+/* v413: Alle linjer (fremdrift, nedtelling i spillene, tiden ute) har samme lyse farge i mørk modus, ikke mørk lilla. */
+html[data-theme="dark"] :is(progress, .calendar-palette progress), html[data-theme="dark"] progress::-webkit-progress-bar, html[data-theme="dark"] .calendar-palette progress::-webkit-progress-bar, html[data-theme="dark"] .game-time-up { background: color-mix(in srgb, var(--theme-color, #7d6a92) 16%, #ffffff17); }
+html[data-theme="dark"] progress::-webkit-progress-value, html[data-theme="dark"] .calendar-palette progress::-webkit-progress-value { background: color-mix(in srgb, var(--theme-color, #7d6a92) 62%, #ffffff); }
+html[data-theme="dark"] progress::-moz-progress-bar, html[data-theme="dark"] .calendar-palette progress::-moz-progress-bar { background: color-mix(in srgb, var(--theme-color, #7d6a92) 62%, #ffffff); }
+html[data-theme="dark"] .game-time-up > span { background: color-mix(in srgb, var(--theme-color, #7d6a92) 62%, #ffffff); }
+/* «24 av 24 klare»-boblen og tallene ved «Personer» og «Mangler»: lyse nok til å skille seg ut, som i lys modus */
+html[data-theme="dark"] .progress-pill, html[data-theme="dark"] .calendar-palette :is(.progress-pill, .pill) { background: color-mix(in srgb, var(--theme-color, #7d6a92) 55%, #4a4752); color: #fff; }
+html[data-theme="dark"] :is(.participants-toggle > span, .competition-entry .missing-today span) { color: color-mix(in srgb, var(--theme-color, #7d6a92) 45%, #ffffff); }
+/* Ordgåte og setningsgåte: brikkene man drar er tydelige lyse glassbiter, ikke nesten samme farge som boksen */
+html[data-theme="dark"] .sentence-word:not(.is-correct):not(.is-incorrect):not(.is-placeholder):not(.is-lifted), html[data-theme="dark"] .quiz-order-item:not(.is-correct):not(.is-incorrect):not(.is-placeholder):not(.is-lifted) { background-color: color-mix(in srgb, #ffffff 15%, var(--lift, #29282d)) !important; background-image: var(--control-sheen) !important; border-color: #ffffff3d !important; box-shadow: 0 2px 8px #00000059 !important; color: #fff; }
+/* Kortene (Prøv lykken, Husk kortene): baksiden i tydelig kalenderfarge med lys kant, som i lys modus; forsiden en smule dempet */
+html[data-theme="dark"] :is(.memory-back, .luck-card-back) { --card: color-mix(in srgb, var(--theme-color, #7d6a92) 88%, #ffffff); border-color: #ffffffb3; }
+html[data-theme="dark"] .luck-card-face { filter: brightness(.9); }
+/* «Spill videre» og «Start første runde» er handlingsknapper, like som «Lagre luke» (den gamle gull/lilla-regelen vant før) */
+html[data-theme="dark"] .gamble-choice.button.primary { color: var(--control-ink); background-color: var(--action-fill); background-image: var(--control-sheen); border-color: var(--control-edge); box-shadow: var(--control-shadow); }
+html[data-theme="dark"] .gamble-choice.button.primary:hover:not(:disabled) { background-color: var(--action-hover); }
+html[data-theme="dark"] .quiz-order-solution { color: #ff9fae; }

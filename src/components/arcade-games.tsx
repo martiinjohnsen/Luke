@@ -152,6 +152,13 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
+  // Det ferdige tårnet blir stående etter spillet (som nissen i «Slå nissen»); lagres på enheten så det også vises senere.
+  const towerKey = `luke:tower:${calendar.id}:${door.day}`;
+  const [savedStack] = useState<Slab[] | null>(() => {
+    if (readOnly) return null;
+    try { const value = JSON.parse(window.localStorage.getItem(towerKey) ?? "null"); return Array.isArray(value) && value.length > 1 ? value as Slab[] : null; } catch { return null; }
+  });
+  const keepTower = (list: Slab[]) => { try { window.localStorage.setItem(towerKey, JSON.stringify(list)); } catch {} };
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   // Nedtelling før gaven begynner å gli.
   useEffect(() => { moveStart.current = performance.now() + LEAD * 1000; }, [game.startedAt]);
@@ -186,7 +193,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     if (Math.abs(delta) >= size) {
       // Bom: gaven faller ned først, så kommer resultatet.
       setFalling((list) => [...list, { slab: { ...placed, rx, rz, whole }, y, born: now, color, behind: delta < 0 }]);
-      setOver(true); sent.current = true;
+      setOver(true); sent.current = true; keepTower(stack);
       setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0), FALL * 1000);
       return;
     }
@@ -203,7 +210,10 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   }
   if (!game.done && game.startedAt === null) return notStarted("tower", game, 0, readOnly);
   const result = game.done?.value.count ?? count;
-  const height = count * LAYER;
+  // Ferdig: tårnet fra denne økten, ellers det lagrede (bare om høyden stemmer med resultatet).
+  const finalStack = game.done && stack.length === 1 && savedStack && savedStack.length - 1 === result ? savedStack : null;
+  const view = finalStack ?? stack, shownCount = view.length - 1;
+  const height = shownCount * LAYER;
   const now = performance.now();
   const fallingGroup = (behind: boolean) => falling.filter((item) => item.behind === behind).map((item, index) => {
     const t = (now - item.born) / 1000;
@@ -211,21 +221,22 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     const drop = 5 * t * t;
     return <g key={`${behind}${index}${item.born}`} opacity={Math.max(0, 1 - t / FALL)}><Box slab={item.slab} bottom={item.y - drop} top={item.y + LAYER - drop} color={item.color} /></g>;
   });
-  const showBoard = !readOnly && !game.done;
+  const finished = !!game.done;
+  const showBoard = !readOnly && (!finished || view.length > 1);
   return (
     <Section readOnly={readOnly} block="tower" title="Tårn">
       <div className={`timed-quiz${playing ? " is-running" : ""}`}>
         <GameHeader block="tower" running={false} remaining={0} used={null} over={false} />
         {showBoard && (
-          <div ref={board} className="tower-board" role="button" tabIndex={0} aria-label="Legg gaven på tårnet"
-            onPointerDown={(event) => { event.preventDefault(); place(); }} onKeyDown={(event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); place(); } }}>
+          <div ref={board} className={`tower-board${finished ? " is-final" : ""}`} {...(finished ? {} : { role: "button", tabIndex: 0, "aria-label": "Legg gaven på tårnet",
+            onPointerDown: (event: React.PointerEvent) => { event.preventDefault(); place(); }, onKeyDown: (event: React.KeyboardEvent) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); place(); } } })}>
             <svg viewBox="-190 -232 380 396" aria-hidden="true">
-              <text className="tower-count" x="0" y="-136" textAnchor="middle">{count}</text>
-              <Combo value={combo} x={0} y={-110} />
+              <text className="tower-count" x="0" y="-136" textAnchor="middle">{shownCount}</text>
+              {!finished && <Combo value={combo} x={0} y={-110} />}
               <g className="tower-world" style={{ transform: `translateY(${(height * UNIT).toFixed(1)}px)` }}>
                 {fallingGroup(true)}
-                <Box slab={stack[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
-                <StackBoxes stack={stack} perfect={perfect && now - perfect < 400 ? count - 1 : -1} />
+                <Box slab={view[0]} bottom={-4} top={0} color="color-mix(in srgb, var(--theme-color) 55%, #fff)" ribbon={null} />
+                <StackBoxes stack={view} perfect={!finished && perfect && now - perfect < 400 ? count - 1 : -1} />
                 {playing && <Box slab={moving} bottom={height} top={height + LAYER} color={layerColor(count + 1)} />}
                 {fallingGroup(false)}
               </g>

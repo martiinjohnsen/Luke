@@ -1311,8 +1311,10 @@ function ChallengeBoard({ door, people, day }: { door: Door; people: readonly Pa
   rows.forEach((row, index) => { if (row.points !== last) rank = index + 1; last = row.points; rankOf.set(row.person.id, rank); });
   const shown = [...rows.slice(0, 5), ...rows.slice(5).filter((row) => row.person.self)];
   return (
-    <section className="quiz-leaderboard challenge-board" aria-label="Gårsdagens utfordring">
-      <h3 className="leaderboard-table-title"><Icon name="trophy" size={17} />Gårsdagens utfordring</h3>
+    <section className="competition-block is-summary challenge-board-block" aria-label="Gårsdagens utfordring">
+      {/* En konkurranse, så den står i samme boks som «Velg et tall» og de andre */}
+      <div className="number-game quiz-leaderboard challenge-board">
+      <header className="timed-quiz-header"><strong><Icon name="trophy" size={16} />Gårsdagens utfordring</strong></header>
       {door.challenge?.title && <p className="challenge-board-title">{door.challenge.title}</p>}
       <ol className="ranked-list">{shown.map((row, position) => {
         const place = rankOf.get(row.person.id) ?? 0;
@@ -1325,6 +1327,7 @@ function ChallengeBoard({ door, people, day }: { door: Door; people: readonly Pa
           </li>
         );
       })}</ol>
+      </div>
     </section>
   );
 }

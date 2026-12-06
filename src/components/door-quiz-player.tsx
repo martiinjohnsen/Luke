@@ -374,9 +374,9 @@ function QuestionPlayer({
     void send();
   }, [timeUp]);
   if (question.type === "order" && question.sentence)
-    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} />;
+    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} timeUp={timeUp} />;
   if (question.type === "order")
-    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} />;
+    return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} timeUp={timeUp} />;
   const textQuestion = question.type === "text",
     correct = question.remote
       ? (attempt?.result?.correctAnswers ?? [])
@@ -520,6 +520,7 @@ function OrderQuestionPlayer({
   onAnswer,
   footer,
   readOnly = false,
+  timeUp = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
@@ -527,6 +528,7 @@ function OrderQuestionPlayer({
   onAnswer: (response: QuizResponse) => void | Promise<void>;
   footer?: ReactNode;
   readOnly?: boolean;
+  timeUp?: boolean;
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
   const [sending, setSending] = useState(false), [error, setError] = useState("");
@@ -547,6 +549,13 @@ function OrderQuestionPlayer({
     });
   }
   const drag = useDragReorder({ onMove: move, disabled: locked });
+  // Tiden gikk ut: rekkefølgen sendes inn som den står (teller som feil om den ikke er riktig), så fasiten kommer fram.
+  const sentOnTimeUp = useRef(false);
+  useEffect(() => {
+    if (!timeUp || attempt || sentOnTimeUp.current) return;
+    sentOnTimeUp.current = true;
+    void Promise.resolve(onAnswer({ order: [...order] })).catch(() => {});
+  }, [timeUp]);
   return (
     <form
       className="quiz-play-question"
@@ -641,6 +650,7 @@ function SentencePlayer({
   onAnswer,
   footer,
   readOnly = false,
+  timeUp = false,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
@@ -648,6 +658,7 @@ function SentencePlayer({
   onAnswer: (response: QuizResponse) => void | Promise<void>;
   footer?: ReactNode;
   readOnly?: boolean;
+  timeUp?: boolean;
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
   const [sending, setSending] = useState(false), [error, setError] = useState("");
@@ -706,6 +717,13 @@ function SentencePlayer({
     })();
     return () => { alive = false; };
   }, [order.join(","), attempt, readOnly, drag.dragging]);
+  // Tiden gikk ut: rekkefølgen sendes inn som den står (teller som feil om den ikke er riktig), så fasiten kommer fram.
+  const sentOnTimeUp = useRef(false);
+  useEffect(() => {
+    if (!timeUp || attempt || sentOnTimeUp.current || auto.current) return;
+    sentOnTimeUp.current = true;
+    void Promise.resolve(onAnswer({ order: [...order] })).catch(() => {});
+  }, [timeUp]);
   // Uten fingeravtrykk fra tjeneren kan svaret ikke godkjennes automatisk; da trengs «Send svar».
   // Feilet innsendingen (f.eks. nett), vises knappen så man kan prøve igjen.
   const manual = (!!question.remote && !(question as QuizQuestion & { check?: string }).check) || !!error;
@@ -748,7 +766,11 @@ function SentencePlayer({
         <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
           <p className="quiz-result-status">{right ? (letters ? "Helt riktig ord!" : "Helt riktig setning!") : "Ikke helt riktig"}</p>
           {!right && solution.length === shown.length && (
-            <p className="quiz-correct-text">Riktig {unit.whole}: <strong>{solution.map(word).join(unit.join)}</strong></p>
+            <div className="quiz-correct-text">Riktig {unit.whole}:
+              <ol className={`sentence-words is-solution${letters ? " is-letters" : ""}`} aria-label={`Riktig ${unit.whole}: ${solution.map(word).join(unit.join)}`}>
+                {solution.map((option) => <li key={option} className="sentence-word is-incorrect is-solution">{word(option)}</li>)}
+              </ol>
+            </div>
           )}
           <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} video={question.remote ? attempt?.result?.explanationVideo : question.explanationVideo} />
         </div>
