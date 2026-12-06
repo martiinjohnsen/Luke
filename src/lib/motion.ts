@@ -171,15 +171,17 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     const radius = radiusOf(dialog), buttonRadius = Math.max(12, radiusOf(from));
     // Rammen ligger over vinduet (øverste lag) til vinduet er tonet fram.
     const frame = morphFrame(dialog, source, true);
+    // Form og størrelse følger fartskurven; synligheten går på vanlig tid, så rammen og vinduet alltid dekker sammen.
     frame.animate([
-      { ...boxFrame(source, buttonRadius), opacity: 0 },
-      { opacity: 1, offset: 0.12 },
+      boxFrame(source, buttonRadius),
       { ...boxFrame(scaled(rect, 1.02), radius), offset: 0.72 },
-      { opacity: 1, offset: 0.8 },
-      { ...boxFrame(rect, radius), opacity: 0 },
-    ], { duration, easing: MORPH_EASE, fill: "forwards" }).finished.then(remove(frame), remove(frame));
+      boxFrame(rect, radius),
+    ], { duration, easing: MORPH_EASE, fill: "forwards" });
+    frame.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.86 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" })
+      .finished.then(remove(frame), remove(frame));
     setTimeout(remove(frame), duration + 300);
-    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.9 }, { opacity: 1 }], { duration, easing: "linear" });
+    // Vinduet er helt fram før rammen over begynner å tones bort.
+    dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.82 }, { opacity: 1 }], { duration, easing: "linear" });
     // Selve knappen vokser bare litt i starten og tones over i rammen.
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
