@@ -2397,4 +2397,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v480: motion-busy settes allerede ved pointerdown på [aria-expanded] (calmGlass 900 ms), så omtegningen når glasset slås av skjer før animasjonen starter; målt 60 bilder/s både ut og inn på Personer.
 - v481: Ved lukking skjules den ekte knappen/luka nøyaktig like lenge som lukkingen (closeDuration), ikke EXIT_MS + 700; på mobil kom «ferdig» fra animasjonen sent, så luka var borte mens den skiftet farge.
 - v482: Ved lukking tones platen bort 92–100 % og knappekopien inn 90–100 %, så vinduet går helt inn i knappen før det forsvinner.
+- v483: Åpning er tregere: vindu fra knapp 720 ms (før 520), ENTER_MS 520 (før 440) for utfolding, lister og vinduer uten knapp. Lukking er uendret (Martin: «perfekt nå», ikke rør).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

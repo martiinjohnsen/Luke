@@ -8,7 +8,7 @@
  */
 export const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 export const EASE_IN_OUT = "cubic-bezier(0.65, 0, 0.35, 1)";
-export const ENTER_MS = 440;
+export const ENTER_MS = 520;
 export const EXIT_MS = 300;
 export const STAGGER_MS = 38;
 const MAX_STAGGER = 14;
@@ -163,7 +163,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       }
       return;
     }
-    const duration = 520;
+    const duration = 720;
     const look = lookOf(dialog);
     const center = centerOf(source), final = centerOf(rect);
     // Selve vinduet, med innholdet, åpner seg ut fra knappen: klippet til knappens form (aldri utenfor vinduet,
