@@ -433,13 +433,15 @@ function collapseGhost(ghost: HTMLElement) {
 
 /** Rader som kommer til: én etter én ovenfra. */
 function staggerIn(items: HTMLElement[], delay = 0) {
+  // Én etter én, men hele lista er på plass på under et halvt sekund (lange lister går tettere).
+  const step = Math.min(STAGGER_MS, 420 / Math.max(1, items.length));
   items.forEach((item, index) => {
     if (!(item instanceof HTMLElement) || item.hasAttribute("data-motion-ghost")) return;
     try {
       item.animate([
         { opacity: 0, transform: "translateY(-8px) scale(0.98)" },
         { opacity: 1, transform: "none" },
-      ], { duration: ENTER_MS, delay: delay + Math.min(index, MAX_STAGGER) * STAGGER_MS, easing: EASE_OUT, fill: "backwards" });
+      ], { duration: ENTER_MS, delay: delay + index * step, easing: EASE_OUT, fill: "backwards" });
     } catch { /* Ingen animasjon. */ }
   });
 }
