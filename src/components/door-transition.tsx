@@ -73,7 +73,8 @@ export function DoorTransition({
     const animations = [
       // Den ekte luka (med hilsen-knappen) er borte mens kopien er ute av kalenderen. Går tilbake av seg selv.
       ...(source && rect ? [(source.closest<HTMLElement>(".recipient-door-cell") ?? source).animate([{ opacity: 0 }, { opacity: 0 }], { duration: DONE_AT + 60 })] : []),
-      shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: EASE_OUT, fill: "forwards" }),
+      // Mørkere bakgrunn; når vinduet kommer (med sin egen bakgrunn), forsvinner denne med en gang, så det ikke blir et lysglimt.
+      shade.animate([{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 1, offset: 0.97 }, { opacity: 0 }], { duration: REVEAL_AT + 60, easing: "linear", fill: "forwards" }),
       // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
       flight.animate([
         { transform: `translate(${dx}px, ${dy}px) scale(${1 / scale})` },
@@ -90,12 +91,13 @@ export function DoorTransition({
         { transform: "rotateY(-108deg)", offset: 0.92, easing: "ease-out" },
         { transform: "rotateY(-105deg)" },
       ], { duration: 640, delay: 600, fill: "both" }),
-      inside.animate([{ opacity: 0.5, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 520, delay: 560, easing: EASE_OUT, fill: "both" }),
+      // Innsiden synes først når luka begynner å åpne seg (ellers en kant rundt luka).
+      inside.animate([{ opacity: 0, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 360, delay: 620, easing: EASE_OUT, fill: "both" }),
       // 3) Man dras inn i luka.
       zoom.animate([
         { transform: "scale(1)", opacity: 1 },
-        { opacity: 1, offset: 0.55 },
-        { transform: "scale(4)", opacity: 0 },
+        { opacity: 0.6, offset: 0.4 },
+        { transform: "scale(2.2)", opacity: 0 },
       ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
       overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, delay: REVEAL_AT + 40, easing: EASE_OUT, fill: "both" }),
     ];

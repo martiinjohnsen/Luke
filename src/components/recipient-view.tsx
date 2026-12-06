@@ -131,7 +131,7 @@ export function RecipientView({
   const doorSource = useRef<HTMLElement | null>(null), doorCopy = useRef<HTMLElement | null>(null);
   // Luka som åpnes for første gang vises uåpnet til den er tilbake på plassen (held), og får så en liten animasjon (fresh).
   const [held, setHeld] = useState<number | null>(null), [fresh, setFresh] = useState<number | null>(null);
-  const heldRef = useRef<number | null>(null), greetingOrigin = useRef<number | null>(null);
+  const heldRef = useRef<number | null>(null);
   const shownOpen = (value: number) => opened.includes(value) && value !== held;
   const revealDoor = useCallback(() => setDay(transitionDay), [transitionDay]);
   const finishOpening = useCallback(() => setTransitionDay(null), []);
@@ -268,29 +268,21 @@ export function RecipientView({
           : [...previous.opened, door.day],
       }));
   }
-  async function closeDoor() {
+  function closeDoor() {
     const closedDay=day;
-    const offer=firstVisit.current;
     firstVisit.current=false;
-    const ticket=++interaction.current;
+    interaction.current++;
     setDay(null);
     // Første gang: luka glir tilbake uåpnet, og etter et øyeblikk skifter den farge, og haken og «Gi hilsen» spretter fram.
-    const first=closedDay!==null && heldRef.current===closedDay;
-    const shown=first ? wait(REVEAL_DELAY).then(()=>{
+    // Hilsenvinduet åpnes ikke av seg selv; man trykker «Gi hilsen» når man vil.
+    if(closedDay===null || heldRef.current!==closedDay) return;
+    void wait(REVEAL_DELAY).then(()=>{
       if(!alive.current) return;
       heldRef.current=null;setHeld(null);setFresh(closedDay);
       setTimeout(()=>{if(alive.current) setFresh(current=>current===closedDay ? null : current);},1600);
-    }) : Promise.resolve();
-    if((!remote && !owner) || !offer || closedDay===null || calendar.greetings===false) return;
-    try {
-      await openingRequest.current;
-      const show=await greetings.claim(calendar.id,closedDay,greetingPreview);
-      // Hilsenvinduet kommer ut av «Gi hilsen»-knappen når den har sprettet fram.
-      await shown;
-      if(first) await wait(1150);
-      if(show && alive.current && ticket===interaction.current) {greetingContext.current=greetingPreview;greetingOrigin.current=closedDay;setGreetingDay(closedDay);}
-    } catch(error) { if(alive.current) toast(authMessage(error)); }
+    });
   }
+
   async function answerQuestion(
     index: number,
     question: QuizQuestion,
@@ -556,10 +548,10 @@ export function RecipientView({
           calendar={calendar}
           answers={answers}
           onAnswer={answerQuestion}
-          onClose={() => void closeDoor()}
+          onClose={closeDoor}
         />
       )}
-      {greetingDay!==null && (remote || owner) && calendar.greetings!==false && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} origin={greetingOrigin.current===greetingDay ? ()=>document.querySelector(`[data-greeting-day="${greetingDay}"]`) : undefined} onClose={()=>{greetingOrigin.current=null;setGreetingDay(null);}}/>}
+      {greetingDay!==null && (remote || owner) && calendar.greetings!==false && <GreetingComposer calendarId={calendar.id} day={greetingDay} preview={greetingContext.current} onClose={()=>setGreetingDay(null)}/>}
     </div>
   );
 }
