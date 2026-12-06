@@ -373,17 +373,14 @@ export function expand(element: HTMLElement) {
 function collapseGhost(ghost: HTMLElement) {
   const frame = sizeFrame(ghost);
   const toggle = toggleFor(ghost);
-  // Stort innhold: forsvinner raskt (en stor kopi som krymper, hakker).
-  if (parseFloat(frame.height) > window.innerHeight * 0.6) {
-    ghost.remove();
-    bump(toggle);
-    return;
-  }
+  // Kopien isoleres fra resten av siden (innholdet regnes ikke ut på nytt i hvert bilde, så store lister hakker ikke).
+  ghost.style.contain = "strict";
+  const tall = parseFloat(frame.height) > window.innerHeight * 0.6;
   const animation = ghost.animate([
     { ...frame, opacity: 1, transform: "none" },
     { opacity: 0, offset: 0.8 },
     { ...ZERO, opacity: 0, transform: "translateY(-8px)" },
-  ], { duration: EXIT_MS, easing: EASE_IN_OUT, fill: "forwards" });
+  ], { duration: tall ? EXIT_MS + 120 : EXIT_MS, easing: EASE_IN_OUT, fill: "forwards" });
   ghost.style.overflow = "clip";
   const done = () => ghost.remove();
   animation.finished.then(done, done);
