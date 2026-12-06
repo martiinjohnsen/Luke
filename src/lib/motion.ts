@@ -177,7 +177,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     }
     // Lukkingen baklengs: en tett ramme i vinduets farge vokser ut av knappen (henger fast i den til den er helt ute,
     // litt for langt og tilbake), knappen tones over i rammen i starten, og innholdet kommer når rammen er nesten full.
-    const duration = 340;
+    const duration = 250;
     const look = lookOf(dialog);
     const style = getComputedStyle(dialog);
     const backdrop = getComputedStyle(dialog, "::backdrop");
@@ -290,7 +290,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // Den ekte knappen (eller luka) er borte til vinduet har landet; går tilbake av seg selv om noe skulle feile.
     // Den ekte knappen (eller luka) er skjult nøyaktig like lenge som lukkingen varer, så den er tilbake i det vinduet
     // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
-    const closeDuration = target ? 460 : EXIT_MS;
+    const closeDuration = target ? 370 : EXIT_MS;
     const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
     let finished = false;
     const done = () => {

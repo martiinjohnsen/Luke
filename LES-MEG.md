@@ -2413,4 +2413,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v496: Rytme: lange gaver kan trykkes opptil 0,75 rad for sent (HOLD_LATE, vanlige 0,46) og slippes opptil en halv rad før slutten (HOLD_EARLY) og teller fortsatt som klart.
 - v497: Neste/forrige luke i lukeredigeringen kaller swapNext(): det gamle vinduet forsvinner og det nye står uten animasjon. DoorEditor-vinduet har origin = .editor-door[data-day] (kommer ut av og lukkes inn i luka som redigeres, også etter bytte). Åpning 340 ms, lukking 460 ms.
 - v498: Skjulingen av knappen/luka avsluttes også eksplisitt (cancel) etter åpning og ved landing (Safari på iPhone kunne la luke 1 i redigeringen bli usynlig). Avataren i «Kontoen din» fyller ruten på mobil igjen (.settings-card-heading .soft-icon svg { width: 18px } traff den).
+- v499: Vindu fra knapp: åpning 250 ms (før 340), lukking 370 ms (før 460).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
