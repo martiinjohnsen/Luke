@@ -341,9 +341,21 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
   useEffect(() => { if (!hitAt) return; const timer = setTimeout(() => setCalm((value) => value + 1), 150); return () => clearTimeout(timer); }, [hitAt]);
   useGameTouch(game.running, board);
   const play = game.elapsedNow() - LEAD, active = game.running && play >= 0 && play < limit;
+  // Én finger av gangen: trykker flere fingre samtidig (eller en ny før den forrige er løftet), teller det som ett slag.
+  const down = useRef(new Map<number, number>());
+  useEffect(() => {
+    const up = (event: PointerEvent) => { down.current.delete(event.pointerId); };
+    window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  }, []);
   function punch(event: React.PointerEvent<HTMLDivElement>) {
     event.preventDefault();
-    if (!active) return;
+    // Et slipp som aldri ble meldt (sjeldent), skal ikke stoppe slagene: fingre som har ligget nede over 1 s, glemmes.
+    const now = performance.now();
+    for (const [pointer, at] of down.current) if (now - at > 1000) down.current.delete(pointer);
+    const alone = down.current.size === 0;
+    down.current.set(event.pointerId, now);
+    if (!active || !alone) return;
     const box = event.currentTarget.getBoundingClientRect();
     const burst = { id: ++id.current, x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 };
     setBursts((list) => [...list.slice(-5), burst]);
