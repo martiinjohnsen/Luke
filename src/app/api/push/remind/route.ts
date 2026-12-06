@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const result = data as { targets: PushTarget[]; waiting: number; missing: number };
     const title = typeof (calendar.document as { title?: unknown }).title === "string" ? (calendar.document as { title: string }).title : "Julekalenderen";
     const sent = result.targets.length ? await sendPush(result.targets, {
-      title, body: "Dagens luke venter på deg. Du har ikke fullført konkurransen i dag ennå.",
+      title: "Luke", body: `${title}: Dagens luke venter på deg. Du har ikke fullført konkurransen i dag ennå.`,
       url: `/calendar/${body.calendarId}/preview`, tag: `luke-remind-${body.calendarId}`,
     }) : { reached: [], gone: [] };
     if (sent.gone.length) await client.rpc("luke_push_gone", { p_calendar_id: body.calendarId, p_endpoints: sent.gone });

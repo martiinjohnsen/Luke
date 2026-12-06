@@ -20,8 +20,10 @@ export async function POST(request: Request) {
     const result = data as { targets: PushTarget[]; name: string; title: string; badge: number };
     if (!result.targets.length) return Response.json({ sent: 0 }, { headers: { "Cache-Control": "no-store" } });
     const sent = await sendPush(result.targets, {
-      title: result.title,
-      body: kind === "greeting" ? `${result.name} har sendt deg en hilsen (luke ${body.day}).` : `${result.name} har sendt inn utfordringen i luke ${body.day}.`,
+      // Tittelen er appnavnet: iPhone legger til «from <tittel ≠ appnavn>»-linjen («Martins Julekalender from Luke»),
+      // så kalendernavnet står i meldingen i stedet.
+      title: "Luke",
+      body: kind === "greeting" ? `${result.title}: ${result.name} har sendt deg en hilsen (luke ${body.day}).` : `${result.title}: ${result.name} har sendt inn utfordringen i luke ${body.day}.`,
       url: kind === "greeting" ? `/calendar/${body.calendarId}#hilsen-${user.id}` : `/calendar/${body.calendarId}#utfordring-${body.day}-${user.id}`,
       tag: `luke-owner-${body.calendarId}-${kind}-${body.day}-${user.id}`,
       count: result.badge,
