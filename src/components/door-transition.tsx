@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Icon } from "./icons";
 import type { DoorEffect, Theme } from "@/lib/model";
 import { EASE_OUT, reducedMotion, visibleRect } from "@/lib/motion";
@@ -8,11 +8,15 @@ import { EASE_OUT, reducedMotion, visibleRect } from "@/lib/motion";
 const REVEAL_AT = 1120;
 const DONE_AT = 1560;
 /**
- * Luka du trykket på, blir dratt inn til midten av skjermen, svinger opp som en dør,
- * og man dras inn i lyset bak den. Kopien av knappen har kalenderens farger og lys eller mørk modus.
- * Innholdet (vinduet) begynner å komme fram mens man fortsatt zoomes inn, så det blir ingen pause.
+ * Luka du trykket på, blir dratt inn til midten av skjermen, svinger opp som en dør, og man dras inn i den.
+ * Kopien av knappen har kalenderens farger og lys eller mørk modus. Innholdet (vinduet) kommer fram mens man
+ * fortsatt zoomes inn, så det blir ingen pause.
+ *
+ * Bygges direkte på siden (ikke som en React-komponent) og fjerner seg selv når den er ferdig: en overgang som
+ * React ikke ryddet bort, ble liggende igjen og avsluttet de neste overgangene for tidlig (blinking).
+ * Returnerer en funksjon som avbryter og fjerner overgangen.
  */
-export function DoorTransition({
+export function playDoorOpening({
   day,
   theme,
   source,
@@ -28,113 +32,104 @@ export function DoorTransition({
   copy: HTMLElement | null;
   onReveal: () => void;
   onDone: () => void;
-}) {
-  const root = useRef<HTMLDivElement>(null);
-  const callbacks = useRef({ onReveal, onDone });
-  callbacks.current = { onReveal, onDone };
-  useLayoutEffect(() => {
-    const overlay = root.current;
-    if (!overlay) return;
-    if (reducedMotion()) { callbacks.current.onReveal(); callbacks.current.onDone(); return; }
-    const flight = overlay.querySelector<HTMLElement>(".luke-flight")!;
-    const zoom = overlay.querySelector<HTMLElement>(".luke-zoom")!;
-    const cell = overlay.querySelector<HTMLElement>(".luke-cell")!;
-    const inside = overlay.querySelector<HTMLElement>(".luke-inside")!;
-    const shade = overlay.querySelector<HTMLElement>(".luke-shade")!;
-    const width = window.innerWidth, height = window.innerHeight;
-    const rect = visibleRect(source);
-    const box = rect ?? { left: width / 2 - 40, top: height / 2 - 47, width: 80, height: 94 };
-    // Størrelsen midt på skjermen. Luka tegnes i full størrelse (zoom), så den er skarp, og krympes ned til knappen ved start.
-    const scale = Math.min(250, width * 0.56, (height * 0.5) / (box.height / box.width)) / box.width;
-    const big = { width: box.width * scale, height: box.height * scale };
-    Object.assign(flight.style, { left: `${(width - big.width) / 2}px`, top: `${(height - big.height) / 2}px`, width: `${big.width}px`, height: `${big.height}px` });
-    Object.assign(cell.style, { width: `${box.width}px`, height: `${box.height}px`, zoom: String(scale) });
-    // Luka selv: kopien av knappen fra før den ble trykket på (samme farge, tall og form), ellers en enkel luke med tallet.
-    let front: HTMLElement;
-    if (copy && rect) {
-      front = copy;
-      front.querySelectorAll(".door-chain").forEach((node) => node.remove());
-      front.classList.remove("lock-attempt");
-      front.removeAttribute("aria-label");
-      front.removeAttribute("data-day");
-      front.setAttribute("aria-hidden", "true");
-      front.tabIndex = -1;
-    } else {
-      front = document.createElement("span");
-      front.className = "recipient-door";
-      const number = document.createElement("strong");
-      number.textContent = String(day);
-      front.appendChild(number);
+}): () => void {
+  if (reducedMotion()) { onReveal(); onDone(); return () => {}; }
+  // Bare én overgang om gangen.
+  document.querySelectorAll(".door-opening").forEach((node) => node.remove());
+  const overlay = document.createElement("div");
+  overlay.className = `door-opening calendar-palette theme-${theme}`;
+  overlay.setAttribute("role", "status");
+  overlay.setAttribute("aria-label", `Åpner luke ${day}`);
+  overlay.innerHTML = '<div class="luke-shade"></div><div class="luke-flight"><div class="luke-zoom"><div class="luke-inside"></div><div class="recipient-door-cell luke-cell"></div></div></div>';
+  document.body.appendChild(overlay);
+  const flight = overlay.querySelector<HTMLElement>(".luke-flight")!;
+  const zoom = overlay.querySelector<HTMLElement>(".luke-zoom")!;
+  const cell = overlay.querySelector<HTMLElement>(".luke-cell")!;
+  const inside = overlay.querySelector<HTMLElement>(".luke-inside")!;
+  const shade = overlay.querySelector<HTMLElement>(".luke-shade")!;
+  const width = window.innerWidth, height = window.innerHeight;
+  const rect = visibleRect(source);
+  const box = rect ?? { left: width / 2 - 40, top: height / 2 - 47, width: 80, height: 94 };
+  // Størrelsen midt på skjermen. Luka tegnes i full størrelse (zoom), så den er skarp, og krympes ned til knappen ved start.
+  const scale = Math.min(250, width * 0.56, (height * 0.5) / (box.height / box.width)) / box.width;
+  const big = { width: box.width * scale, height: box.height * scale };
+  Object.assign(flight.style, { left: `${(width - big.width) / 2}px`, top: `${(height - big.height) / 2}px`, width: `${big.width}px`, height: `${big.height}px` });
+  Object.assign(cell.style, { width: `${box.width}px`, height: `${box.height}px`, zoom: String(scale) });
+  // Luka selv: kopien av knappen fra før den ble trykket på (samme farge, tall og form), ellers en enkel luke med tallet.
+  let front: HTMLElement;
+  if (copy && rect) {
+    front = copy;
+    front.querySelectorAll(".door-chain").forEach((node) => node.remove());
+    front.classList.remove("lock-attempt");
+    front.removeAttribute("aria-label");
+    front.removeAttribute("data-day");
+    front.setAttribute("aria-hidden", "true");
+    front.tabIndex = -1;
+  } else {
+    front = document.createElement("span");
+    front.className = "recipient-door";
+    const number = document.createElement("strong");
+    number.textContent = String(day);
+    front.appendChild(number);
+  }
+  front.classList.add("luke-front");
+  cell.appendChild(front);
+  if (source && rect) inside.style.borderRadius = `${parseFloat(getComputedStyle(source).borderRadius) * scale}px`;
+  const dx = box.left + box.width / 2 - width / 2, dy = box.top + box.height / 2 - height / 2;
+  const animations: Animation[] = [
+    // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
+    flight.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${1 / scale})` },
+      { transform: "translate(0px, 0px) scale(1.04)", offset: 0.78 },
+      { transform: "translate(0px, 0px) scale(1)" },
+    ], { duration: 640, easing: EASE_OUT, fill: "forwards" }),
+    // 2) Svinger opp, slår litt for langt, fjærer tilbake og legger seg (som en ekte dør på hengsler).
+    front.animate([
+      { transform: "rotateY(0deg)", easing: "cubic-bezier(0.55, 0, 0.6, 1)" },
+      { transform: "rotateY(-8deg)", offset: 0.14, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+      { transform: "rotateY(-122deg)", offset: 0.62, easing: "ease-in-out" },
+      { transform: "rotateY(-98deg)", offset: 0.8, easing: "ease-in-out" },
+      { transform: "rotateY(-108deg)", offset: 0.92, easing: "ease-out" },
+      { transform: "rotateY(-105deg)" },
+    ], { duration: 640, delay: 600, fill: "both" }),
+    // Innsiden synes først når luka begynner å åpne seg (ellers en kant rundt luka).
+    inside.animate([{ opacity: 0, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 360, delay: 620, easing: EASE_OUT, fill: "both" }),
+    // 3) Man dras inn i luka.
+    zoom.animate([
+      { transform: "scale(1)", opacity: 1 },
+      { opacity: 0.6, offset: 0.4 },
+      { transform: "scale(2.2)", opacity: 0 },
+    ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
+  ];
+  let finished = false, frame = 0;
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    timers.forEach(clearTimeout);
+    cancelAnimationFrame(frame);
+    animations.forEach((animation) => animation.cancel());
+    overlay.remove();
+  };
+  // Bakgrunnen kommer med en gang og er lik hele veien (samme som vinduets). Den tas bort i det bildet vinduet
+  // faktisk er åpent, så det aldri er null eller to bakgrunner.
+  const watch = () => {
+    if (finished) return;
+    if (document.querySelector("dialog.dialog[open]")) {
+      shade.style.visibility = "hidden";
+      // Resten av overgangen (luka som zoomes inn) tones bort over vinduets bakgrunn, og så er overgangen ferdig.
+      animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, easing: EASE_OUT, fill: "forwards" }));
+      timers.push(setTimeout(() => { finish(); onDone(); }, DONE_AT - REVEAL_AT));
+      return;
     }
-    front.classList.add("luke-front");
-    cell.appendChild(front);
-    if (source && rect) inside.style.borderRadius = `${parseFloat(getComputedStyle(source).borderRadius) * scale}px`;
-    const dx = box.left + box.width / 2 - width / 2, dy = box.top + box.height / 2 - height / 2;
-    const animations = [
-      // Den ekte luka (med hilsen-knappen) er borte mens kopien er ute av kalenderen. Går tilbake av seg selv.
-      ...(source && rect ? [(source.closest<HTMLElement>(".recipient-door-cell") ?? source).animate([{ opacity: 0 }, { opacity: 0 }], { duration: DONE_AT + 60 })] : []),
-      // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
-      flight.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${1 / scale})` },
-        { transform: "translate(0px, 0px) scale(1.04)", offset: 0.78 },
-        { transform: "translate(0px, 0px) scale(1)" },
-      ], { duration: 640, easing: EASE_OUT, fill: "forwards" }),
-      // 2) Luka svinger opp, og lyset bak blir sterkere.
-      front.animate([
-        // Svinger opp, slår litt for langt, fjærer tilbake og legger seg (som en ekte dør på hengsler).
-        { transform: "rotateY(0deg)", easing: "cubic-bezier(0.55, 0, 0.6, 1)" },
-        { transform: "rotateY(-8deg)", offset: 0.14, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
-        { transform: "rotateY(-122deg)", offset: 0.62, easing: "ease-in-out" },
-        { transform: "rotateY(-98deg)", offset: 0.8, easing: "ease-in-out" },
-        { transform: "rotateY(-108deg)", offset: 0.92, easing: "ease-out" },
-        { transform: "rotateY(-105deg)" },
-      ], { duration: 640, delay: 600, fill: "both" }),
-      // Innsiden synes først når luka begynner å åpne seg (ellers en kant rundt luka).
-      inside.animate([{ opacity: 0, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 360, delay: 620, easing: EASE_OUT, fill: "both" }),
-      // 3) Man dras inn i luka.
-      zoom.animate([
-        { transform: "scale(1)", opacity: 1 },
-        { opacity: 0.6, offset: 0.4 },
-        { transform: "scale(2.2)", opacity: 0 },
-      ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
-    ];
-    // Bakgrunnen kommer med en gang og er lik hele veien (samme som vinduets). Den tas bort i det bildet vinduet
-    // faktisk er åpent, så det aldri er null eller to bakgrunner (blink).
-    let frame = 0;
-    const watch = () => {
-      if (document.querySelector("dialog.dialog[open]")) {
-        shade.style.visibility = "hidden";
-        // Resten av overgangen (luka som zoomes inn) tones bort over vinduet sin bakgrunn, og så er overgangen ferdig.
-        animations.push(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, easing: EASE_OUT, fill: "forwards" }));
-        done = setTimeout(() => callbacks.current.onDone(), DONE_AT - REVEAL_AT);
-        return;
-      }
-      frame = requestAnimationFrame(watch);
-    };
-    const reveal = setTimeout(() => { callbacks.current.onReveal(); frame = requestAnimationFrame(watch); }, REVEAL_AT);
-    let done = 0 as unknown as ReturnType<typeof setTimeout>;
-    return () => {
-      clearTimeout(reveal);
-      cancelAnimationFrame(frame);
-      clearTimeout(done);
-      animations.forEach((animation) => animation.cancel());
-      front.remove();
-      // Overgangen fjernes fra siden uansett (den skal aldri bli liggende igjen oppå kalenderen).
-      setTimeout(() => { if (overlay.isConnected && !overlay.querySelector(".luke-cell > .luke-front")) overlay.remove(); }, 0);
-    };
-  }, []);
-  return (
-    <div ref={root} className={`door-opening calendar-palette theme-${theme}`} role="status" aria-label={`Åpner luke ${day}`}>
-      <div className="luke-shade" />
-      <div className="luke-flight">
-        <div className="luke-zoom">
-          <div className="luke-inside" />
-          <div className="recipient-door-cell luke-cell" />
-        </div>
-      </div>
-    </div>
-  );
+    frame = requestAnimationFrame(watch);
+  };
+  timers.push(setTimeout(() => { onReveal(); frame = requestAnimationFrame(watch); }, REVEAL_AT));
+  // Sikring: overgangen er alltid borte etter 2,6 s.
+  timers.push(setTimeout(() => { if (!finished) { finish(); onDone(); } }, 2600));
+  return finish;
 }
+
 export function Celebration({ effect }: { effect?: DoorEffect }) {
   if (!effect || effect === "none") return null;
   return <ParticleBurst key={effect} effect={effect} />;

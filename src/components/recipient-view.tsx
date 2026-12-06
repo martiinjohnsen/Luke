@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   availableDay,
   isDoorComplete,
@@ -45,7 +45,7 @@ import { ScratchCard } from "./scratch-card";
 import { GreetingComposer } from "./greetings";
 import { useGreetings, type PreviewGreeting } from "./greetings-provider";
 import {
-  DoorTransition,
+  playDoorOpening,
   Celebration,
 } from "./door-transition";
 import { reducedMotion } from "@/lib/motion";
@@ -133,13 +133,20 @@ export function RecipientView({
   const [held, setHeld] = useState<number | null>(null), [fresh, setFresh] = useState<number | null>(null);
   const heldRef = useRef<number | null>(null);
   const shownOpen = (value: number) => opened.includes(value) && value !== held;
-  const revealDoor = useCallback(() => setDay(transitionDay), [transitionDay]);
-  const finishOpening = useCallback(() => setTransitionDay(null), []);
-  // Sikring: kalenderen blir aldri stående låst om overgangen ikke blir ferdig.
-  useEffect(() => {
+  // Lukeovergangen spilles direkte på siden (ikke som React-komponent) og fjerner seg selv når den er ferdig.
+  // Startes før skjermen tegnes, så luka aldri er borte fra kalenderen uten at kopien er der.
+  useLayoutEffect(() => {
     if (transitionDay === null) return;
-    const timer = setTimeout(() => { setDay((current) => current ?? transitionDay); setTransitionDay(null); }, 2600);
-    return () => clearTimeout(timer);
+    const opening = transitionDay;
+    const stop = playDoorOpening({
+      day: opening,
+      theme: calendar.theme,
+      source: doorSource.current,
+      copy: doorCopy.current,
+      onReveal: () => setDay((current) => current ?? opening),
+      onDone: () => { setDay((current) => current ?? opening); setTransitionDay((current) => current === opening ? null : current); },
+    });
+    return stop;
   }, [transitionDay]);
   const limit =
     owner && testMode
@@ -495,17 +502,7 @@ export function RecipientView({
         </Link>
         <BrandLogo />
       </footer>
-      {transitionDay !== null && (
-        <DoorTransition
-          key={transitionDay}
-          day={transitionDay}
-          theme={calendar.theme}
-          source={doorSource.current}
-          copy={doorCopy.current}
-          onReveal={revealDoor}
-          onDone={finishOpening}
-        />
-      )}{" "}
+{" "}
       {overviewOpen && (
         <CalendarOverview
           contentOnly
