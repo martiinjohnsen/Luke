@@ -528,9 +528,11 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
     if (busy) return;
     setBusy(true); setFailure("");
     try {
+      const tapped = Date.now();
       const raw = await entries.start(block);
       // Nystartet: klokka starter når spillet vises (ventetid på nettet teller ikke). Fortsatt: tjenerens starttid.
-      const fresh = Date.now() + raw.skew - raw.startedAt < 3000;
+      // Nystartet = tjeneren registrerte starten etter dette trykket (også når tregt nett ga nye forsøk).
+      const fresh = raw.startedAt - raw.skew >= tapped - 1500;
       const result = fresh ? { startedAt: Date.now(), skew: 0 } : raw;
       const saved = readSession(key);
       const next = saved && saved.startedAt === result.startedAt ? saved : { startedAt: result.startedAt, skew: result.skew };

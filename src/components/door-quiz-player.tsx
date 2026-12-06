@@ -212,12 +212,15 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
     setBusy(true); setError("");
     try {
       if (masked) {
+        const tapped = Date.now();
         const { data, error } = await rpcWithRetry(user?.id ?? null, "start_luke_timed_quiz", { p_calendar_id: calendar.id, p_day: day, p_group: group });
         if (error) throw error;
         const result = data as { startedAt: string; now: string; questions: { index: number; question: QuizQuestion }[] };
         // Nystartet: klokka starter når spørsmålene vises på skjermen (ventetid på nettet teller ikke).
         // Fortsatt etter at luka ble lukket: tjenerens starttid gjelder.
-        const fresh = Date.parse(result.now) - Date.parse(result.startedAt) < 3000;
+        // Nystartet = tjeneren registrerte starten etter dette trykket. Før ble det målt mot tjenerens svar, så et tregt nett
+        // med nye forsøk (starten lagret på første forsøk) ga «Tiden er ute» før spørsmålene kom (Mina, 6. des. 2026).
+        const fresh = Date.parse(result.startedAt) - (Date.parse(result.now) - Date.now()) >= tapped - 1500;
         if (fresh) { setSkew(0); setStartedAt(Date.now()); }
         else { setSkew(Date.parse(result.now) - Date.now()); setStartedAt(Date.parse(result.startedAt)); }
         setRevealed(result.questions);
