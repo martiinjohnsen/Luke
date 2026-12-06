@@ -131,6 +131,12 @@ export function RecipientView({
   const doorSource = useRef<HTMLElement | null>(null);
   const revealDoor = useCallback(() => setDay(transitionDay), [transitionDay]);
   const finishOpening = useCallback(() => setTransitionDay(null), []);
+  // Sikring: kalenderen blir aldri stående låst om overgangen ikke blir ferdig.
+  useEffect(() => {
+    if (transitionDay === null) return;
+    const timer = setTimeout(() => { setDay((current) => current ?? transitionDay); setTransitionDay(null); }, 2600);
+    return () => clearTimeout(timer);
+  }, [transitionDay]);
   const limit =
     owner && testMode
       ? 24

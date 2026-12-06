@@ -77,16 +77,16 @@ export function DoorTransition({
       ], { duration: 640, easing: EASE_OUT, fill: "forwards" }),
       // 2) Luka svinger opp, og lyset bak blir sterkere.
       front.animate([
-        { transform: "rotateY(0deg)", filter: "brightness(1)" },
+        { transform: "rotateY(0deg)" },
         { transform: "rotateY(-8deg)", offset: 0.18 },
-        { transform: "rotateY(-112deg)", filter: "brightness(0.8)" },
+        { transform: "rotateY(-112deg)" },
       ], { duration: 560, delay: 600, easing: "cubic-bezier(0.55, 0, 0.2, 1)", fill: "both" }),
       inside.animate([{ opacity: 0.5, transform: "scale(0.94)" }, { opacity: 1, transform: "scale(1)" }], { duration: 520, delay: 560, easing: EASE_OUT, fill: "both" }),
       // 3) Man dras inn i luka.
       zoom.animate([
         { transform: "scale(1)", opacity: 1 },
         { opacity: 1, offset: 0.55 },
-        { transform: "scale(7)", opacity: 0 },
+        { transform: "scale(4)", opacity: 0 },
       ], { duration: 560, delay: 1000, easing: "cubic-bezier(0.6, 0, 0.4, 1)", fill: "both" }),
       glow.animate([{ opacity: 0 }, { opacity: 0.95, offset: 0.45 }, { opacity: 0 }], { duration: 620, delay: 960, easing: "ease-in-out", fill: "both" }),
       overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DONE_AT - REVEAL_AT - 60, delay: REVEAL_AT + 40, easing: EASE_OUT, fill: "both" }),
@@ -106,7 +106,7 @@ export function DoorTransition({
       <div className="luke-shade" />
       <div className="luke-flight">
         <div className="luke-zoom">
-          <div className="luke-inside"><span className="luke-rays" /></div>
+          <div className="luke-inside" />
           <div className="recipient-door-cell luke-cell" />
         </div>
       </div>

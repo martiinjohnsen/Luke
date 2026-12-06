@@ -11668,12 +11668,11 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 @media (prefers-reduced-motion: reduce) { .is-popping { animation: none; } }
 
 /* Luka åpnes: selve luka dras inn til midten, svinger opp, og man dras inn i lyset (door-transition.tsx). */
-.door-opening { position: fixed; inset: 0; z-index: 100; pointer-events: all; overflow: hidden; background: none !important; }
-.door-opening .luke-shade { position: absolute; inset: 0; background: color-mix(in srgb, color-mix(in srgb, var(--theme-color, #7d5a96) 32%, #241c28) 40%, transparent); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); opacity: 0; }
-.door-opening .luke-flight { position: absolute; transform-origin: 50% 50%; will-change: transform; }
+.door-opening { position: fixed; inset: 0; z-index: 100; pointer-events: none; overflow: hidden; background: none !important; }
+.door-opening .luke-shade { position: absolute; inset: 0; background: color-mix(in srgb, color-mix(in srgb, var(--theme-color, #7d5a96) 32%, #241c28) 48%, transparent); opacity: 0; }
+.door-opening .luke-flight { position: absolute; transform-origin: 50% 50%; }
 .door-opening .luke-zoom { position: absolute; inset: 0; transform-origin: 50% 50%; }
 .door-opening .luke-inside { position: absolute; inset: 0; overflow: hidden; border-radius: 13px; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0, #fdf0cf 38%, color-mix(in srgb, var(--theme-color) 30%, #f0d39b) 100%); box-shadow: inset 0 0 0 1px #ffffff90, inset 0 4px 16px #6b4a2a38; }
-.door-opening .luke-rays { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, #ffffff38 0 8deg, transparent 8deg 22deg); mask-image: radial-gradient(circle, #000 0, transparent 60%); -webkit-mask-image: radial-gradient(circle, #000 0, transparent 60%); }
 .door-opening .luke-cell { position: absolute; inset: 0; aspect-ratio: auto; min-height: 0; transition: none; perspective: 520px; }
 .door-opening .luke-cell:hover { transform: none; }
 .door-opening .luke-front { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; transform-origin: 0 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: none !important; animation: none !important; cursor: default; background-color: color-mix(in srgb, var(--theme-color) 7%, #fdfbfe) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: inset 0 1px 0 #fff, 0 14px 40px #2b1b3030 !important; }

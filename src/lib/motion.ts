@@ -92,40 +92,28 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
   const source = enter === "origin" ? visibleRect(from) : null;
   const target = source ?? scaled(rect, enter === "zoom" ? 0.55 : 0.9);
   const { start, end } = transformTo(dialog, target);
-  const duration = enter === "zoom" ? 560 : ENTER_MS;
+  const duration = enter === "zoom" ? 560 : 500;
+  const easing = "cubic-bezier(0.32, 0.72, 0, 1)";
   try {
+    // Fra knappen: rammen er synlig fra første bilde, nøyaktig over knappen, og vokser ut derfra.
+    // Knappen er borte mens den «er» vinduet, og kommer tilbake når vinduet har vokst ut.
     dialog.animate([
-      { transform: start, transformOrigin: "50% 50%", opacity: 0, offset: 0 },
-      { opacity: 1, offset: source ? 0.16 : 0.4 },
+      { transform: start, transformOrigin: "50% 50%", opacity: source ? 1 : 0, offset: 0 },
+      ...(source ? [] : [{ opacity: 1, offset: 0.4 }]),
       { transform: end, transformOrigin: "50% 50%", opacity: 1, offset: 1 },
-    ], { duration, easing: EASE_OUT });
-    // Innholdet kommer til syne når rammen har vokst litt, så teksten ikke strekkes.
+    ], { duration, easing });
+    if (source && from instanceof HTMLElement) {
+      const previous = from.style.visibility;
+      from.style.visibility = "hidden";
+      setTimeout(() => { from.style.visibility = previous; }, duration * 0.7);
+    }
+    // Innholdet kommer til syne når rammen har vokst nok til at teksten ikke ser strukket ut.
     for (const child of Array.from(dialog.children)) {
       if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
-        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.55, delay: duration * 0.22, easing: EASE_OUT, fill: "backwards" });
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.5, delay: duration * (source ? 0.3 : 0.2), easing: EASE_OUT, fill: "backwards" });
     }
     dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.8, easing: EASE_OUT, pseudoElement: "::backdrop" });
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
-}
-
-/** Tomme kopier av forfedrene (display: contents), så kopien av vinduet får samme stil og temafarger. */
-function styleChain(element: Element): { outer: HTMLElement; inner: HTMLElement } | null {
-  const chain: Element[] = [];
-  for (let node = element.parentElement; node && node !== document.body && node !== document.documentElement; node = node.parentElement) chain.push(node);
-  const outer = document.createElement("div");
-  outer.setAttribute("data-motion-ghost", "");
-  outer.setAttribute("aria-hidden", "true");
-  outer.style.display = "contents";
-  let inner: HTMLElement = outer;
-  for (const node of chain.reverse()) {
-    const copy = document.createElement(node.tagName === "DIALOG" ? "div" : node.tagName.toLowerCase());
-    copy.className = node.getAttribute("class") ?? "";
-    for (const name of ["data-theme", "data-glass", "data-block"]) { const value = node.getAttribute(name); if (value !== null) copy.setAttribute(name, value); }
-    copy.style.cssText = "display: contents !important";
-    inner.appendChild(copy);
-    inner = copy as HTMLElement;
-  }
-  return { outer, inner };
 }
 
 /** En stille kopi: uten id-er, videoer som spilles av, eller noe som kan trykkes på. */
@@ -153,23 +141,39 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
   const backdropStyle = { background: backdrop.backgroundColor, filter: backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter") };
   const scrolls = Array.from(dialog.querySelectorAll<HTMLElement>(".dialog-scroll")).map((node) => node.scrollTop);
   const ghost = quietClone(dialog);
-  const chain = styleChain(dialog);
+  // Kopien settes inn der vinduet sto (samme forelder), så den får samme stil og temafarger.
+  const parent = dialog.parentNode, next = dialog.nextSibling;
   const mark = { at: performance.now(), swap: false };
   closing = mark;
   queueMicrotask(() => {
-    if (dialog.isConnected || !chain) return; // Ble ikke fjernet likevel (f.eks. dobbel kjøring i utvikling).
+    if (dialog.isConnected || !parent || !(parent as Element).isConnected) return;
     // Et nytt vindu er satt inn i samme oppdatering (neste steg): bare kryssfade, ingen ny bakgrunn.
     if (document.querySelector("dialog.dialog:not([open])")) mark.swap = true;
-    const target = mark.swap ? null : visibleRect(to());
+    const button = mark.swap ? null : to();
+    const target = visibleRect(button);
     ghost.removeAttribute("open");
     ghost.style.cssText += `;display:flex;flex-direction:column;position:fixed;inset:auto;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;max-height:none;margin:0;transform:none;animation:none;pointer-events:none;z-index:2147483000;transform-origin:0 0`;
     const shade = document.createElement("div");
+    shade.setAttribute("data-motion-ghost", "");
     shade.style.cssText = `position:fixed;inset:0;z-index:2147482999;pointer-events:none;background:${backdropStyle.background};${backdropStyle.filter && backdropStyle.filter !== "none" ? `backdrop-filter:${backdropStyle.filter};-webkit-backdrop-filter:${backdropStyle.filter};` : ""}`;
-    if (!mark.swap) chain.inner.appendChild(shade);
-    chain.inner.appendChild(ghost);
-    document.body.appendChild(chain.outer);
+    const before = next && next.parentNode === parent ? next : null;
+    if (!mark.swap) parent.insertBefore(shade, before);
+    parent.insertBefore(ghost, before);
     ghost.querySelectorAll<HTMLElement>(".dialog-scroll").forEach((node, index) => { node.scrollTop = scrolls[index] ?? 0; });
-    const done = () => chain.outer.remove();
+    // Knappen er skjult til kopien har landet i den, så spretter den.
+    const hidden = target && button instanceof HTMLElement ? button : null;
+    const previous = hidden?.style.visibility ?? "";
+    if (hidden) hidden.style.visibility = "hidden";
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      ghost.remove();
+      shade.remove();
+      if (hidden) { hidden.style.visibility = previous; bump(hidden); }
+    };
+    // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
+    setTimeout(done, EXIT_MS + 400);
     try {
       if (mark.swap) {
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT, fill: "forwards" }).finished.then(done, done);
@@ -178,17 +182,17 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       const end = target ?? scaled(rect, 0.9);
       const sx = end.width / rect.width, sy = end.height / rect.height;
       const move = `translate(${end.left - rect.left}px, ${end.top - rect.top}px) scale(${sx}, ${sy})`;
+      const duration = EXIT_MS + (target ? 80 : 0);
       const animation = ghost.animate([
         { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        { opacity: 1, offset: target ? 0.7 : 0.2 },
-        { transform: move, opacity: 0 },
-      ], { duration: EXIT_MS + (target ? 60 : 0), easing: EASE_IN_OUT, fill: "forwards" });
+        { opacity: target ? 1 : 0.6, offset: target ? 0.9 : 0.5 },
+        { transform: move, opacity: target ? 0.85 : 0 },
+      ], { duration, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" });
       for (const child of Array.from(ghost.children)) {
-        if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EXIT_MS * 0.45, easing: EASE_OUT, fill: "forwards" });
+        if (child instanceof HTMLElement) child.animate([{ opacity: 1 }, { opacity: 0 }], { duration: duration * 0.4, easing: EASE_OUT, fill: "forwards" });
       }
-      shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: EXIT_MS + 60, easing: EASE_OUT, fill: "forwards" });
+      shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: EASE_OUT, fill: "forwards" });
       animation.finished.then(done, done);
-      if (target) bump(to(), EXIT_MS);
     } catch { done(); }
   });
 }

@@ -696,3 +696,6 @@ html[data-theme="dark"] .shell-cup-rim { fill: color-mix(in srgb, var(--theme-co
 /* v427: lappen blandes i srgb med nøytral mørk (oklch med lilla mørk ga blåstikk på grønne kalendere) */
 html[data-theme="dark"] :is(.quiz-author-comment, .answer-comment-editor) { --note: color-mix(in srgb, var(--note-tone) 38%, #322f35); }
 html[data-theme="dark"] :is(.quiz-author-comment, .answer-comment-editor)::after { background: linear-gradient(315deg, transparent 0 50%, color-mix(in srgb, var(--note-tone) 58%, #322f35) 50%); }
+/* Tallene i filterknappene (Alle, Laget av meg, Delt med meg): lyst slør, ikke mørke bokser. */
+html[data-theme="dark"] :is(.filter-tabs span, .library-filters button > span) { background: #ffffff1f !important; color: var(--ink); }
+html[data-theme="dark"] :is(.filter-tabs, .library-filters) > button.active > span { background: #ffffff2e !important; }
