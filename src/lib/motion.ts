@@ -108,8 +108,8 @@ function pinTo(element: HTMLElement, rect: Box) {
 let closing: { at: number; swap: boolean } | null = null;
 const MORPH_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
 /** Åpne: rolig start, fart i midten, myk landing. Lukke: rolig start, raskere og raskere inn i knappen. */
-const OPEN_EASE = "cubic-bezier(0.45, 0, 0.2, 1)";
-const CLOSE_EASE = "cubic-bezier(0.55, 0, 0.9, 0.45)";
+const OPEN_EASE = MORPH_EASE;
+const CLOSE_EASE = "cubic-bezier(0.25, 0.6, 0.45, 1)";
 const radiusOf = (element: Element) => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 12;
 /** Utklipp som viser et vindu i størrelsen `w`×`h` midt i elementet (`rect`), med runde hjørner. */
 const windowClip = (rect: Box, width: number, height: number, radius: number) =>
@@ -159,8 +159,7 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     // Vinduet åpner seg ut fra knappen (klippet, ikke strukket) og tones inn mens knappen vokser og tones ut over det.
     dialog.animate([
       { transform: at, transformOrigin: "50% 50%", opacity: 0, clipPath: windowClip(rect, source.width / stretch.x, source.height / stretch.y, radiusOf(from)) },
-      { opacity: 0, offset: 0.2 },
-      { opacity: 1, offset: 0.55 },
+      { opacity: 1, offset: 0.22 },
       { transform: pop, transformOrigin: "50% 50%", offset: 0.78 },
       { transform: end, transformOrigin: "50% 50%", opacity: 1, clipPath: fullClip(radiusOf(dialog)) },
     ], { duration, easing: OPEN_EASE });
@@ -168,17 +167,17 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
     const copy = buttonCopy(from);
     if (copy) {
+      // Knappen vokser bare litt i starten og tones ut (ingen lang strekk av teksten).
+      const grow = Math.min(1.25, rect.width / source.width), growY = Math.min(1.25, rect.height / source.height);
       copy.animate([
         { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        { opacity: 1, offset: 0.3 },
-        { opacity: 0, offset: 0.62 },
-        { transform: `translate(${final.x - center.x}px, ${final.y - center.y}px) scale(${rect.width / source.width}, ${rect.height / source.height})`, opacity: 0 },
-      ], { duration: duration * 0.85, easing: OPEN_EASE, fill: "forwards" }).finished.then(remove(copy), remove(copy));
+        { transform: `translate(${(final.x - center.x) * 0.12}px, ${(final.y - center.y) * 0.12}px) scale(${grow}, ${growY})`, opacity: 0 },
+      ], { duration: duration * 0.26, easing: "ease-out", fill: "forwards" }).finished.then(remove(copy), remove(copy));
       setTimeout(remove(copy), duration + 300);
     }
     for (const child of Array.from(dialog.children)) {
       if (child instanceof HTMLElement && !child.classList.contains("dialog-effects"))
-        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.4, delay: duration * 0.5, easing: EASE_OUT, fill: "backwards" });
+        child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duration * 0.45, delay: duration * 0.3, easing: EASE_OUT, fill: "backwards" });
     }
   } catch { /* Nettleseren støtter ikke dette: vinduet vises bare. */ }
 }
@@ -257,16 +256,17 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         const move = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${stretch.x}, ${stretch.y})`;
         animation = ghost.animate([
           { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1, clipPath: fullClip(radiusOf(dialog)) },
-          { opacity: 1, offset: 0.25 },
-          { opacity: 0, offset: 0.6 },
+          { opacity: 1, offset: 0.55 },
+          { opacity: 0, offset: 0.92 },
           { transform: move, opacity: 0, clipPath: windowClip(rect, target.width / stretch.x, target.height / stretch.y, radiusOf(hidden!)) },
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
+        // Knappen kommer til syne først helt mot slutten, bare litt større enn seg selv (ingen lang strekk).
+        const grow = Math.min(1.25, rect.width / target.width), growY = Math.min(1.25, rect.height / target.height);
         copy?.animate([
-          { transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${rect.width / target.width}, ${rect.height / target.height})`, opacity: 0 },
-          { opacity: 0, offset: 0.15 },
-          { opacity: 1, offset: 0.45 },
-          { transform: "translate(0px, 0px) scale(1, 1)", opacity: 1 },
-        ], { duration, easing: CLOSE_EASE, fill: "forwards" });
+          { transform: `scale(${grow}, ${growY})`, opacity: 0 },
+          { transform: `scale(${grow}, ${growY})`, opacity: 0, offset: 0.7 },
+          { transform: "scale(1, 1)", opacity: 1 },
+        ], { duration, easing: "ease-in", fill: "forwards" });
         ghost.style.transformOrigin = "50% 50%";
         bump(hidden, duration - 10);
       } else {
