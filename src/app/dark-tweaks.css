@@ -680,3 +680,5 @@ html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not
 /* v416: Alle tallsirkler og tellerbobler (antall igjen, «x av 24 klare», «1 ny», filtertall …) har samme farge i hele appen:
    handlingsfargen, en smule lysere enn før, med hvitt tall. */
 html[data-theme="dark"] :is(.person-filters .filter-count, .add-block-count, .nav-count, .count-badge, .progress-pill, .calendar-palette .progress-pill, .participants-new, .greeting-row-new, .challenge-new, .walkthrough-number) { background: color-mix(in srgb, var(--control-accent, #a17fbd) 78%, transparent) !important; color: #fff !important; border-color: transparent !important; }
+/* v418: Innholdsboksene i oppsummeringen (6 tekster, 1 bilde …) kommer en smule mer fram */
+html[data-theme="dark"] .summary-content-grid .summary-stat, html[data-theme="dark"] .calendar-palette .summary-content-grid .summary-stat { background: color-mix(in srgb, #ffffff 4%, var(--lift, #29282d)); border-color: #ffffff1c; }
