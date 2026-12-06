@@ -673,3 +673,7 @@ html[data-theme="dark"] .luck-card-face { filter: brightness(.9); }
 html[data-theme="dark"] .gamble-choice.button.primary { color: var(--control-ink); background-color: var(--action-fill); background-image: var(--control-sheen); border-color: var(--control-edge); box-shadow: var(--control-shadow); }
 html[data-theme="dark"] .gamble-choice.button.primary:hover:not(:disabled) { background-color: var(--action-hover); }
 html[data-theme="dark"] .quiz-order-solution { color: #ff9fae; }
+/* v414: Tekstfelt, tekstområder og nedtrekkslister er litt tydeligere i hele appen: lysere bunn og synlig kant, som feltene i lys modus. */
+html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea, select):not(.search-field > input) { background-color: color-mix(in srgb, #ffffff 6%, var(--lift, #29282d)); border-color: #ffffff2e !important; }
+html[data-theme="dark"] .search-field { background-color: color-mix(in srgb, #ffffff 6%, var(--lift, #29282d)); border-color: #ffffff2e !important; }
+html[data-theme="dark"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]), textarea, select):not(.search-field > input):focus { border-color: color-mix(in srgb, var(--primary) 70%, #ffffff33) !important; }
