@@ -2371,4 +2371,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v454: Ved lukking er den ekte knappen eller luka skjult (opacity-animasjon som går tilbake av seg selv) til vinduet har landet; da fjernes kopien og den ekte vises i samme bilde.
 - v455: Lukking er åpningen baklengs: vinduet trekker seg litt ut (1,03), går inn mot knappen og klippes til knappens form, tones ut de siste 22 %, mens knappekopien kommer fra 1,12 ned på plass den siste fjerdedelen (480 ms, speilet kurve). Knappekopien ved åpning vokser maks 1,12.
 - v456: Luka er borte fra kalenderen (.recipient-door-cell.is-out, visibility: hidden) mens den åpnes og er åpen; når vinduet lukkes, holdes den skjult av lukkeanimasjonen til vinduet har landet.
+- v457: Ved lukking er vinduskopien helt synlig til 92 % av tiden (ca. 80 % av veien med den akselererende kurven) og knappekopien tones inn de siste 16 % fra 1,06, så vinduet går helt inn i knappen eller luka før den tar over.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
