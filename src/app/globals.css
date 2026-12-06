@@ -10217,6 +10217,8 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 .competition-block { display: grid; gap: 12px; }
 /* Mens konkurransen pågår: berøring i vinduet ruller eller zoomer ikke siden (rulling ved siden av virker) */
 .competition-block.is-locked, .door-quiz-player.is-locked { touch-action: none; overscroll-behavior: contain; }
+/* Brettet gjøres smalere når konkurransen ellers ikke får plass i luka (settes ved start, se center-competition.ts). */
+.competition-block[data-fit] :is(.puzzle-board, .memory-board, .whack-board, .rhythm-board, .tower-board, .punch-board, .ring-board, .reaction-board, .shell-table, .luck-cards, .spot-pair) { max-width: var(--fit-width) !important; margin-inline: auto !important; }
 .competition-block > .competition-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
 .competition-prompt { margin: 0; font: 600 16px/1.4 var(--font); color: var(--primary-dark); }
 .competition-rules { margin: 0; font-size: 13px; line-height: 1.6; color: var(--muted); }

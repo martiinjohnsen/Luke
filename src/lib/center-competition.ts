@@ -14,50 +14,60 @@ function offsetIn(element: Element, scroll: HTMLElement) {
 
 /** Spillebrettene: alle har fast form (bredden bestemmer høyden), så de kan gjøres smalere til konkurransen får plass. */
 const BOARDS = ".puzzle-board, .memory-board, .whack-board, .rhythm-board, .tower-board, .punch-board, .ring-board, .reaction-board, .shell-table, .luck-cards, .spot-pair";
-function fitBoards(box: Element, view: number, margin: number) {
+/** Selve konkurransevinduet: alt i boksen unntatt overskriften over (ikon, navn, «Maks 100 p»). */
+function frameOf(box: Element) {
+  const parts = [...box.children].filter((child) => !child.classList.contains("competition-heading"));
+  const rects = (parts.length ? parts : [box]).map((part) => part.getBoundingClientRect()).filter((rect) => rect.height > 0);
+  if (!rects.length) return box.getBoundingClientRect();
+  const top = Math.min(...rects.map((rect) => rect.top)), bottom = Math.max(...rects.map((rect) => rect.bottom));
+  return { top, bottom, height: bottom - top };
+}
+/*
+ * Bredden settes på boksen (--fit-width), ikke på brettet: brettet byttes ut når spillet går fra stokking til spill
+ * (puslespillet ble lite under stokkingen og stort igjen da spillet startet).
+ */
+function fitBoards(box: HTMLElement, view: number, margin: number) {
   const boards = [...box.querySelectorAll<HTMLElement>(BOARDS)];
-  const over = box.getBoundingClientRect().height + margin * 2 - view;
+  const over = frameOf(box).height + margin * 2 - view;
   if (!boards.length || over <= 1) return;
   const total = boards.reduce((sum, board) => sum + board.getBoundingClientRect().height, 0);
-  if (total <= 0) return;
-  // Ikke mindre enn 45 % (da er det bedre å vise toppen og la resten stikke litt under).
+  const width = Math.max(...boards.map((board) => board.getBoundingClientRect().width));
+  if (total <= 0 || width <= 0) return;
+  // Aldri mindre enn 45 % av den opprinnelige bredden (da er det bedre at litt stikker under), også om det sjekkes flere ganger.
+  const base = Number(box.dataset.fitBase) || width;
+  box.dataset.fitBase = String(base);
   const factor = Math.max(0.45, 1 - over / total);
-  for (const board of boards) {
-    const width = board.getBoundingClientRect().width;
-    if (width <= 0) continue;
-    // Aldri mindre enn 45 % av den opprinnelige bredden, også om det sjekkes flere ganger.
-    const base = Number(board.dataset.fitWidth) || width;
-    board.dataset.fitWidth = String(base);
-    board.style.maxWidth = `${Math.floor(Math.max(base * 0.45, width * factor))}px`;
-    board.style.marginInline = "auto";
-  }
+  box.style.setProperty("--fit-width", `${Math.floor(Math.max(base * 0.45, width * factor))}px`);
+  box.dataset.fit = "";
 }
-function place(box: Element, smooth: boolean, onlyIfHidden = false) {
+function place(box: HTMLElement, smooth: boolean, recheck = false) {
   if (!box.isConnected) return;
   const scroll = scrollerOf(box);
   const page = isPage(scroll);
   const view = page ? window.innerHeight : scroll.clientHeight;
   const margin = page ? 72 : 10;
   fitBoards(box, view, margin);
-  const rect = box.getBoundingClientRect();
+  const rect = frameOf(box);
   const top = page ? 0 : scroll.getBoundingClientRect().top;
-  if (onlyIfHidden && rect.top >= top + 2 && rect.bottom <= top + view - 2) return;
-  const target = offsetIn(box, scroll) - (rect.height + margin * 2 <= view ? (view - rect.height) / 2 : margin);
+  const fits = rect.height + margin * 2 <= view;
+  // Senere sjekker: flytt bare hvis noe er utenfor (lite vindu) eller toppen ikke står øverst (stort vindu).
+  if (recheck && (fits ? rect.top >= top + 2 && rect.bottom <= top + view - 2 : Math.abs(rect.top - top - margin) <= 4)) return;
+  // Lite vindu: midt i feltet. Stort vindu: toppen helt øverst i luka.
+  const target = rect.top - top + scroll.scrollTop - (fits ? (view - rect.height) / 2 : margin);
   scroll.scrollTo({ top: Math.max(0, target), behavior: smooth && !reduced() ? "smooth" : "auto" });
 }
 
 /**
- * Når en konkurranse startes: hele konkurransevinduet (overskrift, tid, brett og knapper under) skal stå i feltet.
- * Er det for høyt, gjøres spillebrettet smalere (og dermed lavere) til alt får plass; så midtstilles det.
- * Målt mot feltet som faktisk ruller (luka-dialogen), ikke hele vinduet. Sjekkes på nytt litt etter
- * (brettet kan dukke opp eller vokse etter starten).
+ * Når en konkurranse startes: hele konkurransevinduet (tid, brett og knapper under) skal stå i feltet.
+ * Er det for høyt, gjøres spillebrettet smalere (og dermed lavere) til alt får plass. Får det plass, midtstilles det;
+ * ellers står toppen av vinduet helt øverst i luka (overskriften med poeng over trenger ikke vises).
+ * Målt mot feltet som faktisk ruller (luka-dialogen). Sjekkes på nytt litt etter (quizen lastes, brettet byttes ut).
  */
 export function centerCompetition(element: Element | null) {
   if (!element) return;
-  const box = element.closest(".competition-block") ?? element;
+  const box = (element.closest(".competition-block") ?? element.closest(".door-quiz-player") ?? element) as HTMLElement;
   setTimeout(() => place(box, true), 80);
-  setTimeout(() => place(box, true, true), 700);
-  setTimeout(() => place(box, false, true), 1500);
+  for (const wait of [700, 1500, 2500, 4000]) setTimeout(() => place(box, wait < 2000, true), wait);
 }
 
 /*
