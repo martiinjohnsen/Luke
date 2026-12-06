@@ -11645,3 +11645,14 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 /* Samme glassknapp som «minimer» på innholdsboksene, plassert oppe til høyre. */
 .teams-toggle > .section-collapse { position: absolute; top: 5px; right: 6px; margin: 0; width: 32px; height: 32px; min-height: 32px; border-radius: 9px; }
 .teams-toggle > .section-collapse svg { transition: rotate .2s; }
+
+/* Quiz med mange svaralternativer: boksene gjøres lavere, så hele spørsmålet får plass i luka på mobil
+   (6. des. 2026: fra 5–6 alternativer havnet de nederste under kanten). 5–6 alternativer: litt lavere; 7 eller flere: enda lavere. */
+.quiz-play-question:has(.quiz-play-options > :nth-child(5)) { padding: 13px 12px; }
+.quiz-play-question:has(.quiz-play-options > :nth-child(5)) > h4 { margin-bottom: 4px; line-height: 1.4; }
+.quiz-play-question:has(.quiz-play-options > :nth-child(5)) .quiz-instruction { margin-bottom: 8px; }
+.quiz-play-options:has(> :nth-child(5)) { gap: 6px; }
+.quiz-play-options:has(> :nth-child(5)) > .quiz-play-option { min-height: 40px; padding: 8px 10px; }
+.quiz-play-options:has(> :nth-child(7)) { gap: 5px; }
+.quiz-play-options:has(> :nth-child(7)) > .quiz-play-option { min-height: 34px; padding: 6px 10px; border-radius: 10px; }
+.quiz-play-options:has(> :nth-child(7)) > .quiz-play-option > .answer-letter { min-width: 22px; height: 22px; font-size: 13px; }
