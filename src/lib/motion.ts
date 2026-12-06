@@ -423,10 +423,40 @@ function ghostAt(node: HTMLElement, parent: Node, after: Node | null, before: No
 }
 
 /** Starter de felles bevegelsene for hele appen. Returnerer en funksjon som stopper dem. */
+/** Målte høyder for utfoldet innhold (se installMotion). */
+const heights = new WeakMap<Element, number>();
+
+/**
+ * Stort innhold (lange lister) foldes sammen som en tom ramme med samme form, farge og høyde: billig å tegne,
+ * så det ikke hakker. Innholdet er allerede borte under den.
+ */
+function collapseShell(node: HTMLElement, height: number, insert: (shell: HTMLElement) => boolean) {
+  const shell = node.cloneNode(false) as HTMLElement;
+  shell.setAttribute("data-motion-ghost", "");
+  shell.setAttribute("aria-hidden", "true");
+  shell.removeAttribute("id");
+  shell.hidden = false;
+  shell.style.cssText += `;pointer-events:none;overflow:hidden;box-sizing:border-box;height:${height}px`;
+  if (!insert(shell)) return;
+  const frame = sizeFrame(shell);
+  const toggle = toggleFor(shell);
+  const animation = shell.animate([
+    { ...frame, height: `${height}px`, opacity: 1 },
+    { opacity: 1, offset: 0.7 },
+    { ...ZERO, opacity: 0 },
+  ], { duration: EXIT_MS + 80, easing: EASE_IN_OUT, fill: "forwards" });
+  const done = () => shell.remove();
+  animation.finished.then(done, done);
+  bump(toggle, (EXIT_MS + 80) * 0.6);
+}
+const isTall = (node: Element) => (heights.get(node) ?? 0) > window.innerHeight * 0.6;
+
 export function installMotion(): () => void {
   const click = (event: Event) => {
     const target = (event.target as Element | null)?.closest?.("button, a, summary, [role=button], label, input[type=checkbox]");
     if (target) lastTrigger = { element: target, at: performance.now() };
+    // Høyden på det som er foldet ut, måles før det fjernes (etterpå kan den ikke måles).
+    if (target?.closest("[aria-expanded]")) document.querySelectorAll<HTMLElement>("[data-expand]").forEach((element) => heights.set(element, element.getBoundingClientRect().height));
   };
   document.addEventListener("click", click, true);
 
@@ -448,6 +478,7 @@ export function installMotion(): () => void {
         const nowHidden = element.hidden, wasHidden = record.oldValue !== null;
         if (nowHidden === wasHidden) continue;
         if (!nowHidden) expand(element);
+        else if (isTall(element)) collapseShell(element, heights.get(element)!, (shell) => { element.parentNode?.insertBefore(shell, element); return true; });
         else {
           const ghost = quietClone(element);
           ghost.hidden = false;
@@ -483,6 +514,16 @@ export function installMotion(): () => void {
     const ghosts: HTMLElement[] = [];
     for (const item of removed) {
       const anchor = item.previous ? lastAfter.get(item.previous) ?? item.previous : null;
+      if (!item.list && isTall(item.node)) {
+        collapseShell(item.node, heights.get(item.node)!, (shell) => {
+          if (anchor && anchor.parentNode === item.parent) item.parent.insertBefore(shell, anchor.nextSibling);
+          else if (item.next && item.next.parentNode === item.parent) item.parent.insertBefore(shell, item.next);
+          else if ((item.parent as Element).isConnected) item.parent.appendChild(shell);
+          else return false;
+          return true;
+        });
+        continue;
+      }
       const ghost = ghostAt(item.node, item.parent, anchor, item.next);
       if (!ghost) continue;
       if (item.previous) lastAfter.set(item.previous, ghost);
