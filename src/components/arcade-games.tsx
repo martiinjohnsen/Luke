@@ -743,14 +743,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
           </div>
           {amount !== null && amount > most && <p className="form-error">Du kan by høyst {most} poeng{most < 2 * pot ? " (det er alle poengene dine)" : ` (dobbelt så mye som potten)`}.</p>}
         </>}
-        {result ? (
-          <div className={`quiz-result-message ${(view?.points ?? 0) > 0 ? "is-right" : "is-wrong"}`} role="status">
-            <p className="quiz-result-status">{(view?.points ?? 0) > 0 ? "Du vant potten!" : (view?.points ?? 0) < 0 ? `Du tapte budet ditt på ${placed} poeng` : "Du bød 0 og tapte ingenting"}</p>
-            <ScoreLine score={entryScore(entries.state, "bid") ?? { points: view?.points ?? 0, done: true }} />
-          </div>
-        ) : hasBid ? (
-          <p className="field-help" role="status">Du bød {placed} poeng. Resultatet kommer når alle {view?.all ? "" : "i gruppen "}har budt, eller når dagen er over.</p>
-        ) : null}
+        {/* Deltakerne (visualiseringen) over poengboksen, som brettet i de andre spillene. */}
         {others.length > 0 && <div className="bid-opponents">
           <span className="bid-label">{view?.all ? "Mot alle" : others.length === 1 ? "Motstander" : "Motstandere"}</span>
           <ul>{(result ? view!.members : others).map((member) => (
@@ -761,6 +754,14 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
             </li>
           ))}</ul>
         </div>}
+        {result ? (
+          <div className={`quiz-result-message ${(view?.points ?? 0) > 0 ? "is-right" : "is-wrong"}`} role="status">
+            <p className="quiz-result-status">{(view?.points ?? 0) > 0 ? "Du vant potten!" : (view?.points ?? 0) < 0 ? `Du tapte budet ditt på ${placed} poeng` : "Du bød 0 og tapte ingenting"}</p>
+            <ScoreLine score={entryScore(entries.state, "bid") ?? { points: view?.points ?? 0, done: true }} />
+          </div>
+        ) : hasBid ? (
+          <p className="field-help" role="status">Du bød {placed} poeng. Resultatet kommer når alle {view?.all ? "" : "i gruppen "}har budt, eller når dagen er over.</p>
+        ) : null}
         {!entries.remote && hasBid && !result && <button type="button" className="button secondary small-button bid-reveal" onClick={() => setReveal(true)}>Se resultatet (bare i forhåndsvisningen)</button>}
         {(error || entries.error) && <p className="form-error" role="alert">{error || entries.error}</p>}
         <EntryNote note={door.bid} sender={calendar.sender} show={result} />
@@ -855,14 +856,7 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
           </div>
           {value !== null && !valid && <p className="form-error">Velg et tall fra 1 til 100.</p>}
         </>}
-        {result ? (
-          <div className={`quiz-result-message ${(view?.points ?? 0) > 0 ? "is-right" : "is-wrong"}`} role="status">
-            <p className="quiz-result-status">{(view?.points ?? 0) > 0 ? "Du var i midten!" : placed === lo ? "Du hadde det laveste tallet" : placed === hi ? "Du hadde det høyeste tallet" : "Ingen poeng denne gangen"}</p>
-            <ScoreLine score={entryScore(entries.state, "middle") ?? { points: view?.points ?? 0, done: true }} />
-          </div>
-        ) : hasPick ? (
-          <p className="field-help" role="status">Du valgte {placed}. Resultatet kommer når alle {view?.all ? "" : "i gruppen "}har valgt, eller når dagen er over.</p>
-        ) : null}
+        {/* Deltakerne (visualiseringen) over poengboksen, som brettet i de andre spillene. */}
         {others.length > 0 && <div className="bid-opponents">
           <span className="bid-label">{view?.all ? "Mot alle" : others.length === 1 ? "Motstander" : "Motstandere"}</span>
           <ul>{(result ? view!.members : others).map((member) => (
@@ -873,6 +867,14 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
             </li>
           ))}</ul>
         </div>}
+        {result ? (
+          <div className={`quiz-result-message ${(view?.points ?? 0) > 0 ? "is-right" : "is-wrong"}`} role="status">
+            <p className="quiz-result-status">{(view?.points ?? 0) > 0 ? "Du var i midten!" : placed === lo ? "Du hadde det laveste tallet" : placed === hi ? "Du hadde det høyeste tallet" : "Ingen poeng denne gangen"}</p>
+            <ScoreLine score={entryScore(entries.state, "middle") ?? { points: view?.points ?? 0, done: true }} />
+          </div>
+        ) : hasPick ? (
+          <p className="field-help" role="status">Du valgte {placed}. Resultatet kommer når alle {view?.all ? "" : "i gruppen "}har valgt, eller når dagen er over.</p>
+        ) : null}
         {!entries.remote && hasPick && !result && <button type="button" className="button secondary small-button bid-reveal" onClick={() => setReveal(true)}>Se resultatet (bare i forhåndsvisningen)</button>}
         {(error || entries.error) && <p className="form-error" role="alert">{error || entries.error}</p>}
         <EntryNote note={door.middle} sender={calendar.sender} show={result} />

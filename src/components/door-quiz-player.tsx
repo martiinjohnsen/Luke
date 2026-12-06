@@ -275,6 +275,8 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   }
   if (!shown.length) return <div className="timed-quiz"><p role="status">{error || (word ? "Henter ordgåten …" : sentence ? "Henter setningsgåten …" : "Henter quizen …")}</p></div>;
   const locked = readOnly || remaining <= 0 || allAnswered;
+  // Ord-/setningsgåte med ett spørsmål som er besvart: én poengboks («Helt riktig ord!» + poeng), kommentaren under.
+  const merged = sentence && shown.length === 1 && !!answers[questionKey(day, shown[0].index, shown[0].question)];
   return (
     <div className={`timed-quiz${running ? " is-running" : ""}`}>
       <header className="timed-quiz-header">
@@ -294,6 +296,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           sender={calendar.sender}
           readOnly={locked && !answers[questionKey(day, index, question)]}
           timeUp={timedOut}
+          scoreBox={merged ? { score } : undefined}
           instant
           missed={timedOut ? (question.remote ? missed[String(index)] : question) : undefined}
           onAnswer={async (response) => {
@@ -312,7 +315,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           }}
         />
       ))}
-      {(finished || (readOnly && score)) && (
+      {!merged && (finished || (readOnly && score)) && (
         <div className="quiz-block-score" role="status">
           <strong>{readOnly ? "Poeng" : allAnswered ? (word ? "Ordgåten er ferdig" : sentence ? "Setningsgåten er ferdig" : "Quizen er ferdig") : "Tiden er ute"}</strong>
           {score ? <ScoreLine score={score} /> : <p className="score-points">Regner ut poeng …</p>}
@@ -331,6 +334,7 @@ function QuestionPlayer({
   timeUp = false,
   instant = false,
   missed,
+  scoreBox,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
@@ -344,6 +348,8 @@ function QuestionPlayer({
   timeUp?: boolean;
   /** Tidsquiz: når bare ett svar kan velges, sendes svaret inn med en gang man trykker (ingen «Send svar»). */
   instant?: boolean;
+  /** Ord-/setningsgåte alene: poengene står i samme boks som «Helt riktig». */
+  scoreBox?: { score: BlockScore | null };
 }) {
   const footer = readOnly && !attempt && missed ? <><AuthorComment sender={sender} text={missed.explanation?.trim() || undefined} image={missed.explanationImage || undefined} audio={missed.explanationAudio || undefined} video={missed.explanationVideo || undefined} />{baseFooter}</> : baseFooter;
   const [selected, setSelected] = useState<number[]>([]),
@@ -374,7 +380,7 @@ function QuestionPlayer({
     void send();
   }, [timeUp]);
   if (question.type === "order" && question.sentence)
-    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} timeUp={timeUp} />;
+    return <SentencePlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} timeUp={timeUp} scoreBox={scoreBox} />;
   if (question.type === "order")
     return <OrderQuestionPlayer question={question} attempt={attempt} sender={sender} onAnswer={onAnswer} readOnly={readOnly} footer={footer} timeUp={timeUp} />;
   const textQuestion = question.type === "text",
@@ -651,6 +657,7 @@ function SentencePlayer({
   footer,
   readOnly = false,
   timeUp = false,
+  scoreBox,
 }: {
   question: QuizQuestion;
   attempt?: QuizResponse;
@@ -659,6 +666,8 @@ function SentencePlayer({
   footer?: ReactNode;
   readOnly?: boolean;
   timeUp?: boolean;
+  /** Ord-/setningsgåte alene: «Helt riktig ord!» og poengene i én poengboks, kommentaren under (som i de andre konkurransene). */
+  scoreBox?: { score: BlockScore | null };
 }) {
   const [order, setOrder] = useState(() => initialOrder(question));
   const [sending, setSending] = useState(false), [error, setError] = useState("");
@@ -727,7 +736,18 @@ function SentencePlayer({
   // Uten fingeravtrykk fra tjeneren kan svaret ikke godkjennes automatisk; da trengs «Send svar».
   // Feilet innsendingen (f.eks. nett), vises knappen så man kan prøve igjen.
   const manual = (!!question.remote && !(question as QuizQuestion & { check?: string }).check) || !!error;
+  const merged = !!scoreBox && !!attempt;
+  const comment = attempt ? <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} video={question.remote ? attempt?.result?.explanationVideo : question.explanationVideo} /> : null;
+  const status = right ? (letters ? "Helt riktig ord!" : "Helt riktig setning!") : "Ikke helt riktig";
+  const solutionView = attempt && !right && solution.length === shown.length ? (
+    <div className="quiz-correct-text">Riktig {unit.whole}:
+      <ol className={`sentence-words is-solution${letters ? " is-letters" : ""}`} aria-label={`Riktig ${unit.whole}: ${solution.map(word).join(unit.join)}`}>
+        {solution.map((option) => <li key={option} className="sentence-word is-incorrect is-solution">{word(option)}</li>)}
+      </ol>
+    </div>
+  ) : null;
   return (
+    <>
     <form
       className="quiz-play-question sentence-question"
       onSubmit={(event) => {
@@ -762,21 +782,23 @@ function SentencePlayer({
       )}
       {!attempt && !readOnly && !manual && sending && <p className="quiz-instruction" role="status">Sjekker svaret …</p>}
       {error && <p className="form-error" role="alert">{error}</p>}
-      {attempt && (
+      {merged ? solutionView : attempt && (
         <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
-          <p className="quiz-result-status">{right ? (letters ? "Helt riktig ord!" : "Helt riktig setning!") : "Ikke helt riktig"}</p>
-          {!right && solution.length === shown.length && (
-            <div className="quiz-correct-text">Riktig {unit.whole}:
-              <ol className={`sentence-words is-solution${letters ? " is-letters" : ""}`} aria-label={`Riktig ${unit.whole}: ${solution.map(word).join(unit.join)}`}>
-                {solution.map((option) => <li key={option} className="sentence-word is-incorrect is-solution">{word(option)}</li>)}
-              </ol>
-            </div>
-          )}
-          <AuthorComment sender={sender} text={explanation} image={explanationImage} audio={question.remote ? attempt?.result?.explanationAudio : question.explanationAudio} video={question.remote ? attempt?.result?.explanationVideo : question.explanationVideo} />
+          <p className="quiz-result-status">{status}</p>
+          {solutionView}
+          {comment}
         </div>
       )}
       {footer}
     </form>
+    {merged && <>
+      <div className={`quiz-result-message ${right ? "is-right" : "is-wrong"}`} role="status">
+        <p className="quiz-result-status">{status}</p>
+        {scoreBox.score ? <ScoreLine score={scoreBox.score} /> : <p className="score-points">Regner ut poeng …</p>}
+      </div>
+      {comment}
+    </>}
+    </>
   );
 }
 

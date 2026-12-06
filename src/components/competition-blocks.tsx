@@ -1772,22 +1772,27 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
         {chosen !== null && (
           result ? (
+            <>
+            {/* Hendene står over poengboksen (som brettet i de andre spillene), ikke inni den. */}
+            <div className="rps-duel" aria-hidden="true">
+              <span><SantaHand choice={chosen} /><small>{readOnly ? "Valgte" : "Du"}</small></span>
+              <b>mot</b>
+              <span>{result.partnerChoice ? <SantaHand choice={result.partnerChoice} flipped /> : <span className="rps-empty">?</span>}<small>{result.partner?.name ?? "Ingen"}</small></span>
+            </div>
             <div className={`quiz-result-message ${outcome === "loss" ? "is-wrong" : "is-right"}`} role="status">
-              <div className="rps-duel" aria-hidden="true">
-                <span><SantaHand choice={chosen} /><small>{readOnly ? "Valgte" : "Du"}</small></span>
-                <b>mot</b>
-                <span>{result.partnerChoice ? <SantaHand choice={result.partnerChoice} flipped /> : <span className="rps-empty">?</span>}<small>{result.partner?.name ?? "Ingen"}</small></span>
-              </div>
               <p className="quiz-result-status">{readOnly ? (outcome === "win" ? "Vant." : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander har valgt ennå." : "Uavgjort." : "Tapte.") : outcome === "win" ? "Du vant!" : outcome === "draw" ? result.partnerChoice === null ? "Ingen motstander – dere deler potten." : "Uavgjort – dere deler potten." : "Du tapte."} {readOnly ? "Valgte" : "Du valgte"} {rpsNames[chosen]}{result.partnerChoice ? `, ${result.partner?.name ?? "motstanderen"} valgte ${rpsNames[result.partnerChoice]}` : ""}.</p>
               <ScoreLine score={score ?? { points: result.points, done: true }} />
               {!remote && !readOnly && <p className="score-note">I forhåndsvisningen ser du resultatet med en gang. Mottakerne får det når begge har valgt.</p>}
             </div>
+            </>
           ) : (
+            <>
+            <div className="rps-duel is-single" aria-hidden="true"><span><SantaHand choice={chosen} /></span></div>
             <div className="quiz-result-message" role="status">
-              <div className="rps-duel is-single" aria-hidden="true"><span><SantaHand choice={chosen} /></span></div>
               <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} {rpsNames[chosen]}.</p>
               {live?.waiting ? <p className="score-note">Mot {live.partner ?? "en partner"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart motstanderen din har valgt eller dagen er over. Seier gir {scoring.max} poeng, uavgjort {half}.</p>}
             </div>
+            </>
           )
         )}
         <EntryNote note={door.rps} sender={calendar.sender} show={!readOnly && chosen !== null} />
