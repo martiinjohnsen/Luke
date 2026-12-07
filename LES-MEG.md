@@ -2418,4 +2418,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v501: Rytme: treffområdet er hele ruten gaven står i (hele banen, hele raden(e)). Lange gaver spises der fingeren holder (egen klippeflate per bane, fingerens y følges med pointermove) og er klare når hele gaven er spist; slipp innenfor en halv rad før det teller som klart. Fontenen spruter der fingeren er.
 - v502: Rytme: setPointerCapture i try/catch, så et trykk aldri stopper der om nettleseren ikke godtar fingeren.
 - v503: Rytme: sprutet etter en ferdigspist lang gave kommer der fingeren holdt, ikke nederst. Lange gaver er alltid tre ruter (også den første).
+- v504: Rytme går litt fortere mot slutten: toppfart 6,3 rader/s (før 5,9). Migrasjon 202612070001 (luke_rhythm_possible) er kjørt i produksjon; app og tjener gir 132 mulige på 30 s.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

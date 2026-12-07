@@ -318,7 +318,7 @@ export function ringPossible(seconds: number) {
 /** Rytme: farten øker fra 1,8 til 5,9 rader i sekundet over de første 75 % av tiden. Det siste sekundet kommer det ingen brikker. */
 export const RHYTHM_END = 1;
 export function rhythmProgress(t: number, limit: number) {
-  const a = 0.75 * limit, r0 = 1.8, r1 = 5.9;
+  const a = 0.75 * limit, r0 = 1.8, r1 = 6.3;
   if (t < 0) return r0 * t;
   return t <= a ? r0 * t + ((r1 - r0) * t * t) / (2 * a) : r0 * a + ((r1 - r0) * a) / 2 + r1 * (t - a);
 }
