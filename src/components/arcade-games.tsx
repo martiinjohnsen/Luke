@@ -672,7 +672,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
             <svg viewBox={`0 0 300 ${HEIGHT}`} aria-hidden="true">
               {[1, 2].map((lane) => <line key={lane} x1={lane * 100} x2={lane * 100} y1="0" y2={HEIGHT} className="rhythm-lane" />)}
               <NoteLayer key={game.startedAt ?? 0} notes={notes} rows={rows} layer={layer} clip={clip} />
-              {/* Holder du inne en lang gave, spruter det tett og hele tiden ut av feltet. */}
+              {/* Holder du inne en lang gave, spruter det tett og hele tiden der fingeren er. */}
               {holding.map((lane) => <g key={`h${lane}`} data-fountain={lane} className="rhythm-fountain" style={{ color: LANE_COLORS[lane] }}>
                 {SPRAY.map((drop, i) => <circle key={i} cx={lane * 100 + 50 + drop.x0} cy={HIT - 10} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDelay: `${drop.delay}ms`, animationDuration: `${drop.time}ms` }} />)}
               </g>)}

@@ -637,7 +637,7 @@ export function DoorEditor({
         </div>;
       case "rhythm":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Gaver faller ned i tre baner. Mottakeren trykker når en gave er i feltet, og holder inne de lange gavene hele veien. Det går fortere og fortere utover spilletiden. Poengene er andelen treff av det som var mulig.</p>
+          <p className="field-help competition-intro">Gaver faller ned i tre baner. Mottakeren trykker på gavene før de forsvinner nederst, og holder inne de lange til hele gaven er spist. Det går fortere og fortere utover spilletiden. Poengene er andelen treff av det som var mulig.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Spilletid
               <select value={draft.rhythm?.timeLimit ?? 30} onChange={event=>change({rhythm:{...draft.rhythm!,timeLimit:Number(event.target.value)}})}>
