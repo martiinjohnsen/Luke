@@ -1,5 +1,5 @@
 /* Cache only the public shell. Account data never enters the service-worker cache. */
-const CACHE = "luke-shell-2026-12-07-rhythmeat-v501";
+const CACHE = "luke-shell-2026-12-07-rhythmsafe-v502";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {

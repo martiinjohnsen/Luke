@@ -2416,4 +2416,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v499: Vindu fra knapp: åpning 250 ms (før 340), lukking 370 ms (før 460).
 - v500: Rytme: banefeltene er fjernet; man trykker rett på gaven hvor som helst mens den er synlig (.rhythm-touch finner gaven under fingeren via noteSpan), lange gaver holdes inne til halen når linja (som før, HOLD_EARLY gjelder). Sprut kommer der gaven er, fontenen følger den holdte gaven ned til linja. Poeng, tid, tempo og bom (forbi linja + WINDOW/HOLD_LATE) er uendret. «Hemmelig bud» heter nå «Kjøp potten» i appen (blokknavnet bid er uendret).
 - v501: Rytme: treffområdet er hele ruten gaven står i (hele banen, hele raden(e)). Lange gaver spises der fingeren holder (egen klippeflate per bane, fingerens y følges med pointermove) og er klare når hele gaven er spist; slipp innenfor en halv rad før det teller som klart. Fontenen spruter der fingeren er.
+- v502: Rytme: setPointerCapture i try/catch, så et trykk aldri stopper der om nettleseren ikke godtar fingeren.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

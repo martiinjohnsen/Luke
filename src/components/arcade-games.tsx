@@ -631,7 +631,8 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
       return bottom > 0 && y >= top && y <= bottom;
     });
     if (index < 0) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
+    // Fingeren holdes fast på brettet; feiler det (nettleseren godtar ikke fingeren), telles trykket likevel.
+    try { event.currentTarget.setPointerCapture?.(event.pointerId); } catch { /* Ingen fastholding. */ }
     if (notes[index].len === 1) hit(index, 1);
     else {
       const note = notes[index];
