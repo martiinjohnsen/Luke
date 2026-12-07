@@ -141,7 +141,7 @@ export function DoorEditor({
 }: {
   door: Door;
   calendar: AdventCalendar;
-  /** Antall deltakere i kalenderen (begrenser gruppestørrelsen i hemmelig bud). */
+  /** Antall deltakere i kalenderen (begrenser gruppestørrelsen i kjøp potten). */
   memberCount?: number;
   onSave: (door: Door, nextDay?: number) => void;
   onClose: () => void;

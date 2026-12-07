@@ -54,7 +54,7 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir", tower: "Tårn", punch: "Slå nissen", ring: "Trykk", rhythm: "Rytme", bid: "Hemmelig bud", middle: "Midten" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir", tower: "Tårn", punch: "Slå nissen", ring: "Trykk", rhythm: "Rytme", bid: "Kjøp potten", middle: "Midten" };
 export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "fist", tower: "stack", punch: "glove", ring: "orbit", rhythm: "note", bid: "gavel", middle: "middle" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {

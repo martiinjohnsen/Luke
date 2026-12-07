@@ -1,5 +1,5 @@
 "use client";
-/* Tårn, Slå nissen, Trykk, Rytme og Hemmelig bud. */
+/* Tårn, Slå nissen, Trykk, Rytme og Kjøp potten. */
 import { backgroundOk } from "@/lib/cloud/shared-rpc";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, Door, EntryBlock } from "@/lib/model";
@@ -536,7 +536,7 @@ const NoteLayer = memo(function NoteLayer({ notes, rows, layer, clip }: { notes:
     </g>
   );
 });
-type Splash = { id: number; lane: number };
+type Splash = { id: number; lane: number; y: number };
 /** Faste «tilfeldige» tall for sprut og gnister (samme hver gang, ingen ny tegning). */
 const jitter = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
 const SPRAY = Array.from({ length: 34 }, (_, i) => {
@@ -556,7 +556,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const judged = useRef(new Map<number, "hit" | "miss">());
   const holds = useRef(new Map<number, number>());
   const score = useRef(0), best = useRef(0);
-  const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [pressed, setPressed] = useState<number[]>([]), [shown, setShown] = useState(0);
+  const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [shown, setShown] = useState(0);
   const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
   const splashId = useRef(0);
   const layer = useRef<SVGGElement>(null), board = useRef<HTMLDivElement>(null);
@@ -564,15 +564,21 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   useEffect(() => { score.current = game.session?.moves ?? 0; setShown(score.current); judged.current = new Map(); holds.current = new Map(); setHolding([]); }, [game.startedAt]);
   const noteElement = (index: number) => layer.current?.querySelector<SVGGElement>(`[data-note="${index}"]`);
   const syncHolding = () => setHolding([...new Set([...holds.current.keys()].map((index) => notes[index].lane))]);
-  const splash = (lane: number) => {
+  /** Der gaven er på skjermen nå (bunnen og toppen, i brettets koordinater). Gaver som har nådd linja, «spises» der. */
+  const noteSpan = (note: Note, p: number) => ({
+    bottom: HIT - (note.row + 1) * ROW + 22 + p * ROW,
+    top: HIT - (note.row + note.len) * ROW - 22 + p * ROW,
+  });
+  const splash = (lane: number, y = HIT) => {
     const id = ++splashId.current;
-    setSplashes((list) => [...list.slice(-6), { id, lane }]);
+    setSplashes((list) => [...list.slice(-6), { id, lane, y: Math.min(HIT, y) }]);
     setTimeout(() => setSplashes((list) => list.filter((item) => item.id !== id)), 640);
   };
   const hit = (index: number, points: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
-    game.saveProgress({ moves: score.current }); splash(notes[index].lane); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; });
+    const note = notes[index], span = noteSpan(note, rhythmProgress(playTime(), limit));
+    game.saveProgress({ moves: score.current }); splash(note.lane, note.len > 1 ? HIT : (span.top + span.bottom) / 2); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; });
   };
   const miss = (index: number) => {
     judged.current.set(index, "miss"); setCombo(0);
@@ -595,21 +601,35 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
       } else if (p > note.row + 1 + (note.len > 1 ? HOLD_LATE : WINDOW)) miss(index);
     });
     if (released) syncHolding();
+    // Fontenen følger gaven som holdes inne, ned til linja.
+    for (const [index] of holds.current) {
+      const note = notes[index];
+      const y = Math.min(HIT - 10, noteSpan(note, p).bottom - 10);
+      board.current?.querySelector(`[data-fountain="${note.lane}"]`)?.setAttribute("transform", `translate(0 ${(y - (HIT - 10)).toFixed(1)})`);
+    }
   });
   useGameTouch(running, board);
   useAutoFinish(game, readOnly, () => void game.finish({ count: score.current, best: best.current }, 0, relativePoints(game.scoring.max, score.current, rhythmPossible(limit))));
-  function press(lane: number, pointer: number) {
+  /** Trykk rett på en gave, hvor som helst mens den er på skjermen. Lange gaver holdes inne. */
+  function press(event: React.PointerEvent<HTMLDivElement>) {
     if (!running) return;
-    setPressed((list) => list.includes(lane) ? list : [...list, lane]);
+    const svg = board.current?.querySelector("svg");
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 300, y = ((event.clientY - rect.top) / rect.height) * HEIGHT;
+    const lane = Math.max(0, Math.min(2, Math.floor(x / 100)));
     const p = rhythmProgress(playTime(), limit);
-    const index = notes.findIndex((note, i) => note.lane === lane && !judged.current.has(i) && !holds.current.has(i)
-      && note.row + 1 - p <= WINDOW && p - (note.row + 1) <= (note.len > 1 ? Math.min(HOLD_LATE, note.len - 1) : WINDOW));
+    const index = notes.findIndex((note, i) => {
+      if (note.lane !== lane || judged.current.has(i) || holds.current.has(i)) return false;
+      const span = noteSpan(note, p);
+      return span.bottom > 0 && y >= span.top - 14 && y <= Math.min(span.bottom, HEIGHT) + 14;
+    });
     if (index < 0) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     if (notes[index].len === 1) hit(index, 1);
-    else { holds.current.set(index, pointer); noteElement(index)?.setAttribute("clip-path", `url(#${clip})`); syncHolding(); }
+    else { holds.current.set(index, event.pointerId); noteElement(index)?.setAttribute("clip-path", `url(#${clip})`); syncHolding(); }
   }
-  function release(lane: number, pointer: number) {
-    setPressed((list) => list.filter((item) => item !== lane));
+  function release(pointer: number) {
     let changed = false;
     const p = rhythmProgress(playTime(), limit);
     for (const [index, owner] of holds.current) if (owner === pointer) {
@@ -633,26 +653,23 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
           <div ref={board} className="rhythm-board">
             <svg viewBox={`0 0 300 ${HEIGHT}`} aria-hidden="true">
               {[1, 2].map((lane) => <line key={lane} x1={lane * 100} x2={lane * 100} y1="0" y2={HEIGHT} className="rhythm-lane" />)}
-              {LANE_COLORS.map((color, lane) => <rect key={lane} x={lane * 100 + 12} y={HIT - 26} width="76" height="52" rx="10" className={`rhythm-target${pressed.includes(lane) ? " is-pressed" : ""}${holding.includes(lane) ? " is-holding" : ""}`} style={{ stroke: color, color }} />)}
               <NoteLayer key={game.startedAt ?? 0} notes={notes} rows={rows} layer={layer} clip={clip} />
               {/* Holder du inne en lang gave, spruter det tett og hele tiden ut av feltet. */}
-              {holding.map((lane) => <g key={`h${lane}`} className="rhythm-fountain" style={{ color: LANE_COLORS[lane] }}>
+              {holding.map((lane) => <g key={`h${lane}`} data-fountain={lane} className="rhythm-fountain" style={{ color: LANE_COLORS[lane] }}>
                 {SPRAY.map((drop, i) => <circle key={i} cx={lane * 100 + 50 + drop.x0} cy={HIT - 10} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDelay: `${drop.delay}ms`, animationDuration: `${drop.time}ms` }} />)}
               </g>)}
               {/* Treff: dråper i ulike størrelser spruter langt. */}
               {splashes.map((item) => <g key={item.id} className="rhythm-splash" style={{ color: LANE_COLORS[item.lane] }}>
-                {BURST.map((drop, i) => <circle key={i} cx={item.lane * 100 + 50} cy={HIT} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDuration: `${drop.time}ms` }} />)}
+                {BURST.map((drop, i) => <circle key={i} cx={item.lane * 100 + 50} cy={item.y} r={drop.r} fill="currentColor" style={{ ["--dx" as string]: `${drop.dx}px`, ["--dy" as string]: `${drop.dy}px`, animationDuration: `${drop.time}ms` }} />)}
               </g>)}
               <text x="150" y="28" textAnchor="middle" className="rhythm-score">{shown}</text>
               <Combo value={combo} x={150} y={50} />
             </svg>
             {running && <Countdown value={count} />}
-            <div className="rhythm-lanes">
-              {[0, 1, 2].map((lane) => <button key={lane} type="button" aria-label={`Bane ${lane + 1}`}
-                onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture?.(event.pointerId); press(lane, event.pointerId); }}
-                onPointerUp={(event) => release(lane, event.pointerId)} onPointerCancel={(event) => release(lane, event.pointerId)}
-                onContextMenu={(event) => event.preventDefault()} />)}
-            </div>
+            <div className="rhythm-touch"
+              onPointerDown={(event) => { event.preventDefault(); press(event); }}
+              onPointerUp={(event) => release(event.pointerId)} onPointerCancel={(event) => release(event.pointerId)}
+              onContextMenu={(event) => event.preventDefault()} />
           </div>
         )}
         {game.done ? <Result best={game.done.value.best} text={`${readOnly ? "Traff" : "Du traff"} ${game.done.value.count ?? 0} av ${rhythmPossible(limit)} mulige`} score={entryScore(game.state, "rhythm")} />
@@ -664,7 +681,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   );
 }
 
-/* ---------------- Hemmelig bud ---------------- */
+/* ---------------- Kjøp potten ---------------- */
 type BidMember = { id: string; name: string; avatar?: Avatar | null; self: boolean; done: boolean; bid?: number | null };
 type BidView = { pot: number; available: number; bid?: number | null; ended: boolean; all?: boolean; members: BidMember[]; points?: number };
 /** Forhåndsvisning: eksemplene byr, og eieren kan se resultatet som når runden er avgjort. */
@@ -715,12 +732,12 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const hasBid = placed !== null && placed !== undefined;
   const result = !!view?.ended && hasBid;
   if (readOnly) return (
-    <Section readOnly block="bid" title="Hemmelig bud">
-      <div className="timed-quiz timed-quiz-idle"><strong>Hemmelig bud</strong><p>{mine === null ? "Bød ikke." : `Bød ${mine} poeng.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "bid")} />}</div>
+    <Section readOnly block="bid" title="Kjøp potten">
+      <div className="timed-quiz timed-quiz-idle"><strong>Kjøp potten</strong><p>{mine === null ? "Bød ikke." : `Bød ${mine} poeng.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "bid")} />}</div>
     </Section>
   );
   if (!open && !hasBid) return (
-    <Section block="bid" title="Hemmelig bud" badge={{ max: pot, minus: 0 }}>
+    <Section block="bid" title="Kjøp potten" badge={{ max: pot, minus: 0 }}>
       <div className="timed-quiz timed-quiz-start">
         <button type="button" className="timed-quiz-tap" onClick={async (event) => {
           const box = event.currentTarget.closest(".competition-block");
@@ -729,7 +746,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
           setOpen(true); centerCompetition(box);
         }}>
           <Icon name="tap" size={34} />
-          <strong>Trykk for å starte Hemmelig bud</strong>
+          <strong>Trykk for å starte Kjøp potten</strong>
           <span className="timed-quiz-limit"><Icon name="gavel" size={15} />Potten er {pot} poeng</span>
           <span className="timed-quiz-warning">By av poengene dine uten å vite hva de andre byr. Høyeste bud vinner potten, de andre taper det de bød. Ingen ser budene før alle har budt eller dagen er over.</span>
         </button>
@@ -739,7 +756,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const others = (view?.members ?? []).filter((member) => !member.self);
   const winnerBid = result ? Math.max(...view!.members.map((member) => member.bid ?? -1)) : null;
   return (
-    <Section block="bid" title="Hemmelig bud" badge={{ max: pot, minus: 0 }}>
+    <Section block="bid" title="Kjøp potten" badge={{ max: pot, minus: 0 }}>
       <div className="number-game bid-game">
         <div className="bid-facts">
           <div><span>Potten</span><strong>{pot} p</strong></div>

@@ -11586,7 +11586,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .rhythm-lanes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
 .rhythm-lanes button { appearance: none; border: 0; background: transparent; padding: 0; margin: 0; min-height: 0; border-radius: 0; box-shadow: none; -webkit-tap-highlight-color: transparent; touch-action: none; cursor: pointer; }
-/* ---------------- Hemmelig bud ---------------- */
+/* ---------------- Kjøp potten ---------------- */
 .bid-game { gap: 12px; }
 .bid-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .bid-facts.is-single { grid-template-columns: minmax(0, calc(50% - 4px)); justify-content: center; }
@@ -11743,3 +11743,5 @@ html.backdrop-no-vars .door-opening .luke-shade { background: color-mix(in srgb,
 html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background: color-mix(in srgb, color-mix(in srgb, #7d6a92 30%, #1c1b20) 62%, transparent); }
 /* Avataren i «Kontoen din» fyller ruten sin (mobilregelen som gjør ikoner i kortoverskrifter 18 px, gjaldt ikke den). */
 .settings-card-heading .account-avatar-icon svg.avatar-figure { width: 100%; height: 100%; }
+/* Rytme: man trykker rett på gavene, hvor som helst på brettet (ingen banefelt). */
+.rhythm-touch { position: absolute; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
