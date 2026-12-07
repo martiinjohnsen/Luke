@@ -530,7 +530,8 @@ function NoteShape({ note }: { note: Note }) {
 const NoteLayer = memo(function NoteLayer({ notes, rows, layer, clip }: { notes: Note[]; rows: number; layer: React.RefObject<SVGGElement | null>; clip: string }) {
   return (
     <g ref={layer}>
-      <defs><clipPath id={clip} clipPathUnits="userSpaceOnUse"><rect className="rhythm-clip" x="0" y={-100000} width="300" height={100000 + HIT + 24} /></clipPath></defs>
+      {/* Én klippeflate per bane: en lang gave som holdes inne, spises der fingeren er. */}
+      <defs>{[0, 1, 2].map((lane) => <clipPath key={lane} id={`${clip}-${lane}`} clipPathUnits="userSpaceOnUse"><rect className="rhythm-clip" data-lane={lane} x="0" y={-100000} width="300" height={100000 + HIT + 24} /></clipPath>)}</defs>
       {Array.from({ length: rows + 8 }, (_, k) => <line key={k} x1="0" x2="300" y1={HIT + ROW / 2 - k * ROW} y2={HIT + ROW / 2 - k * ROW} className="rhythm-row" />)}
       {notes.map((note, index) => <g key={index} data-note={index}><NoteShape note={note} /></g>)}
     </g>
@@ -554,7 +555,8 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const rows = rhythmPossible(limit);
   const notes = useMemo(() => rhythmChart(`${calendar.id}:${door.day}:rhythm`, rows), [calendar.id, door.day, rows]);
   const judged = useRef(new Map<number, "hit" | "miss">());
-  const holds = useRef(new Map<number, number>());
+  /** Lange gaver som holdes inne: hvilken finger, og hvor fingeren er (y på brettet). */
+  const holds = useRef(new Map<number, { pointer: number; y: number }>());
   const score = useRef(0), best = useRef(0);
   const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [shown, setShown] = useState(0);
   const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
@@ -589,54 +591,68 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   useLoop(running, () => {
     const t = playTime(), p = rhythmProgress(t, limit);
     layer.current?.setAttribute("transform", `translate(0 ${(p * ROW).toFixed(2)})`);
-    // Brikken som holdes inne, fyller ringen og spises opp i bunnen av den.
-    layer.current?.querySelector(".rhythm-clip")?.setAttribute("height", String(100000 + HIT + 24 - p * ROW));
     const next = Math.max(0, Math.ceil(-t));
     setCount((value) => value === next ? value : next);
     let released = false;
     notes.forEach((note, index) => {
       if (judged.current.has(index)) return;
-      if (holds.current.has(index)) {
-        if (p >= note.row + note.len) { holds.current.delete(index); hit(index, note.len); released = true; }
+      const held = holds.current.get(index);
+      if (held) {
+        // Gaven spises der fingeren er, og er klar når hele gaven er spist.
+        layer.current?.querySelector(`.rhythm-clip[data-lane="${note.lane}"]`)?.setAttribute("height", String(100000 + held.y - p * ROW));
+        if (noteSpan(note, p).top >= held.y) { holds.current.delete(index); hit(index, note.len); released = true; }
       } else if (p > note.row + 1 + (note.len > 1 ? HOLD_LATE : WINDOW)) miss(index);
     });
     if (released) syncHolding();
-    // Fontenen følger gaven som holdes inne, ned til linja.
-    for (const [index] of holds.current) {
-      const note = notes[index];
-      const y = Math.min(HIT - 10, noteSpan(note, p).bottom - 10);
-      board.current?.querySelector(`[data-fountain="${note.lane}"]`)?.setAttribute("transform", `translate(0 ${(y - (HIT - 10)).toFixed(1)})`);
+    // Fontenen spruter der fingeren spiser gaven.
+    for (const [index, held] of holds.current) {
+      board.current?.querySelector(`[data-fountain="${notes[index].lane}"]`)?.setAttribute("transform", `translate(0 ${(held.y - (HIT - 10)).toFixed(1)})`);
     }
   });
   useGameTouch(running, board);
   useAutoFinish(game, readOnly, () => void game.finish({ count: score.current, best: best.current }, 0, relativePoints(game.scoring.max, score.current, rhythmPossible(limit))));
   /** Trykk rett på en gave, hvor som helst mens den er på skjermen. Lange gaver holdes inne. */
+  /** Fingerens plass på brettet (brettets koordinater). */
+  const boardPoint = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = board.current?.querySelector("svg")?.getBoundingClientRect();
+    return rect ? { x: ((event.clientX - rect.left) / rect.width) * 300, y: ((event.clientY - rect.top) / rect.height) * HEIGHT } : null;
+  };
   function press(event: React.PointerEvent<HTMLDivElement>) {
     if (!running) return;
-    const svg = board.current?.querySelector("svg");
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * 300, y = ((event.clientY - rect.top) / rect.height) * HEIGHT;
+    const point = boardPoint(event);
+    if (!point) return;
+    const { x, y } = point;
     const lane = Math.max(0, Math.min(2, Math.floor(x / 100)));
     const p = rhythmProgress(playTime(), limit);
     const index = notes.findIndex((note, i) => {
       if (note.lane !== lane || judged.current.has(i) || holds.current.has(i)) return false;
-      const span = noteSpan(note, p);
-      return span.bottom > 0 && y >= span.top - 14 && y <= Math.min(span.bottom, HEIGHT) + 14;
+      // Hele ruten gaven står i (hele banen i bredden, hele raden(e) i høyden) treffer.
+      const top = HIT - (note.row + note.len + 0.5) * ROW + p * ROW, bottom = HIT - (note.row + 0.5) * ROW + p * ROW;
+      return bottom > 0 && y >= top && y <= bottom;
     });
     if (index < 0) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     if (notes[index].len === 1) hit(index, 1);
-    else { holds.current.set(index, event.pointerId); noteElement(index)?.setAttribute("clip-path", `url(#${clip})`); syncHolding(); }
+    else {
+      const note = notes[index];
+      layer.current?.querySelector(`.rhythm-clip[data-lane="${note.lane}"]`)?.setAttribute("height", String(100000 + y - p * ROW));
+      holds.current.set(index, { pointer: event.pointerId, y });
+      noteElement(index)?.setAttribute("clip-path", `url(#${clip}-${note.lane})`); syncHolding();
+    }
+  }
+  function move(event: React.PointerEvent<HTMLDivElement>) {
+    const point = boardPoint(event);
+    if (!point) return;
+    for (const held of holds.current.values()) if (held.pointer === event.pointerId) held.y = point.y;
   }
   function release(pointer: number) {
     let changed = false;
     const p = rhythmProgress(playTime(), limit);
-    for (const [index, owner] of holds.current) if (owner === pointer) {
+    for (const [index, held] of holds.current) if (held.pointer === pointer) {
       holds.current.delete(index);
-      // Sluppet litt før slutten av gaven: teller som klart.
+      // Sluppet litt før hele gaven er spist: teller som klart.
       const note = notes[index];
-      if (p >= note.row + note.len - HOLD_EARLY) hit(index, note.len); else miss(index);
+      if (noteSpan(note, p).top >= held.y - HOLD_EARLY * ROW) hit(index, note.len); else miss(index);
       changed = true;
     }
     if (changed) syncHolding();
@@ -668,6 +684,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
             {running && <Countdown value={count} />}
             <div className="rhythm-touch"
               onPointerDown={(event) => { event.preventDefault(); press(event); }}
+              onPointerMove={move}
               onPointerUp={(event) => release(event.pointerId)} onPointerCancel={(event) => release(event.pointerId)}
               onContextMenu={(event) => event.preventDefault()} />
           </div>
