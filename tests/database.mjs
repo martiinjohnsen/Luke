@@ -32,7 +32,7 @@ try {
       const migration=await readFile(new URL("../supabase/migrations/"+name,import.meta.url),"utf8");
       // Exercise the existing app before the paid-sharing upgrade changes its
       // invitation permissions, then test that upgrade and its paid entry point.
-      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126") || name.startsWith("20261127") || name.startsWith("20261128") || name.startsWith("20261129") || name.startsWith("20261130") || name.startsWith("20261201") || name.startsWith("20261202") || name.startsWith("20261203") || name.startsWith("20261204") || name.startsWith("20261205") || name.startsWith("20261206")) continue;
+      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126") || name.startsWith("20261127") || name.startsWith("20261128") || name.startsWith("20261129") || name.startsWith("20261130") || name.startsWith("20261201") || name.startsWith("20261202") || name.startsWith("20261203") || name.startsWith("20261204") || name.startsWith("20261205") || name.startsWith("20261206") || name.startsWith("20261207")) continue;
       await db.exec(migration);
       if((name.startsWith("20261107") || name.startsWith("20261108"))) await db.exec(migration);
     }
