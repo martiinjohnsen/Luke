@@ -501,9 +501,10 @@ function rhythmChart(seed: string, rows: number): Note[] {
     const random = (part: string) => exampleRandom(seed, row, part);
     let lane = Math.floor(random("lane") * 3);
     if (lane === previous && random("again") < 0.6) lane = (lane + 1 + Math.floor(random("shift") * 2)) % 3;
-    const long = 2 + Math.floor(random("len") * 2);
+    // Lange gaver er alltid tre ruter.
+    const long = 3;
     // Den første lange gaven kommer tidlig (rad 3), mens det ennå går sakte, så man rekker å lese «hold inne».
-    const len = row === 3 && rows > 8 ? 2 : row > 3 && row + long <= rows && random("long") < 0.11 ? long : 1;
+    const len = row === 3 && rows > 8 ? long : row > 3 && row + long <= rows && random("long") < 0.11 ? long : 1;
     notes.push({ lane, row, len });
     previous = lane; row += len;
   }
@@ -576,11 +577,11 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
     setSplashes((list) => [...list.slice(-6), { id, lane, y: Math.min(HIT, y) }]);
     setTimeout(() => setSplashes((list) => list.filter((item) => item.id !== id)), 640);
   };
-  const hit = (index: number, points: number) => {
+  const hit = (index: number, points: number, at?: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
     const note = notes[index], span = noteSpan(note, rhythmProgress(playTime(), limit));
-    game.saveProgress({ moves: score.current }); splash(note.lane, note.len > 1 ? HIT : (span.top + span.bottom) / 2); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; });
+    game.saveProgress({ moves: score.current }); splash(note.lane, at ?? (span.top + span.bottom) / 2); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; });
   };
   const miss = (index: number) => {
     judged.current.set(index, "miss"); setCombo(0);
@@ -600,7 +601,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
       if (held) {
         // Gaven spises der fingeren er, og er klar når hele gaven er spist.
         layer.current?.querySelector(`.rhythm-clip[data-lane="${note.lane}"]`)?.setAttribute("height", String(100000 + held.y - p * ROW));
-        if (noteSpan(note, p).top >= held.y) { holds.current.delete(index); hit(index, note.len); released = true; }
+        if (noteSpan(note, p).top >= held.y) { holds.current.delete(index); hit(index, note.len, held.y); released = true; }
       } else if (p > note.row + 1 + (note.len > 1 ? HOLD_LATE : WINDOW)) miss(index);
     });
     if (released) syncHolding();
@@ -653,7 +654,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
       holds.current.delete(index);
       // Sluppet litt før hele gaven er spist: teller som klart.
       const note = notes[index];
-      if (noteSpan(note, p).top >= held.y - HOLD_EARLY * ROW) hit(index, note.len); else miss(index);
+      if (noteSpan(note, p).top >= held.y - HOLD_EARLY * ROW) hit(index, note.len, held.y); else miss(index);
       changed = true;
     }
     if (changed) syncHolding();
