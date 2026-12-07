@@ -2421,4 +2421,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v504: Rytme går litt fortere mot slutten: toppfart 6,3 rader/s (før 5,9). Migrasjon 202612070001 (luke_rhythm_possible) er kjørt i produksjon; app og tjener gir 132 mulige på 30 s.
 - v505: Rytme-instruksen nevner ikke lenger «feltet»: trykk på gavene før de forsvinner nederst, hold inne de lange til hele gaven er spist (mottaker og redigering).
 - v506: Lukking tilbake i en knapp/luke: knappen får eget tegnelag (will-change) fra lukkingen starter, og kopien fjernes først to bilder etter at den ekte er synlig. Hindrer at luka var borte et øyeblikk i mørk modus (ingen glass = laget ble laget først når spretten startet).
+- v507: v506 tilbakestilt (will-change gjorde at luka ble borte for godt på iPhone i mørk modus). Nå spretter kopien i stedet for den ekte knappen, og kopien fjernes først etter spretten (520 ms), mens den ekte står synlig under.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

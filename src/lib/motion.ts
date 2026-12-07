@@ -292,20 +292,14 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
     const closeDuration = target ? 370 : EXIT_MS;
     const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
-    // Knappen får sitt eget tegnelag allerede nå. Uten glass (mørk modus) lages laget ellers først når spretten
-    // starter, og da kunne luka være borte i noen bilder rett etter at den var tilbake.
-    const layered = hidden && !hidden.style.willChange ? hidden : null;
-    if (layered) {
-      layered.style.willChange = "transform";
-      setTimeout(() => { if (layered.style.willChange === "transform") layered.style.willChange = ""; }, closeDuration + 900);
-    }
-    let finished = false;
+    let finished = false, bounced = false;
     const done = () => {
       if (finished) return;
       finished = true;
       frame.remove();
-      // Kopien blir liggende et par bilder til, så den ekte knappen rekker å bli tegnet før kopien forsvinner.
-      if (copy) requestAnimationFrame(() => requestAnimationFrame(() => copy.remove()));
+      // Kopien (som spretter) blir liggende til spretten er over. Den ekte knappen er da allerede synlig og tegnet
+      // under den, så den aldri er borte et øyeblikk (iPhone i mørk modus kunne vise en tom plass rett etter lukkingen).
+      if (copy) { if (bounced) setTimeout(() => copy.remove(), 520); else copy.remove(); }
       hide?.cancel();
       // Sikring (Safari på iPhone kunne la luka bli stående usynlig): alle skjulinger på knappen avsluttes.
       if (hidden) for (const animation of hidden.getAnimations()) {
@@ -344,7 +338,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         plate.animate([{ opacity: 1 }, { opacity: 1, offset: 0.92 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
         ghost.animate([{ opacity: 1 }, { opacity: 0, offset: 0.22 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
         copy?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration, easing: "linear", fill: "forwards" });
-        bump(hidden, duration - 10);
+        // Kopien spretter (den ligger allerede i sitt eget lag øverst); den ekte knappen står stille under.
+        if (copy && !hidden!.closest("[data-no-bump]")) { bump(copy, duration - 10); bounced = true; }
       } else {
         animation = ghost.animate([
           { transform: "scale(1)", opacity: 1 },
