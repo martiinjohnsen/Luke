@@ -2426,4 +2426,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v509: Følg koppen: gullklumpen starter neste runde der den sluttet (tjener og forhåndsvisning; migrasjon 202612080002 kjørt i produksjon). Koppene står helt i ro etter stokkingen: animasjonen blir stående på sluttplassen i stedet for å avbrytes, og løftet ved hover gjelder bare med mus (på mobil hang «hover» igjen fra forrige trykk).
 - v510: Skrapelodd: lerretet måles med clientWidth/clientHeight (ikke getBoundingClientRect, som er skalert under åpningsanimasjonen), og fingeren regnes om til lerretets mål; penselen 30 (før 38). Kommentarlappen tegnes på nytt når bildet er lastet (Safari kunne kutte bildet pga. filter-skyggen).
 - v511: Nye instrukser (Martins tekst) i «Kjøp potten» og «Midten».
+- v512: Trykk: tallet i midten er antall treff, uten «p» bak.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

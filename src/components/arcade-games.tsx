@@ -473,7 +473,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
                 <polygon points="248,143 265,150 248,157" fill="#378a55" />
                 <polygon points="255,145 270,150 255,155" fill="#3f9960" />
               </g>
-              {t >= 0 && <text x="150" y="162" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}<tspan className="ring-score-unit"> p</tspan></text>}
+              {t >= 0 && <text x="150" y="162" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}</text>}
               <Combo value={shown.combo} x={150} y={186} />
             </svg>
             {game.running && <Countdown value={Math.ceil(-t)} />}
