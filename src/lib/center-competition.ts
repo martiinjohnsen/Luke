@@ -240,8 +240,9 @@ if (typeof document !== "undefined") {
 }
 /** Hvor lenge klokka skal vente når et spill startes nå: til rammen har vokst ferdig og spillet vises (millisekunder). */
 export function startDelay() { return Date.now() - armedAt < 3000 ? GROW_SHOWN : 0; }
-/** Rammen vokser i 380 ms, og innholdet er helt synlig etter 540 ms. */
-const GROW_SHOWN = 500;
+/** Rammen vokser i 380 ms; først da tones spillet inn (200 ms), så det er helt synlig etter 580 ms. */
+const GROW_MS = 380, REVEAL_MS = 200;
+const GROW_SHOWN = GROW_MS + REVEAL_MS;
 function armGrow() {
   const start = tapped;
   tapped = null;
@@ -263,18 +264,24 @@ function grow(box: HTMLElement, from: number) {
   if (!frame) return;
   const to = frame.offsetHeight;
   if (Math.abs(to - from) < 12) return;
-  const duration = 380;
+  const duration = GROW_MS;
   const saved = { overflow: frame.style.overflow, boxSizing: frame.style.boxSizing };
   frame.style.overflow = "hidden";
   frame.style.boxSizing = "border-box";
+  // Innholdet er skjult (med data-growing i CSS, så også deler spillet legger til underveis) til rammen har vokst ferdig,
+  // og tones så inn. Før kom spillet halvveis i veksten, og det hakket.
+  frame.removeAttribute("data-revealing");
+  frame.setAttribute("data-growing", "");
   const animation = frame.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-  for (const child of Array.from(frame.children)) {
-    child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: duration + 160, easing: "ease-out" });
-  }
   const current = { box, frame, to };
   growing = current;
   // Man dras til konkurransen samtidig som rammen vokser.
   place(box, true);
-  const clear = () => { frame.style.overflow = saved.overflow; frame.style.boxSizing = saved.boxSizing; if (growing === current) growing = null; };
+  const clear = () => {
+    frame.style.overflow = saved.overflow; frame.style.boxSizing = saved.boxSizing; if (growing === current) growing = null;
+    frame.removeAttribute("data-growing");
+    frame.setAttribute("data-revealing", "");
+    setTimeout(() => frame.removeAttribute("data-revealing"), REVEAL_MS + 50);
+  };
   animation.finished.then(clear, clear);
 }

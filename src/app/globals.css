@@ -11843,3 +11843,7 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 html[data-theme="dark"] :is(.add-card-icon, .add-card-players) { border-color: #ffffff14; background: #ffffff0d; }
 /* Kort utenfor skjermen tegnes ikke (forhåndsvisningene lastes i bakgrunnen og blir liggende). */
 .add-card { content-visibility: auto; contain-intrinsic-size: auto 420px; }
+/* Konkurransen startes (center-competition.ts): rammen vokser tom, og spillet tones inn først når den er ferdig. */
+[data-growing] > * { opacity: 0 !important; }
+[data-revealing] > * { animation: competition-reveal 200ms ease-out both; }
+@keyframes competition-reveal { from { opacity: 0; } to { opacity: 1; } }
