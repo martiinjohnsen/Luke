@@ -10,9 +10,11 @@ import { defaultMemoryCards, emptyDoor, SPOT_CHARACTERS, SPOT_PARTS, SPOT_VARIAN
 import type { QuizProgress } from "@/lib/quiz-progress";
 import { questionKey } from "@/lib/quiz-progress";
 import { Dialog } from "./dialog";
+import { ListTools } from "./list-tools";
 import { Icon, type IconName } from "./icons";
 import { DemoContext, type Demo } from "./demo-context";
 import { GiftCardView } from "./door-content";
+import { AvatarFigure } from "./avatar";
 import { ScratchCard } from "./scratch-card";
 import { AudioControls } from "./audio-controls";
 import { DoorQuizPlayer } from "./door-quiz-player";
@@ -73,7 +75,7 @@ function demoDoor(kind: AddKind, day: number): Door {
     case "number": door.number = { prompt: "Velg et tall!" }; break;
     case "challenge": door.challenge = { title: "Bygg den fineste snømannen", body: "Send et bilde av snømannen din før kvelden." }; break;
     case "memory": door.memory = { size: 4, cards: defaultMemoryCards(4), timeLimit: long }; break;
-    case "puzzle": door.puzzle = { image: "/images/christmas-glow.webp", size: 3, timeLimit: long }; break;
+    case "puzzle": door.puzzle = { image: "", size: 3, timeLimit: long }; break;
     case "collect": door.collect = {}; break;
     case "reaction": door.reaction = { target: "sym:star", count: 4 }; break;
     case "steal": door.steal = {}; break;
@@ -94,7 +96,7 @@ function demoDoor(kind: AddKind, day: number): Door {
 }
 type BlockProps = { door: Door; calendar: AdventCalendar };
 const games: Partial<Record<AddKind, ComponentType<BlockProps>>> = {
-  number: NumberBlock, challenge: ChallengeBlock, memory: MemoryBlock, puzzle: PuzzleBlock, collect: CollectBlock, reaction: ReactionBlock,
+  number: NumberBlock, challenge: ChallengeBlock, memory: MemoryBlock, puzzle: PuzzleDemo, collect: CollectBlock, reaction: ReactionBlock,
   steal: StealBlock, either: EitherBlock, whack: WhackBlock, spot: SpotBlock, luck: LuckBlock, shell: ShellBlock, rps: RpsBlock,
   tower: TowerBlock, punch: PunchBlock, ring: RingBlock, rhythm: RhythmBlock, bid: BidBlock, middle: MiddleBlock,
 };
@@ -138,19 +140,39 @@ function MapDemo() {
     </figure>
   );
 }
+/** Stort ikon midt i forhåndsvisningen (bilde, video, lyd og lenke har ikke noe eget å vise fram). */
+function Hero({ icon, children }: { icon: IconName; children?: React.ReactNode }) {
+  return <div className="add-demo-hero"><span className="add-demo-hero-icon"><Icon name={icon} size={54} /></span>{children}</div>;
+}
 /** Innhold (ikke konkurranser): slik det ser ut i luka. */
 function ContentDemo({ kind, onDone }: { kind: AddKind; onDone: () => void }) {
   switch (kind) {
     case "giftcard": return <GiftCardView gift={{ merchant: "Bokhandelen", amount: 500, currency: "NOK", code: "JUL-2026-LUKE", url: "", expiresOn: "" }} />;
     case "scratch": return <ScratchCard text="Du har vunnet en kinotur!" image="" onReveal={onDone} />;
-    case "image": return <figure className="reveal-figure add-demo-image"><img className="reveal-image" src="/brand/luke-app-icon.svg" alt="Luke" /><figcaption>Et bilde fra deg</figcaption></figure>;
-    case "audio": return <AudioDemo />;
-    case "video": return <div className="video-consent" role="img" aria-label="Video"><Icon name="video" size={34} /><strong>Spill av videoen</strong><small>Videoen lastes fra YouTube når du trykker.</small></div>;
-    case "link": return <span className="button secondary reveal-link">Åpne lenken<Icon name="external" size={16} /></span>;
+    case "image": return <Hero icon="image" />;
+    case "video": return <Hero icon="video" />;
+    case "audio": return <Hero icon="mic"><AudioDemo /></Hero>;
+    case "link": return <Hero icon="external"><span className="button secondary reveal-link">Åpne lenken<Icon name="external" size={16} /></span></Hero>;
     case "map": return <MapDemo />;
     case "activity": return <section className="activity-reveal"><h3>Skøytetur i kveld</h3><p>Vi møtes ved isen klokka seks. Jeg tar med varm kakao på termos.</p></section>;
     default: return null;
   }
+}
+/** Puslespillet: en tilfeldig figur (avatar) på farget bunn, tegnet som bilde på enheten. */
+const PUZZLE_BACKGROUNDS = ["#f3d27a", "#cfe3c6", "#cfe1ee", "#f2c9cf", "#e3d6f0"];
+function PuzzleDemo({ door, calendar }: BlockProps) {
+  const holder = useRef<HTMLDivElement>(null);
+  const [seed] = useState(() => String(Math.random()));
+  const [image, setImage] = useState("");
+  useEffect(() => {
+    const svg = holder.current?.querySelector("svg");
+    if (!svg) return;
+    const text = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="${pick(PUZZLE_BACKGROUNDS)}"/>${svg.innerHTML}</svg>`;
+    setImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`);
+  }, []);
+  if (!image) return <div ref={holder} hidden><AvatarFigure seed={seed} /></div>;
+  const shown: Door = { ...door, puzzle: { ...door.puzzle!, image } };
+  return <PuzzleBlock door={shown} calendar={{ ...calendar, doors: [shown] }} />;
 }
 /** Quiz og setningsgåte: svar, se resultatet, og den starter på nytt. */
 function QuizDemo({ door, calendar, demo }: { door: Door; calendar: AdventCalendar; demo: Demo }) {
@@ -166,7 +188,8 @@ function Fit({ children }: { children: React.ReactNode }) {
     const outer = stage.current, content = inner.current;
     if (!outer || !content) return;
     const measure = () => {
-      const height = content.offsetHeight, room = outer.clientHeight;
+      const style = getComputedStyle(outer);
+      const height = content.offsetHeight, room = outer.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       setScale(height > room ? Math.max(0.45, room / height) : 1);
     };
     measure();
@@ -254,21 +277,16 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin 
     .sort((a, b) => sort === "recent" ? (recent[b.kind] ?? 0) - (recent[a.kind] ?? 0) || a.name.localeCompare(b.name, "nb") : a.name.localeCompare(b.name, "nb"));
   return (
     <Dialog title={title} onClose={onClose} wide className="add-picker-dialog" origin={origin}>
+      <div className="add-picker">
       <div className="add-picker-tools">
-        <div className="search-field">
-          <Icon name="search" size={17} />
-          <input type="search" aria-label="Søk" placeholder="Søk" value={query} onChange={(event) => setQuery(event.target.value)} />
-        </div>
-        <div className="filter-tabs compact-tabs add-picker-sort" role="group" aria-label="Sorter">
-          <button type="button" className={sort === "name" ? "active" : ""} aria-pressed={sort === "name"} onClick={() => choose("name")}>Navn A–Å</button>
-          <button type="button" className={sort === "recent" ? "active" : ""} aria-pressed={sort === "recent"} onClick={() => choose("recent")}>Sist brukt</button>
-        </div>
+        <ListTools search={query} onSearch={setQuery} sort={sort} onSort={choose} label="Søk" recentLabel="Sist brukt" />
       </div>
       {shown.length ? (
         <div className="add-picker-grid">
           {shown.map((item) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} onAdd={() => add(item.kind)} />)}
         </div>
       ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
+      </div>
     </Dialog>
   );
 }

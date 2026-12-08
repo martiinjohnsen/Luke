@@ -1107,17 +1107,6 @@ export function DoorEditor({
             )}
           </div>
           )}
-          {picker && (
-            <AddPicker
-              title={picker === "content" ? "Legg til ting" : "Legg til konkurranse"}
-              items={picker === "content" ? contentItems : competitionItems}
-              calendar={calendar}
-              day={draft.day}
-              origin={pickerOrigin}
-              onClose={() => setPicker(null)}
-              onAdd={(kind) => kind === "sentence" ? addQuiz("sentence") : kind === "quiz" ? addQuiz("quiz") : add(kind)}
-            />
-          )}
           <OpeningEffectPicker
             value={draft.effect ?? "none"}
             onChange={(effect) => {
@@ -1126,6 +1115,18 @@ export function DoorEditor({
             }}
           />
         </form>
+        {/* Utenfor skjemaet: quizen i forhåndsvisningen har sitt eget skjema (skjema i skjema sendte inn hele siden). */}
+        {picker && (
+          <AddPicker
+            title={picker === "content" ? "Legg til ting" : "Legg til konkurranse"}
+            items={picker === "content" ? contentItems : competitionItems}
+            calendar={calendar}
+            day={draft.day}
+            origin={pickerOrigin}
+            onClose={() => setPicker(null)}
+            onAdd={(kind) => kind === "sentence" ? addQuiz("sentence") : kind === "quiz" ? addQuiz("quiz") : add(kind)}
+          />
+        )}
       </div>
     </Dialog>
   );

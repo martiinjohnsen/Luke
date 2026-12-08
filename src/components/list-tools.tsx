@@ -4,7 +4,7 @@ import { Icon } from "./icons";
 export type ListSort = "name" | "recent";
 
 /** Søkefelt og sortering (Navn A–Å / Sist endret) over en liste med personer. */
-export function ListTools({ search, onSearch, sort, onSort, label, first = "name", extra }: {
+export function ListTools({ search, onSearch, sort, onSort, label, first = "name", extra, recentLabel = "Sist endret" }: {
   search: string;
   onSearch: (value: string) => void;
   sort: ListSort;
@@ -13,8 +13,10 @@ export function ListTools({ search, onSearch, sort, onSort, label, first = "name
   first?: ListSort;
   /** Et ekstra valg øverst i sorteringen (f.eks. «Plassering»). */
   extra?: { value: string; label: string };
+  /** Navnet på «sist»-sorteringen (f.eks. «Sist brukt»). */
+  recentLabel?: string;
 }) {
-  const options: { value: ListSort; label: string }[] = [{ value: "name", label: "Navn A–Å" }, { value: "recent", label: "Sist endret" }];
+  const options: { value: ListSort; label: string }[] = [{ value: "name", label: "Navn A–Å" }, { value: "recent", label: recentLabel }];
   if (first === "recent") options.reverse();
   if (extra) options.unshift(extra as { value: ListSort; label: string });
   return (
