@@ -643,13 +643,15 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const memory = door.memory!;
   const limit = memory.timeLimit;
   const game = useTimedGame(calendar, door, "memory", limit, readOnly, given);
+  // Forhåndsvisningen: samme stokking hver gang den vises, til velgeren åpnes på nytt.
+  const demoSeed = useDemo()?.seed;
   const centerRef = useCenterOnStart(game.running);
   // Bildene hentes og lastes før spillet starter, så kortene vises med en gang de snus.
   const imagesReady = usePreloadedImages(memory.cards.filter((card) => !card.startsWith("sym:")));
   const deck = useMemo(() => {
     const cards = memory.cards.flatMap((card, pair) => [{ pair, card }, { pair, card }]);
-    return shuffled(cards.length, game.startedAt ?? 7).map((index) => cards[index]);
-  }, [memory.cards.join("|"), game.startedAt]);
+    return shuffled(cards.length, demoSeed ?? game.startedAt ?? 7).map((index) => cards[index]);
+  }, [memory.cards.join("|"), game.startedAt, demoSeed]);
   const [open, setOpen] = useState<number[]>([]);
   const [found, setFound] = useState<Set<number>>(new Set());
   const [moves, setMoves] = useState(0);

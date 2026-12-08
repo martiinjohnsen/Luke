@@ -2443,4 +2443,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v526: «Hold for å se bildet» i forhåndsvisningen av puslespillet viser bildet oppå brettet (.puzzle-peek.is-inline), ikke over hele vinduet.
 - v527: Reaksjonstid i «Legg til»-velgeren er et stillbilde (ReactionDemo i add-picker.tsx): figuren man skal trykke på øverst og et 3×3-brett med ni forskjellige figurer, inkludert den.
 - v528: «Velg et tall» bruker like høye sifre (lining-nums; serifskriften hadde gammeldagse sifre som så ut til å synke). Forhåndsvisninger av ting som allerede er lagt til, dempes ikke lenger i «Legg til»-velgeren.
+- v529: «Legg til»-velgeren: det tilfeldige i forhåndsvisningene (puslebilde, memory-stokking via Demo.seed, «Finn forskjellen», reaksjonsfigurer) velges én gang per åpning (session/once i add-picker.tsx). Forhåndsvisninger som ikke er i bevegelse, blir liggende lastet etter første visning (bare whack, tower, punch, ring og rhythm avmonteres utenfor skjermen), og lastes 400 px før de kommer inn, så det ikke lagger når man blar.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

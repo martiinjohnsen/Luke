@@ -65,6 +65,17 @@ export const addDescriptions: Record<AddKind, string> = {
 /** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */
 const STILL = new Set<AddKind>(["reaction", "number", "collect", "either", "steal", "rps", "bid", "middle", "challenge"]);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+/**
+ * Det tilfeldige i forhåndsvisningene (puslebilde, memory-stokking, «Finn forskjellen», reaksjonsfigurer) velges én
+ * gang hver gang velgeren åpnes, og står fast når man blar fram og tilbake.
+ */
+let session = new Map<string, unknown>();
+function once<T>(key: string, make: () => T): T {
+  if (!session.has(key)) session.set(key, make());
+  return session.get(key) as T;
+}
+/** Spill som er i bevegelse hele tiden: de kjører bare mens de er på skjermen. De andre blir liggende når de først er lastet. */
+const MOVING = new Set<AddKind>(["whack", "tower", "punch", "ring", "rhythm"]);
 
 /** Eksempelluka for en type (samme oppsett som når den legges til, men uten tid og med eksempelinnhold). */
 function demoDoor(kind: AddKind, day: number): Door {
@@ -163,13 +174,17 @@ function ContentDemo({ kind, onDone }: { kind: AddKind; onDone: () => void }) {
 const PUZZLE_BACKGROUNDS = ["#f3d27a", "#cfe3c6", "#cfe1ee", "#f2c9cf", "#e3d6f0"];
 function PuzzleDemo({ door, calendar }: BlockProps) {
   const holder = useRef<HTMLDivElement>(null);
-  const [seed] = useState(() => String(Math.random()));
-  const [image, setImage] = useState("");
+  const look = once("puzzle", () => ({ seed: String(Math.random()), background: pick(PUZZLE_BACKGROUNDS) }));
+  const seed = look.seed;
+  const [image, setImage] = useState(() => (session.get("puzzle-image") as string | undefined) ?? "");
   useEffect(() => {
+    if (image) return;
     const svg = holder.current?.querySelector("svg");
     if (!svg) return;
-    const text = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="${pick(PUZZLE_BACKGROUNDS)}"/>${svg.innerHTML}</svg>`;
-    setImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`);
+    const text = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" fill="${look.background}"/>${svg.innerHTML}</svg>`;
+    const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+    session.set("puzzle-image", url);
+    setImage(url);
   }, []);
   if (!image) return <div ref={holder} hidden><AvatarFigure seed={seed} /></div>;
   const shown: Door = { ...door, puzzle: { ...door.puzzle!, image } };
@@ -177,13 +192,13 @@ function PuzzleDemo({ door, calendar }: BlockProps) {
 }
 /** Reaksjonstid som stillbilde: figuren du skal trykke på øverst, og ni forskjellige figurer (med den) på brettet. */
 function ReactionDemo() {
-  const [shown] = useState(() => {
+  const [shown] = useState(() => once("reaction", () => {
     const target = pick(MEMORY_SYMBOLS);
     const others = MEMORY_SYMBOLS.filter((symbol) => symbol !== target).sort(() => Math.random() - 0.5).slice(0, 8);
     const figures: MemorySymbol[] = [...others];
     figures.splice(Math.floor(Math.random() * 9), 0, target);
     return { target, figures };
-  });
+  }));
   return (
     <div className="add-demo-reaction">
       <p className="reaction-target reaction-demo-target"><MemorySymbolArt symbol={shown.target} size={30} /><span>Trykk på denne figuren</span></p>
@@ -223,8 +238,8 @@ function Preview({ kind, calendar, day }: { kind: AddKind; calendar: AdventCalen
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   // Ferdig: resultatet vises en liten stund, så starter det på nytt.
-  const demo = useMemo<Demo>(() => ({ restart: () => { clearTimeout(timer.current); timer.current = window.setTimeout(() => setRound((value) => value + 1), 2200); } }), []);
-  const door = useMemo(() => demoDoor(kind, day), [kind, day, round]);
+  const demo = useMemo<Demo>(() => ({ seed: once(`seed:${kind}:${round}`, () => Math.floor(Math.random() * 1e9)), restart: () => { clearTimeout(timer.current); timer.current = window.setTimeout(() => setRound((value) => value + 1), 2200); } }), []);
+  const door = useMemo(() => once(`door:${kind}:${day}:${round}`, () => demoDoor(kind, day)), [kind, day, round]);
   const shown = useMemo<AdventCalendar>(() => ({ ...calendar, id: DEMO_ID, access: "owner", doors: [door] }), [calendar, door]);
   const Game = games[kind];
   const still = STILL.has(kind);
@@ -239,20 +254,21 @@ function Preview({ kind, calendar, day }: { kind: AddKind; calendar: AdventCalen
   );
 }
 /** Forhåndsvisningen kjører bare mens kortet er synlig (spillene bruker ellers strøm i bakgrunnen). */
-function useVisible() {
+function useVisible(moving: boolean) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
     const element = ref.current;
     if (!element || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
+    // Lastes litt før kortet kommer inn på skjermen; de som står stille, blir liggende ferdig lastet etterpå.
+    const observer = new IntersectionObserver(([entry]) => setVisible((was) => entry.isIntersecting || (!moving && was)), { rootMargin: "400px 0px" });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
   return [ref, visible] as const;
 }
 function AddCard({ item, calendar, day, onAdd }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void }) {
-  const [ref, visible] = useVisible();
+  const [ref, visible] = useVisible(MOVING.has(item.kind));
   return (
     <article className={`add-card${item.disabled ? " is-disabled" : ""}`}>
       <div ref={ref} className="add-preview" data-demo>
@@ -275,6 +291,8 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin 
   title: string; items: readonly AddItem[]; calendar: AdventCalendar; day: number;
   onAdd: (kind: AddKind) => void; onClose: () => void; origin?: Element | null;
 }) {
+  // Nytt utvalg av figurer og bilder hver gang velgeren åpnes.
+  useState(() => { session = new Map(); });
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("name");
   const [recent, setRecent] = useState<Record<string, number>>({});
