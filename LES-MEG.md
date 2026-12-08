@@ -2442,4 +2442,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v525: Knappen et vindu åpnes fra, er borte (data-motion-away, plassen beholdes) så lenge vinduet er åpent, og vinduet lukkes inn i den igjen (motion.ts). Vinduer oppå andre vinduer (f.eks. «Legg til ting» i lukeredigeringen) animeres nå også ut av knappen: rammen legges i øverste lag med popover. Tallsirklene i filterfanene er alltid runde (22 px).
 - v526: «Hold for å se bildet» i forhåndsvisningen av puslespillet viser bildet oppå brettet (.puzzle-peek.is-inline), ikke over hele vinduet.
 - v527: Reaksjonstid i «Legg til»-velgeren er et stillbilde (ReactionDemo i add-picker.tsx): figuren man skal trykke på øverst og et 3×3-brett med ni forskjellige figurer, inkludert den.
+- v528: «Velg et tall» bruker like høye sifre (lining-nums; serifskriften hadde gammeldagse sifre som så ut til å synke). Forhåndsvisninger av ting som allerede er lagt til, dempes ikke lenger i «Legg til»-velgeren.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

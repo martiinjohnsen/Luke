@@ -11811,3 +11811,7 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 /* Reaksjonstid i «Legg til»-velgeren: stillbilde med ni figurer. */
 .add-demo-reaction { width: min(300px, 100%); margin: 0 auto; }
 .add-demo-reaction .reaction-figure { cursor: default; aspect-ratio: 1; }
+/* «Velg et tall»: like høye sifre (serifskriften har gammeldagse sifre der 3, 4 og 5 henger under linja). */
+.number-choice > span { font-variant-numeric: lining-nums tabular-nums; }
+/* «Legg til»-velgeren: forhåndsvisningen av noe som allerede er lagt til, vises i full styrke (knappen sier «Lagt til»). */
+.add-card.is-disabled .add-preview { opacity: 1; }
