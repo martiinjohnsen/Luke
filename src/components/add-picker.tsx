@@ -59,7 +59,7 @@ export const addDescriptions: Record<AddKind, string> = {
   punch: "Nissen har vært slem. Slå han så mange ganger du klarer før tiden er ute.",
   ring: "Trykk når juletreet er over julekula. Da snur treet, og en ny kule dukker opp.",
   rhythm: "Gaver faller ned i tre baner. Trykk på dem før de forsvinner, og hold inne de lange.",
-  bid: "By av dine egne poeng uten å vite hva de andre byr. Høyeste bud vinner potten.",
+  bid: "By av dine egne poeng uten å vite hva de andre byr. Høyeste bud kjøper potten, og alle betaler budet sitt.",
   middle: "Skriv et tall. Høyeste og laveste taper – de i midten får poengene.",
 };
 /** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */

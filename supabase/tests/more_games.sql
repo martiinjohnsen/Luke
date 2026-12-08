@@ -41,10 +41,10 @@ do $$ declare s jsonb; begin
   assert (s->>'2:1:punch')::integer=100 and (s->>'3:1:punch')::integer=44,'Punch: 1/4 at the bottom, max for the best: '||s::text;
   assert (s->>'2:1:ring')::integer=100,'Ring: all possible hits give max: '||s::text;
   assert (s->>'2:1:rhythm')::integer=50,'Rhythm: share of the possible notes (132 on 30 s): '||s::text;
-  assert (s->>'2:2:bid')::integer=100 and (s->>'3:2:bid')::integer=-30 and (s->>'4:2:bid')::integer=0,'Bid: highest wins the pot, the others lose their bid: '||s::text;
-  assert (s->>'2:3:bid')::integer=50 and (s->>'3:3:bid')::integer=50,'Bid: equal highest bids share the pot: '||s::text;
+  assert (s->>'2:2:bid')::integer=50 and (s->>'3:2:bid')::integer=-30 and (s->>'4:2:bid')::integer=0,'Bid: highest buys the pot (pot minus bid), the others lose their bid: '||s::text;
+  assert (s->>'2:3:bid')::integer=30 and (s->>'3:3:bid')::integer=30,'Bid: equal highest bids share the pot and both pay: '||s::text;
   assert public.luke_rhythm_possible(30)=132 and public.luke_ring_possible(30)=52 and public.luke_ring_possible(60)=105,'Possible counts: '||public.luke_ring_possible(30);
-  assert public.luke_bid_available('ng-test','ab000000-0000-4000-8000-000000000002',3)=100+100+100+50+100,'Available points exclude the bid of the day';
+  assert public.luke_bid_available('ng-test','ab000000-0000-4000-8000-000000000002',3)=100+100+100+50+50,'Available points exclude the bid of the day';
 end $$;
 -- Midten: lavest og høyest får 0, den i midten får poengene.
 insert into public.luke_entries(calendar_id,user_id,day,block,value) values
@@ -63,7 +63,7 @@ select set_config('request.jwt.claim.sub','ab000000-0000-4000-8000-000000000001'
 do $$ declare v jsonb; begin
   v:=public.get_luke_group_for('ng-test',2,'bid','ab000000-0000-4000-8000-000000000003');
   assert (v->>'ended')::boolean and jsonb_array_length(v->'members')>=2,'Owner sees the group: '||v::text;
-  assert (select (m->>'value')::integer=50 and (m->>'points')::integer=100 from jsonb_array_elements(v->'members') m where m->>'id'='ab000000-0000-4000-8000-000000000002'),'Owner sees the other bids and points: '||v::text;
+  assert (select (m->>'value')::integer=50 and (m->>'points')::integer=50 from jsonb_array_elements(v->'members') m where m->>'id'='ab000000-0000-4000-8000-000000000002'),'Owner sees the other bids and points: '||v::text;
   assert (select (m->>'self')::boolean from jsonb_array_elements(v->'members') m where m->>'id'='ab000000-0000-4000-8000-000000000003'),'The chosen person is marked: '||v::text;
 end $$;
 select set_config('request.jwt.claim.sub','ab000000-0000-4000-8000-000000000002',true);

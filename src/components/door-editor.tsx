@@ -652,7 +652,7 @@ export function DoorEditor({
       case "bid": {
         const most=Math.max(2,Math.floor((memberCount ?? 20)/2));
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakerne byr av poengene sine uten å vite hva de andre byr. Høyeste bud vinner potten, de andre taper det de bød (likt høyeste bud deler potten). Resultatet kommer når alle i gruppen har budt, ellers når dagen er over. Går ikke antallet opp, blir noen grupper én større.</p>
+          <p className="field-help competition-intro">Mottakerne byr av poengene sine uten å vite hva de andre byr. Alle betaler budet sitt: høyeste bud kjøper potten og får potten minus budet, de andre taper det de bød (likt høyeste bud deler potten). Resultatet kommer når alle i gruppen har budt, ellers når dagen er over. Går ikke antallet opp, blir noen grupper én større.</p>
           <label className="quiz-scoring-check quiz-scoring-toggle bid-all"><span className="switch-label"><input type="checkbox" checked={draft.bid?.groupSize===undefined} onChange={event=>change({bid:{...draft.bid!,groupSize:event.target.checked ? undefined : Math.min(2,most)}})}/><span className="switch"/></span><span>Alle mot alle</span></label>
           {draft.bid?.groupSize!==undefined && <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall per gruppe

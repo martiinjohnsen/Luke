@@ -761,7 +761,7 @@ function exampleBid(calendar: AdventCalendar, door: Door, pot: number, mine: num
   const members = [{ id: "self", name: "Du", self: true, done: mine !== null, bid: mine }, ...others];
   if (mine === null || !reveal) return { pot, available, bid: mine, ended: false, members: members.map((member) => ({ ...member, bid: member.self ? mine : null })) };
   const top = Math.max(...members.map((member) => member.bid ?? 0)), winners = members.filter((member) => member.bid === top).length;
-  return { pot, available, bid: mine, ended: true, members: members.sort((a, b) => (b.bid ?? 0) - (a.bid ?? 0)), points: mine === top ? Math.round(pot / winners) : -mine };
+  return { pot, available, bid: mine, ended: true, members: members.sort((a, b) => (b.bid ?? 0) - (a.bid ?? 0)), points: mine === top ? Math.round(pot / winners) - mine : -mine };
 }
 export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const entries = useEntries(calendar, door.day, readOnly, given);
@@ -793,7 +793,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const most = Math.min(available, 2 * pot);
   async function bid() {
     if (amount === null || amount > most || busy) return;
-    if (!(await askConfirm({ title: `Er du sikker på at du vil by ${amount} poeng?`, message: `Vinner du, får du potten på ${pot} poeng. Taper du, mister du ${amount} poeng. Budet kan ikke endres.`, confirm: "By" }))) return;
+    if (!(await askConfirm({ title: `Er du sikker på at du vil by ${amount} poeng?`, message: `Budet ditt på ${amount} poeng trekkes uansett. Vinner du, får du potten på ${pot} poeng tilbake (${pot - amount >= 0 ? "+" : "−"}${Math.abs(pot - amount)} til sammen). Budet kan ikke endres.`, confirm: "By" }))) return;
     setBusy(true); setError("");
     try { await entries.submit("bid", { bid: amount }, { points: entries.remote ? 0 : exampleBid(calendar, door, pot, amount, true).points ?? 0 }); }
     catch (failure) { setError(authMessage(failure)); } finally { setBusy(false); }
@@ -818,7 +818,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
         }}>
           <Icon name="tap" size={34} />
           <strong>Trykk for å starte Kjøp potten</strong>
-          <span className="timed-quiz-warning">By av dine egne poeng, uten å vite hva de andre byr. Det høyeste budet vinner hele potten, og de andre taper det de bød. Du kan by så mye som det dobbelte av potten, men da vil du jo uansett tape poeng. Ingen ser budene før alle har budt, eller dagen er over.</span>
+          <span className="timed-quiz-warning">By av dine egne poeng, uten å vite hva de andre byr. Alle betaler det de byr. Det høyeste budet kjøper potten, så vinneren får potten minus budet sitt, og de andre taper det de bød. Byr du mer enn potten, taper du poeng selv om du vinner. Ingen ser budene før alle har budt, eller dagen er over.</span>
         </button>
       </div>
     </Section>
@@ -853,7 +853,7 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
         </div>}
         {result ? (
           <div className={`quiz-result-message ${(view?.points ?? 0) > 0 ? "is-right" : "is-wrong"}`} role="status">
-            <p className="quiz-result-status">{(view?.points ?? 0) > 0 ? "Du vant potten!" : (view?.points ?? 0) < 0 ? `Du tapte budet ditt på ${placed} poeng` : "Du bød 0 og tapte ingenting"}</p>
+            <p className="quiz-result-status">{placed === winnerBid ? `Du kjøpte potten for ${placed} poeng` : placed ? `Du tapte budet ditt på ${placed} poeng` : "Du bød 0 og tapte ingenting"}</p>
             <ScoreLine score={entryScore(entries.state, "bid") ?? { points: view?.points ?? 0, done: true }} />
           </div>
         ) : hasBid ? (

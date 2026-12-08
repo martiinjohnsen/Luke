@@ -277,7 +277,7 @@ export interface Door {
   ring?: { timeLimit: number; maxScore?: number } & AuthorNote;
   /** Rytme: trykk når brikkene er i ringene nederst (hold de lange). Poeng = treff / mulige på tiden. */
   rhythm?: { timeLimit: number; maxScore?: number } & AuthorNote;
-  /** Kjøp potten: by av egne poeng; høyeste bud i gruppen vinner potten (maxScore). groupSize mangler = alle mot alle. */
+  /** Kjøp potten: by av egne poeng; høyeste bud i gruppen kjøper potten (maxScore minus budet), de andre mister budet. groupSize mangler = alle mot alle. */
   bid?: { groupSize?: number; maxScore?: number } & AuthorNote;
   /** Midten: alle velger et tall fra 1 til 100; lavest og høyest i gruppen får 0, alle imellom får poengene. groupSize (minst 3) mangler = alle mot alle. */
   middle?: { groupSize?: number; maxScore?: number } & AuthorNote;
