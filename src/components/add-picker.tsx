@@ -63,6 +63,15 @@ export const addDescriptions: Record<AddKind, string> = {
   middle: "Skriv et tall. Høyeste og laveste taper – de i midten får poengene.",
 };
 /** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */
+/**
+ * Hvor mange som minst må være med for at konkurransen gir mening (vises på kortet i «Legg til konkurranse»).
+ * 1: spilles alene mot klokka eller oppgaven. 2: avhenger av hva andre velger, eller spilles mot en annen. 3: «Midten» trenger en høyeste og en laveste.
+ */
+export const minPlayers: Partial<Record<AddKind, number>> = {
+  quiz: 1, sentence: 1, challenge: 1, memory: 1, puzzle: 1, reaction: 1, whack: 1, spot: 1, luck: 1, shell: 1, tower: 1, punch: 1, ring: 1, rhythm: 1,
+  number: 2, collect: 2, steal: 2, either: 2, rps: 2, bid: 2,
+  middle: 3,
+};
 const STILL = new Set<AddKind>(["reaction", "number", "collect", "either", "steal", "rps", "bid", "middle", "challenge"]);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 /**
@@ -214,6 +223,8 @@ function QuizDemo({ door, calendar, demo }: { door: Door; calendar: AdventCalend
   useEffect(() => { if (Object.keys(answers).length) demo.restart(); }, [answers]);
   return <DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={(index, question, response) => setAnswers((previous) => ({ ...previous, [questionKey(door.day, index, question)]: response }))} />;
 }
+/** Bredden forhåndsvisningene tegnes i, før de krympes til kortet. */
+const PREVIEW_WIDTH = 340;
 /** Skalerer innholdet ned (aldri opp) så det får plass i forhåndsvisningen. */
 function Fit({ children }: { children: React.ReactNode }) {
   const stage = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
@@ -222,16 +233,18 @@ function Fit({ children }: { children: React.ReactNode }) {
     const outer = stage.current, content = inner.current;
     if (!outer || !content) return;
     const measure = () => {
+      // Innholdet tegnes i fast bredde (PREVIEW_WIDTH) og krympes som et miniatyrbilde til det får plass i bredde og høyde.
       const style = getComputedStyle(outer);
       const height = content.offsetHeight, room = outer.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      setScale(height > room ? Math.max(0.45, room / height) : 1);
+      const across = outer.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      setScale(Math.min(1, across / PREVIEW_WIDTH, height > 0 ? room / height : 1));
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(content); observer.observe(outer);
     return () => observer.disconnect();
   }, []);
-  return <div ref={stage} className="add-preview-stage"><div ref={inner} className="add-preview-inner" style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>{children}</div></div>;
+  return <div ref={stage} className="add-preview-stage"><div ref={inner} className="add-preview-inner" style={{ width: PREVIEW_WIDTH, transform: scale < 1 ? `scale(${scale})` : undefined }}>{children}</div></div>;
 }
 function Preview({ kind, calendar, day }: { kind: AddKind; calendar: AdventCalendar; day: number }) {
   const [round, setRound] = useState(0);
@@ -267,15 +280,16 @@ function useVisible(moving: boolean) {
   }, []);
   return [ref, visible] as const;
 }
-function AddCard({ item, calendar, day, onAdd }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void }) {
+function AddCard({ item, calendar, day, onAdd, competition }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void; competition: boolean }) {
   const [ref, visible] = useVisible(MOVING.has(item.kind));
+  const players = competition ? minPlayers[item.kind] : undefined;
   return (
     <article className={`add-card${item.disabled ? " is-disabled" : ""}`}>
       <div ref={ref} className="add-preview" data-demo>
         {visible ? <Preview kind={item.kind} calendar={calendar} day={day} /> : <span className="add-preview-placeholder"><Icon name={item.icon} size={34} /></span>}
       </div>
       <div className="add-card-body">
-        <h4><span className="add-card-icon"><Icon name={item.icon} size={17} /></span>{item.name}{item.left !== undefined && <span className="add-block-count">{item.left}</span>}</h4>
+        <h4><span className="add-card-icon"><Icon name={item.icon} size={20} /></span><span className="add-card-name">{item.name}</span>{item.left !== undefined && <span className="add-block-count">{item.left}</span>}{players !== undefined && <span className="add-card-players" title={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`} aria-label={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`}><Icon name={players > 1 ? "users" : "user"} size={17} />{players}+</span>}</h4>
         <p>{addDescriptions[item.kind]}</p>
       </div>
       <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={onAdd}>
@@ -287,9 +301,11 @@ function AddCard({ item, calendar, day, onAdd }: { item: AddItem; calendar: Adve
 function readRecent(): Record<string, number> {
   try { const value = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "{}"); return value && typeof value === "object" ? value : {}; } catch { return {}; }
 }
-export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin }: {
+export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin, competition = false }: {
   title: string; items: readonly AddItem[]; calendar: AdventCalendar; day: number;
   onAdd: (kind: AddKind) => void; onClose: () => void; origin?: Element | null;
+  /** «Legg til konkurranse»: kortene viser hvor mange som minst må være med. */
+  competition?: boolean;
 }) {
   // Nytt utvalg av figurer og bilder hver gang velgeren åpnes.
   useState(() => { session = new Map(); });
@@ -320,7 +336,7 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin 
       </div>
       {shown.length ? (
         <div className="add-picker-grid">
-          {shown.map((item) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} onAdd={() => add(item.kind)} />)}
+          {shown.map((item) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} competition={competition} onAdd={() => add(item.kind)} />)}
         </div>
       ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
       </div>

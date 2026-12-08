@@ -1079,6 +1079,7 @@ export function DoorEditor({
             calendar={calendar}
             day={draft.day}
             origin={pickerOrigin}
+            competition={picker === "competition"}
             onClose={() => setPicker(null)}
             onAdd={(kind) => kind === "sentence" ? addQuiz("sentence") : kind === "quiz" ? addQuiz("quiz") : add(kind)}
           />

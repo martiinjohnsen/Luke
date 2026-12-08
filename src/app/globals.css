@@ -11827,3 +11827,22 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 .calendar-card .progress-label { margin-top: 10px !important; }
 /* Effektlag i øverste lag (motion.ts, vinduer oppå vinduer): ingen egen bakgrunn/uskarphet bak dem (ga en uklar ramme når vinduet lukket seg). */
 [data-motion-ghost]::backdrop { display: none !important; background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* «Legg til»-velgeren: tre kort i bredden på PC, to på mobil. Forhåndsvisningen krympes som et miniatyrbilde (add-picker.tsx, Fit). */
+.add-picker-dialog.dialog-wide { width: min(1040px, calc(100% - 36px)); }
+.add-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px; }
+@media (max-width: 760px) { .add-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; } }
+.add-preview { height: 240px; }
+@media (max-width: 760px) { .add-preview { height: 190px; } .add-card { padding: 7px; border-radius: 15px; } .add-preview { border-radius: 11px; } .add-preview-stage { padding: 6px; } }
+.add-card-body h4 { gap: 9px; font-size: 14px; }
+.add-card-name { min-width: 0; overflow-wrap: anywhere; }
+.add-card-icon { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; }
+/* Minste antall deltakere: liten boks med person-ikon og «1+», «2+» eller «3+», som ikonboksen. */
+.add-card-players { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: auto; height: 34px; padding: 0 9px; border-radius: 10px; background: var(--neutral-fill); color: var(--muted); font-size: 13px; font-weight: 650; font-variant-numeric: lining-nums tabular-nums; }
+@media (max-width: 760px) {
+  .add-card-body { padding: 10px 2px 8px; }
+  .add-card-body h4 { gap: 7px; font-size: 13px; }
+  .add-card-body p { font-size: 11px; }
+  .add-card-icon { width: 30px; height: 30px; border-radius: 9px; }
+  .add-card-players { height: 30px; padding: 0 7px; font-size: 12px; gap: 3px; }
+  .add-card-button { font-size: 12px; }
+}
