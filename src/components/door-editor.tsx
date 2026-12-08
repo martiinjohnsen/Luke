@@ -65,6 +65,9 @@ import { OpeningEffectPicker } from "./opening-effect-picker";
 import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 import { clearLocalCompetitions } from "./competition-blocks";
+import { AddPicker, type AddItem } from "./add-picker";
+/** Brukeren som foreløpig får den nye «Legg til»-velgeren (Martin, for å teste før alle får den). */
+const ADD_PICKER_USER = "878713fe-3473-4efd-bdc3-f0a4d58c97e7";
 /** Forhåndsvisning av én luke i redigeringen har sitt eget, midlertidige lager (ikke kalenderens forhåndsvisning). */
 const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
@@ -168,6 +171,10 @@ export function DoorEditor({
   const [errorBlock,setErrorBlock]=useState<string|null>(null);
   const prizeAnchor = useRef<HTMLDivElement>(null);
   const [competitionQuery, setCompetitionQuery] = useState("");
+  /** Den nye «Legg til»-velgeren (kort med forhåndsvisning). Foreløpig bare for Martin, så han kan teste den først. */
+  const newAddMenu = user?.id === ADD_PICKER_USER;
+  const [picker, setPicker] = useState<"content" | "competition" | null>(null);
+  const [pickerOrigin, setPickerOrigin] = useState<Element | null>(null);
   /** Lagkamp og premie kan skjules (bare mens luka er åpen i redigeringen). */
   const [folded, setFolded] = useState({ teams: false, prize: false });
   const matchesCompetition = (name: string) => { const query = competitionQuery.trim().toLocaleLowerCase("nb"); return !query || name.toLocaleLowerCase("nb").split(/[\s,]+/).some((word) => word.startsWith(query)) || name.toLocaleLowerCase("nb").includes(query); };
@@ -861,6 +868,77 @@ export function DoorEditor({
         return null;
     }
   }
+  const contentItems: AddItem[] = contentBlocks.map((block) => ({ kind: block, name: blockNames[block], icon: blockIcons[block], disabled: remainingBlocks(draft, block) === 0, left: blockLimit(block) > 1 ? remainingBlocks(draft, block) : undefined }));
+  const competitionItems: AddItem[] = [
+    { kind: "quiz", name: "Quiz", icon: "quiz", disabled: !canAddQuiz("quiz") },
+    { kind: "sentence", name: "Setningsgåte", icon: "words", disabled: !canAddQuiz("sentence") },
+    ...entryKinds.map((block): AddItem => ({ kind: block, name: blockNames[block], icon: blockIcons[block], disabled: remainingBlocks(draft, block) === 0 })),
+  ];
+  /** Lagkamp og premie (brytere under konkurransene). */
+  const extras = (
+    <>
+              <div className={`teams-toggle${draft.teams ? " is-on" : ""}`}>
+                <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
+                {draft.teams && <button type="button" className="icon-button block-collapse section-collapse" aria-expanded={!folded.teams} aria-label={folded.teams ? "Vis lagkampen" : "Skjul lagkampen"} onClick={()=>setFolded(previous=>({...previous,teams:!previous.teams}))}><Icon name="chevron" size={16} style={{rotate:folded.teams ? "0deg" : "90deg"}}/></button>}
+                {draft.teams && !folded.teams && (()=>{const teams=draft.teams;return <div className="teams-toggle-body" data-expand>
+                  <p className="field-help">Mottakerne deles tilfeldig i lag denne dagen, og alt de får av poeng teller for laget. Laget med flest poeng får premien – hver på laget. Lagene vises under ledertavla.</p>
+                  <div className="quiz-scoring-fields score-fields teams-settings">
+                    <label className="score-field"><span className="score-field-label">Antall lag</span>
+                      <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as TeamCount;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
+                        {TEAM_COUNTS.map(count=><option key={count} value={count}>{count}</option>)}
+                      </select>
+                    </label>
+                    {teams.prizes.map((value,index)=>(
+                      <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass</span>
+                        <ScoreInput label={`${index+1}. plass`} value={value} onChange={next=>change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}})}/>
+                      </label>
+                    ))}
+                  </div>
+                </div>;})()}
+              </div>
+              <div className={`teams-toggle prize-toggle${draft.prize ? " is-on" : ""}`} {...validationAttributes(allIssues,"prize")}>
+                <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.prize} onChange={event=>{if(event.target.checked) change({prize:{places:1,door:emptyDoor(draft.day)}});else setDraft(previous=>{const next={...previous};delete next.prize;return next;});}}/><span className="switch"/></span><span><Icon name="gift" size={15}/>Premie</span></label>
+                {draft.prize && <button type="button" className="icon-button block-collapse section-collapse" aria-expanded={!folded.prize} aria-label={folded.prize ? "Vis premien" : "Skjul premien"} onClick={()=>setFolded(previous=>({...previous,prize:!previous.prize}))}><Icon name="chevron" size={16} style={{rotate:folded.prize ? "0deg" : "90deg"}}/></button>}
+                {draft.prize && !folded.prize && (()=>{const prize=draft.prize,prizeDoor=prize.door,issues=prizeIssues(allIssues);return <div className="teams-toggle-body" data-expand>
+                  <p className="field-help">{prize.basis==="total" ? "Premien går til dem som leder sammenlagt når dagen er over." : "Premien går til dem som får flest poeng i luka denne dagen, slik som i «Gårsdagens resultater»."} Vinnerne får den neste gang de åpner kalenderen etter at dagen er over.</p>
+                  <FieldError issues={allIssues} field="prize" />
+                  <div className="quiz-scoring-fields score-fields teams-settings">
+                    <label className="score-field"><span className="score-field-label">Hvem får premien</span>
+                      <select className="prize-places" value={prize.places} onChange={event=>change({prize:{...prize,places:Number(event.target.value)}})}>
+                        {PRIZE_PLACES.map(places=><option key={places} value={places}>{places===1 ? "1. plass" : `Topp ${places}`}</option>)}
+                      </select>
+                    </label>
+                    <label className="score-field"><span className="score-field-label">Etter</span>
+                      <select className="prize-basis" value={prize.basis ?? "day"} onChange={event=>change({prize:{...prize,basis:event.target.value==="total" ? "total" : "day"}})}>
+                        <option value="day">Dagens beste</option>
+                        <option value="total">Sammenlagt beste</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="prize-text">Tekst<span className="optional">Valgfritt</span>
+                    <AutoTextarea {...validationAttributes({...issues,[ISSUE_SCOPE]:"prize-"},"body")} rows={2} maxLength={6000} placeholder="Gratulerer! …" value={prizeDoor.body} onChange={event=>change({prize:{...prize,door:{...prize.door,body:event.target.value}}})}/>
+                    <FieldError issues={{...issues,[ISSUE_SCOPE]:"prize-"}} field="body" />
+                  </label>
+                  <div ref={prizeAnchor}>
+                    <ContentStack
+                      revealKey={revealKey}
+                      order={doorBlockOrder(prizeDoor)}
+                      onOrderChange={(contentOrder)=>update("prize",previous=>({...previous,contentOrder}))}
+                      onRemove={(block)=>remove(block,"prize")}
+                      renderBlock={(block)=>renderBlock(block,"prize")}
+                      iconFor={(block)=>blockIcons[blockKind(block)]}
+                      labelFor={(block)=>blockNames[blockKind(block)]}
+                    />
+                  </div>
+                  <div className="prize-add">
+                    {PRIZE_BLOCKS.map(block=>(
+                      <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(prizeDoor,block)===0} onClick={()=>add(block,"prize")}><Icon name={blockIcons[block]} size={16}/>{blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(prizeDoor,block)}</span>}</button>
+                    ))}
+                  </div>
+                </div>;})()}
+              </div>
+    </>
+  );
   return (
     <Dialog
       title={`Luke ${door.day} · ${door.day}. desember`}
@@ -986,6 +1064,13 @@ export function DoorEditor({
               labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? (isWordPuzzle(rootDraft,block) ? "Ordgåte" : {quiz:"Quiz",timed:"Quiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)]) : blockNames[blockKind(block)]}
             />
           </div>
+          {newAddMenu ? (
+            <div className="add-content-menu add-actions">
+              <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("content"); }}><Icon name="plus" size={18} />Legg til ting</button>
+              <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("competition"); }}><Icon name="trophy" size={18} />Legg til konkurranse</button>
+              <div className="add-actions-extras">{extras}</div>
+            </div>
+          ) : (
           <div className="add-content-menu">
             <div className="add-content-group">
               <h3>Legg til ting</h3>
@@ -1007,66 +1092,7 @@ export function DoorEditor({
             <div className="add-content-group add-competitions">
               <h3>Legg til konkurranser</h3>
               <input type="search" className="competition-search" placeholder="Søk etter konkurranse" aria-label="Søk etter konkurranse" value={competitionQuery} onChange={event=>setCompetitionQuery(event.target.value)}/>
-              <div className={`teams-toggle${draft.teams ? " is-on" : ""}`}>
-                <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.teams} onChange={event=>{if(event.target.checked) change({teams:{count:2,prizes:defaultTeamPrizes(2)}});else remove("teams");}}/><span className="switch"/></span><span><Icon name="flag" size={15}/>Lagkamp</span></label>
-                {draft.teams && <button type="button" className="icon-button block-collapse section-collapse" aria-expanded={!folded.teams} aria-label={folded.teams ? "Vis lagkampen" : "Skjul lagkampen"} onClick={()=>setFolded(previous=>({...previous,teams:!previous.teams}))}><Icon name="chevron" size={16} style={{rotate:folded.teams ? "0deg" : "90deg"}}/></button>}
-                {draft.teams && !folded.teams && (()=>{const teams=draft.teams;return <div className="teams-toggle-body" data-expand>
-                  <p className="field-help">Mottakerne deles tilfeldig i lag denne dagen, og alt de får av poeng teller for laget. Laget med flest poeng får premien – hver på laget. Lagene vises under ledertavla.</p>
-                  <div className="quiz-scoring-fields score-fields teams-settings">
-                    <label className="score-field"><span className="score-field-label">Antall lag</span>
-                      <select value={teams.count} onChange={event=>{const count=Number(event.target.value) as TeamCount;change({teams:{count,prizes:defaultTeamPrizes(count).map((value,index)=>teams.prizes[index] ?? value)}});}}>
-                        {TEAM_COUNTS.map(count=><option key={count} value={count}>{count}</option>)}
-                      </select>
-                    </label>
-                    {teams.prizes.map((value,index)=>(
-                      <label key={index} className="score-field"><span className="score-field-label">{index+1}. plass</span>
-                        <ScoreInput label={`${index+1}. plass`} value={value} onChange={next=>change({teams:{...teams,prizes:teams.prizes.map((item,i)=>i===index ? next : item)}})}/>
-                      </label>
-                    ))}
-                  </div>
-                </div>;})()}
-              </div>
-              <div className={`teams-toggle prize-toggle${draft.prize ? " is-on" : ""}`} {...validationAttributes(allIssues,"prize")}>
-                <label className="quiz-scoring-check quiz-scoring-toggle"><span className="switch-label"><input type="checkbox" checked={!!draft.prize} onChange={event=>{if(event.target.checked) change({prize:{places:1,door:emptyDoor(draft.day)}});else setDraft(previous=>{const next={...previous};delete next.prize;return next;});}}/><span className="switch"/></span><span><Icon name="gift" size={15}/>Premie</span></label>
-                {draft.prize && <button type="button" className="icon-button block-collapse section-collapse" aria-expanded={!folded.prize} aria-label={folded.prize ? "Vis premien" : "Skjul premien"} onClick={()=>setFolded(previous=>({...previous,prize:!previous.prize}))}><Icon name="chevron" size={16} style={{rotate:folded.prize ? "0deg" : "90deg"}}/></button>}
-                {draft.prize && !folded.prize && (()=>{const prize=draft.prize,prizeDoor=prize.door,issues=prizeIssues(allIssues);return <div className="teams-toggle-body" data-expand>
-                  <p className="field-help">{prize.basis==="total" ? "Premien går til dem som leder sammenlagt når dagen er over." : "Premien går til dem som får flest poeng i luka denne dagen, slik som i «Gårsdagens resultater»."} Vinnerne får den neste gang de åpner kalenderen etter at dagen er over.</p>
-                  <FieldError issues={allIssues} field="prize" />
-                  <div className="quiz-scoring-fields score-fields teams-settings">
-                    <label className="score-field"><span className="score-field-label">Hvem får premien</span>
-                      <select className="prize-places" value={prize.places} onChange={event=>change({prize:{...prize,places:Number(event.target.value)}})}>
-                        {PRIZE_PLACES.map(places=><option key={places} value={places}>{places===1 ? "1. plass" : `Topp ${places}`}</option>)}
-                      </select>
-                    </label>
-                    <label className="score-field"><span className="score-field-label">Etter</span>
-                      <select className="prize-basis" value={prize.basis ?? "day"} onChange={event=>change({prize:{...prize,basis:event.target.value==="total" ? "total" : "day"}})}>
-                        <option value="day">Dagens beste</option>
-                        <option value="total">Sammenlagt beste</option>
-                      </select>
-                    </label>
-                  </div>
-                  <label className="prize-text">Tekst<span className="optional">Valgfritt</span>
-                    <AutoTextarea {...validationAttributes({...issues,[ISSUE_SCOPE]:"prize-"},"body")} rows={2} maxLength={6000} placeholder="Gratulerer! …" value={prizeDoor.body} onChange={event=>change({prize:{...prize,door:{...prize.door,body:event.target.value}}})}/>
-                    <FieldError issues={{...issues,[ISSUE_SCOPE]:"prize-"}} field="body" />
-                  </label>
-                  <div ref={prizeAnchor}>
-                    <ContentStack
-                      revealKey={revealKey}
-                      order={doorBlockOrder(prizeDoor)}
-                      onOrderChange={(contentOrder)=>update("prize",previous=>({...previous,contentOrder}))}
-                      onRemove={(block)=>remove(block,"prize")}
-                      renderBlock={(block)=>renderBlock(block,"prize")}
-                      iconFor={(block)=>blockIcons[blockKind(block)]}
-                      labelFor={(block)=>blockNames[blockKind(block)]}
-                    />
-                  </div>
-                  <div className="prize-add">
-                    {PRIZE_BLOCKS.map(block=>(
-                      <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(prizeDoor,block)===0} onClick={()=>add(block,"prize")}><Icon name={blockIcons[block]} size={16}/>{blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(prizeDoor,block)}</span>}</button>
-                    ))}
-                  </div>
-                </div>;})()}
-              </div>
+              {extras}
               <div>
                 {matchesCompetition("Quiz") && <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>}
                 {matchesCompetition("Setningsgåte ordgåte") && <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>}
@@ -1080,6 +1106,18 @@ export function DoorEditor({
               <p className="field-help">Alle innholdstypene er lagt til.</p>
             )}
           </div>
+          )}
+          {picker && (
+            <AddPicker
+              title={picker === "content" ? "Legg til ting" : "Legg til konkurranse"}
+              items={picker === "content" ? contentItems : competitionItems}
+              calendar={calendar}
+              day={draft.day}
+              origin={pickerOrigin}
+              onClose={() => setPicker(null)}
+              onAdd={(kind) => kind === "sentence" ? addQuiz("sentence") : kind === "quiz" ? addQuiz("quiz") : add(kind)}
+            />
+          )}
           <OpeningEffectPicker
             value={draft.effect ?? "none"}
             onChange={(effect) => {

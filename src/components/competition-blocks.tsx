@@ -10,6 +10,7 @@ import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { uploadMedia } from "@/lib/cloud/media";
 import { compressImage } from "@/lib/storage";
 import { useAccount } from "./account-provider";
+import { useDemo } from "./demo-context";
 import { Icon, type IconName } from "./icons";
 import { AudioPlayer, MediaImage, useMedia, usePreloadedImages } from "./media";
 import { AudioInput } from "./audio-input";
@@ -81,13 +82,16 @@ export function localNumberPoints(scoring: Scoring, numbers: Record<string, numb
 /** Innsendinger for én luke: fra tjeneren for mottakere, ellers lagret på denne enheten (forhåndsvisning). */
 export function useEntries(calendar: AdventCalendar, day: number, readOnly: boolean, given?: EntryState) {
   const { user } = useAccount();
+  const demo = useDemo();
   // Bare mottakere lagrer på tjeneren; eier og samarbeidspartnere ser forhåndsvisning (lagres på enheten).
-  const remote = calendar.access === "received" && !readOnly;
+  const remote = !demo && calendar.access === "received" && !readOnly;
   const key = `luke:entries:${calendar.id}:${day}`;
   const [state, setState] = useState<EntryState | null>(() => given ?? null);
   const [error, setError] = useState("");
   useEffect(() => {
     if (given) { setState(given); return; }
+    // Velgerens forhåndsvisning: alltid blank, ingenting lagres.
+    if (demo) { setState({ entries: {} }); return; }
     if (remote) {
       if (!user) return;
       let alive = true;
@@ -130,6 +134,11 @@ export function useEntries(calendar: AdventCalendar, day: number, readOnly: bool
         scores: Object.fromEntries(Object.entries(previous?.scores ?? {}).filter(([name]) => name !== block)),
       }));
       else setState(next);
+      return;
+    }
+    if (demo) {
+      setState((previous) => ({ ...(previous ?? { entries: {} }), entries: { ...(previous?.entries ?? {}), [block]: { value, rank: null, points: 0, ...local } } }));
+      demo.restart();
       return;
     }
     setState((previous) => {
@@ -400,9 +409,10 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
 /** Er konkurransen åpnet på denne enheten? (Huskes, så den står åpen når luka åpnes igjen.) */
 function useOpened(calendar: AdventCalendar, day: number, block: EntryBlock) {
   const key = `${sessionKey(calendar.id, day, block)}:open`;
-  const [opened, setOpened] = useState(false);
-  useEffect(() => { try { setOpened(localStorage.getItem(key) === "1"); } catch {} }, [key]);
-  return [opened, () => { setOpened(true); try { localStorage.setItem(key, "1"); } catch {} }] as const;
+  const demo = !!useDemo();
+  const [opened, setOpened] = useState(demo);
+  useEffect(() => { if (demo) return; try { setOpened(localStorage.getItem(key) === "1"); } catch {} }, [key]);
+  return [opened, () => { setOpened(true); if (!demo) try { localStorage.setItem(key, "1"); } catch {} }] as const;
 }
 /** Samme startboks som spillene på tid: pekefinger, «Trykk for å starte …» og forklaringen i kursiv. */
 function EntryStart({ title, children, onStart }: { title: string; children: React.ReactNode; onStart: () => void }) {
@@ -495,14 +505,18 @@ function shuffled(count: number, seed: number) {
 
 export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBlock, limit: number, readOnly: boolean, given?: EntryState) {
   const entries = useEntries(calendar, door.day, readOnly, given);
+  const demo = !!useDemo();
   const done = entries.state?.entries[block];
   const key = sessionKey(calendar.id, door.day, block);
+  const store = (session: GameSession | null) => { if (!demo) writeSession(key, session); };
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [skew, setSkew] = useState(0);
   const [session, setSession] = useState<GameSession | null>(null);
   // Fortsett et påbegynt spill: klokka stopper ikke og spillet nullstilles ikke om luka lukkes og åpnes igjen.
   useEffect(() => {
     if (readOnly || done || startedAt !== null || !entries.state) return;
+    // Forhåndsvisning: allerede i gang (nedtellingen er over).
+    if (demo) { const begun = Date.now() - GAME_LEAD * 1000 - 50; setStartedAt(begun); setSession({ startedAt: begun }); return; }
     const saved = readSession(key);
     const serverStart = entries.remote ? entries.state.started?.[block] : undefined;
     if (entries.remote && serverStart) {
@@ -518,7 +532,7 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
     setSession((previous) => {
       if (!previous) return previous;
       const next = { ...previous, ...patch };
-      writeSession(key, next);
+      store(next);
       return next;
     });
   }
@@ -542,7 +556,7 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
       const result = fresh ? { startedAt: Date.now() + startDelay(), skew: 0 } : raw;
       const saved = readSession(key);
       const next = saved && saved.startedAt === result.startedAt ? saved : { startedAt: result.startedAt, skew: result.skew };
-      writeSession(key, next); setSession(next); setSkew(result.skew); setStartedAt(result.startedAt);
+      store(next); setSession(next); setSkew(result.skew); setStartedAt(result.startedAt);
     }
     catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
   }
@@ -557,7 +571,7 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
     // Kom ikke resultatet fram (travelt nett eller database), kan det sendes på nytt med nøyaktig samme tid.
     const send = async () => {
       setFailure("");
-      try { await entries.submit(block, value, { seconds: COUNTED.includes(block) ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); writeSession(key, null); resend.current = null; }
+      try { await entries.submit(block, value, { seconds: COUNTED.includes(block) ? null : seconds, points: points ?? localGamePoints(entryScoring(door, block), seconds, limit) }); store(null); resend.current = null; }
       catch (error) { setFailure(authMessage(error)); }
     };
     resend.current = send;
@@ -924,6 +938,9 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   usePreloadedImages(reaction.target.startsWith("sym:") ? [] : [reaction.target]);
   const clear = () => { timers.current.forEach((timer) => clearTimeout(timer)); timers.current = []; };
   useEffect(() => clear, []);
+  // Forhåndsvisning: startes med en gang (og på nytt etter hvert forsøk).
+  const demo = !!useDemo();
+  useEffect(() => { if (demo && phase === "idle" && state && !mine) void start(); }, [demo, phase, state, mine]);
   // Startet på tjeneren men aldri trykket (luka ble lukket underveis): det teller som feil.
   useEffect(() => {
     if (readOnly || mine || phase !== "idle" || !entries.remote || !state?.started?.reaction) return;
@@ -936,7 +953,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   async function send(value: { correct: boolean; ms?: number; early?: boolean }, again = false) {
     if (answered.current && !again) return;
     answered.current = true; clear(); setPhase("sending"); pending.current = value;
-    try { localStorage.setItem(pendingKey, JSON.stringify(value)); } catch {}
+    if (!demo) try { localStorage.setItem(pendingKey, JSON.stringify(value)); } catch {}
     const ok = value.correct && typeof value.ms === "number";
     const reason = ok ? null : value.early ? "early" : "wrong";
     try {
@@ -1007,6 +1024,7 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
   );
   return (
     <Section block="reaction" title="Reaksjonstid" badge={scoring}>
+      {demo && <p className="reaction-target reaction-demo-target"><ReactionFigure card={reaction.target} size={30} /><span>Trykk på denne når figurene kommer</span></p>}
       <div className={`reaction-board is-${phase}`} onPointerDown={(event) => { if (event.target === event.currentTarget) tap(event, null); }}
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, aspectRatio: `${columns} / ${rows}` }} aria-live="off">
         {phase === "showing" && figures.map((card, index) => (
@@ -1384,6 +1402,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
 /* ---------------- Prøv lykken og koppelek ---------------- */
 function useGamble(calendar: AdventCalendar, door: Door, block: GambleKind, readOnly: boolean, given?: EntryState) {
   const entries = useEntries(calendar, door.day, readOnly, given);
+  const demo = !!useDemo();
   const key = sessionKey(calendar.id, door.day, block);
   const [game, setGame] = useState<GambleGame | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -1391,6 +1410,8 @@ function useGamble(calendar: AdventCalendar, door: Door, block: GambleKind, read
   const scoring = entryScoring(door, block);
   useEffect(() => {
     if (readOnly) { setLoaded(true); return; }
+    // Forhåndsvisning: spillet er startet (første runde venter), ingenting lagres.
+    if (demo) { setGame(localGamble(block, null, "start").game); setLoaded(true); return; }
     if (!entries.remote) {
       try { setGame(JSON.parse(localStorage.getItem(key) ?? "null")); } catch {}
       setLoaded(true); return;
@@ -1421,10 +1442,10 @@ function useGamble(calendar: AdventCalendar, door: Door, block: GambleKind, read
       return { outcome: result.outcome, apply: () => {
         setGame(next);
         if (next && next.status !== "playing") {
-          try { localStorage.removeItem(key); } catch {}
+          if (!demo) try { localStorage.removeItem(key); } catch {}
           const points = next.status === "lost" ? 0 : gamblePoints(scoring.max, next.round);
           void entries.submit(block, { rounds: next.round, outcome: next.status, points } as EntryInfo["value"], { points });
-        } else try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+        } else if (!demo) try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
       } };
     } catch (error) { setFailure(authMessage(error)); throw error; }
     finally { setBusy(false); }

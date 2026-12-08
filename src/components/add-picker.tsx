@@ -1,0 +1,274 @@
+"use client";
+/*
+ * «Legg til ting» og «Legg til konkurranse» (8. des. 2026, foreløpig bare for Martin): et vindu med alle typene som kort,
+ * søk, sortering (navn A–Å eller sist brukt) og en liten forhåndsvisning på hvert kort, slik mottakeren ser det.
+ * Spillene er i gang med en gang, har ingen synlig tid, går ikke fortere og starter på nytt når de er ferdige.
+ * Valg- og poengkonkurransene vises som et stillbilde (som om maks poeng var 100).
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { defaultMemoryCards, emptyDoor, SPOT_CHARACTERS, SPOT_PARTS, SPOT_VARIANTS, type AdventCalendar, type Door, type QuizQuestion, type RepeatableBlockKind } from "@/lib/model";
+import type { QuizProgress } from "@/lib/quiz-progress";
+import { questionKey } from "@/lib/quiz-progress";
+import { Dialog } from "./dialog";
+import { Icon, type IconName } from "./icons";
+import { DemoContext, type Demo } from "./demo-context";
+import { GiftCardView } from "./door-content";
+import { ScratchCard } from "./scratch-card";
+import { AudioControls } from "./audio-controls";
+import { DoorQuizPlayer } from "./door-quiz-player";
+import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
+import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
+
+export type AddKind = RepeatableBlockKind | "sentence";
+export type AddItem = { kind: AddKind; name: string; icon: IconName; disabled: boolean; /** Hvor mange flere som kan legges til (vises når det kan være flere). */ left?: number };
+
+/** Kalender-ID-en forhåndsvisningene bruker (det som likevel havner på enheten, ryddes når vinduet lukkes). */
+const DEMO_ID = "~luke-add-demo";
+const RECENT_KEY = "luke:add-recent", SORT_KEY = "luke:add-sort";
+type Sort = "name" | "recent";
+
+export const addDescriptions: Record<AddKind, string> = {
+  giftcard: "Et gavekort med butikk, beløp og kode. Mottakeren trykker for å se koden og kan kopiere den.",
+  image: "Et bilde som vises stort i luka, gjerne med en liten bildetekst.",
+  audio: "En lydhilsen du spiller inn eller laster opp. Mottakeren spiller den av i luka.",
+  video: "En YouTube-video som spilles av rett i luka.",
+  link: "En knapp som åpner en nettside, f.eks. en billett, en sang eller en oppskrift.",
+  map: "Et kart over et sted, f.eks. der dere skal møtes eller hvor gaven er gjemt.",
+  activity: "En opplevelse dere skal gjøre sammen, med tittel og beskrivelse.",
+  scratch: "Et skrapelodd: mottakeren skraper fram teksten eller bildet med fingeren.",
+  quiz: "Spørsmål med alternativer, fritekst eller riktig rekkefølge – med eller uten tid.",
+  sentence: "Ordene i en setning (eller bokstavene i et ord) stokkes. Sett dem i riktig rekkefølge så fort du kan.",
+  number: "Alle velger et tall fra 1 til 5. Jo færre som velger samme tall som deg, jo flere poeng.",
+  challenge: "En utfordring mottakerne svarer på med tekst, bilde eller lyd. Du vurderer svarene og gir poeng.",
+  memory: "Snu to kort om gangen og finn alle parene. Jo raskere, jo flere poeng.",
+  puzzle: "Bildet ditt stokkes i biter. Bytt plass på bitene til bildet er helt.",
+  collect: "Velg en boks med poeng – men velger noen andre samme boks, får ingen av dere noe.",
+  reaction: "Feltet er blankt, så dukker figurene opp. Trykk på riktig figur så fort du kan.",
+  steal: "To og to velger å dele eller stjele summen, uten å vite hva den andre velger.",
+  teams: "Mottakerne deles i lag, og poengene teller for laget.",
+  either: "Velg ett av to alternativer. De som valgte det færrest valgte, får alle poengene.",
+  whack: "Nisser titter opp av gavene. Treff nissene, men ikke alvene.",
+  spot: "Én ting er forskjellig på bedrageren. Finn feilen så fort du kan.",
+  luck: "Snu kort: gull gir flere poeng, rødt betyr at du taper alt. Stikk av med gevinsten når du vil.",
+  shell: "Følg gullklumpen under koppene mens de bytter plass. Finner du den, øker poengene.",
+  rps: "Stein, saks, papir mot en annen deltaker. Vinneren får hele potten.",
+  tower: "En gave glir fram og tilbake. Trykk for å legge den på tårnet – det som stikker utenfor, faller av.",
+  punch: "Nissen har vært slem. Slå han så mange ganger du klarer før tiden er ute.",
+  ring: "Trykk når juletreet er over julekula. Da snur treet, og en ny kule dukker opp.",
+  rhythm: "Gaver faller ned i tre baner. Trykk på dem før de forsvinner, og hold inne de lange.",
+  bid: "By av dine egne poeng uten å vite hva de andre byr. Høyeste bud vinner potten.",
+  middle: "Skriv et tall. Høyeste og laveste taper – de i midten får poengene.",
+};
+/** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */
+const STILL = new Set<AddKind>(["number", "collect", "either", "steal", "rps", "bid", "middle", "challenge"]);
+const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
+
+/** Eksempelluka for en type (samme oppsett som når den legges til, men uten tid og med eksempelinnhold). */
+function demoDoor(kind: AddKind, day: number): Door {
+  const door: Door = { ...emptyDoor(day) };
+  const long = 3600;
+  switch (kind) {
+    case "quiz": door.questions = [{ type: "choice", title: "Hva heter reinsdyret med rød nese?", options: ["Rudolf", "Komet", "Lynet"], answerIndex: 0, explanation: "" }]; break;
+    case "sentence": door.questions = [{ type: "order", sentence: true, title: "Sett ordene i riktig rekkefølge!", options: ["Snart", "er", "det", "jul"], answerIndex: 0, explanation: "" } as QuizQuestion]; break;
+    case "number": door.number = { prompt: "Velg et tall!" }; break;
+    case "challenge": door.challenge = { title: "Bygg den fineste snømannen", body: "Send et bilde av snømannen din før kvelden." }; break;
+    case "memory": door.memory = { size: 4, cards: defaultMemoryCards(4), timeLimit: long }; break;
+    case "puzzle": door.puzzle = { image: "/images/christmas-glow.webp", size: 3, timeLimit: long }; break;
+    case "collect": door.collect = {}; break;
+    case "reaction": door.reaction = { target: "sym:star", count: 4 }; break;
+    case "steal": door.steal = {}; break;
+    case "either": door.either = { question: "Hva er best på julaften?", a: "Ribbe", b: "Pinnekjøtt" }; break;
+    case "whack": door.whack = { grid: 9, timeLimit: 300, minusScore: 2 }; break;
+    case "spot": door.spot = { character: pick(SPOT_CHARACTERS), part: pick(SPOT_PARTS), variant: Math.floor(Math.random() * SPOT_VARIANTS), timeLimit: long, minusScore: 10 }; break;
+    case "luck": door.luck = {}; break;
+    case "shell": door.shell = {}; break;
+    case "rps": door.rps = {}; break;
+    case "tower": door.tower = { speed: "medium" }; break;
+    case "punch": door.punch = { timeLimit: long }; break;
+    case "ring": door.ring = { timeLimit: long }; break;
+    case "rhythm": door.rhythm = { timeLimit: 30 }; break;
+    case "bid": door.bid = {}; break;
+    case "middle": door.middle = {}; break;
+  }
+  return door;
+}
+type BlockProps = { door: Door; calendar: AdventCalendar };
+const games: Partial<Record<AddKind, ComponentType<BlockProps>>> = {
+  number: NumberBlock, challenge: ChallengeBlock, memory: MemoryBlock, puzzle: PuzzleBlock, collect: CollectBlock, reaction: ReactionBlock,
+  steal: StealBlock, either: EitherBlock, whack: WhackBlock, spot: SpotBlock, luck: LuckBlock, shell: ShellBlock, rps: RpsBlock,
+  tower: TowerBlock, punch: PunchBlock, ring: RingBlock, rhythm: RhythmBlock, bid: BidBlock, middle: MiddleBlock,
+};
+
+/** En kort, lys bjellemelodi (lages på enheten), så lydhilsenen kan spilles av i forhåndsvisningen. */
+function chimeUrl() {
+  const rate = 22050, notes = [784, 659, 784, 1047, 988, 784, 880, 1047], step = 0.26, length = Math.ceil(rate * (step * notes.length + 1.1));
+  const data = new Int16Array(length);
+  notes.forEach((frequency, index) => {
+    const start = Math.floor(index * step * rate);
+    for (let i = 0; i < rate * 1.2 && start + i < length; i++) {
+      const t = i / rate, envelope = Math.exp(-4.2 * t) * Math.min(1, t * 300);
+      const value = (Math.sin(2 * Math.PI * frequency * t) + 0.35 * Math.sin(2 * Math.PI * frequency * 2.01 * t) + 0.12 * Math.sin(2 * Math.PI * frequency * 3.02 * t)) * envelope;
+      data[start + i] = Math.max(-32767, Math.min(32767, data[start + i] + value * 7000));
+    }
+  });
+  const header = new DataView(new ArrayBuffer(44));
+  const text = (offset: number, value: string) => [...value].forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)));
+  text(0, "RIFF"); header.setUint32(4, 36 + data.byteLength, true); text(8, "WAVE"); text(12, "fmt ");
+  header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true); header.setUint32(24, rate, true);
+  header.setUint32(28, rate * 2, true); header.setUint16(32, 2, true); header.setUint16(34, 16, true); text(36, "data"); header.setUint32(40, data.byteLength, true);
+  return URL.createObjectURL(new Blob([header.buffer, data.buffer], { type: "audio/wav" }));
+}
+function AudioDemo() {
+  const [url, setUrl] = useState("");
+  useEffect(() => { const next = chimeUrl(); setUrl(next); return () => URL.revokeObjectURL(next); }, []);
+  return <div className="audio-player"><span>Lydhilsen</span>{url && <AudioControls url={url} label="Lydhilsen" />}</div>;
+}
+function MapDemo() {
+  return (
+    <figure className="map-reveal add-demo-map">
+      <svg viewBox="0 0 320 200" role="img" aria-label="Kart med en nål">
+        <rect width="320" height="200" fill="#e8eee4" />
+        <path d="M0 150C60 130 90 170 150 150S260 110 320 128V200H0Z" fill="#cfe1ee" />
+        <path d="M-10 60L330 92M70 -10L120 210M210 -10L250 210" stroke="#fff" strokeWidth="10" />
+        <path d="M-10 60L330 92M70 -10L120 210M210 -10L250 210" stroke="#f3d27a" strokeWidth="3" />
+        <rect x="140" y="20" width="44" height="30" rx="5" fill="#cfe3c6" /><rect x="20" y="96" width="38" height="34" rx="5" fill="#cfe3c6" />
+        <g transform="translate(176 92)"><ellipse cy="26" rx="10" ry="3.5" fill="#0002" /><path d="M0 24C-6 12-16 4-16-8a16 16 0 0 1 32 0C16 4 6 12 0 24Z" fill="#c0505a" /><circle cy="-8" r="6" fill="#fff" /></g>
+      </svg>
+      <figcaption>Nordpolen, Juleveien 1</figcaption>
+    </figure>
+  );
+}
+/** Innhold (ikke konkurranser): slik det ser ut i luka. */
+function ContentDemo({ kind, onDone }: { kind: AddKind; onDone: () => void }) {
+  switch (kind) {
+    case "giftcard": return <GiftCardView gift={{ merchant: "Bokhandelen", amount: 500, currency: "NOK", code: "JUL-2026-LUKE", url: "", expiresOn: "" }} />;
+    case "scratch": return <ScratchCard text="Du har vunnet en kinotur!" image="" onReveal={onDone} />;
+    case "image": return <figure className="reveal-figure add-demo-image"><img className="reveal-image" src="/brand/luke-app-icon.svg" alt="Luke" /><figcaption>Et bilde fra deg</figcaption></figure>;
+    case "audio": return <AudioDemo />;
+    case "video": return <div className="video-consent" role="img" aria-label="Video"><Icon name="video" size={34} /><strong>Spill av videoen</strong><small>Videoen lastes fra YouTube når du trykker.</small></div>;
+    case "link": return <span className="button secondary reveal-link">Åpne lenken<Icon name="external" size={16} /></span>;
+    case "map": return <MapDemo />;
+    case "activity": return <section className="activity-reveal"><h3>Skøytetur i kveld</h3><p>Vi møtes ved isen klokka seks. Jeg tar med varm kakao på termos.</p></section>;
+    default: return null;
+  }
+}
+/** Quiz og setningsgåte: svar, se resultatet, og den starter på nytt. */
+function QuizDemo({ door, calendar, demo }: { door: Door; calendar: AdventCalendar; demo: Demo }) {
+  const [answers, setAnswers] = useState<QuizProgress>({});
+  useEffect(() => { if (Object.keys(answers).length) demo.restart(); }, [answers]);
+  return <DoorQuizPlayer door={door} calendar={calendar} answers={answers} onAnswer={(index, question, response) => setAnswers((previous) => ({ ...previous, [questionKey(door.day, index, question)]: response }))} />;
+}
+/** Skalerer innholdet ned (aldri opp) så det får plass i forhåndsvisningen. */
+function Fit({ children }: { children: React.ReactNode }) {
+  const stage = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const outer = stage.current, content = inner.current;
+    if (!outer || !content) return;
+    const measure = () => {
+      const height = content.offsetHeight, room = outer.clientHeight;
+      setScale(height > room ? Math.max(0.45, room / height) : 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(content); observer.observe(outer);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={stage} className="add-preview-stage"><div ref={inner} className="add-preview-inner" style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>{children}</div></div>;
+}
+function Preview({ kind, calendar, day }: { kind: AddKind; calendar: AdventCalendar; day: number }) {
+  const [round, setRound] = useState(0);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Ferdig: resultatet vises en liten stund, så starter det på nytt.
+  const demo = useMemo<Demo>(() => ({ restart: () => { clearTimeout(timer.current); timer.current = window.setTimeout(() => setRound((value) => value + 1), 2200); } }), []);
+  const door = useMemo(() => demoDoor(kind, day), [kind, day, round]);
+  const shown = useMemo<AdventCalendar>(() => ({ ...calendar, id: DEMO_ID, access: "owner", doors: [door] }), [calendar, door]);
+  const Game = games[kind];
+  const still = STILL.has(kind);
+  return (
+    <DemoContext.Provider value={demo}>
+      <Fit>
+        <div key={round} className={`add-preview-content${still ? " is-still" : ""}`} {...(still ? { inert: true } : {})}>
+          {Game ? <Game door={door} calendar={shown} /> : kind === "quiz" || kind === "sentence" ? <QuizDemo door={door} calendar={shown} demo={demo} /> : <ContentDemo kind={kind} onDone={demo.restart} />}
+        </div>
+      </Fit>
+    </DemoContext.Provider>
+  );
+}
+/** Forhåndsvisningen kjører bare mens kortet er synlig (spillene bruker ellers strøm i bakgrunnen). */
+function useVisible() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, visible] as const;
+}
+function AddCard({ item, calendar, day, onAdd }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void }) {
+  const [ref, visible] = useVisible();
+  return (
+    <article className={`add-card${item.disabled ? " is-disabled" : ""}`}>
+      <div ref={ref} className="add-preview" data-demo>
+        {visible ? <Preview kind={item.kind} calendar={calendar} day={day} /> : <span className="add-preview-placeholder"><Icon name={item.icon} size={34} /></span>}
+      </div>
+      <div className="add-card-body">
+        <h4><span className="add-card-icon"><Icon name={item.icon} size={17} /></span>{item.name}{item.left !== undefined && <span className="add-block-count">{item.left}</span>}</h4>
+        <p>{addDescriptions[item.kind]}</p>
+      </div>
+      <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={onAdd}>
+        {item.disabled ? "Lagt til" : "Legg til"}{!item.disabled && <Icon name="plus" size={15} />}
+      </button>
+    </article>
+  );
+}
+function readRecent(): Record<string, number> {
+  try { const value = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "{}"); return value && typeof value === "object" ? value : {}; } catch { return {}; }
+}
+export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin }: {
+  title: string; items: readonly AddItem[]; calendar: AdventCalendar; day: number;
+  onAdd: (kind: AddKind) => void; onClose: () => void; origin?: Element | null;
+}) {
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("name");
+  const [recent, setRecent] = useState<Record<string, number>>({});
+  useEffect(() => {
+    setRecent(readRecent());
+    try { if (localStorage.getItem(SORT_KEY) === "recent") setSort("recent"); } catch {}
+    return () => clearLocalCompetitions(DEMO_ID);
+  }, []);
+  function choose(next: Sort) { setSort(next); try { localStorage.setItem(SORT_KEY, next); } catch {} }
+  function add(kind: AddKind) {
+    const next = { ...readRecent(), [kind]: Date.now() };
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch {}
+    onAdd(kind);
+    onClose();
+  }
+  const search = query.trim().toLocaleLowerCase("nb");
+  const shown = items
+    .filter((item) => !search || item.name.toLocaleLowerCase("nb").includes(search) || addDescriptions[item.kind].toLocaleLowerCase("nb").includes(search) || (item.kind === "sentence" && "ordgåte".includes(search)))
+    .sort((a, b) => sort === "recent" ? (recent[b.kind] ?? 0) - (recent[a.kind] ?? 0) || a.name.localeCompare(b.name, "nb") : a.name.localeCompare(b.name, "nb"));
+  return (
+    <Dialog title={title} onClose={onClose} wide className="add-picker-dialog" origin={origin}>
+      <div className="add-picker-tools">
+        <div className="search-field">
+          <Icon name="search" size={17} />
+          <input type="search" aria-label="Søk" placeholder="Søk" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        <div className="filter-tabs compact-tabs add-picker-sort" role="group" aria-label="Sorter">
+          <button type="button" className={sort === "name" ? "active" : ""} aria-pressed={sort === "name"} onClick={() => choose("name")}>Navn A–Å</button>
+          <button type="button" className={sort === "recent" ? "active" : ""} aria-pressed={sort === "recent"} onClick={() => choose("recent")}>Sist brukt</button>
+        </div>
+      </div>
+      {shown.length ? (
+        <div className="add-picker-grid">
+          {shown.map((item) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} onAdd={() => add(item.kind)} />)}
+        </div>
+      ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
+    </Dialog>
+  );
+}

@@ -11754,3 +11754,46 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 .timed-quiz-questions.is-preparing .quiz-play-question > :not(h4) { visibility: hidden; }
 /* Samme nedtelling som spillene, men uten slør over spørsmålet. */
 .game-countdown.is-quiz { background: none; padding-top: 40px; }
+
+/* «Legg til ting» / «Legg til konkurranse» med kort og forhåndsvisning (v520, foreløpig bare Martin). */
+.add-content-menu.add-actions { display: grid; gap: 10px; }
+.add-content-menu.add-actions > .button.add-action { width: 100%; justify-content: center; min-height: 50px; font-size: 13px; }
+.add-content-menu.add-actions > .add-actions-extras { display: grid; gap: 0; margin-top: 4px; }
+.add-picker-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 2px 0 14px; }
+.add-picker-tools .search-field { flex: 1 1 220px; max-width: none; }
+.add-picker-sort { margin: 0; }
+.add-picker-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .add-picker-grid { grid-template-columns: minmax(0, 1fr); } }
+.add-card { display: flex; flex-direction: column; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--primary-pale) 45%, transparent); }
+.add-card.is-disabled .add-preview { opacity: .55; }
+.add-preview { position: relative; height: 290px; border-radius: 13px; overflow: hidden; background: var(--neutral-fill); }
+.add-preview-placeholder { display: grid; place-items: center; height: 100%; color: var(--muted); }
+.add-preview-stage { height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; padding: 8px; box-sizing: border-box; }
+.add-preview-inner { width: 100%; flex: none; transform-origin: top center; }
+.add-preview-content.is-still { pointer-events: none; user-select: none; }
+.add-card-body { padding: 12px 4px 10px; flex: 1; }
+.add-card-body h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; font-size: 14px; }
+.add-card-icon { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--neutral-fill); color: var(--theme-color, currentColor); }
+.add-card-body p { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.add-card-button { align-self: stretch; justify-content: center; }
+.add-picker-empty { text-align: center; padding: 30px 0; }
+/* Inne i forhåndsvisningen: ingen overskrift, klokke eller tidslinje (spillene varer evig), og siden kan rulles. */
+[data-demo] .competition-heading,
+[data-demo] .timed-quiz-header,
+[data-demo] .timed-quiz-progress,
+[data-demo] .ring-time,
+[data-demo] .ring-time-track,
+[data-demo] .game-countdown { display: none !important; }
+[data-demo] .competition-block,
+[data-demo] .door-quiz-player { margin: 0; }
+[data-demo] .tower-board,
+[data-demo] .punch-board,
+[data-demo] .ring-board,
+[data-demo] .rhythm-board,
+[data-demo] .whack-board,
+[data-demo] .reaction-board { touch-action: pan-y; }
+.reaction-demo-target { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.add-demo-image .reveal-image { width: 46%; margin: 18px auto 6px; display: block; border-radius: 22%; }
+.add-demo-image figcaption { text-align: center; }
+.add-demo-map svg { width: 100%; height: auto; border-radius: 13px; display: block; }
+.add-demo-map figcaption { font-size: 12px; color: var(--muted); text-align: center; }

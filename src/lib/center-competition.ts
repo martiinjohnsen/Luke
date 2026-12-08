@@ -73,7 +73,8 @@ function place(box: HTMLElement, smooth: boolean, recheck = false) {
  * Målt mot feltet som faktisk ruller (luka-dialogen). Sjekkes på nytt litt etter (quizen lastes, brettet byttes ut).
  */
 export function centerCompetition(element: Element | null) {
-  if (!element) return;
+  // Forhåndsvisningene i «Legg til»-velgeren rulles aldri fram.
+  if (!element || element.closest("[data-demo]")) return;
   const box = (element.closest(".competition-block") ?? element.closest(".door-quiz-player") ?? element) as HTMLElement;
   const timers = [setTimeout(() => place(box, true), 80)];
   // Blar man selv (f.eks. ved siden av konkurransen), stoppes de senere sjekkene, så man ikke dras tilbake.
@@ -174,7 +175,8 @@ export function installCompetitionLock(): () => void {
   }
   function check() {
     pending = 0;
-    const inner = document.querySelector<HTMLElement>(RUNNING);
+    // Forhåndsvisningene i «Legg til»-velgeren går hele tiden og skal ikke låse noe.
+    const inner = [...document.querySelectorAll<HTMLElement>(RUNNING)].find((element) => !element.closest("[data-demo]")) ?? null;
     const box = inner ? inner.closest<HTMLElement>(".competition-block") ?? inner.closest<HTMLElement>(".door-quiz-player") ?? inner : null;
     if (box === active) return;
     if (box) hold(box); else release();

@@ -9,6 +9,7 @@ import { EXAMPLE_NAMES, exampleRandom } from "@/lib/examples";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { askConfirm } from "@/lib/confirm";
 import { useAccount } from "./account-provider";
+import { useDemo } from "./demo-context";
 import { centerCompetition, confirmStart } from "@/lib/center-competition";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
@@ -41,7 +42,8 @@ function useFrame(running: boolean, step?: (dt: number) => void) {
   useLoop(running, (dt) => { step?.(dt); setTick((tick) => (tick + 1) % 1000000); });
 }
 /** Mens et spill går: ingen markering, «hold inne»-meny eller zoom på telefonen. */
-function useGameTouch(active: boolean, board: React.RefObject<HTMLElement | null>) {
+function useGameTouch(running: boolean, board: React.RefObject<HTMLElement | null>) {
+  const demo = !!useDemo(), active = running && !demo;
   useEffect(() => {
     if (!active) return;
     document.body.classList.add("game-active");
@@ -170,7 +172,7 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
     if (readOnly) return null;
     try { const value = JSON.parse(window.localStorage.getItem(towerKey) ?? "null"); return Array.isArray(value) && value.length > 1 ? value as Slab[] : null; } catch { return null; }
   });
-  const keepTower = (list: Slab[]) => { try { window.localStorage.setItem(towerKey, JSON.stringify(list)); } catch {} };
+  const keepTower = (list: Slab[]) => { if (demo) return; try { window.localStorage.setItem(towerKey, JSON.stringify(list)); } catch {} };
   // Tårnet lagres også på tjeneren (etter innsendingen), så eieren og deltakerens andre enheter ser det i oversikten.
   const shareTower = (list: Slab[]) => {
     if (!game.remote || !game.user) return;
@@ -179,7 +181,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   // Nedtelling før gaven begynner å gli.
   // Gaven begynner å gli etter nedtellingen, som starter når spillet vises (rammen har vokst ferdig).
-  useEffect(() => { moveStart.current = performance.now() + Math.max(0, (game.startedAt ?? 0) - Date.now()) + LEAD * 1000; }, [game.startedAt]);
+  const demo = !!useDemo();
+  useEffect(() => { moveStart.current = performance.now() + (demo ? 0 : Math.max(0, (game.startedAt ?? 0) - Date.now()) + LEAD * 1000); }, [game.startedAt]);
   useFrame(playing || falling.some((item) => performance.now() - item.born < FALL * 1000));
   const waiting = playing && performance.now() < moveStart.current;
   useGameTouch(playing, board);
@@ -329,6 +332,7 @@ type Burst = { id: number; x: number; y: number };
 export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
   const limit = door.punch!.timeLimit;
   const game = useTimedGame(calendar, door, "punch", limit + LEAD + GAME_END, readOnly, given);
+  const demo = !!useDemo();
   const [hits, setHits] = useState(0), [bursts, setBursts] = useState<Burst[]>([]), [hitAt, setHitAt] = useState(0), [kick, setKick] = useState(1);
   const id = useRef(0);
   const board = useRef<HTMLDivElement>(null);
@@ -364,7 +368,7 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
         {game.running && <GameTimeBar limit={limit} left={Math.max(0, limit - Math.max(0, play))} />}
         <div ref={board} className={`punch-board${active ? " is-running" : ""}`} onPointerDown={punch} role={active ? "button" : undefined} aria-label={active ? "Slå nissen" : undefined}>
           <div key={hitAt} className={`punch-shake${hit ? " is-hit" : ""}`} style={{ ["--kick" as string]: `${kick * (4 + (Math.round(hitAt) % 5))}deg` }}>
-            <BeatenSanta damage={punchDamage(count, limit)} hit={hit} />
+            <BeatenSanta damage={demo ? punchDamage(count % 80, 10) : punchDamage(count, limit)} hit={hit} />
           </div>
           {bursts.map((burst) => <span key={burst.id} className="punch-burst" style={{ left: `${burst.x}%`, top: `${burst.y}%` }} aria-hidden="true" />)}
           {(game.running || game.done) && <span className="punch-count" aria-live="off">{count}</span>}
@@ -390,6 +394,8 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
   const limit = door.ring!.timeLimit;
   // Nedtelling, spilletid og et lite opphold før resultatet.
   const game = useTimedGame(calendar, door, "ring", limit + LEAD + GAME_END, readOnly, given);
+  // Forhåndsvisning: treet går like fort hele tiden.
+  const demo = !!useDemo();
   const state = useRef<RingState>({ line: -90, dir: 1, ball: nextBall(-90, 1, 0), turns: 0, hits: 0, tries: 0, combo: 0, best: 0, flash: null, frameAt: 0 });
   const board = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -402,7 +408,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
     const s = state.current;
     s.tries++; if (ok) { s.hits++; s.combo++; s.best = Math.max(s.best, s.combo); } else s.combo = 0;
     s.flash = { at: performance.now(), ok, angle: s.ball };
-    s.dir = (s.dir === 1 ? -1 : 1); s.turns++;
+    s.dir = (s.dir === 1 ? -1 : 1); if (!demo) s.turns++;
     s.ball = nextBall(s.line, s.dir, s.turns);
     game.saveProgress({ moves: s.hits, misses: s.tries - s.hits });
     setShown({ hits: s.hits, combo: s.combo, flash: s.flash });
@@ -490,6 +496,8 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
 }
 
 /* ---------------- Rytme ---------------- */
+/** Spilletiden i velgerens forhåndsvisning (sekunder). */
+const DEMO_RHYTHM = 140;
 type Note = { lane: number; row: number; len: number };
 const WINDOW = 0.46, ROW = 92, HIT = 352, HEIGHT = 400;
 /** Lange gaver er snillere: de kan trykkes litt senere og slippes litt før slutten (i rader). */
@@ -552,10 +560,13 @@ const BURST = Array.from({ length: 26 }, (_, i) => {
   return { dx: Math.cos(angle) * reach, dy: Math.sin(angle) * reach * 0.75 - 14, r: 2.5 + jitter(i + 110) * 6, time: Math.round(380 + jitter(i + 120) * 200) };
 });
 export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) {
-  const limit = RHYTHM_LIMITS.includes(door.rhythm!.timeLimit as never) ? door.rhythm!.timeLimit : 30;
+  // Forhåndsvisning: jevn fart (ingen økning) i over to minutter, så starter den på nytt.
+  const demo = !!useDemo();
+  const limit = demo ? DEMO_RHYTHM : RHYTHM_LIMITS.includes(door.rhythm!.timeLimit as never) ? door.rhythm!.timeLimit : 30;
+  const progress = (t: number) => demo ? 1.8 * t : rhythmProgress(t, limit);
   // Nedtelling pluss spilletiden. Det siste sekundet kommer det ingen brikker.
   const game = useTimedGame(calendar, door, "rhythm", limit + LEAD + GAME_END, readOnly, given);
-  const rows = rhythmPossible(limit);
+  const rows = demo ? Math.floor(1.8 * (limit - RHYTHM_END)) : rhythmPossible(limit);
   const notes = useMemo(() => rhythmChart(`${calendar.id}:${door.day}:rhythm`, rows), [calendar.id, door.day, rows]);
   const judged = useRef(new Map<number, "hit" | "miss">());
   /** Lange gaver som holdes inne: hvilken finger, og hvor fingeren er (y på brettet). */
@@ -582,7 +593,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const hit = (index: number, points: number, at?: number) => {
     judged.current.set(index, "hit"); score.current += points; setShown(score.current);
     const element = noteElement(index); if (element) element.style.display = "none";
-    const note = notes[index], span = noteSpan(note, rhythmProgress(playTime(), limit));
+    const note = notes[index], span = noteSpan(note, progress(playTime()));
     game.saveProgress({ moves: score.current }); splash(note.lane, at ?? (span.top + span.bottom) / 2); setCombo((value) => { best.current = Math.max(best.current, value + 1); return value + 1; });
   };
   const miss = (index: number) => {
@@ -592,7 +603,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   const playTime = () => game.elapsedNow() - LEAD;
   const running = game.running && !readOnly;
   useLoop(running, () => {
-    const t = playTime(), p = rhythmProgress(t, limit);
+    const t = playTime(), p = progress(t);
     layer.current?.setAttribute("transform", `translate(0 ${(p * ROW).toFixed(2)})`);
     const next = game.countdown();
     setCount((value) => value === next ? value : next);
@@ -626,7 +637,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
     if (!point) return;
     const { x, y } = point;
     const lane = Math.max(0, Math.min(2, Math.floor(x / 100)));
-    const p = rhythmProgress(playTime(), limit);
+    const p = progress(playTime());
     const index = notes.findIndex((note, i) => {
       if (note.lane !== lane || judged.current.has(i) || holds.current.has(i)) return false;
       // Hele ruten gaven står i (hele banen i bredden, hele raden(e) i høyden) treffer.
@@ -651,7 +662,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   }
   function release(pointer: number) {
     let changed = false;
-    const p = rhythmProgress(playTime(), limit);
+    const p = progress(playTime());
     for (const [index, held] of holds.current) if (held.pointer === pointer) {
       holds.current.delete(index);
       // Sluppet litt før hele gaven er spist: teller som klart.
@@ -759,8 +770,9 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const [reveal, setReveal] = useState(false);
   // Startet: lagres som de andre spillene (nullstilles med forhåndsvisningen).
   const openKey = `luke:game:${calendar.id}:${door.day}:bid`;
-  const [open, setOpen] = useState(false);
-  useEffect(() => { try { setOpen(!!localStorage.getItem(openKey)); } catch { /* Start på nytt. */ } }, [openKey]);
+  const demo = !!useDemo();
+  const [open, setOpen] = useState(demo);
+  useEffect(() => { if (demo) return; try { setOpen(!!localStorage.getItem(openKey)); } catch { /* Start på nytt. */ } }, [openKey]);
   const mine = entries.state?.entries.bid?.value.bid ?? null;
   useEffect(() => {
     if (readOnly) return;
@@ -873,8 +885,9 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
   const [view, setView] = useState<MiddleView | null>(null), [error, setError] = useState(""), [text, setText] = useState(""), [busy, setBusy] = useState(false);
   const [reveal, setReveal] = useState(false);
   const openKey = `luke:game:${calendar.id}:${door.day}:middle`;
-  const [open, setOpen] = useState(false);
-  useEffect(() => { try { setOpen(!!localStorage.getItem(openKey)); } catch { /* Start på nytt. */ } }, [openKey]);
+  const demo = !!useDemo();
+  const [open, setOpen] = useState(demo);
+  useEffect(() => { if (demo) return; try { setOpen(!!localStorage.getItem(openKey)); } catch { /* Start på nytt. */ } }, [openKey]);
   const mine = entries.state?.entries.middle?.value.pick ?? null;
   useEffect(() => {
     if (readOnly) return;

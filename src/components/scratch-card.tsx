@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { MediaImage } from "./media";
 
-export function ScratchCard({ text, image }: { text: string; image: string }) {
+export function ScratchCard({ text, image, onReveal }: { text: string; image: string; /** Forhåndsvisningen: kalles når innholdet er skrapt fram. */ onReveal?: () => void }) {
   const shortText = !image && text.trim().length <= 24;
   const canvas = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
   const [revealed, setRevealed] = useState(false);
+  useEffect(() => { if (revealed) onReveal?.(); }, [revealed]);
   useEffect(() => {
     const node = canvas.current;
     if (!node) return;
