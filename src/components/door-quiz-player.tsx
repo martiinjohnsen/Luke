@@ -805,12 +805,22 @@ function SentencePlayer({
 type Note = { explanation?: string; explanationImage?: string; explanationAudio?: string; explanationVideo?: string };
 /** Avsenderens kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. */
 export function AuthorComment({ sender, text, image, audio, video }: { sender: string; text?: string; image?: string; audio?: string; video?: string }) {
+  // Lappen har skygge (filter). Safari kunne beholde den gamle størrelsen på skyggelaget når bildet kom etterpå,
+  // så bildet ble kuttet. Når bildet er lastet, tegnes lappen på nytt.
+  const note = useRef<HTMLDivElement>(null);
+  const redraw = () => {
+    const element = note.current;
+    if (!element) return;
+    element.style.filter = "none";
+    void element.offsetHeight;
+    requestAnimationFrame(() => { element.style.filter = ""; });
+  };
   if (!text && !image && !audio && !video) return null;
   return (
-    <div className="quiz-author-comment">
+    <div className="quiz-author-comment" ref={note}>
       <strong>Kommentar fra {sender || "avsender"}:</strong>
       {text && <p>{text}</p>}
-      {image && <MediaImage className="quiz-author-image" src={image} alt="Bilde til kommentaren"/>}
+      {image && <MediaImage className="quiz-author-image" src={image} alt="Bilde til kommentaren" onLoad={redraw}/>}
       {audio && <AudioPlayer src={audio} label="Lydkommentar" compact />}
       {video && youtubeId(video) && <VideoBlock url={video} title="Video fra avsenderen" />}
     </div>

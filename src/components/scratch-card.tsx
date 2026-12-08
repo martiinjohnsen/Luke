@@ -12,7 +12,9 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
     const node = canvas.current;
     if (!node) return;
     const paint = () => {
-      const bounds = node.getBoundingClientRect();
+      // Størrelsen uten skalering (luka kan være midt i åpningsanimasjonen når lerretet tegnes første gang).
+      const bounds = { width: node.clientWidth, height: node.clientHeight };
+      if (bounds.width < 1 || bounds.height < 1) return;
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(bounds.width * ratio);
       const height = Math.round(bounds.height * ratio);
@@ -71,10 +73,12 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
     const node = canvas.current;
     const context = node?.getContext("2d");
     if (!node || !context) return;
+    // Fingeren regnes om til lerretets egne mål, så skrapingen følger fingeren også om noe rundt er skalert.
     const bounds = node.getBoundingClientRect();
-    const point = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    const sx = bounds.width ? node.clientWidth / bounds.width : 1, sy = bounds.height ? node.clientHeight / bounds.height : 1;
+    const point = { x: (event.clientX - bounds.left) * sx, y: (event.clientY - bounds.top) * sy };
     context.globalCompositeOperation = "destination-out";
-    context.lineWidth = 38;
+    context.lineWidth = 30;
     context.lineCap = "round";
     context.lineJoin = "round";
     context.beginPath();
@@ -101,7 +105,7 @@ export function ScratchCard({ text, image }: { text: string; image: string }) {
   return <section className="scratch-card" aria-label="Skrapelodd">
     <div className="scratch-surface">
       <div className={`scratch-prize${image ? "" : " is-text-only"}${shortText ? " is-short-text" : ""}`}>{image && <MediaImage src={image} alt="Overraskelsen i skrapeloddet"/>}{text && <p>{text}</p>}</div>
-      <canvas ref={canvas} className={revealed ? "is-revealed" : ""} aria-hidden={revealed} aria-label="Skrap med finger eller mus for å vise innholdet" onPointerDown={event=>{drawing.current=true;event.currentTarget.setPointerCapture(event.pointerId);scratch(event);}} onPointerMove={scratch} onPointerUp={finish} onPointerCancel={finish}/>
+      <canvas ref={canvas} className={revealed ? "is-revealed" : ""} aria-hidden={revealed} aria-label="Skrap med finger eller mus for å vise innholdet" onPointerDown={event=>{drawing.current=true;try{event.currentTarget.setPointerCapture(event.pointerId);}catch{/* Uten fastholding. */}scratch(event);}} onPointerMove={scratch} onPointerUp={finish} onPointerCancel={finish}/>
     </div>
     {!revealed && <button type="button" className="text-link" onClick={()=>setRevealed(true)}>Vis innhold uten å skrape</button>}
   </section>;
