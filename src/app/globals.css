@@ -11808,3 +11808,6 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 /* Forhåndsvisningen av puslespillet: «Hold for å se bildet» viser bildet oppå brettet (ikke over hele skjermen). */
 [data-demo] .puzzle-board { position: relative; }
 .puzzle-peek.is-inline { position: absolute; inset: 0; transform: none; width: auto; aspect-ratio: auto; border-radius: inherit; box-shadow: none; z-index: 2; }
+/* Reaksjonstid i «Legg til»-velgeren: stillbilde med ni figurer. */
+.add-demo-reaction { width: min(300px, 100%); margin: 0 auto; }
+.add-demo-reaction .reaction-figure { cursor: default; aspect-ratio: 1; }

@@ -6,7 +6,7 @@
  * Valg- og poengkonkurransene vises som et stillbilde (som om maks poeng var 100).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { defaultMemoryCards, emptyDoor, SPOT_CHARACTERS, SPOT_PARTS, SPOT_VARIANTS, type AdventCalendar, type Door, type QuizQuestion, type RepeatableBlockKind } from "@/lib/model";
+import { defaultMemoryCards, emptyDoor, MEMORY_SYMBOLS, type MemorySymbol, SPOT_CHARACTERS, SPOT_PARTS, SPOT_VARIANTS, type AdventCalendar, type Door, type QuizQuestion, type RepeatableBlockKind } from "@/lib/model";
 import type { QuizProgress } from "@/lib/quiz-progress";
 import { questionKey } from "@/lib/quiz-progress";
 import { Dialog } from "./dialog";
@@ -15,11 +15,12 @@ import { Icon, type IconName } from "./icons";
 import { DemoContext, type Demo } from "./demo-context";
 import { GiftCardView } from "./door-content";
 import { AvatarFigure } from "./avatar";
+import { MemorySymbolArt } from "./memory-symbols";
 import { ScratchCard } from "./scratch-card";
 import { AudioControls } from "./audio-controls";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
-import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, ReactionBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
+import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
 
 export type AddKind = RepeatableBlockKind | "sentence";
 export type AddItem = { kind: AddKind; name: string; icon: IconName; disabled: boolean; /** Hvor mange flere som kan legges til (vises når det kan være flere). */ left?: number };
@@ -62,7 +63,7 @@ export const addDescriptions: Record<AddKind, string> = {
   middle: "Skriv et tall. Høyeste og laveste taper – de i midten får poengene.",
 };
 /** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */
-const STILL = new Set<AddKind>(["number", "collect", "either", "steal", "rps", "bid", "middle", "challenge"]);
+const STILL = new Set<AddKind>(["reaction", "number", "collect", "either", "steal", "rps", "bid", "middle", "challenge"]);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 
 /** Eksempelluka for en type (samme oppsett som når den legges til, men uten tid og med eksempelinnhold). */
@@ -96,7 +97,7 @@ function demoDoor(kind: AddKind, day: number): Door {
 }
 type BlockProps = { door: Door; calendar: AdventCalendar };
 const games: Partial<Record<AddKind, ComponentType<BlockProps>>> = {
-  number: NumberBlock, challenge: ChallengeBlock, memory: MemoryBlock, puzzle: PuzzleDemo, collect: CollectBlock, reaction: ReactionBlock,
+  number: NumberBlock, challenge: ChallengeBlock, memory: MemoryBlock, puzzle: PuzzleDemo, collect: CollectBlock, reaction: ReactionDemo,
   steal: StealBlock, either: EitherBlock, whack: WhackBlock, spot: SpotBlock, luck: LuckBlock, shell: ShellBlock, rps: RpsBlock,
   tower: TowerBlock, punch: PunchBlock, ring: RingBlock, rhythm: RhythmBlock, bid: BidBlock, middle: MiddleBlock,
 };
@@ -173,6 +174,24 @@ function PuzzleDemo({ door, calendar }: BlockProps) {
   if (!image) return <div ref={holder} hidden><AvatarFigure seed={seed} /></div>;
   const shown: Door = { ...door, puzzle: { ...door.puzzle!, image } };
   return <PuzzleBlock door={shown} calendar={{ ...calendar, doors: [shown] }} />;
+}
+/** Reaksjonstid som stillbilde: figuren du skal trykke på øverst, og ni forskjellige figurer (med den) på brettet. */
+function ReactionDemo() {
+  const [shown] = useState(() => {
+    const target = pick(MEMORY_SYMBOLS);
+    const others = MEMORY_SYMBOLS.filter((symbol) => symbol !== target).sort(() => Math.random() - 0.5).slice(0, 8);
+    const figures: MemorySymbol[] = [...others];
+    figures.splice(Math.floor(Math.random() * 9), 0, target);
+    return { target, figures };
+  });
+  return (
+    <div className="add-demo-reaction">
+      <p className="reaction-target reaction-demo-target"><MemorySymbolArt symbol={shown.target} size={30} /><span>Trykk på denne figuren</span></p>
+      <div className="reaction-board is-showing" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gridTemplateRows: "repeat(3, minmax(0, 1fr))", aspectRatio: "1 / 1" }}>
+        {shown.figures.map((symbol) => <span key={symbol} className="reaction-figure"><MemorySymbolArt symbol={symbol} size={24} /></span>)}
+      </div>
+    </div>
+  );
 }
 /** Quiz og setningsgåte: svar, se resultatet, og den starter på nytt. */
 function QuizDemo({ door, calendar, demo }: { door: Door; calendar: AdventCalendar; demo: Demo }) {

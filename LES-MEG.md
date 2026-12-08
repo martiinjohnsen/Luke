@@ -2441,4 +2441,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v524: Tallene i filterfanene (forsiden og valgt fane) har lilla sirkel i mørk modus (dark-tweaks.css). Bunnmenyen og topplinjene beholder uskarpheten mens noe foldes ut (motion-busy unntar dem i globals.css).
 - v525: Knappen et vindu åpnes fra, er borte (data-motion-away, plassen beholdes) så lenge vinduet er åpent, og vinduet lukkes inn i den igjen (motion.ts). Vinduer oppå andre vinduer (f.eks. «Legg til ting» i lukeredigeringen) animeres nå også ut av knappen: rammen legges i øverste lag med popover. Tallsirklene i filterfanene er alltid runde (22 px).
 - v526: «Hold for å se bildet» i forhåndsvisningen av puslespillet viser bildet oppå brettet (.puzzle-peek.is-inline), ikke over hele vinduet.
+- v527: Reaksjonstid i «Legg til»-velgeren er et stillbilde (ReactionDemo i add-picker.tsx): figuren man skal trykke på øverst og et 3×3-brett med ni forskjellige figurer, inkludert den.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
