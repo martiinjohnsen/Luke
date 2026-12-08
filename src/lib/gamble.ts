@@ -1,7 +1,10 @@
 import { GAMBLE_ROUNDS, LUCK_CARDS, LUCK_GOLD, SHELL_SWAPS } from "./model.ts";
+import { diceGroup, higherWins } from "./more-games.ts";
 
-export type GambleKind = "luck" | "shell";
-export type GambleGame = { round: number; status: "playing" | "stopped" | "won" | "lost"; ball: number | null; swaps: [number, number][] | null };
+export type GambleKind = "luck" | "shell" | "higher" | "dice";
+/** ball: gullklumpen (koppelek) eller kortet som ligger oppe (høyere eller lavere). cards: kortene som er trukket. */
+export type GambleGame = { round: number; status: "playing" | "stopped" | "won" | "lost"; ball: number | null; swaps: [number, number][] | null; cards?: number[] | null };
+/** at: der gullklumpen lå, kortet som ble trukket eller terningen (1–6). */
 export type GambleOutcome = { win: boolean; at?: number };
 export type GambleAction = "state" | "start" | "stop" | "pick" | "shuffle";
 /** Hvor gullklumpen havner etter byttene (byttene gjelder plassene, ikke koppene). */
@@ -11,8 +14,9 @@ export function shellEnd(ball: number, swaps: readonly (readonly [number, number
   return at;
 }
 /** Forhåndsvisning: samme regler som tjeneren, men på denne enheten. */
-export function localGamble(block: GambleKind, game: GambleGame | null, action: GambleAction, pick?: number, random = Math.random): { game: GambleGame | null; outcome: GambleOutcome | null } {
+export function localGamble(block: GambleKind, game: GambleGame | null, action: GambleAction, pick?: number, random = Math.random, total = GAMBLE_ROUNDS): { game: GambleGame | null; outcome: GambleOutcome | null } {
   if (action === "state") return { game, outcome: null };
+  if (block === "higher" || block === "dice") return localCardsAndDice(block, game, action, pick, random, total);
   // Koppelek: gullklumpens startplass bestemmes når runden er klar (vises før man spiller), byttene når man spiller.
   // Neste runde starter gullklumpen der den lå etter forrige runde.
   const fresh = (round: number, at?: number): GambleGame => ({ round, status: "playing", ball: block === "shell" ? at ?? Math.floor(random() * 3) : null, swaps: null });
@@ -33,3 +37,33 @@ export function localGamble(block: GambleKind, game: GambleGame | null, action: 
   return { game: status === "playing" ? fresh(round, outcome.at) : { round, status, ball: null, swaps: null }, outcome };
 }
 
+
+/** Høyere eller lavere og Terningkast på denne enheten (samme regler som tjeneren). */
+function localCardsAndDice(block: "higher" | "dice", game: GambleGame | null, action: GambleAction, pick: number | undefined, random: () => number, total: number): { game: GambleGame | null; outcome: GambleOutcome | null } {
+  const rounds = block === "dice" ? GAMBLE_ROUNDS : total;
+  if (action === "start") {
+    if (game) return { game, outcome: null };
+    const first = Math.floor(random() * 52);
+    return { game: { round: 0, status: "playing", ball: block === "higher" ? first : null, swaps: null, cards: block === "higher" ? [first] : null }, outcome: null };
+  }
+  if (!game || game.status !== "playing") throw new Error("Spillet er ferdig.");
+  if (action === "stop") return { game: { ...game, status: "stopped" }, outcome: null };
+  if (action !== "pick") return { game, outcome: null };
+  let outcome: GambleOutcome;
+  let cards = game.cards ?? [];
+  if (block === "higher") {
+    const current = game.ball ?? 0, guess = pick === 1 ? 1 : 0;
+    const left = Array.from({ length: 52 }, (_, card) => card).filter((card) => !cards.includes(card));
+    // Første runde klarer man alltid (samme som Prøv lykken).
+    const pool = game.round === 0 ? left.filter((card) => higherWins(current, card, guess)) : left;
+    const next = pool[Math.floor(random() * pool.length)] ?? left[0];
+    cards = [...cards, next];
+    outcome = { win: higherWins(current, next, guess), at: next };
+  } else {
+    const roll = 1 + Math.floor(random() * 6);
+    outcome = { win: !diceGroup(game.round, pick ?? 1).includes(roll), at: roll };
+  }
+  const round = game.round + (outcome.win ? 1 : 0);
+  const status = !outcome.win ? "lost" : round >= rounds ? "won" : "playing";
+  return { game: { round, status, ball: block === "higher" && outcome.win ? outcome.at! : null, swaps: null, cards: block === "higher" ? cards : null }, outcome };
+}

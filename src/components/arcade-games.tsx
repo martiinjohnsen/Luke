@@ -21,7 +21,7 @@ type Props = { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?:
 const LEAD = GAME_LEAD;
 
 /** Kjører step hver skjermoppdatering mens spillet går (uten å tegne komponenten på nytt). */
-function useLoop(running: boolean, step: (dt: number) => void) {
+export function useLoop(running: boolean, step: (dt: number) => void) {
   const stepRef = useRef(step);
   stepRef.current = step;
   useEffect(() => {
@@ -37,12 +37,12 @@ function useLoop(running: boolean, step: (dt: number) => void) {
   }, [running]);
 }
 /** Som useLoop, men tegner komponenten på nytt hver gang (enkle spill). */
-function useFrame(running: boolean, step?: (dt: number) => void) {
+export function useFrame(running: boolean, step?: (dt: number) => void) {
   const [, setTick] = useState(0);
   useLoop(running, (dt) => { step?.(dt); setTick((tick) => (tick + 1) % 1000000); });
 }
 /** Mens et spill går: ingen markering, «hold inne»-meny eller zoom på telefonen. */
-function useGameTouch(running: boolean, board: React.RefObject<HTMLElement | null>) {
+export function useGameTouch(running: boolean, board: React.RefObject<HTMLElement | null>) {
   const demo = !!useDemo(), active = running && !demo;
   useEffect(() => {
     if (!active) return;
@@ -65,12 +65,12 @@ function useGameTouch(running: boolean, board: React.RefObject<HTMLElement | nul
 }
 const Countdown = GameCountdown;
 /** Resultatet, med beste kombo der spillet har det. Rulles fram når spillet er ferdig (se showResult i center-competition.ts). */
-function Result({ text, score, best }: { text: string; score: Parameters<typeof ScoreLine>[0]["score"]; best?: number }) {
+export function Result({ text, score, best }: { text: string; score: Parameters<typeof ScoreLine>[0]["score"]; best?: number }) {
   return <div className="quiz-result-message is-right" role="status"><p className="quiz-result-status">{text}</p>
     {best !== undefined && <p className="result-combo">Beste kombo: {best}</p>}<ScoreLine score={score} /></div>;
 }
 /** Starter spillet eller viser «Ikke spilt» i oversikten. Kalles som funksjon, så boksen (Section) blir den samme når spillet starter og kan rulles fram. */
-function notStarted(block: GameBlock, game: ReturnType<typeof useTimedGame>, limit: number, readOnly: boolean) {
+export function notStarted(block: GameBlock, game: ReturnType<typeof useTimedGame>, limit: number, readOnly: boolean) {
   if (readOnly) return <Section readOnly block={block} title={entryNames[block]}><NotPlayed block={block} /></Section>;
   return <Section block={block} title={entryNames[block]} badge={game.scoring}><GameStart block={block} limit={limit} scoring={game.scoring} onStart={() => game.start()} busy={game.busy} error={game.failure || game.error} /></Section>;
 }

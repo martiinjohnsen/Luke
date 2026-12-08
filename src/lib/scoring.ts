@@ -53,7 +53,7 @@ export function entryScoring(door: Door, block: EntryBlock): Scoring {
   return { max: clampScore(settings?.maxScore, DEFAULT_MAX_SCORE), minus: hasMinus(block) ? clampScore(settings?.minusScore, 0) : 0 };
 }
 /** Kan man få minuspoeng i denne konkurransen? (Ikke i «Velg et tall», «Dagens utfordring» og «Poengsamling».) */
-export function hasMinus(block: string) { return !["number", "challenge", "collect", "steal", "either", "luck", "shell", "rps", "tower", "punch", "ring", "rhythm", "bid", "middle"].includes(block); }
+export function hasMinus(block: string) { return !["number", "challenge", "collect", "steal", "either", "luck", "shell", "rps", "tower", "punch", "ring", "rhythm", "bid", "middle", "sleigh", "higher", "dice"].includes(block); }
 /** Enten eller: færrest valgte gir alt, flest gir 0, likt gir halvparten. */
 export function eitherPoints(max: number, counts: { a: number; b: number }, mine: "a" | "b") {
   const own = counts[mine], other = counts[mine === "a" ? "b" : "a"];

@@ -20,6 +20,7 @@ import { ScratchCard } from "./scratch-card";
 import { AudioControls } from "./audio-controls";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
+import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
 import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
 
 export type AddKind = RepeatableBlockKind | "sentence";
@@ -61,6 +62,11 @@ export const addDescriptions: Record<AddKind, string> = {
   rhythm: "Gaver faller ned i tre baner. Trykk på dem før de forsvinner, og hold inne de lange.",
   bid: "By av dine egne poeng uten å vite hva de andre byr. Høyeste bud kjøper potten, og alle betaler budet sitt.",
   middle: "Skriv et tall. Høyeste og laveste taper – de i midten får poengene.",
+  connect: "Dra en vei mellom gavene med samme farge. Veiene kan ikke krysse hverandre.",
+  stack: "Flytt den øverste gaven mellom stablene til hver stabel har én farge.",
+  sleigh: "Styr nissens slede og samle gaver. De legger seg bak sleden – ikke kjør i veggen.",
+  higher: "Blir neste kort høyere eller lavere? Hver riktig gjetning gir poeng. Stikk av når du vil.",
+  dice: "Gjett hva terningen ikke lander på. Det blir vanskeligere for hver runde. Stikk av når du vil.",
 };
 /** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */
 /**
@@ -68,7 +74,7 @@ export const addDescriptions: Record<AddKind, string> = {
  * 1: spilles alene mot klokka eller oppgaven. 2: avhenger av hva andre velger, eller spilles mot en annen. 3: «Midten» trenger en høyeste og en laveste.
  */
 export const minPlayers: Partial<Record<AddKind, number>> = {
-  quiz: 1, sentence: 1, challenge: 1, memory: 1, puzzle: 1, reaction: 1, whack: 1, spot: 1, luck: 1, shell: 1, tower: 1, punch: 1, ring: 1, rhythm: 1,
+  quiz: 1, sentence: 1, challenge: 1, memory: 1, puzzle: 1, reaction: 1, whack: 1, spot: 1, luck: 1, shell: 1, tower: 1, punch: 1, ring: 1, rhythm: 1, connect: 1, stack: 1, sleigh: 1, higher: 1, dice: 1,
   number: 2, collect: 2, steal: 2, either: 2, rps: 2, bid: 2,
   middle: 3,
 };
@@ -110,6 +116,11 @@ function demoDoor(kind: AddKind, day: number): Door {
     case "rhythm": door.rhythm = { timeLimit: 30 }; break;
     case "bid": door.bid = {}; break;
     case "middle": door.middle = {}; break;
+    case "connect": door.connect = { size: 6, pairs: 5, timeLimit: long }; break;
+    case "stack": door.stack = { stacks: 4, timeLimit: long }; break;
+    case "sleigh": door.sleigh = {}; break;
+    case "higher": door.higher = { rounds: 10 }; break;
+    case "dice": door.dice = {}; break;
   }
   return door;
 }
@@ -118,6 +129,7 @@ const games: Partial<Record<AddKind, ComponentType<BlockProps>>> = {
   number: NumberBlock, challenge: ChallengeBlock, memory: MemoryBlock, puzzle: PuzzleDemo, collect: CollectBlock, reaction: ReactionDemo,
   steal: StealBlock, either: EitherBlock, whack: WhackBlock, spot: SpotBlock, luck: LuckBlock, shell: ShellBlock, rps: RpsBlock,
   tower: TowerBlock, punch: PunchBlock, ring: RingBlock, rhythm: RhythmBlock, bid: BidBlock, middle: MiddleBlock,
+  connect: ConnectBlock, stack: StackBlock, sleigh: SleighBlock, higher: HigherBlock, dice: DiceBlock,
 };
 
 /** En kort, lys bjellemelodi (lages på enheten), så lydhilsenen kan spilles av i forhåndsvisningen. */

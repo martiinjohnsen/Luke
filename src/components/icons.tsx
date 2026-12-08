@@ -1,5 +1,10 @@
 import type { CSSProperties } from "react";
 export type IconName =
+  | "connect"
+  | "sort"
+  | "sleigh"
+  | "updown"
+  | "die"
   | "fork"
   | "flag"
   | "pair"
@@ -238,6 +243,11 @@ const paths: Record<IconName, React.ReactNode> = {
   poop: <><path d="M6 20h12a2.5 2.5 0 0 0 0-5H6a2.5 2.5 0 0 0 0 5Z"/><path d="M8 15h8a2.2 2.2 0 0 0 0-4.4H8A2.2 2.2 0 0 0 8 15Z"/><path d="M10 10.6h4a2 2 0 0 0 .4-4c.4-1.4-.1-2.6-1.2-3.4-.3 1.5-1.6 2.3-3 2.8a2.3 2.3 0 0 0-.2 4.6Z"/></>,
   thumbdown: <><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></>,
   turtle: <><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4h4Z"/><path d="M4.82 7.9 8 10"/><path d="M15.18 7.9 12 10"/><path d="M16.93 10H20a2 2 0 0 1 0 4H2"/></>,
+  connect: <><circle cx="5.5" cy="6" r="2.4"/><circle cx="18.5" cy="18" r="2.4"/><path d="M7.9 6H14a3 3 0 0 1 3 3v2.5a3 3 0 0 1-3 3H10a3 3 0 0 0-3 3v.5h9.1"/></>,
+  sort: <><path d="M4 21V9M10 21V9M14 21V9M20 21V9"/><rect x="4.8" y="16.5" width="4.4" height="3.6" rx=".8"/><rect x="4.8" y="12.2" width="4.4" height="3.6" rx=".8"/><rect x="14.8" y="16.5" width="4.4" height="3.6" rx=".8"/><path d="M12 3.5c2.5 0 4.5 1.4 5.2 3.6m0 0 .6-2.2m-.6 2.2-2.2-.5"/></>,
+  sleigh: <><path d="M3 17.5h14.5a3.5 3.5 0 0 0 3.5-3.5"/><path d="M5.5 17.5 6.5 15M14.5 17.5l-1-2.5"/><path d="M4.5 15h11a2.5 2.5 0 0 0 2.5-2.5V9h-3l-1.5 3H7L5.5 8.5H3.5Z"/><rect x="8" y="5" width="4.5" height="4" rx=".8"/><path d="M10.25 5v4"/></>,
+  updown: <><rect x="4" y="5" width="10" height="14" rx="2"/><path d="M18.5 4v6m-2.3-3.7L18.5 4l2.3 2.3M18.5 20v-6m-2.3 3.7 2.3 2.3 2.3-2.3"/><path d="M7.5 9.5 9 8l1.5 1.5M9 8v7"/></>,
+  die: <><path d="M12 3 20 7.3v9.4L12 21l-8-4.3V7.3Z"/><path d="M4 7.3 12 11.6 20 7.3M12 11.6V21"/><circle cx="12" cy="7.3" r=".9" fill="currentColor" stroke="none"/><circle cx="7.6" cy="12.6" r=".9" fill="currentColor" stroke="none"/><circle cx="16.4" cy="12.6" r=".9" fill="currentColor" stroke="none"/><circle cx="14.6" cy="16.2" r=".9" fill="currentColor" stroke="none"/><circle cx="18.2" cy="14.4" r=".9" fill="currentColor" stroke="none"/></>,
   cup: <><path d="M4 19h16"/><path d="M6.5 19 8 7h8l1.5 12"/><path d="M7.5 11h9"/><circle cx="12" cy="4.5" r="1.4"/></>,
   letters: <><rect x="2.5" y="6.5" width="8.5" height="11" rx="1.8"/><rect x="13" y="6.5" width="8.5" height="11" rx="1.8"/><path d="M4.9 14.8 6.75 9.2l1.85 5.6M5.5 13h2.5"/><path d="M15.6 9.2v5.6h1.6a1.6 1.6 0 0 0 0-3.2h-1.6"/></>,
   bolt: <path d="M13.5 2.5 5 13.5h6.2L10 21.5l9-11.5h-6.3Z"/>,

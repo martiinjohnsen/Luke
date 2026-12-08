@@ -47,6 +47,7 @@ import {
   PRIZE_PLACES,
   emptyDoor,
 } from "@/lib/model";
+import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, STACK_COUNTS, connectDefaultPairs, connectMaxPairs, stackHeight } from "@/lib/more-games";
 import { validateDoor,issuesForBlock,prizeIssues,ISSUE_SCOPE } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { compressImage } from "@/lib/storage";
@@ -79,8 +80,8 @@ type Target = "door" | "prize";
 const scopeOf = (root: Door, target: Target): Door => target === "prize" ? root.prize?.door ?? emptyDoor(root.day) : root;
 const taskKey = (id: DoorBlockId, target: Target) => target === "prize" ? `prize/${id}` : id;
 const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -131,6 +132,11 @@ const blockIcons: Record<DoorBlockKind, IconName> = {
   rhythm: "note",
   bid: "gavel",
   middle: "middle",
+  connect: "connect",
+  stack: "sort",
+  sleigh: "sleigh",
+  higher: "updown",
+  dice: "die",
   effect: "sparkles",
 };
 export function DoorEditor({
@@ -254,6 +260,11 @@ export function DoorEditor({
     if(block==="rhythm") patch.rhythm={timeLimit:30};
     if(block==="bid") patch.bid={};
     if(block==="middle") patch.middle={};
+    if(block==="connect") patch.connect={size:6,pairs:connectDefaultPairs(6),timeLimit:120};
+    if(block==="stack") patch.stack={stacks:4,timeLimit:120};
+    if(block==="sleigh") patch.sleigh={};
+    if(block==="higher") patch.higher={rounds:HIGHER_ROUNDS.standard};
+    if(block==="dice") patch.dice={};
     if(block==="either") patch.either={question:"",a:"",b:""};
     if(block==="whack") patch.whack={grid:9,timeLimit:30,minusScore:2};
     if(block==="spot") patch.spot={character:"gingerbread",timeLimit:10,minusScore:10};
@@ -692,6 +703,70 @@ export function DoorEditor({
           <p className="field-help competition-intro">Mottakeren starter med 0 poeng. En gullklump gjemmes under en av tre kopper, og koppene bytter plass – fortere for hver runde. Finner man den, øker poengene; bommer man, er alt tapt. Man kan stikke av med gevinsten når som helst, og klarer man alle fem rundene, får man maks poeng.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"shell")} onChange={({max})=>change({shell:{...draft.shell,maxScore:max}})}/>
           <CommentEditor question={draft.shell ?? {}} onChange={patch=>change({shell:{...draft.shell!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({shell:{...previous.shell!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("shell")}/>
+        </div>;
+      case "connect": {
+        const connect=draft.connect!, most=connectMaxPairs(connect.size);
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Brettet har gaver i forskjellige farger, to av hver. Mottakeren drar en vei fra hver gave til gaven med samme farge, og veiene kan ikke krysse hverandre. Alle får det samme brettet, og det kan alltid løses. Jo raskere alle gavene er koblet, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Brett
+              <select value={connect.size} onChange={event=>{const size=Number(event.target.value);change({connect:{...connect,size,pairs:Math.min(connectMaxPairs(size),Math.max(CONNECT_MIN_PAIRS,connect.pairs))}});}}>
+                {CONNECT_SIZES.map(size=><option key={size} value={size}>{size} × {size}</option>)}
+              </select>
+            </label>
+            <label>Antall par
+              <select value={Math.min(most,connect.pairs)} onChange={event=>change({connect:{...connect,pairs:Number(event.target.value)}})}>
+                {Array.from({length:most-CONNECT_MIN_PAIRS+1},(_,i)=>i+CONNECT_MIN_PAIRS).map(pairs=><option key={pairs} value={pairs}>{pairs} par</option>)}
+              </select>
+            </label>
+            <label>Tidsfrist<TimeLimitInput value={connect.timeLimit} onChange={timeLimit=>change({connect:{...connect,timeLimit:Math.max(10,timeLimit)}})}/></label>
+          </div>
+          <ScoreFields minusLabel="Minuspoeng ved tiden ute" {...entryScoring(draft,"connect")} onChange={({max,minus})=>change({connect:{...connect,maxScore:max,minusScore:minus}})}/>
+          <CommentEditor question={connect} onChange={patch=>change({connect:{...draft.connect!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({connect:{...previous.connect!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("connect")}/>
+        </div>;
+      }
+      case "stack": {
+        const stack=draft.stack!;
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Gavene står sortert etter farge, og så stokkes de mellom stablene (to stabler er tomme). Mottakeren flytter den øverste gaven fra én stabel til en annen – bare oppå samme farge eller i en tom stabel – til hver stabel har én farge. Flere farger gir høyere stabler. Alle får det samme brettet, og det kan alltid løses. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall stabler
+              <select value={stack.stacks} onChange={event=>change({stack:{...stack,stacks:Number(event.target.value)}})}>
+                {STACK_COUNTS.map(count=><option key={count} value={count}>{count} farger ({stackHeight(count)} gaver høye)</option>)}
+              </select>
+            </label>
+            <label>Tidsfrist<TimeLimitInput value={stack.timeLimit} onChange={timeLimit=>change({stack:{...stack,timeLimit:Math.max(10,timeLimit)}})}/></label>
+          </div>
+          <ScoreFields minusLabel="Minuspoeng ved tiden ute" {...entryScoring(draft,"stack")} onChange={({max,minus})=>change({stack:{...stack,maxScore:max,minusScore:minus}})}/>
+          <CommentEditor question={stack} onChange={patch=>change({stack:{...draft.stack!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({stack:{...previous.stack!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("stack")}/>
+        </div>;
+      }
+      case "sleigh":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren styrer nissens slede ved å dra i retningen sleden skal. Hver gave som samles, legger seg bak sleden, og sleden går litt fortere for hver gave. Kjører den i veggen eller i gavene sine, er spillet over. Den som samler flest gaver i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"sleigh")} onChange={({max})=>change({sleigh:{...draft.sleigh,maxScore:max}})}/>
+          <CommentEditor question={draft.sleigh ?? {}} onChange={patch=>change({sleigh:{...draft.sleigh!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({sleigh:{...previous.sleigh!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("sleigh")}/>
+        </div>;
+      case "higher": {
+        const higher=draft.higher!;
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Et kort snus, og mottakeren gjetter om neste kort i kortstokken er høyere eller lavere (ess er 1, likt teller som riktig). Første runde klarer man alltid. Hver riktig gjetning gir like mye, og klarer man alle rundene, får man maks poeng. Gjetter man feil, er alt tapt, men man kan stikke av med poengene når som helst.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall runder
+              <select value={higher.rounds} onChange={event=>change({higher:{...higher,rounds:Number(event.target.value)}})}>
+                {Array.from({length:HIGHER_ROUNDS.max-HIGHER_ROUNDS.min+1},(_,i)=>i+HIGHER_ROUNDS.min).map(rounds=><option key={rounds} value={rounds}>{rounds} runder</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"higher")} onChange={({max})=>change({higher:{...higher,maxScore:max}})}/>
+          <CommentEditor question={higher} onChange={patch=>change({higher:{...draft.higher!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({higher:{...previous.higher!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("higher")}/>
+        </div>;
+      }
+      case "dice":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren starter med 0 poeng og gjetter hva terningen IKKE lander på. De to første rundene velger man ett tall, så to tall (1–2, 3–4 eller 5–6), og de to siste rundene halvparten (1–3 eller 4–6). Klarer man det, øker poengene; lander terningen på det man valgte, er alt tapt. Man kan stikke av med gevinsten når som helst, og klarer man alle fem rundene, får man maks poeng.</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"dice")} onChange={({max})=>change({dice:{...draft.dice,maxScore:max}})}/>
+          <CommentEditor question={draft.dice ?? {}} onChange={patch=>change({dice:{...draft.dice!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({dice:{...previous.dice!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("dice")}/>
         </div>;
       case "reaction":
         return <div className="competition-editor reaction-editor">

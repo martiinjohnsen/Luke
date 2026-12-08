@@ -36,6 +36,7 @@ import { useParticipants } from "./calendar-participants";
 import { CompetitionOverview, YesterdayResults, hasCompetition } from "./competition-overview";
 import { CalendarOverview } from "./calendar-overview";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
+import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
 import { PrizeDialog, PrizeTransition, markPrizeSeen, unseenPrizes, usePrizes, type WonPrize } from "./prize-reveal";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
@@ -772,6 +773,16 @@ export function DoorReveal({
                 return payload.bid ? <BidBlock key={block} door={payload} calendar={calendar} /> : null;
               case "middle":
                 return payload.middle ? <MiddleBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "connect":
+                return payload.connect ? <ConnectBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "stack":
+                return payload.stack ? <StackBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "sleigh":
+                return payload.sleigh ? <SleighBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "higher":
+                return payload.higher ? <HigherBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "dice":
+                return payload.dice ? <DiceBlock key={block} door={payload} calendar={calendar} /> : null;
               case "teams":
                 // Lagkampen vises i konkurranseoversikten, ikke i luka.
                 return null;

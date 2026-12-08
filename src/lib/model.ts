@@ -1,4 +1,5 @@
 import { isImageSource, isAudioSource } from "./media-reference.ts";
+import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, STACK_COUNTS, connectMaxPairs } from "./more-games.ts";
 export const THEMES = [
   "mulled",
   "berry",
@@ -151,6 +152,11 @@ export const DOOR_BLOCKS = [
   "rhythm",
   "bid",
   "middle",
+  "connect",
+  "stack",
+  "sleigh",
+  "higher",
+  "dice",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -187,6 +193,11 @@ export const blockNames: Record<DoorBlockKind, string> = {
   rhythm: "Rytme",
   bid: "Kjøp potten",
   middle: "Midten",
+  connect: "Koble gavene",
+  stack: "Gavestabling",
+  sleigh: "Nissesleden",
+  higher: "Høyere eller lavere",
+  dice: "Terningkast",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -281,6 +292,16 @@ export interface Door {
   bid?: { groupSize?: number; maxScore?: number } & AuthorNote;
   /** Midten: alle velger et tall fra 1 til 100; lavest og høyest i gruppen får 0, alle imellom får poengene. groupSize (minst 3) mangler = alle mot alle. */
   middle?: { groupSize?: number; maxScore?: number } & AuthorNote;
+  /** Koble gavene: dra en vei mellom gavene med samme farge (veiene kan ikke krysse). Brett 5×5–10×10, 3 eller flere par. Jo raskere, jo flere poeng. */
+  connect?: { size: number; pairs: number; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
+  /** Gavestabling: flytt den øverste gaven mellom stablene til hver stabel har én farge. stacks = antall farger (3–6, like høye stabler), pluss to tomme. */
+  stack?: { stacks: number; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
+  /** Nissesleden: styr sleden (dra i retningen) og samle gaver; de legger seg bak sleden. Ikke kjør i veggen. Poeng som i Tårn. */
+  sleigh?: { maxScore?: number } & AuthorNote;
+  /** Høyere eller lavere: gjett om neste kort er høyere eller lavere (3–20 runder, like mye per runde). Stikk av når du vil. */
+  higher?: { rounds: number; maxScore?: number } & AuthorNote;
+  /** Terningkast: gjett hva terningen IKKE lander på (5 runder som Prøv lykken). Stikk av når du vil. */
+  dice?: { maxScore?: number } & AuthorNote;
 }
 /** Premien: vanlig innhold (tekst, gavekort, bilde, lyd, video, lenke, kart, opplevelse, skrapelodd), ingen konkurranser. */
 export interface DoorPrize { places: number; /** «day»: dagens beste (standard). «total»: den som leder sammenlagt etter dagen. */ basis?: PrizeBasis; door: Door }
@@ -927,6 +948,11 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.rhythm) inferred.push("rhythm");
   if (door.bid) inferred.push("bid");
   if (door.middle) inferred.push("middle");
+  if (door.connect) inferred.push("connect");
+  if (door.stack) inferred.push("stack");
+  if (door.sleigh) inferred.push("sleigh");
+  if (door.higher) inferred.push("higher");
+  if (door.dice) inferred.push("dice");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -985,6 +1011,11 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "rhythm") delete next.rhythm;
   if (block === "bid") delete next.bid;
   if (block === "middle") delete next.middle;
+  if (block === "connect") delete next.connect;
+  if (block === "stack") delete next.stack;
+  if (block === "sleigh") delete next.sleigh;
+  if (block === "higher") delete next.higher;
+  if (block === "dice") delete next.dice;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -1041,6 +1072,16 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.bid);
     case "middle":
       return Boolean(door.middle);
+    case "connect":
+      return Boolean(door.connect);
+    case "stack":
+      return Boolean(door.stack);
+    case "sleigh":
+      return Boolean(door.sleigh);
+    case "higher":
+      return Boolean(door.higher);
+    case "dice":
+      return Boolean(door.dice);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -1183,7 +1224,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps|tower|punch|ring|rhythm|bid|middle)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps|tower|punch|ring|rhythm|bid|middle|connect|stack|sleigh|higher|dice)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -1228,7 +1269,14 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       if (game !== undefined && (!record(game) || !(limits as readonly number[]).includes(Number(game.timeLimit)))) return false;
     if (door.bid !== undefined && (!record(door.bid) || (door.bid.groupSize !== undefined && (!Number.isInteger(door.bid.groupSize) || Number(door.bid.groupSize) < 2 || Number(door.bid.groupSize) > 99)))) return false;
     if (door.middle !== undefined && (!record(door.middle) || (door.middle.groupSize !== undefined && (!Number.isInteger(door.middle.groupSize) || Number(door.middle.groupSize) < 3 || Number(door.middle.groupSize) > 99)))) return false;
-    for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
+    if (door.connect !== undefined && (!record(door.connect) || !(CONNECT_SIZES as readonly number[]).includes(Number(door.connect.size)) || !Number.isInteger(door.connect.pairs) ||
+      Number(door.connect.pairs) < CONNECT_MIN_PAIRS || Number(door.connect.pairs) > connectMaxPairs(Number(door.connect.size)) ||
+      !Number.isInteger(door.connect.timeLimit) || Number(door.connect.timeLimit) < 10 || Number(door.connect.timeLimit) > 3600)) return false;
+    if (door.stack !== undefined && (!record(door.stack) || !(STACK_COUNTS as readonly number[]).includes(Number(door.stack.stacks)) ||
+      !Number.isInteger(door.stack.timeLimit) || Number(door.stack.timeLimit) < 10 || Number(door.stack.timeLimit) > 3600)) return false;
+    if (door.higher !== undefined && (!record(door.higher) || !Number.isInteger(door.higher.rounds) || Number(door.higher.rounds) < HIGHER_ROUNDS.min || Number(door.higher.rounds) > HIGHER_ROUNDS.max)) return false;
+    for (const game of [door.connect, door.stack]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
+    for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.sleigh, door.higher, door.dice]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || !TEAM_COUNTS.includes(door.teams.count as TeamCount) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
@@ -1238,7 +1286,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       (door.spot.variant !== undefined && (!Number.isInteger(door.spot.variant) || Number(door.spot.variant) < 1 || Number(door.spot.variant) > SPOT_VARIANTS)) ||
       !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 3 || Number(door.spot.timeLimit) > 600)) return false;
     for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.connect, door.stack, door.sleigh, door.higher, door.dice]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || ![4, 5, 6].includes(door.memory.size as number) || (door.memory.rows !== undefined && (door.memory.size === 6 || !MEMORY_ROWS[door.memory.size as 4 | 5].includes(door.memory.rows as MemoryRows))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as MemorySize, door.memory.rows as MemoryRows | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1369,7 +1417,7 @@ export function memoryRows(size: MemorySize, rows?: MemoryRows): number { return
 export function memoryPairs(size: MemorySize, rows?: MemoryRows): number { return size * memoryRows(size, rows) / 2; }
 export function defaultMemoryCards(size: MemorySize, rows?: MemoryRows): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps","tower","punch","ring","rhythm","bid","middle"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps","tower","punch","ring","rhythm","bid","middle","connect","stack","sleigh","higher","dice"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 

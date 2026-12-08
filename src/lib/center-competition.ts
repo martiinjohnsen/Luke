@@ -19,7 +19,7 @@ function offsetIn(element: Element, scroll: HTMLElement) {
   return element.getBoundingClientRect().top - reference.getBoundingClientRect().top;
 }
 /** Spillebrettene: alle har fast form (bredden bestemmer høyden), så de kan gjøres smalere til konkurransen får plass. */
-const BOARDS = ".puzzle-board, .memory-board, .whack-board, .rhythm-board, .tower-board, .punch-board, .ring-board, .reaction-board, .shell-table, .luck-cards, .spot-pair";
+const BOARDS = ".puzzle-board, .memory-board, .whack-board, .rhythm-board, .tower-board, .punch-board, .ring-board, .reaction-board, .shell-table, .luck-cards, .spot-pair, .connect-board, .stack-board, .sleigh-board, .higher-table, .dice-table";
 /** Selve konkurransevinduet: alt i boksen unntatt overskriften over (ikon, navn, «Maks 100 p»). */
 function frameOf(box: Element) {
   const parts = [...box.children].filter((child) => !child.classList.contains("competition-heading"));
