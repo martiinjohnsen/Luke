@@ -805,7 +805,6 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
         }}>
           <Icon name="tap" size={34} />
           <strong>Trykk for å starte Kjøp potten</strong>
-          <span className="timed-quiz-limit"><Icon name="gavel" size={15} />Potten er {pot} poeng</span>
           <span className="timed-quiz-warning">By av dine egne poeng, uten å vite hva de andre byr. Det høyeste budet vinner hele potten, og de andre taper det de bød. Du kan by så mye som det dobbelte av potten, men da vil du jo uansett tape poeng. Ingen ser budene før alle har budt, eller dagen er over.</span>
         </button>
       </div>
@@ -918,7 +917,6 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
         }}>
           <Icon name="tap" size={34} />
           <strong>Trykk for å starte Midten</strong>
-          <span className="timed-quiz-limit"><Icon name="middle" size={15} />{pot} poeng i midten</span>
           <span className="timed-quiz-warning">Skriv et tall. De som skriver det høyeste eller laveste tallet taper, og resten får poeng. Du vil altså skrive et tall som er i midten. Ingen ser tallene før alle har valgt eller dagen er over.</span>
         </button>
       </div>
