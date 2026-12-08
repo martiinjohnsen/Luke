@@ -83,8 +83,6 @@ function once<T>(key: string, make: () => T): T {
   if (!session.has(key)) session.set(key, make());
   return session.get(key) as T;
 }
-/** Spill som er i bevegelse hele tiden: de kjører bare mens de er på skjermen. De andre blir liggende når de først er lastet. */
-const MOVING = new Set<AddKind>(["whack", "tower", "punch", "ring", "rhythm"]);
 
 /** Eksempelluka for en type (samme oppsett som når den legges til, men uten tid og med eksempelinnhold). */
 function demoDoor(kind: AddKind, day: number): Door {
@@ -266,22 +264,25 @@ function Preview({ kind, calendar, day }: { kind: AddKind; calendar: AdventCalen
     </DemoContext.Provider>
   );
 }
-/** Forhåndsvisningen kjører bare mens kortet er synlig (spillene bruker ellers strøm i bakgrunnen). */
-function useVisible(moving: boolean) {
+/**
+ * Forhåndsvisningene lastes én etter én i bakgrunnen rett etter at vinduet er åpnet (de på skjermen med en gang),
+ * og blir liggende. Da er spillene ferdig startet når man blar til dem (før lagget de i starten). Kort utenfor
+ * skjermen tegnes ikke (content-visibility i CSS).
+ */
+function useLoaded(index: number, budget: number) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [seen, setSeen] = useState(false);
   useEffect(() => {
     const element = ref.current;
-    if (!element || typeof IntersectionObserver === "undefined") { setVisible(true); return; }
-    // Lastes litt før kortet kommer inn på skjermen; de som står stille, blir liggende ferdig lastet etterpå.
-    const observer = new IntersectionObserver(([entry]) => setVisible((was) => entry.isIntersecting || (!moving && was)), { rootMargin: "400px 0px" });
+    if (!element || typeof IntersectionObserver === "undefined") { setSeen(true); return; }
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setSeen(true); observer.disconnect(); } }, { rootMargin: "300px 0px" });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return [ref, visible] as const;
+  return [ref, seen || index < budget] as const;
 }
-function AddCard({ item, calendar, day, onAdd, competition }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void; competition: boolean }) {
-  const [ref, visible] = useVisible(MOVING.has(item.kind));
+function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void; competition: boolean; index: number; budget: number }) {
+  const [ref, visible] = useLoaded(index, budget);
   const players = competition ? minPlayers[item.kind] : undefined;
   return (
     <article className={`add-card${item.disabled ? " is-disabled" : ""}`}>
@@ -309,6 +310,14 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin,
 }) {
   // Nytt utvalg av figurer og bilder hver gang velgeren åpnes.
   useState(() => { session = new Map(); });
+  // Hvor mange kort som er lastet i bakgrunnen: starter etter at vinduet har åpnet seg, så ett kort om gangen.
+  const [budget, setBudget] = useState(0);
+  useEffect(() => {
+    let count = 0, timer = 0;
+    const next = () => { count += 1; setBudget(count); if (count < items.length) timer = window.setTimeout(next, 90); };
+    timer = window.setTimeout(next, 450);
+    return () => clearTimeout(timer);
+  }, []);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("name");
   const [recent, setRecent] = useState<Record<string, number>>({});
@@ -336,7 +345,7 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin,
       </div>
       {shown.length ? (
         <div className="add-picker-grid">
-          {shown.map((item) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} competition={competition} onAdd={() => add(item.kind)} />)}
+          {shown.map((item, index) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} competition={competition} index={index} budget={budget} onAdd={() => add(item.kind)} />)}
         </div>
       ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
       </div>

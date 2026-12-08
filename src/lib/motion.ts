@@ -156,6 +156,8 @@ const stacked = (dialog: HTMLDialogElement) => Array.from(document.querySelector
  * tilbake når vinduet lukkes inn i den igjen. Den beholder plassen sin, så ingenting flytter seg.
  */
 const away = new WeakMap<HTMLDialogElement, Element>();
+/** Gjennomsiktigheten til en knapp som er «borte» (ikke 0: da slutter nettleseren å tegne glasset, og det blinker når den kommer tilbake). */
+const HIDDEN = 0.001;
 /** Knappen til et vindu som byttes ut med neste steg: det nye vinduet overtar den. */
 let handoff: Element | null = null;
 function sendAway(dialog: HTMLDialogElement, button: Element) {
@@ -172,6 +174,8 @@ function bringBack(button: Element | null | undefined) {
 function lift(element: HTMLElement) {
   if (typeof element.showPopover !== "function") return;
   element.style.cssText += ";right:auto;bottom:auto;max-width:none;max-height:none;overflow:visible;padding:0";
+  // Nettleseren gir popover-lag en tykk ramme i tekstfargen (hvit i mørk modus); lag uten egen ramme får ingen.
+  if (!element.style.borderStyle && !element.classList.contains("dialog")) element.style.border = "0";
   element.setAttribute("popover", "manual");
   try { element.showPopover(); } catch { /* Vises i vanlig lag. */ }
 }
@@ -344,7 +348,9 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // hverandre (det gjorde knappen lysere en stund etter lukkingen).
     const bounce = !!(copy && hidden && !hidden.closest("[data-no-bump]"));
     const BOUNCE_MS = 500;
-    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration + (bounce ? BOUNCE_MS : 0) });
+    // Nesten usynlig (ikke helt): da fortsetter nettleseren å tegne glasset (uskarpheten), og knappen blinker ikke lyst
+    // i det første bildet etter at den vises igjen.
+    const hide = hidden?.animate([{ opacity: HIDDEN }, { opacity: HIDDEN }], { duration: closeDuration + (bounce ? BOUNCE_MS : 0) });
     // Knappen som var borte mens vinduet var åpent, er tilbake (skjult av animasjonen over til vinduet har landet i den).
     if (!mark.swap) bringBack(gone);
     let finished = false, bounced = false;
@@ -361,7 +367,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         // Sikring (Safari på iPhone kunne la luka bli stående usynlig): alle skjulinger på knappen avsluttes.
         if (hidden) for (const animation of hidden.getAnimations()) {
           const frames = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
-          if (frames.length && frames.every((frame) => frame.opacity === "0" || frame.opacity === 0)) animation.cancel();
+          if (frames.length && frames.every((frame) => Number(frame.opacity) <= HIDDEN)) animation.cancel();
         }
       };
       if (copy && bounced) setTimeout(reveal, BOUNCE_MS); else reveal();
