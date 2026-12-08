@@ -11822,3 +11822,6 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 .calendar-card .card-menu { z-index: 5; }
 .calendar-card .calendar-card-link:focus-visible { outline: none; }
 .calendar-card:has(.calendar-card-link:focus-visible) { outline: 3px solid var(--focus, #8b6aa6); outline-offset: 2px; }
+/* Uten nederste rad: fremdriften rykker opp mot mottakeren, og kortet får luft under linja. */
+.calendar-card .calendar-card-body { padding-bottom: 18px !important; }
+.calendar-card .progress-label { margin-top: 10px !important; }

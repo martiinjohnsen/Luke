@@ -2446,4 +2446,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v529: «Legg til»-velgeren: det tilfeldige i forhåndsvisningene (puslebilde, memory-stokking via Demo.seed, «Finn forskjellen», reaksjonsfigurer) velges én gang per åpning (session/once i add-picker.tsx). Forhåndsvisninger som ikke er i bevegelse, blir liggende lastet etter første visning (bare whack, tower, punch, ring og rhythm avmonteres utenfor skjermen), og lastes 400 px før de kommer inn, så det ikke lagger når man blar.
 - v530: Tallene i de runde tellesirklene i filterfanene er større og fetere (11,5 px, vekt 650).
 - v531: Kalenderkortene på «Mine kalendere» har ikke lenger nederste rad (Klar/Under arbeid og pilknappen). Hele kortet åpner kalenderen (tittellenken .calendar-card-link strekkes over kortet); menyen med tre prikker og merkene for hilsener/innsendinger ligger over og virker for seg.
+- v532: Kalenderkortene: fremdriften (x av 24 luker og linja) er flyttet opp mot mottakeren (10 px), og kortet har 18 px luft under linja.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).
