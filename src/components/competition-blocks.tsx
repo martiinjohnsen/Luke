@@ -434,8 +434,9 @@ export function GameTimeBar({ limit, left }: { limit: number; left: number }) {
     : <div className="timed-quiz-progress game-time-up" aria-hidden="true"><span /></div>;
 }
 /** Stor, tydelig nedtelling midt på spillbrettet. */
-export function GameCountdown({ value }: { value: number }) {
-  return value > 0 ? <span className="game-countdown" aria-live="polite"><span key={value}>{value}</span></span> : null;
+/** Lik overalt (spill og tidsquiz): 3, 2, 1, ett tall i sekundet. Før 3 (mens rammen vokser) vises ingenting. */
+export function GameCountdown({ value, quiz = false }: { value: number; quiz?: boolean }) {
+  return value > 0 && value <= GAME_LEAD ? <span className={`game-countdown${quiz ? " is-quiz" : ""}`} aria-live="polite"><span key={value}>{value}</span></span> : null;
 }
 const gameStartText: Record<GameBlock, string> = { memory: "Trykk for å starte memory", puzzle: "Trykk for å starte puslespillet", whack: "Trykk for å starte Treff nissen", spot: "Trykk for å starte Finn forskjellen", tower: "Trykk for å starte Tårn", punch: "Trykk for å starte Slå nissen", ring: "Trykk for å starte Trykk", rhythm: "Trykk for å starte Rytme" };
 function useGameClock(limit: number, running: boolean) {
@@ -569,7 +570,9 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
   const score: BlockScore | null = entryScore(entries.state, block) ?? (over ? { points: -scoring.minus, done: true, failed: true } : null);
   /** Nøyaktig tid siden start (til jevn animasjon; klokka over oppdateres bare hvert 50. ms). */
   const elapsedNow = () => startedAt === null ? 0 : Math.max(0, (Date.now() + skew - startedAt) / 1000);
-  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, elapsedNow, retry: () => resend.current?.() };
+  /** Tallet i nedtellingen (3, 2, 1), regnet fra når spillet faktisk vises (4 eller mer = ikke begynt ennå). */
+  const countdown = () => startedAt === null ? 0 : Math.ceil(GAME_LEAD - (Date.now() + skew - startedAt) / 1000);
+  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, elapsedNow, countdown, retry: () => resend.current?.() };
 }
 /** Feilmelding når resultatet ikke kom fram, med «Send på nytt» (samme tid). */
 export function GameFailure({ game }: { game: { failure: string; retry: () => unknown; done?: unknown } }) {
@@ -1300,7 +1303,7 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
                   </button>
                 );
               })}
-              <GameCountdown value={Math.ceil(-elapsed)} />
+              <GameCountdown value={game.countdown()} />
             </div>
             <p className="field-help whack-status"><span>Nisser: <strong>{santas}</strong></span><span>Alver: <strong>{elves}</strong></span></p>
           </>

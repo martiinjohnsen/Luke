@@ -18,6 +18,7 @@ import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
 import { centerCompetition, confirmStart, startDelay } from "@/lib/center-competition";
 import { useDragReorder } from "./drag-reorder";
+import { GameCountdown } from "./competition-blocks";
 import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AudioPlayer, MediaImage } from "./media";
@@ -294,7 +295,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
       </header>
       {running && <progress className="timed-quiz-progress" max={seconds} value={remaining} aria-hidden="true" />}
       <div className={`timed-quiz-questions${preparing ? " is-preparing" : ""}`} inert={preparing || undefined}>
-      {preparing && <span className="quiz-countdown" aria-live="polite"><span key={Math.ceil(-clockNow)}>{Math.ceil(-clockNow)}</span></span>}
+      {preparing && <GameCountdown value={Math.ceil(-clockNow)} quiz />}
       {shown.map(({ index, question }) => (
         <QuestionPlayer
           key={questionKey(day, index, question)}

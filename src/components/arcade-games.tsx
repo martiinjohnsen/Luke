@@ -178,7 +178,8 @@ export function TowerBlock({ door, calendar, readOnly = false, given }: Props) {
   };
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   // Nedtelling før gaven begynner å gli.
-  useEffect(() => { moveStart.current = performance.now() + LEAD * 1000; }, [game.startedAt]);
+  // Gaven begynner å gli etter nedtellingen, som starter når spillet vises (rammen har vokst ferdig).
+  useEffect(() => { moveStart.current = performance.now() + Math.max(0, (game.startedAt ?? 0) - Date.now()) + LEAD * 1000; }, [game.startedAt]);
   useFrame(playing || falling.some((item) => performance.now() - item.born < FALL * 1000));
   const waiting = playing && performance.now() < moveStart.current;
   useGameTouch(playing, board);
@@ -367,7 +368,7 @@ export function PunchBlock({ door, calendar, readOnly = false, given }: Props) {
           </div>
           {bursts.map((burst) => <span key={burst.id} className="punch-burst" style={{ left: `${burst.x}%`, top: `${burst.y}%` }} aria-hidden="true" />)}
           {(game.running || game.done) && <span className="punch-count" aria-live="off">{count}</span>}
-          {game.running && <Countdown value={Math.ceil(-play)} />}
+          {game.running && <Countdown value={game.countdown()} />}
         </div>
         {game.done ? <Result text={`${readOnly ? "Slo" : "Du slo"} nissen ${count} ${count === 1 ? "gang" : "ganger"}`} score={entryScore(game.state, "punch")} />
           : !game.running && <p className="field-help" role="status">Sender …</p>}
@@ -476,7 +477,7 @@ export function RingBlock({ door, calendar, readOnly = false, given }: Props) {
               {t >= 0 && <text x="150" y="162" textAnchor="middle" className="ring-score">{done?.count ?? shown.hits}</text>}
               <Combo value={shown.combo} x={150} y={186} />
             </svg>
-            {game.running && <Countdown value={Math.ceil(-t)} />}
+            {game.running && <Countdown value={game.countdown()} />}
           </div>
         )}
         {game.done ? <Result best={done?.best} text={`${readOnly ? "Traff" : "Du traff"} ${done?.count ?? 0} av ${ringPossible(limit)} mulige`} score={entryScore(game.state, "ring")} />
@@ -560,7 +561,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   /** Lange gaver som holdes inne: hvilken finger, og hvor fingeren er (y på brettet). */
   const holds = useRef(new Map<number, { pointer: number; y: number }>());
   const score = useRef(0), best = useRef(0);
-  const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(LEAD), [shown, setShown] = useState(0);
+  const [holding, setHolding] = useState<number[]>([]), [count, setCount] = useState(0), [shown, setShown] = useState(0);
   const [splashes, setSplashes] = useState<Splash[]>([]), [combo, setCombo] = useState(0);
   const splashId = useRef(0);
   const layer = useRef<SVGGElement>(null), board = useRef<HTMLDivElement>(null);
@@ -593,7 +594,7 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   useLoop(running, () => {
     const t = playTime(), p = rhythmProgress(t, limit);
     layer.current?.setAttribute("transform", `translate(0 ${(p * ROW).toFixed(2)})`);
-    const next = Math.max(0, Math.ceil(-t));
+    const next = game.countdown();
     setCount((value) => value === next ? value : next);
     let released = false;
     notes.forEach((note, index) => {
