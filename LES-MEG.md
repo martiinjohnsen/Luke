@@ -2422,4 +2422,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v505: Rytme-instruksen nevner ikke lenger «feltet»: trykk på gavene før de forsvinner nederst, hold inne de lange til hele gaven er spist (mottaker og redigering).
 - v506: Lukking tilbake i en knapp/luke: knappen får eget tegnelag (will-change) fra lukkingen starter, og kopien fjernes først to bilder etter at den ekte er synlig. Hindrer at luka var borte et øyeblikk i mørk modus (ingen glass = laget ble laget først når spretten startet).
 - v507: v506 tilbakestilt (will-change gjorde at luka ble borte for godt på iPhone i mørk modus). Nå spretter kopien i stedet for den ekte knappen, og kopien fjernes først etter spretten (520 ms), mens den ekte står synlig under.
+- v508: «Svar dag for dag» (eier): under «Kjøp potten» og «Midten» vises hele gruppen til personen med bud/tall, og poengene når runden er avgjort. Ny RPC get_luke_group_for (bare eier/samarbeidspartner), migrasjon 202612080001 er kjørt i produksjon.
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

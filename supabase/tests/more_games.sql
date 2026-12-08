@@ -57,6 +57,20 @@ end $$;
 -- Gruppene: to per gruppe med fire deltakere gir to grupper.
 insert into auth.users(id,email,email_confirmed_at) values('ab000000-0000-4000-8000-000000000005','ng5@example.invalid',now());
 insert into public.luke_members(calendar_id,user_id,joined_at) values('ng-test','ab000000-0000-4000-8000-000000000005','2020-11-01');
+-- Eieren ser gruppen til én deltaker med alle budene og poengene; andre enn eieren får ikke se den.
+set local role authenticated;
+select set_config('request.jwt.claim.sub','ab000000-0000-4000-8000-000000000001',true);
+do $$ declare v jsonb; begin
+  v:=public.get_luke_group_for('ng-test',2,'bid','ab000000-0000-4000-8000-000000000003');
+  assert (v->>'ended')::boolean and jsonb_array_length(v->'members')>=2,'Owner sees the group: '||v::text;
+  assert (select (m->>'value')::integer=50 and (m->>'points')::integer=100 from jsonb_array_elements(v->'members') m where m->>'id'='ab000000-0000-4000-8000-000000000002'),'Owner sees the other bids and points: '||v::text;
+  assert (select (m->>'self')::boolean from jsonb_array_elements(v->'members') m where m->>'id'='ab000000-0000-4000-8000-000000000003'),'The chosen person is marked: '||v::text;
+end $$;
+select set_config('request.jwt.claim.sub','ab000000-0000-4000-8000-000000000002',true);
+do $$ begin
+  begin perform public.get_luke_group_for('ng-test',2,'bid','ab000000-0000-4000-8000-000000000003'); raise exception 'Member saw a group view'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
 do $$ begin
   assert (select count(distinct grp) from public.luke_bid_groups('ng-test',3))=2 and (select count(distinct grp) from public.luke_bid_groups('ng-test',2))=1,'Groups of two, or everyone together';
 end $$;

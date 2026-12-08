@@ -11745,3 +11745,6 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 .settings-card-heading .account-avatar-icon svg.avatar-figure { width: 100%; height: 100%; }
 /* Rytme: man trykker rett på gavene, hvor som helst på brettet (ingen banefelt). */
 .rhythm-touch { position: absolute; inset: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+/* Eieren: gruppen til en deltaker i «Kjøp potten» og «Midten» under svaret. */
+.owner-group { margin-top: 12px; width: 100%; }
+.owner-group li.is-self > span { font-weight: 700; }

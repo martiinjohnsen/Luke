@@ -727,7 +727,7 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen
       return out;
     };
     const pickers = { ...(door.number ? { number: pick("number", "number") } : {}), ...(door.collect ? { collect: pick("collect", "box") } : {}), ...(door.either ? { either: pick("either", "choice") } : {}) };
-    return { ...state, pickers, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps") }, ...(either ? { either } : {}),
+    return { ...state, subject: p.id, pickers, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps") }, ...(either ? { either } : {}),
       ...(door.number ? { numbers: count("number", "number") } : {}), ...(door.collect ? { boxes: count("collect", "box") } : {}) };
   };
   const personStatus = (p: Participant) => dayStatus(item, personScores(p), p.summary.days.find((entry) => entry.day === day)?.answered ?? 0);

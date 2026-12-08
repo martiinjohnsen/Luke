@@ -8,6 +8,7 @@ import { relativePoints } from "@/lib/scoring";
 import { EXAMPLE_NAMES, exampleRandom } from "@/lib/examples";
 import { authMessage, rpcForUser } from "@/lib/cloud/client";
 import { askConfirm } from "@/lib/confirm";
+import { useAccount } from "./account-provider";
 import { centerCompetition, confirmStart } from "@/lib/center-competition";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
@@ -700,6 +701,43 @@ export function RhythmBlock({ door, calendar, readOnly = false, given }: Props) 
   );
 }
 
+/* ---------------- Eieren: gruppen til én deltaker (Kjøp potten og Midten) ---------------- */
+type GroupMember = { id: string; name: string; avatar?: Avatar | null; self: boolean; value?: number | null; points?: number | null };
+type GroupView = { ended: boolean; all?: boolean; members: GroupMember[] };
+/** I «Svar dag for dag»: alle i gruppen til personen, med bud/tall og poeng når runden er avgjort. */
+function OwnerGroup({ calendar, day, block, subject, unit }: { calendar: AdventCalendar; day: number; block: "bid" | "middle"; subject: string; unit: string }) {
+  const { user } = useAccount();
+  const [view, setView] = useState<GroupView | null>(null), [error, setError] = useState("");
+  // Eksempeldeltakere (forhåndsvisning) finnes ikke på tjeneren.
+  const real = /^[0-9a-f-]{36}$/.test(subject);
+  useEffect(() => {
+    if (!user || !real) return;
+    let alive = true;
+    void rpcForUser(user.id, "get_luke_group_for", { p_calendar_id: calendar.id, p_day: day, p_block: block, p_user: subject }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) setError(authMessage(error)); else { setError(""); setView(data as GroupView); }
+    });
+    return () => { alive = false; };
+  }, [user?.id, real, calendar.id, day, block, subject]);
+  if (error) return <p className="form-error" role="alert">{error}</p>;
+  if (!view || view.members.length < 2) return null;
+  const values = view.members.map((member) => member.value).filter((value): value is number => typeof value === "number");
+  const lo = values.length ? Math.min(...values) : null, hi = values.length ? Math.max(...values) : null;
+  const won = (member: GroupMember) => typeof member.value === "number" && (block === "bid" ? member.value === hi : member.value !== lo && member.value !== hi);
+  return (
+    <div className="bid-opponents owner-group">
+      <span className="bid-label">{view.all ? "Alle" : "Gruppen"}{view.ended ? "" : " (ikke avgjort ennå)"}</span>
+      <ul>{view.members.map((member) => (
+        <li key={member.id} className={`${member.self ? "is-self" : ""}${view.ended && won(member) ? " is-winner" : ""}`}>
+          <AvatarFigure className="leaderboard-avatar" value={member.avatar ?? null} seed={member.name} />
+          <span>{member.name}</span>
+          <strong>{typeof member.value === "number" ? `${member.value}${unit}` : "–"}{view.ended && typeof member.points === "number" ? ` · ${member.points > 0 ? "+" : ""}${member.points} p` : ""}</strong>
+        </li>
+      ))}</ul>
+    </div>
+  );
+}
+
 /* ---------------- Kjøp potten ---------------- */
 type BidMember = { id: string; name: string; avatar?: Avatar | null; self: boolean; done: boolean; bid?: number | null };
 type BidView = { pot: number; available: number; bid?: number | null; ended: boolean; all?: boolean; members: BidMember[]; points?: number };
@@ -752,7 +790,8 @@ export function BidBlock({ door, calendar, readOnly = false, given }: Props) {
   const result = !!view?.ended && hasBid;
   if (readOnly) return (
     <Section readOnly block="bid" title="Kjøp potten">
-      <div className="timed-quiz timed-quiz-idle"><strong>Kjøp potten</strong><p>{mine === null ? "Bød ikke." : `Bød ${mine} poeng.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "bid")} />}</div>
+      <div className="timed-quiz timed-quiz-idle"><strong>Kjøp potten</strong><p>{mine === null ? "Bød ikke." : `Bød ${mine} poeng.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "bid")} />}
+        {given?.subject && <OwnerGroup calendar={calendar} day={door.day} block="bid" subject={given.subject} unit=" p" />}</div>
     </Section>
   );
   if (!open && !hasBid) return (
@@ -864,7 +903,8 @@ export function MiddleBlock({ door, calendar, readOnly = false, given }: Props) 
   const result = !!view?.ended && hasPick;
   if (readOnly) return (
     <Section readOnly block="middle" title="Midten">
-      <div className="timed-quiz timed-quiz-idle"><strong>Midten</strong><p>{mine === null ? "Valgte ikke." : `Valgte ${mine}.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "middle")} />}</div>
+      <div className="timed-quiz timed-quiz-idle"><strong>Midten</strong><p>{mine === null ? "Valgte ikke." : `Valgte ${mine}.`}</p>{mine !== null && <ScoreLine score={entryScore(entries.state, "middle")} />}
+        {given?.subject && <OwnerGroup calendar={calendar} day={door.day} block="middle" subject={given.subject} unit="" />}</div>
     </Section>
   );
   if (!open && !hasPick) return (
