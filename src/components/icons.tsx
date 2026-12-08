@@ -10,7 +10,6 @@ export type IconName =
   | "coins"
   | "bolt"
   | "user"
-  | "users"
   | "home"
   | "calendar"
   | "sparkles"
@@ -75,13 +74,13 @@ export type IconName =
 const paths: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></>,
   monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
+  // Samme figur som hver av de to i «pair»: hodet står fritt over skuldrene (før gikk hodet ned i kroppen).
   user: (
     <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
+      <circle cx="12" cy="7.5" r="3.6" />
+      <path d="M5 20.5c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5" />
     </>
   ),
-  users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20v-1.5a6.5 6.5 0 0 1 13 0V20" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.2a6.5 6.5 0 0 1 3.5 5.3V20" /></>,
   home: (
     <>
       <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />

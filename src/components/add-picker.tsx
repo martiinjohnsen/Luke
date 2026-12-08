@@ -290,7 +290,7 @@ function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { i
         {visible ? <Preview kind={item.kind} calendar={calendar} day={day} /> : <span className="add-preview-placeholder"><Icon name={item.icon} size={34} /></span>}
       </div>
       <div className="add-card-body">
-        <h4><span className="add-card-icon"><Icon name={item.icon} size={20} /></span><span className="add-card-name">{item.name}</span>{item.left !== undefined && <span className="add-block-count">{item.left}</span>}{players !== undefined && <span className="add-card-players" title={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`} aria-label={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`}><Icon name={players > 1 ? "users" : "user"} size={17} />{players}+</span>}</h4>
+        <h4><span className="add-card-icon"><Icon name={item.icon} size={20} /></span><span className="add-card-name">{item.name}</span>{item.left !== undefined && <span className="add-block-count">{item.left}</span>}{players !== undefined && <span className="add-card-players" title={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`} aria-label={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`}><Icon name={players > 1 ? "pair" : "user"} size={17} />{players}+</span>}</h4>
         <p>{addDescriptions[item.kind]}</p>
       </div>
       <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={onAdd}>
