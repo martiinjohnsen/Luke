@@ -11815,3 +11815,10 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 .number-choice > span { font-variant-numeric: lining-nums tabular-nums; }
 /* «Legg til»-velgeren: forhåndsvisningen av noe som allerede er lagt til, vises i full styrke (knappen sier «Lagt til»). */
 .add-card.is-disabled .add-preview { opacity: 1; }
+/* Kalenderkortet: hele kortet åpner kalenderen (lenken i tittelen strekkes over kortet). Menyen (tre prikker) og merkene for hilsener og innsendinger ligger over og virker for seg. */
+.calendar-card { position: relative; cursor: pointer; }
+.calendar-card-link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.calendar-card .card-title-side :is(a, button) { position: relative; z-index: 2; }
+.calendar-card .card-menu { z-index: 5; }
+.calendar-card .calendar-card-link:focus-visible { outline: none; }
+.calendar-card:has(.calendar-card-link:focus-visible) { outline: 3px solid var(--focus, #8b6aa6); outline-offset: 2px; }

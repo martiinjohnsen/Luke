@@ -29,7 +29,8 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
         <Link
           href={destination}
           className={`calendar-cover theme-${calendar.theme}`}
-          aria-label={`Åpne ${calendar.title}`}
+          tabIndex={-1}
+          aria-hidden="true"
         >
           <Artwork theme={calendar.theme} scene={calendar.scene} fit="cover" />
           <span className="cover-stamp">DESEMBER {calendar.year}</span>
@@ -79,7 +80,8 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
       <div className="calendar-card-body">
         <div className="card-title-row">
           <h3>
-            <Link href={destination}>{calendar.title}</Link>
+            {/* Lenken dekker hele kortet (.calendar-card-link::after), så man kan trykke hvor som helst for å åpne. */}
+            <Link href={destination} className="calendar-card-link" aria-label={`${received ? "Åpne" : "Rediger"} ${calendar.title}`}>{calendar.title}</Link>
           </h3>
           <span className="card-title-side">
             {!received && calendar.access !== "collaborator" && <CompetitionBadge calendarId={calendar.id}/>}
@@ -115,25 +117,6 @@ export function CalendarCard({ calendar }: { calendar: AdventCalendar }) {
           value={count}
           aria-label={`${count} av 24 luker ${received && calendar.remote ? "åpnet" : "fylt"}`}
         />
-        <div className="card-bottom">
-          <span>
-            <span className={count === 24 ? "tiny-dot complete" : "tiny-dot"} />
-            {received
-              ? "Åpne kalenderen"
-              : calendar.demo
-                ? "Eksempel"
-                : count === 24
-                  ? "Klar"
-                  : "Under arbeid"}
-          </span>
-          <Link
-            href={destination}
-            className="button secondary card-edit"
-            aria-label={`${received ? "Åpne" : "Rediger"} ${calendar.title}`}
-          >
-            <Icon name="arrow" size={22} />
-          </Link>
-        </div>
       </div>
       {confirmDelete && (
         <CalendarDeleteDialog calendar={calendar} onClose={() => setConfirmDelete(false)} />
