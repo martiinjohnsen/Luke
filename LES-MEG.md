@@ -2429,4 +2429,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v512: Trykk: tallet i midten er antall treff, uten «p» bak.
 - v513: «Spill igjen» fjernet fra åpningseffekter (trykk på effekten igjen). Lukking inn i en knapp: flytter knappen seg underveis (blaing/visningsbytte), tones alt bort i stedet for at kopien blir hengende; fra kalenderoversikten til en luke/premie (leaveQuietly) og når en luke åpnes samtidig, tones vinduet bare bort. Konkurransestart: rammen vokser fra startknappens høyde til spillets (ResizeObserver etter bekreftelsen), spillet tones inn mot slutten, og man dras dit når rammen er ferdig.
 - v514: Startboksene viser bare et merke i midten når konkurransen har tid. «Kjøp potten» og «Midten» viste poengene der (står allerede i «Maks … p»), fjernet.
+- v515: Luke-åpning uten knapp å fly fra (f.eks. fra konkurranse- eller kalenderoversikten): innsiden får lukas runding ganget med forstørrelsen (var 13 px på en stor luke, så hjørnene ble spisse når den åpnet seg).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

@@ -74,7 +74,10 @@ export function playDoorOpening({
   }
   front.classList.add("luke-front");
   cell.appendChild(front);
-  if (source && rect) inside.style.borderRadius = `${parseFloat(getComputedStyle(source).borderRadius) * scale}px`;
+  // Innsiden får samme runding som luka (som tegnes forstørret). Uten knappen å fly fra (f.eks. åpnet fra en oversikt)
+  // brukes lukas egen runding, ellers ble innsiden spiss når luka åpnet seg.
+  const radius = parseFloat(getComputedStyle(source && rect ? source : front).borderRadius) || 13;
+  inside.style.borderRadius = `${radius * scale}px`;
   const dx = box.left + box.width / 2 - width / 2, dy = box.top + box.height / 2 - height / 2;
   const animations: Animation[] = [
     // 1) Dras inn til midten og blir stor (med en liten løft-sprett på slutten).
