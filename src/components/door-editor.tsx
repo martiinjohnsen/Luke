@@ -66,8 +66,6 @@ import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 import { clearLocalCompetitions } from "./competition-blocks";
 import { AddPicker, type AddItem } from "./add-picker";
-/** Brukeren som foreløpig får den nye «Legg til»-velgeren (Martin, for å teste før alle får den). */
-const ADD_PICKER_USER = "878713fe-3473-4efd-bdc3-f0a4d58c97e7";
 /** Forhåndsvisning av én luke i redigeringen har sitt eget, midlertidige lager (ikke kalenderens forhåndsvisning). */
 const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
@@ -170,14 +168,10 @@ export function DoorEditor({
     stackAnchor = useRef<HTMLDivElement>(null);
   const [errorBlock,setErrorBlock]=useState<string|null>(null);
   const prizeAnchor = useRef<HTMLDivElement>(null);
-  const [competitionQuery, setCompetitionQuery] = useState("");
-  /** Den nye «Legg til»-velgeren (kort med forhåndsvisning). Foreløpig bare for Martin, så han kan teste den først. */
-  const newAddMenu = user?.id === ADD_PICKER_USER;
   const [picker, setPicker] = useState<"content" | "competition" | null>(null);
   const [pickerOrigin, setPickerOrigin] = useState<Element | null>(null);
   /** Lagkamp og premie kan skjules (bare mens luka er åpen i redigeringen). */
   const [folded, setFolded] = useState({ teams: false, prize: false });
-  const matchesCompetition = (name: string) => { const query = competitionQuery.trim().toLocaleLowerCase("nb"); return !query || name.toLocaleLowerCase("nb").split(/[\s,]+/).some((word) => word.startsWith(query)) || name.toLocaleLowerCase("nb").includes(query); };
   /** Endrer luka eller premien. */
   function update(target: Target, visit: (door: Door) => Door) {
     setDraft((previous) => target === "door" ? visit(previous) : previous.prize ? { ...previous, prize: { ...previous.prize, door: visit(previous.prize.door) } } : previous);
@@ -1064,49 +1058,11 @@ export function DoorEditor({
               labelFor={(block) => blockKind(block)==="number" ? "Velg et tall" : blockKind(block)==="quiz" ? (isWordPuzzle(rootDraft,block) ? "Ordgåte" : {quiz:"Quiz",timed:"Quiz",sentence:"Setningsgåte"}[quizBlockType(rootDraft,block)]) : blockNames[blockKind(block)]}
             />
           </div>
-          {newAddMenu ? (
-            <div className="add-content-menu add-actions">
-              <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("content"); }}><Icon name="plus" size={18} />Legg til ting</button>
-              <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("competition"); }}><Icon name="trophy" size={18} />Legg til konkurranse</button>
-              <div className="add-actions-extras">{extras}</div>
-            </div>
-          ) : (
-          <div className="add-content-menu">
-            <div className="add-content-group">
-              <h3>Legg til ting</h3>
-              <div>
-                {contentBlocks.map((block) => (
-                  <button
-                    key={block}
-                    type="button"
-                    className="button secondary small-button"
-                    disabled={remainingBlocks(draft,block)===0}
-                    onClick={() => add(block)}
-                  >
-                    <Icon name={blockIcons[block]} size={16} />
-                    {blockNames[block]} {blockLimit(block)>1 && <span className="add-block-count">{remainingBlocks(draft,block)}</span>}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="add-content-group add-competitions">
-              <h3>Legg til konkurranser</h3>
-              <input type="search" className="competition-search" placeholder="Søk etter konkurranse" aria-label="Søk etter konkurranse" value={competitionQuery} onChange={event=>setCompetitionQuery(event.target.value)}/>
-              {extras}
-              <div>
-                {matchesCompetition("Quiz") && <button type="button" className="button secondary small-button" disabled={!canAddQuiz("quiz")} onClick={() => addQuiz("quiz")}><Icon name="quiz" size={16} />Quiz</button>}
-                {matchesCompetition("Setningsgåte ordgåte") && <button type="button" className="button secondary small-button" disabled={!canAddQuiz("sentence")} onClick={() => addQuiz("sentence")}><Icon name="words" size={16} />Setningsgåte</button>}
-                {entryKinds.filter(block=>matchesCompetition(blockNames[block])).map(block=>(
-                  <button key={block} type="button" className="button secondary small-button" disabled={remainingBlocks(draft,block)===0} onClick={() => add(block)}><Icon name={blockIcons[block]} size={16} />{blockNames[block]}</button>
-                ))}
-                {!matchesCompetition("Quiz") && !matchesCompetition("Setningsgåte ordgåte") && !entryKinds.some(block=>matchesCompetition(blockNames[block])) && <p className="field-help">Ingen konkurranser heter «{competitionQuery.trim()}».</p>}
-              </div>
-            </div>
-            {contentBlocks.every(block=>remainingBlocks(draft,block)===0) && !canAddQuiz("quiz") && !canAddQuiz("sentence") && entryKinds.every(block=>remainingBlocks(draft,block)===0) && (
-              <p className="field-help">Alle innholdstypene er lagt til.</p>
-            )}
+          <div className="add-content-menu add-actions">
+            <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("content"); }}><Icon name="plus" size={18} />Legg til ting</button>
+            <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("competition"); }}><Icon name="trophy" size={18} />Legg til konkurranse</button>
+            <div className="add-actions-extras">{extras}</div>
           </div>
-          )}
           <OpeningEffectPicker
             value={draft.effect ?? "none"}
             onChange={(effect) => {
