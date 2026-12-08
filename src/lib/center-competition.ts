@@ -53,7 +53,10 @@ function place(box: HTMLElement, smooth: boolean, recheck = false) {
   const view = page ? window.innerHeight : scroll.clientHeight;
   const margin = page ? 72 : 10;
   fitBoards(box, view, margin);
-  const rect = frameOf(box);
+  const measured = frameOf(box);
+  // Rammen vokser nå: regn med høyden den får, så man dras dit mens den vokser (ikke etterpå).
+  const extra = growing && growing.box === box && growing.frame.isConnected ? growing.to - growing.frame.getBoundingClientRect().height : 0;
+  const rect = { top: measured.top, bottom: measured.bottom + extra, height: measured.height + extra };
   const top = page ? 0 : scroll.getBoundingClientRect().top;
   const fits = rect.height + margin * 2 <= view;
   // Senere sjekker: flytt bare hvis noe er utenfor (lite vindu) eller toppen ikke står øverst (stort vindu).
@@ -72,8 +75,7 @@ function place(box: HTMLElement, smooth: boolean, recheck = false) {
 export function centerCompetition(element: Element | null) {
   if (!element) return;
   const box = (element.closest(".competition-block") ?? element.closest(".door-quiz-player") ?? element) as HTMLElement;
-  // Vokser rammen nettopp ut (se grow under), dras man til konkurransen når den har fått full størrelse.
-  const timers = [setTimeout(() => place(box, true), Date.now() - armedAt < 2000 ? 460 : 80)];
+  const timers = [setTimeout(() => place(box, true), 80)];
   // Blar man selv (f.eks. ved siden av konkurransen), stoppes de senere sjekkene, så man ikke dras tilbake.
   const stop = () => { timers.forEach(clearTimeout); window.removeEventListener("touchstart", stop); window.removeEventListener("wheel", stop); };
   setTimeout(() => { window.addEventListener("touchstart", stop, { passive: true }); window.addEventListener("wheel", stop, { passive: true }); }, 60);
@@ -251,11 +253,14 @@ function armGrow() {
   observer.observe(start.box);
   setTimeout(() => observer.disconnect(), 4000);
 }
+let growing: { box: HTMLElement; frame: HTMLElement; to: number } | null = null;
 function grow(box: HTMLElement, from: number) {
-  const frame = box.querySelector<HTMLElement>(".timed-quiz");
+  // Rammen rundt spillet; konkurranser uten (f.eks. Del eller stjel) har innholdet rett under overskriften.
+  const frame = box.querySelector<HTMLElement>(".timed-quiz")
+    ?? ([...box.children].find((child) => child instanceof HTMLElement && !child.classList.contains("competition-heading")) as HTMLElement | undefined);
   if (!frame) return;
   const to = frame.offsetHeight;
-  if (to - from < 12) return;
+  if (Math.abs(to - from) < 12) return;
   const duration = 380;
   const saved = { overflow: frame.style.overflow, boxSizing: frame.style.boxSizing };
   frame.style.overflow = "hidden";
@@ -264,6 +269,10 @@ function grow(box: HTMLElement, from: number) {
   for (const child of Array.from(frame.children)) {
     child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: duration + 160, easing: "ease-out" });
   }
-  const clear = () => { frame.style.overflow = saved.overflow; frame.style.boxSizing = saved.boxSizing; };
+  const current = { box, frame, to };
+  growing = current;
+  // Man dras til konkurransen samtidig som rammen vokser.
+  place(box, true);
+  const clear = () => { frame.style.overflow = saved.overflow; frame.style.boxSizing = saved.boxSizing; if (growing === current) growing = null; };
   animation.finished.then(clear, clear);
 }
