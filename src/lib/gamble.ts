@@ -14,7 +14,8 @@ export function shellEnd(ball: number, swaps: readonly (readonly [number, number
 export function localGamble(block: GambleKind, game: GambleGame | null, action: GambleAction, pick?: number, random = Math.random): { game: GambleGame | null; outcome: GambleOutcome | null } {
   if (action === "state") return { game, outcome: null };
   // Koppelek: gullklumpens startplass bestemmes når runden er klar (vises før man spiller), byttene når man spiller.
-  const fresh = (round: number): GambleGame => ({ round, status: "playing", ball: block === "shell" ? Math.floor(random() * 3) : null, swaps: null });
+  // Neste runde starter gullklumpen der den lå etter forrige runde.
+  const fresh = (round: number, at?: number): GambleGame => ({ round, status: "playing", ball: block === "shell" ? at ?? Math.floor(random() * 3) : null, swaps: null });
   if (action === "start") return { game: game ?? fresh(0), outcome: null };
   if (!game || game.status !== "playing") throw new Error("Spillet er ferdig.");
   if (action === "stop") return { game: { ...game, status: "stopped", ball: null, swaps: null }, outcome: null };
@@ -29,6 +30,6 @@ export function localGamble(block: GambleKind, game: GambleGame | null, action: 
   else { const at = shellEnd(game.ball ?? 0, game.swaps ?? []); outcome = { win: pick === at, at }; }
   const round = game.round + (outcome.win ? 1 : 0);
   const status = !outcome.win ? "lost" : round >= GAMBLE_ROUNDS ? "won" : "playing";
-  return { game: status === "playing" ? fresh(round) : { round, status, ball: null, swaps: null }, outcome };
+  return { game: status === "playing" ? fresh(round, outcome.at) : { round, status, ball: null, swaps: null }, outcome };
 }
 

@@ -10815,7 +10815,8 @@ form > .quiz-block-score:last-child { margin-top: 14px; }
 .shell-cup-main { fill: var(--theme-color, var(--primary)); }
 .shell-cup-rim { fill: color-mix(in srgb, var(--theme-color, var(--primary)) 80%, #000); }
 .shell-cup.is-lifted .shell-cup-body { transform: translateY(-48%); }
-.shell-table.is-pick .shell-cup:hover .shell-cup-body { transform: translateY(-5%); }
+/* Bare med mus: på mobil blir «hover» hengende der man trykket sist, og en kopp kunne løfte seg når byttingen var ferdig. */
+@media (hover: hover) { .shell-table.is-pick .shell-cup:hover .shell-cup-body { transform: translateY(-5%); } }
 .shell-nugget { display: grid; justify-items: center; bottom: 5%; opacity: 0; visibility: hidden; transition: none; pointer-events: none; }
 .shell-nugget svg { width: 42%; height: auto; }
 .shell-nugget.is-shown { opacity: 1; visibility: visible; transition: opacity .2s ease; }

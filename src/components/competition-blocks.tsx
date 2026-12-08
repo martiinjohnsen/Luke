@@ -1560,7 +1560,8 @@ function ShellRound({ round, ball, swaps, active, resumed, onPick, onDone }: { r
         if (!element) return Promise.resolve();
         const animation = element.animate(frames[cup], { duration: total, easing: "linear", fill: "forwards" });
         animations.push(animation);
-        return animation.finished.then(() => { element.style.transform = cupAt(at[cup]); animation.cancel(); }, () => {});
+        // Animasjonen blir stående på sluttplassen (ikke avbrutt), så koppene står helt i ro etterpå.
+        return animation.finished.then(() => { element.style.transform = cupAt(at[cup]); }, () => {});
       }));
       if (!alive) return;
       slotOf.current = at;

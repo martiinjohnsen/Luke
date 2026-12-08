@@ -40,6 +40,7 @@ do $$ declare ok boolean:=false; r jsonb; pos integer; step jsonb; n integer:=0;
     assert (r->'outcome'->>'win')::boolean and (r->'outcome'->>'at')::integer=pos,'Right cup wins';
     n:=n+1;
     exit when r->'game'->>'status'<>'playing';
+    assert (r->'game'->>'ball')::integer=pos,'The next round starts where the nugget ended';
   end loop;
   assert n=5 and r->'game'->>'status'='won','Five rounds to win';
   assert (r->'state'->'scores'->'shell'->>'points')::integer=100,'All five rounds give max';
