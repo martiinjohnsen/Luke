@@ -11825,3 +11825,5 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 /* Uten nederste rad: fremdriften rykker opp mot mottakeren, og kortet får luft under linja. */
 .calendar-card .calendar-card-body { padding-bottom: 18px !important; }
 .calendar-card .progress-label { margin-top: 10px !important; }
+/* Effektlag i øverste lag (motion.ts, vinduer oppå vinduer): ingen egen bakgrunn/uskarphet bak dem (ga en uklar ramme når vinduet lukket seg). */
+[data-motion-ghost]::backdrop { display: none !important; background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

@@ -2447,4 +2447,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v530: Tallene i de runde tellesirklene i filterfanene er større og fetere (11,5 px, vekt 650).
 - v531: Kalenderkortene på «Mine kalendere» har ikke lenger nederste rad (Klar/Under arbeid og pilknappen). Hele kortet åpner kalenderen (tittellenken .calendar-card-link strekkes over kortet); menyen med tre prikker og merkene for hilsener/innsendinger ligger over og virker for seg.
 - v532: Kalenderkortene: fremdriften (x av 24 luker og linja) er flyttet opp mot mottakeren (10 px), og kortet har 18 px luft under linja.
+- v533: Vinduer åpnes og lukkes uten å gå litt for langt først (ingen 1,015/1,02-overshoot i motion.ts). Den ekte knappen er skjult mens kopien spretter etter lukking, så knappen ikke ser lysere ut en stund. Effektlag i øverste lag har ingen ::backdrop (ga uklar ramme når «Legg til»-velgeren lukket seg).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

@@ -203,7 +203,6 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       dialog.animate([
         { ...place(shift, enter === "zoom" ? 0.55 : 0.9), transformOrigin: "50% 50%", opacity: 0 },
         { opacity: 1, offset: 0.35 },
-        { ...place(shift, 1.015), transformOrigin: "50% 50%", offset: 0.75 },
         { ...place(shift, 1), transformOrigin: "50% 50%", opacity: 1 },
       ], { duration, easing: MORPH_EASE });
       for (const child of Array.from(dialog.children)) {
@@ -248,13 +247,12 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
       plate.remove();
       for (const name of ["background-color", "backdrop-filter", "-webkit-backdrop-filter", "box-shadow"]) dialog.style.removeProperty(name);
     };
-    const over = scaled(rect, 1.02);
+    // Rett ut til vinduets størrelse (ikke litt for langt og tilbake: det så ut som en skygge som tøt ut).
     const box = (b: Box, radius: number) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${radius}px` });
     plate.animate([
       box(source, buttonRadius),
-      { ...box(over, look.radius), offset: 0.8 },
       box(rect, look.radius),
-    ], { duration, easing: CLOSE_EASE, fill: "forwards" }).finished.then(settle, settle);
+    ], { duration, easing: EASE_OUT, fill: "forwards" }).finished.then(settle, settle);
     setTimeout(settle, duration + 200);
     dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1, offset: 0.95 }, { opacity: 1 }], { duration, easing: "linear" });
     // Rammen ligger over vinduet når den er i øverste lag: den tones bort mens vinduet tones inn (samme farge).
@@ -342,7 +340,11 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // Den ekte knappen (eller luka) er skjult nøyaktig like lenge som lukkingen varer, så den er tilbake i det vinduet
     // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
     const closeDuration = target ? 370 : EXIT_MS;
-    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
+    // Kopien spretter etter landingen; den ekte knappen er skjult like lenge, så de to glasslagene aldri ligger oppå
+    // hverandre (det gjorde knappen lysere en stund etter lukkingen).
+    const bounce = !!(copy && hidden && !hidden.closest("[data-no-bump]"));
+    const BOUNCE_MS = 500;
+    const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration + (bounce ? BOUNCE_MS : 0) });
     // Knappen som var borte mens vinduet var åpent, er tilbake (skjult av animasjonen over til vinduet har landet i den).
     if (!mark.swap) bringBack(gone);
     let finished = false, bounced = false;
@@ -352,13 +354,17 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
       frame.remove();
       // Kopien (som spretter) blir liggende til spretten er over. Den ekte knappen er da allerede synlig og tegnet
       // under den, så den aldri er borte et øyeblikk (iPhone i mørk modus kunne vise en tom plass rett etter lukkingen).
-      if (copy) { if (bounced) setTimeout(() => copy.remove(), 520); else copy.remove(); }
-      hide?.cancel();
-      // Sikring (Safari på iPhone kunne la luka bli stående usynlig): alle skjulinger på knappen avsluttes.
-      if (hidden) for (const animation of hidden.getAnimations()) {
-        const frames = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
-        if (frames.length && frames.every((frame) => frame.opacity === "0" || frame.opacity === 0)) animation.cancel();
-      }
+      // Den ekte knappen kommer tilbake i samme øyeblikk som kopien fjernes (etter spretten).
+      const reveal = () => {
+        copy?.remove();
+        hide?.cancel();
+        // Sikring (Safari på iPhone kunne la luka bli stående usynlig): alle skjulinger på knappen avsluttes.
+        if (hidden) for (const animation of hidden.getAnimations()) {
+          const frames = (animation.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+          if (frames.length && frames.every((frame) => frame.opacity === "0" || frame.opacity === 0)) animation.cancel();
+        }
+      };
+      if (copy && bounced) setTimeout(reveal, BOUNCE_MS); else reveal();
     };
     // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
     setTimeout(done, EXIT_MS + 500);
@@ -404,11 +410,10 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         // Øverste lag i riktig rekkefølge: platen, så innholdet, så kopien av knappen øverst.
         if (onTop) { lift(plate); for (const node of [ghost, copy]) { if (!node?.hasAttribute("popover")) continue; try { node.hidePopover(); node.showPopover(); } catch { /* Uendret lag. */ } } }
         const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
-        const inner = target, over = scaled(rect, 1.02);
+        const inner = target;
         const box = (b: Box, radius: number) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${radius}px` });
         animation = plate.animate([
           box(rect, look.radius),
-          { ...box(over, look.radius), offset: 0.2 },
           box(inner, buttonRadius),
         ], { duration, easing: CLOSE_EASE, fill: "forwards" });
         // Platen tones bort helt på slutten mens knappen tones inn (glassknapper og luker er delvis gjennomsiktige).
