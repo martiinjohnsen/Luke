@@ -2439,4 +2439,5 @@ på `door.<konkurranse>`, og typen heter `AuthorNote`.
 - v522: Søkefeltet i «Legg til»-velgeren fyller bredden (list-tools flex: 1). Testet i Chrome (PC og 500 px): alle kort, quiz-svar uten omlasting, puslespill med avatar, Lagkamp/Premie-rammer.
 - v523: «Legg til»-velgeren gjelder nå alle brukere. Den gamle menyen (knapperader og konkurransesøk) er fjernet fra door-editor.tsx.
 - v524: Tallene i filterfanene (forsiden og valgt fane) har lilla sirkel i mørk modus (dark-tweaks.css). Bunnmenyen og topplinjene beholder uskarpheten mens noe foldes ut (motion-busy unntar dem i globals.css).
+- v525: Knappen et vindu åpnes fra, er borte (data-motion-away, plassen beholdes) så lenge vinduet er åpent, og vinduet lukkes inn i den igjen (motion.ts). Vinduer oppå andre vinduer (f.eks. «Legg til ting» i lukeredigeringen) animeres nå også ut av knappen: rammen legges i øverste lag med popover. Tallsirklene i filterfanene er alltid runde (22 px).
 - 6. des. (data): «Slå nissen» i luke 6 nullstilt for Henki, Sigurd og Fabian (flere fingre); Minas quizstart slettet (tregt nett).

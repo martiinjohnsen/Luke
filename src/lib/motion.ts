@@ -151,16 +151,49 @@ export type DialogEnter = "origin" | "zoom";
 /** Et annet vindu er allerede åpent (f.eks. «Start oppgaven?» inne i en luke): da vises og fjernes vinduet uten animasjon. */
 const stacked = (dialog: HTMLDialogElement) => Array.from(document.querySelectorAll("dialog.dialog[open]")).some((other) => other !== dialog && !other.hasAttribute("data-motion-ghost"));
 
+/**
+ * Knappen et vindu kom ut av, er borte fra siden så lenge vinduet er åpent (knappen «blir» vinduet), og kommer
+ * tilbake når vinduet lukkes inn i den igjen. Den beholder plassen sin, så ingenting flytter seg.
+ */
+const away = new WeakMap<HTMLDialogElement, Element>();
+/** Knappen til et vindu som byttes ut med neste steg: det nye vinduet overtar den. */
+let handoff: Element | null = null;
+function sendAway(dialog: HTMLDialogElement, button: Element) {
+  button.setAttribute("data-motion-away", "");
+  away.set(dialog, button);
+}
+function bringBack(button: Element | null | undefined) {
+  if (button && button !== handoff) button.removeAttribute("data-motion-away");
+}
+/**
+ * Legger et effektlag i nettleserens øverste lag (over vinduer som allerede er åpne). Brukes når et vindu åpnes eller
+ * lukkes oppå et annet vindu: ellers havner rammen bak det første vinduet og synes ikke.
+ */
+function lift(element: HTMLElement) {
+  if (typeof element.showPopover !== "function") return;
+  element.style.cssText += ";right:auto;bottom:auto;max-width:none;max-height:none;overflow:visible;padding:0";
+  element.setAttribute("popover", "manual");
+  try { element.showPopover(); } catch { /* Vises i vanlig lag. */ }
+}
+
 export function openDialog(dialog: HTMLDialogElement, from: Element | null, enter: DialogEnter = "origin") {
   if (reducedMotion()) return;
   dialog.style.animation = "none";
-  if (stacked(dialog)) { dialog.dataset.motionStacked = ""; return; }
-  if (swapping()) { swapAt = 0; return; }
+  // Neste steg i samme vindu: knappen fra forrige steg er fortsatt borte, og hører nå til dette vinduet.
+  const inherited = handoff;
+  handoff = null;
+  const claim = () => { if (inherited?.isConnected) away.set(dialog, inherited); else bringBack(inherited); };
+  // Oppå et annet vindu: animeres bare når det kommer ut av en synlig knapp (f.eks. «Legg til ting» i lukeredigeringen).
+  const onTop = stacked(dialog);
+  if (onTop && (enter !== "origin" || !visibleRect(from) || typeof dialog.showPopover !== "function")) { bringBack(inherited); dialog.dataset.motionStacked = ""; return; }
+  if (swapping()) { swapAt = 0; claim(); return; }
   if (closing?.swap && performance.now() - closing.at < 250) {
+    claim();
     // Neste steg i samme vindu: det gamle tones ut, det nye tones inn på samme sted.
     dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: EASE_OUT });
     return;
   }
+  bringBack(inherited);
   const rect = dialog.getBoundingClientRect();
   const source = enter === "origin" ? visibleRect(from) : null;
   try {
@@ -199,8 +232,10 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     plate.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:2147483000;box-sizing:border-box;background:${look.background};`
       + `border:${style.borderTopWidth} ${style.borderTopStyle} ${style.borderTopColor};`
       + `left:${source.left}px;top:${source.top}px;width:${source.width}px;height:${source.height}px;border-radius:${buttonRadius}px`;
-    document.body.append(shade, plate);
-    dialog.classList.add("motion-opening");
+    // Oppå et annet vindu står vinduets egen bakgrunn som den er, og rammen legges i øverste lag (over begge vinduene).
+    if (onTop) document.body.append(plate); else document.body.append(shade, plate);
+    if (onTop) lift(plate);
+    else dialog.classList.add("motion-opening");
     // Vinduet er tett (ingen glass) og skjult til rammen er nesten full; så tones det inn oppå rammen (samme farge,
     // så bare innholdet synes å komme fram).
     dialog.style.backgroundColor = look.background;
@@ -222,10 +257,10 @@ export function openDialog(dialog: HTMLDialogElement, from: Element | null, ente
     ], { duration, easing: CLOSE_EASE, fill: "forwards" }).finished.then(settle, settle);
     setTimeout(settle, duration + 200);
     dialog.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1, offset: 0.95 }, { opacity: 1 }], { duration, easing: "linear" });
-    // Selve knappen tones over i rammen helt i starten (lukkingen baklengs).
-    const hideButton = from.animate([{ opacity: 0 }, { opacity: 0 }], { duration });
-    // Sikring (Safari på iPhone): skjulingen avsluttes også eksplisitt.
-    setTimeout(() => hideButton.cancel(), duration + 50);
+    // Rammen ligger over vinduet når den er i øverste lag: den tones bort mens vinduet tones inn (samme farge).
+    if (onTop) plate.animate([{ opacity: 1 }, { opacity: 1, offset: 0.72 }, { opacity: 0, offset: 0.95 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" });
+    // Selve knappen blir til vinduet: den er borte fra siden til vinduet lukkes inn i den igjen.
+    sendAway(dialog, from);
     const copy = buttonCopy(from);
     if (copy) {
       copy.animate([{ opacity: 1 }, { opacity: 0, offset: 0.12 }, { opacity: 0 }], { duration, easing: "linear", fill: "forwards" }).finished.then(remove(copy), remove(copy));
@@ -241,6 +276,7 @@ function quietClone<T extends Element>(element: T): T {
   copy.setAttribute("aria-hidden", "true");
   copy.setAttribute("inert", "");
   copy.removeAttribute("id");
+  copy.removeAttribute("data-motion-away");
   copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
   copy.querySelectorAll("iframe, video, audio").forEach((node) => { node.removeAttribute("src"); node.removeAttribute("autoplay"); });
   copy.querySelectorAll("canvas").forEach((node) => node.remove());
@@ -252,9 +288,15 @@ function quietClone<T extends Element>(element: T): T {
  * Kalles mens vinduet fortsatt er på siden (rett før det fjernes); kopien legges inn først når det faktisk er borte.
  */
 export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null) {
-  if (reducedMotion() || !dialog.isConnected || "motionStacked" in dialog.dataset || swapping()) return;
+  const gone = away.get(dialog);
+  away.delete(dialog);
+  // Bytter til neste steg i samme vindu: knappen blir borte og går videre til det nye vinduet.
+  if (gone && swapping()) { handoff = gone; setTimeout(() => { if (handoff === gone) { handoff = null; bringBack(gone); } }, 400); return; }
+  if (reducedMotion() || !dialog.isConnected || "motionStacked" in dialog.dataset || swapping()) { bringBack(gone); return; }
   const rect = dialog.getBoundingClientRect();
-  if (rect.width < 4) return;
+  if (rect.width < 4) { bringBack(gone); return; }
+  // Lukkes oppå et annet vindu: kopien og rammen må ligge i øverste lag for å synes.
+  const onTop = stacked(dialog);
   const backdrop = getComputedStyle(dialog, "::backdrop");
   const backdropStyle = { background: backdrop.backgroundColor, filter: backdrop.getPropertyValue("backdrop-filter") || backdrop.getPropertyValue("-webkit-backdrop-filter") };
   const scrolls = Array.from(dialog.querySelectorAll<HTMLElement>(".dialog-scroll")).map((node) => node.scrollTop);
@@ -272,6 +314,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // Det samme når man går videre et annet sted (f.eks. fra kalenderoversikten til en luke): vinduet tones bare bort,
     // i stedet for å gå tilbake i en knapp man forlater.
     if (document.querySelector("dialog.dialog:not([open])") || document.querySelector(".door-opening") || leaving()) mark.swap = true;
+    // Neste steg i et nytt vindu: knappen er fortsatt borte og hører til det nye vinduet.
+    if (mark.swap && gone) { handoff = gone; setTimeout(() => { if (handoff === gone) { handoff = null; bringBack(gone); } }, 400); }
     const button = mark.swap ? null : to();
     const target = visibleRect(button);
     ghost.removeAttribute("open");
@@ -288,6 +332,7 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     if (!mark.swap) frame.appendChild(shade);
     frame.appendChild(ghost);
     document.body.appendChild(frame);
+    if (onTop) { if (!mark.swap) lift(shade); lift(ghost); }
     pinTo(ghost, rect);
     ghost.querySelectorAll<HTMLElement>(".dialog-scroll").forEach((node, index) => { node.scrollTop = scrolls[index] ?? 0; });
     // Mot slutten blir vinduet til knappen igjen (en kopi av knappen tones inn over; den ekte står under hele tiden).
@@ -298,6 +343,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     // lander, selv om telefonen melder sent fra om at animasjonen er ferdig.
     const closeDuration = target ? 370 : EXIT_MS;
     const hide = hidden?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: closeDuration });
+    // Knappen som var borte mens vinduet var åpent, er tilbake (skjult av animasjonen over til vinduet har landet i den).
+    if (!mark.swap) bringBack(gone);
     let finished = false, bounced = false;
     const done = () => {
       if (finished) return;
@@ -354,6 +401,8 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
         plate.style.cssText = `position:fixed;margin:0;pointer-events:none;z-index:2147483000;box-sizing:border-box;background:${look.background};`
           + `left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;border-radius:${look.radius}px;will-change:left,top,width,height`;
         frame.insertBefore(plate, ghost);
+        // Øverste lag i riktig rekkefølge: platen, så innholdet, så kopien av knappen øverst.
+        if (onTop) { lift(plate); for (const node of [ghost, copy]) { if (!node?.hasAttribute("popover")) continue; try { node.hidePopover(); node.showPopover(); } catch { /* Uendret lag. */ } } }
         const buttonRadius = Math.max(12, radiusOf(hidden!)) * 1.2;
         const inner = target, over = scaled(rect, 1.02);
         const box = (b: Box, radius: number) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, borderRadius: `${radius}px` });
