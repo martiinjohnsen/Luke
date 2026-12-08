@@ -11749,3 +11749,9 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 /* Eieren: gruppen til en deltaker i «Kjøp potten» og «Midten» under svaret. */
 .owner-group { margin-top: 12px; width: 100%; }
 .owner-group li.is-self > span { font-weight: 700; }
+/* Tidsquiz: nedtelling før start. Spørsmålet vises, svaralternativene er skjult (men tar plass, så ingenting hopper). */
+.timed-quiz-questions { position: relative; }
+.timed-quiz-questions.is-preparing .quiz-play-question > :not(h4) { visibility: hidden; }
+.quiz-countdown { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.quiz-countdown > span { display: grid; place-items: center; width: 96px; height: 96px; margin-top: 40px; border-radius: 50%; background: var(--theme-color); color: #fff; font-size: 56px; font-weight: 800; line-height: 1; box-shadow: 0 8px 24px color-mix(in srgb, var(--theme-color) 45%, transparent), 0 0 0 6px color-mix(in srgb, var(--paper) 80%, transparent); animation: game-count .9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .quiz-countdown > span { animation: none; } }

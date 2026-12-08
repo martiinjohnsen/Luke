@@ -16,7 +16,7 @@ import {
 } from "@/lib/model";
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
 import { Icon } from "./icons";
-import { centerCompetition, confirmStart } from "@/lib/center-competition";
+import { centerCompetition, confirmStart, startDelay } from "@/lib/center-competition";
 import { useDragReorder } from "./drag-reorder";
 import { authMessage, rpcForUser, rpcWithRetry } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
@@ -179,7 +179,11 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
   const shown = revealed ?? [];
   // Mens et svar sendes, står klokka stille (et tregt nett skal aldri få tiden til å gå ut).
   const [frozen, setFrozen] = useState<number | null>(null);
-  const elapsed = frozen ?? (startedAt === null ? 0 : (now + skew - startedAt) / 1000);
+  // Nedtelling før tidsquizen: spørsmålet vises, men ikke svaralternativene, i QUIZ_LEAD sekunder (8. des. 2026).
+  // Klokka (startedAt) står så langt fram i tid; før det er tiden negativ.
+  const clockNow = startedAt === null ? 0 : (now + skew - startedAt) / 1000;
+  const preparing = startedAt !== null && frozen === null && clockNow < 0;
+  const elapsed = frozen ?? Math.max(0, clockNow);
   const remaining = Math.max(0, seconds - elapsed);
   const allAnswered = shown.length > 0 && shown.every(({ index, question }) => answers[questionKey(day, index, question)]);
   const serverUsed = timedSeconds(shown.length ? shown : items, answers, day);
@@ -218,13 +222,13 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
         // Nystartet = tjeneren registrerte starten etter dette trykket. Før ble det målt mot tjenerens svar, så et tregt nett
         // med nye forsøk (starten lagret på første forsøk) ga «Tiden er ute» før spørsmålene kom (Mina, 6. des. 2026).
         const fresh = Date.parse(result.startedAt) - (Date.parse(result.now) - Date.now()) >= tapped - 1500;
-        if (fresh) { setSkew(0); setStartedAt(Date.now()); }
-        else { setSkew(Date.parse(result.now) - Date.now()); setStartedAt(Date.parse(result.startedAt)); }
+        if (fresh) { setSkew(0); setStartedAt(Date.now() + startDelay() + QUIZ_LEAD * 1000); }
+        else { setSkew(Date.parse(result.now) - Date.now()); setStartedAt(Date.parse(result.startedAt) + QUIZ_LEAD * 1000); }
         setRevealed(result.questions);
         try { localStorage.setItem(startKey, result.startedAt); } catch {}
       } else {
         // Forhåndsvisning: samme starttid om luka lukkes og åpnes igjen.
-        let begun = Date.now();
+        let begun = Date.now() + startDelay() + QUIZ_LEAD * 1000;
         try { const saved = Number(localStorage.getItem(startKey)); if (saved > 0) begun = saved; else localStorage.setItem(startKey, String(begun)); } catch {}
         setStartedAt(begun);
       }
@@ -238,7 +242,8 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
     if (error || !data) { try { localStorage.removeItem(startKey); } catch {} return; }
     const result = data as { startedAt: string; now: string; questions: { index: number; question: QuizQuestion }[] };
     setSkew(Date.parse(result.now) - Date.now());
-    setStartedAt(Date.parse(result.startedAt));
+    // Tjeneren lagrer når man trykket; klokka startet etter nedtellingen.
+    setStartedAt(Date.parse(result.startedAt) + QUIZ_LEAD * 1000);
     setRevealed(result.questions);
   }
   useEffect(() => {
@@ -267,7 +272,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           <Icon name="tap" size={34} />
           <strong>{busy ? "Starter …" : word ? "Trykk for å starte ordgåten" : sentence ? "Trykk for å starte setningsgåten" : "Trykk for å starte quizen"}</strong>
           <span className="timed-quiz-limit"><Icon name="hourglass" size={15} />Du har {seconds < 60 ? `${seconds} sekunder` : clock(seconds)}</span>
-          <span className="timed-quiz-warning">{word ? "Tiden starter når du trykker. Dra bokstavene til riktig rekkefølge – jo raskere du finner ordet, jo flere poeng får du." : sentence ? "Tiden starter når du trykker. Dra ordene til riktig rekkefølge – jo raskere du får setningen riktig, jo flere poeng får du." : "Tiden starter når du trykker. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer."}</span>
+          <span className="timed-quiz-warning">{word ? "Du får 3 sekunder til å lese oppgaven før bokstavene kommer og tiden starter. Dra bokstavene til riktig rekkefølge – jo raskere du finner ordet, jo flere poeng får du." : sentence ? "Du får 3 sekunder til å lese oppgaven før ordene kommer og tiden starter. Dra ordene til riktig rekkefølge – jo raskere du får setningen riktig, jo flere poeng får du." : "Du får 3 sekunder til å lese spørsmålet før svaralternativene kommer og tiden starter. Jo raskere du svarer riktig, jo flere poeng får du. Når tiden er ute, kan du ikke svare mer."}</span>
         </button>
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>
@@ -288,6 +293,8 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           : <span className="timed-quiz-used">Frist {seconds < 60 ? `${seconds} s` : clock(seconds)}</span>}
       </header>
       {running && <progress className="timed-quiz-progress" max={seconds} value={remaining} aria-hidden="true" />}
+      <div className={`timed-quiz-questions${preparing ? " is-preparing" : ""}`} inert={preparing || undefined}>
+      {preparing && <span className="quiz-countdown" aria-live="polite"><span key={Math.ceil(-clockNow)}>{Math.ceil(-clockNow)}</span></span>}
       {shown.map(({ index, question }) => (
         <QuestionPlayer
           key={questionKey(day, index, question)}
@@ -315,6 +322,7 @@ function TimedSection({ calendar, day, group, blockId, scores, seconds, items, a
           }}
         />
       ))}
+      </div>
       {!merged && (finished || (readOnly && score)) && (
         <div className="quiz-block-score" role="status">
           <strong>{readOnly ? "Poeng" : allAnswered ? (word ? "Ordgåten er ferdig" : sentence ? "Setningsgåten er ferdig" : "Quizen er ferdig") : "Tiden er ute"}</strong>
@@ -804,6 +812,8 @@ function SentencePlayer({
 
 type Note = { explanation?: string; explanationImage?: string; explanationAudio?: string; explanationVideo?: string };
 /** Avsenderens kommentar til besvarelsen: tekst, et lite bilde og/eller en lydhilsen. */
+/** Nedtelling før tidsquizen (sekunder), som i spillene på tid. */
+const QUIZ_LEAD = 3;
 export function AuthorComment({ sender, text, image, audio, video }: { sender: string; text?: string; image?: string; audio?: string; video?: string }) {
   // Lappen har skygge (filter). Safari kunne beholde den gamle størrelsen på skyggelaget når bildet kom etterpå,
   // så bildet ble kuttet. Når bildet er lastet, tegnes lappen på nytt.

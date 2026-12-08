@@ -234,6 +234,10 @@ if (typeof document !== "undefined") {
     tapped = { box, frame, height: box.offsetHeight };
   }, true);
 }
+/** Hvor lenge klokka skal vente når et spill startes nå: til rammen har vokst ferdig og spillet vises (millisekunder). */
+export function startDelay() { return Date.now() - armedAt < 3000 ? GROW_SHOWN : 0; }
+/** Rammen vokser i 380 ms, og innholdet er helt synlig etter 540 ms. */
+const GROW_SHOWN = 500;
 function armGrow() {
   const start = tapped;
   tapped = null;

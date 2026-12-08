@@ -21,7 +21,7 @@ import { AuthorComment, clock, stopwatch } from "./door-quiz-player";
 import { useDragReorder } from "./drag-reorder";
 import { eitherPoints, rpsPoints, stealPoints, type RpsChoice, collectPoints, competitionPoints, entryScoring, hasMinus, numberShare, reactionPerformance, timedPerformance, type BlockScore, type DayScores, type Scoring, type StealChoice } from "@/lib/scoring";
 import { ScoreBadge, ScoreLine } from "./score-parts";
-import { centerCompetition, confirmStart } from "@/lib/center-competition";
+import { centerCompetition, confirmStart, startDelay } from "@/lib/center-competition";
 import { notifyOwner } from "./push-prompt";
 import { SpotFigure, spotPartAt, spotPartNames } from "./spot-figure";
 import { GAMBLE_ROUNDS, LUCK_CARDS, LUCK_GOLD, SHELL_SPEED, gamblePoints, whackCounts } from "@/lib/model";
@@ -526,7 +526,7 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
   const now = useGameClock(limit, running);
   // Mens resultatet sendes, står klokka stille (et tregt nett skal aldri få tiden til å gå ut).
   const [frozen, setFrozen] = useState<number | null>(null);
-  const elapsed = frozen ?? (startedAt === null ? 0 : (now + skew - startedAt) / 1000);
+  const elapsed = frozen ?? (startedAt === null ? 0 : Math.max(0, (now + skew - startedAt) / 1000));
   const remaining = Math.max(0, limit - elapsed);
   async function start() {
     if (busy) return;
@@ -537,7 +537,8 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
       // Nystartet: klokka starter når spillet vises (ventetid på nettet teller ikke). Fortsatt: tjenerens starttid.
       // Nystartet = tjeneren registrerte starten etter dette trykket (også når tregt nett ga nye forsøk).
       const fresh = raw.startedAt - raw.skew >= tapped - 1500;
-      const result = fresh ? { startedAt: Date.now(), skew: 0 } : raw;
+      // Klokka (og nedtellingen) starter først når rammen har vokst ferdig og spillet vises.
+      const result = fresh ? { startedAt: Date.now() + startDelay(), skew: 0 } : raw;
       const saved = readSession(key);
       const next = saved && saved.startedAt === result.startedAt ? saved : { startedAt: result.startedAt, skew: result.skew };
       writeSession(key, next); setSession(next); setSkew(result.skew); setStartedAt(result.startedAt);
