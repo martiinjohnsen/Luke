@@ -11737,8 +11737,9 @@ html[data-theme="dark"] :is(.participants-content, .greeting-inbox-content) { bo
 .recipient-door-cell.is-out { visibility: hidden; }
 /* Mens et vindu åpner seg ut fra knappen, står en lik bakgrunn for hele skjermen (motion.ts); vinduets egen klippes ellers sammen med vinduet. */
 .dialog.motion-opening::backdrop { background: transparent !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-/* Mens noe foldes ut eller inn (motion.ts): skarpt glass på siden, så alt under kan flytte seg jevnt (60 bilder/s). */
-html.motion-busy :not(dialog):not(.dialog) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Mens noe foldes ut eller inn (motion.ts): skarpt glass på siden, så alt under kan flytte seg jevnt (60 bilder/s).
+   Faste linjer (bunnmenyen, topplinjene) ligger over innhold som flytter seg og beholder uskarpheten, ellers blir de gjennomsiktige. */
+html.motion-busy :not(dialog, .dialog, .bottom-nav, .topbar, .recipient-topbar, .preview-controls, .sticky-actions) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 /* Der vinduenes bakgrunn ikke får kalenderens farge (Safari på iPhone), bruker lukeovergangen samme standardfarge. */
 html.backdrop-no-vars .door-opening .luke-shade { background: color-mix(in srgb, color-mix(in srgb, #7d5a96 32%, #241c28) 40%, transparent); }
 html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background: color-mix(in srgb, color-mix(in srgb, #7d6a92 30%, #1c1b20) 62%, transparent); }
