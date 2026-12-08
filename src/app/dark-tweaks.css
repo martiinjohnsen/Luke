@@ -226,7 +226,7 @@ html :is(.icon-button.invitation-remove, .icon-button.participant-remove, .block
 /* Valg: ikke valgt = matt */
 html :is(
   :is(.filter-tabs, .editor-tabs, .collection-filters, .overview-sections, .kind-picker, .effect-options, .question-type-switch, .account-tabs, .share-package-tabs, .theme-choice, .scene-toggles) > :is(button, .button, label),
-  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .quiz-play-option, .teams-toggle > button,
+  .avatar-option, .glass-choice, .appearance-card, .template-choice > button, .scene-toggle, .quiz-play-option, .teams-toggle > button:not(.section-collapse),
   .owner-day-people > button, .sharing-kind > button, .memory-symbol, .memory-pair
 ):not(.active):not(.selected):not(.is-selected):not([aria-pressed="true"]):not([aria-checked="true"]):not(.is-correct):not(.is-incorrect) {
   background-color: var(--m-fill) !important; background-image: none !important; box-shadow: none !important; border-color: var(--m-edge) !important;

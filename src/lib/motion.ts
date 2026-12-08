@@ -350,7 +350,9 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     const BOUNCE_MS = 500;
     // Nesten usynlig (ikke helt): da fortsetter nettleseren å tegne glasset (uskarpheten), og knappen blinker ikke lyst
     // i det første bildet etter at den vises igjen.
-    const hide = hidden?.animate([{ opacity: HIDDEN }, { opacity: HIDDEN }], { duration: closeDuration + (bounce ? BOUNCE_MS : 0) });
+    // Skjulingen varer til den avsluttes i samme øyeblikk som kopien fjernes (fill), ikke på tid: løp den ut ett bilde
+    // for tidlig, lå to glassknapper oppå hverandre og knappen blinket lyst.
+    const hide = hidden?.animate([{ opacity: HIDDEN }, { opacity: HIDDEN }], { duration: closeDuration + (bounce ? BOUNCE_MS : 0), fill: "forwards" });
     // Knappen som var borte mens vinduet var åpent, er tilbake (skjult av animasjonen over til vinduet har landet i den).
     if (!mark.swap) bringBack(gone);
     let finished = false, bounced = false;
