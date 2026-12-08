@@ -717,6 +717,8 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   const puzzle = door.puzzle!;
   const size = puzzle.size, count = size * size, limit = puzzle.timeLimit;
   const game = useTimedGame(calendar, door, "puzzle", limit, readOnly, given);
+  // I forhåndsvisningen («Legg til»-velgeren) vises bildet oppå brettet, ikke midt på hele skjermen.
+  const demo = !!useDemo();
   // Startet med stokkingen: den har allerede rullet fram til spillet, så ikke rull igjen når tiden starter.
   const introStarted = useRef(false);
   const centerRef = useCenterOnStart(game.running && !introStarted.current);
@@ -828,10 +830,11 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
                   />
                 );
               })}
+              {demo && peek && media.url && <div className="puzzle-peek is-inline" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
             </div>
             {drag.lifted !== null && drag.ghost(<span className="puzzle-tile is-ghost" style={tileStyle(tiles[drag.lifted])} />)}
             <button type="button" className="button secondary puzzle-peek-button" onPointerDown={() => setPeek(true)} onPointerUp={() => setPeek(false)} onPointerLeave={() => setPeek(false)} onPointerCancel={() => setPeek(false)} onContextMenu={(event) => event.preventDefault()}><Icon name="eye" size={20} />Hold for å se bildet</button>
-            {peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
+            {!demo && peek && media.url && <div className="puzzle-peek" style={{ backgroundImage: `url("${media.url}")` }} aria-hidden="true" />}
           </>
         )}
         <EntryNote note={door.puzzle} sender={calendar.sender} show={!readOnly && (!!game.done || game.over)} />
