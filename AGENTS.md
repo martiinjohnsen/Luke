@@ -25,6 +25,32 @@ before answering a Luke startup request.
 - Ask Martin to do the final visual walkthrough of routine website changes, or provide a short checklist. State clearly which checks were local, which were done in external services, and which user-facing behavior remains for him to verify. Perform browser verification yourself only when it is necessary to diagnose a specific issue, establish a critical result, or Martin asks for it.
 - Prefer concise, copy-ready SQL for Martin to paste in Supabase when that is his chosen workflow. Handle external configuration directly when he asks or when it is needed to complete the task. Never put secrets in chat, code, or handover files.
 
+## Martin's lasting rules (collected 8 Dec 2026)
+
+These come from Martin's corrections and decisions. Follow them in every session, together with `LES-MEG.md`.
+
+Publishing and versions
+- Commit with explicit paths (`git add -- <files>`). Never commit `.gitignore`, `README.md`, `CLAUDE.md`, `START-HER.md` or `START-LUKE.command`.
+- Every published version bumps the service-worker cache name in `public/sw.js` and adds a short bullet to `LES-MEG.md` directly after the previous version's bullet.
+- Run database migrations in production before pushing code that depends on them.
+- Never put Martin's email address or other personal data in code.
+
+Supabase SQL editor
+- The editor runs the whole script as one transaction. A check that ends with `raise exception 'CHECK …'` rolls back every change in the same run. Run the change alone, wait for "Success", then run the check separately.
+- Reset or delete data only in the calendar Martin names (usually «Martins Julekalender», id 83f1b1f1-0813-4e8a-bd98-213e6cdd5687), and only what he names. Ask in one short sentence if the scope could mean several calendars. Free Supabase has no backup.
+
+Chrome
+- Do not test in Chrome unless Martin asks ("det koster mye credits"). The Supabase SQL editor for migrations and data fixes is the exception. Say in the reply that a change has not been seen in the browser.
+- Never work in Martin's own Luke tab; open a new tab.
+
+Design
+- Reuse existing patterns instead of making new variants: `.list-tools .sort-control` for selects with an arrow, `GameHeader`/`GameTimeBar` for game clocks, the neutral `--lift` background for boxes in dark mode. Check dark mode (`src/app/dark-tweaks.css`) in the same change.
+- "Matt" means without glass. Everything you press that does something is glass in both light and dark mode. Choices you pick between (tabs, filters, names, dates) are matt, and only the selected one is glass. Things that cannot be pressed are matt.
+- Dark mode: white in light mode becomes near-black, not grey or tinted. Boxes inside boxes are separated with borders, not ever lighter surfaces. Coloured details keep their light-mode colour. Text stays clear, glass buttons are muted with a clear edge, and background glow is weak.
+- No "tron" edges in dark mode: new borders get a neutral, faint edge (for example `#ffffff12`), never `var(--line)`, `--glass-border` or other variables that become theme-coloured in `.calendar-palette`. Compare with light mode.
+- Number badges in filter tabs are always round purple circles, also on the selected tab.
+- The «Legg til ting» / «Legg til konkurranse» picker (`src/components/add-picker.tsx`) must show each type as the recipient sees it. Whenever the look of a competition or content type changes, update its preview in the same version. Most previews use the real component and follow automatically. The custom ones (reaction, puzzle image, image/video/audio/link icons, map) and the `[data-demo]` CSS must be updated by hand. Mention it in the reply.
+
 ## Preserve existing users and data
 
 Existing calendars and recipient progress must survive website deployments.
