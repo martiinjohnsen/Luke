@@ -72,7 +72,8 @@ function place(box: HTMLElement, smooth: boolean, recheck = false) {
 export function centerCompetition(element: Element | null) {
   if (!element) return;
   const box = (element.closest(".competition-block") ?? element.closest(".door-quiz-player") ?? element) as HTMLElement;
-  const timers = [setTimeout(() => place(box, true), 80)];
+  // Vokser rammen nettopp ut (se grow under), dras man til konkurransen når den har fått full størrelse.
+  const timers = [setTimeout(() => place(box, true), Date.now() - armedAt < 2000 ? 460 : 80)];
   // Blar man selv (f.eks. ved siden av konkurransen), stoppes de senere sjekkene, så man ikke dras tilbake.
   const stop = () => { timers.forEach(clearTimeout); window.removeEventListener("touchstart", stop); window.removeEventListener("wheel", stop); };
   setTimeout(() => { window.addEventListener("touchstart", stop, { passive: true }); window.addEventListener("wheel", stop, { passive: true }); }, 60);
@@ -210,6 +211,55 @@ export async function confirmStart(): Promise<boolean> {
   if (asking || Date.now() - lastStart < 1500) return false;
   asking = true;
   try {
-    return confirmHandler ? await confirmHandler() : typeof window === "undefined" || window.confirm("Er du sikker på at du har lest instruksene nøye og vil starte?");
+    const ok = confirmHandler ? await confirmHandler() : typeof window === "undefined" || window.confirm("Er du sikker på at du har lest instruksene nøye og vil starte?");
+    if (ok) armGrow();
+    return ok;
   } finally { asking = false; lastStart = Date.now(); }
+}
+
+/*
+ * Når en konkurranse startes, vokser rammen synlig fra startknappens størrelse til spillets (8. des. 2026), og spillet
+ * tones inn når rammen nesten er ferdig (som når konkurransen er ferdig og rammen går over til poengboksen).
+ * Startknappen som ble trykket huskes; når boksen skifter størrelse (spillet er tegnet), låses rammen i den gamle
+ * høyden i samme bilde og glir til den nye, så spillet aldri vises i full størrelse først.
+ */
+let tapped: { box: HTMLElement; frame: number; height: number } | null = null;
+let armedAt = 0;
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (event) => {
+    const tap = (event.target as Element | null)?.closest?.(".timed-quiz-tap");
+    const box = tap ? (tap.closest<HTMLElement>(".competition-block") ?? tap.closest<HTMLElement>(".door-quiz-player")) : null;
+    if (!tap || !box) return;
+    const frame = (tap.closest<HTMLElement>(".timed-quiz") ?? tap as HTMLElement).offsetHeight;
+    tapped = { box, frame, height: box.offsetHeight };
+  }, true);
+}
+function armGrow() {
+  const start = tapped;
+  tapped = null;
+  if (!start || !start.box.isConnected || reduced() || typeof ResizeObserver === "undefined") return;
+  armedAt = Date.now();
+  const observer = new ResizeObserver(() => {
+    if (Math.abs(start.box.offsetHeight - start.height) < 4) return;
+    observer.disconnect();
+    grow(start.box, start.frame);
+  });
+  observer.observe(start.box);
+  setTimeout(() => observer.disconnect(), 4000);
+}
+function grow(box: HTMLElement, from: number) {
+  const frame = box.querySelector<HTMLElement>(".timed-quiz");
+  if (!frame) return;
+  const to = frame.offsetHeight;
+  if (to - from < 12) return;
+  const duration = 380;
+  const saved = { overflow: frame.style.overflow, boxSizing: frame.style.boxSizing };
+  frame.style.overflow = "hidden";
+  frame.style.boxSizing = "border-box";
+  const animation = frame.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  for (const child of Array.from(frame.children)) {
+    child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: duration + 160, easing: "ease-out" });
+  }
+  const clear = () => { frame.style.overflow = saved.overflow; frame.style.boxSizing = saved.boxSizing; };
+  animation.finished.then(clear, clear);
 }

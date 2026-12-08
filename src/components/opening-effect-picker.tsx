@@ -1,6 +1,5 @@
 "use client";
 import type { DoorEffect } from "@/lib/model";
-import { Icon } from "./icons";
 
 const effects = [
   ["none", "Ingen"],
@@ -15,26 +14,14 @@ const effects = [
 export function OpeningEffectPicker({
   value,
   onChange,
-  onPreview,
 }: {
   value: DoorEffect;
   onChange: (effect: DoorEffect) => void;
-  onPreview: () => void;
 }) {
   return (
     <section className="opening-effect-settings" aria-label="Åpningseffekt">
       <div className="effect-settings-heading">
         <h3>Legg til åpningseffekt</h3>
-        {value !== "none" && (
-          <button
-            className="button secondary small-button"
-            type="button"
-            onClick={onPreview}
-          >
-            <Icon name="video" size={15} />
-            Spill igjen
-          </button>
-        )}
       </div>
       <div className="effect-options" aria-label="Velg åpningseffekt">
         {effects.map(([effect, label]) => (
@@ -49,7 +36,7 @@ export function OpeningEffectPicker({
           </button>
         ))}
       </div>
-      <p className="field-help">Velg en effekt for å se den over luka, slik mottakeren ser den.</p>
+      <p className="field-help">Velg en effekt for å se den over luka, slik mottakeren ser den. Trykk på den igjen for å se den på nytt.</p>
     </section>
   );
 }

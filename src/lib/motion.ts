@@ -97,6 +97,10 @@ function pinTo(element: HTMLElement, rect: Box) {
 /** Bytte innhold i samme vindu (f.eks. neste luke i lukeredigeringen): det gamle forsvinner og det nye står uten animasjon. */
 let swapAt = 0;
 export function swapNext() { swapAt = performance.now(); }
+/** Man går videre til noe annet (f.eks. en luke fra kalenderoversikten): vinduet som lukkes, tones bare bort. */
+let leaveAt = 0;
+export function leaveQuietly() { leaveAt = performance.now(); }
+const leaving = () => performance.now() - leaveAt < 600;
 const swapping = () => performance.now() - swapAt < 1500;
 
 /** Et vindu som nettopp ble lukket i samme oppdatering (byttes ut med et nytt: «neste steg»). */
@@ -265,7 +269,9 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
   queueMicrotask(() => {
     if (dialog.isConnected) return;
     // Et nytt vindu er satt inn i samme oppdatering (neste steg): bare kryssfade, ingen ny bakgrunn.
-    if (document.querySelector("dialog.dialog:not([open])")) mark.swap = true;
+    // Det samme når man går videre et annet sted (f.eks. fra kalenderoversikten til en luke): vinduet tones bare bort,
+    // i stedet for å gå tilbake i en knapp man forlater.
+    if (document.querySelector("dialog.dialog:not([open])") || document.querySelector(".door-opening") || leaving()) mark.swap = true;
     const button = mark.swap ? null : to();
     const target = visibleRect(button);
     ghost.removeAttribute("open");
@@ -309,6 +315,28 @@ export function closeDialog(dialog: HTMLDialogElement, to: () => Element | null)
     };
     // Sikring: kopien fjernes uansett, også om animasjonen aldri blir ferdig.
     setTimeout(done, EXIT_MS + 500);
+    // Flytter knappen seg mens vinduet går inn i den (man blar, eller siden bytter visning), følger ikke effekten med:
+    // da tones alt bort med en gang, og den ekte knappen står der den står.
+    if (hidden && copy) {
+      const start = hidden.getBoundingClientRect();
+      const until = performance.now() + closeDuration + 600;
+      const watch = () => {
+        if (!copy.isConnected || performance.now() > until) return;
+        const now = hidden.getBoundingClientRect();
+        if (Math.abs(now.top - start.top) > 2 || Math.abs(now.left - start.left) > 2) {
+          copy.remove();
+          if (!finished) {
+            for (const node of Array.from(frame.children) as HTMLElement[]) for (const animation of node.getAnimations()) animation.pause();
+            frame.childNodes.forEach((node) => { if (node instanceof HTMLElement) node.animate([{ opacity: getComputedStyle(node).opacity }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" }); });
+            hide?.cancel();
+            setTimeout(done, 150);
+          }
+          return;
+        }
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+    }
     try {
       if (mark.swap) {
         ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: EASE_OUT, fill: "forwards" }).finished.then(done, done);

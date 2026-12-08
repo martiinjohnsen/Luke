@@ -7,6 +7,7 @@ import {
   type CollectedItem,
 } from "@/lib/calendar-collection";
 import { Dialog } from "./dialog";
+import { leaveQuietly } from "@/lib/motion";
 import { GiftCardView } from "./door-content";
 import { MediaImage, AudioPlayer } from "./media";
 import { Icon } from "./icons";
@@ -58,8 +59,8 @@ export function CalendarOverview({
                       <header>
                         <span title={contentLabels[category(item)].label}><Icon name={contentLabels[category(item)].icon} size={15} /></span>
                         {item.prize
-                          ? <button type="button" onClick={() => { const prize = prizes.find((value) => value.day === item.day); if (prize) onOpenPrize?.(prize); }} aria-label={`Åpne premien fra ${item.day}. desember`}><Icon name="trophy" size={13} />Premie {item.day}. desember<Icon name="arrow" size={13} /></button>
-                          : <button type="button" onClick={() => onOpenDoor(item.day)} aria-label={`Åpne luka fra ${item.day}. desember`}>{item.day}. desember<Icon name="arrow" size={13} /></button>}
+                          ? <button type="button" onClick={() => { const prize = prizes.find((value) => value.day === item.day); if (prize) { leaveQuietly(); onOpenPrize?.(prize); } }} aria-label={`Åpne premien fra ${item.day}. desember`}><Icon name="trophy" size={13} />Premie {item.day}. desember<Icon name="arrow" size={13} /></button>
+                          : <button type="button" onClick={() => { leaveQuietly(); onOpenDoor(item.day); }} aria-label={`Åpne luka fra ${item.day}. desember`}>{item.day}. desember<Icon name="arrow" size={13} /></button>}
                       </header>
                       <CollectedContent item={item} />
                     </article>

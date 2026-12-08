@@ -1086,7 +1086,6 @@ export function DoorEditor({
               change({ effect });
               previewEffect(effect);
             }}
-            onPreview={() => previewEffect(draft.effect ?? "none")}
           />
         </form>
       </div>
