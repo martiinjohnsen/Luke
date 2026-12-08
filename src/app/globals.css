@@ -11802,7 +11802,7 @@ html.backdrop-no-vars[data-theme="dark"] .door-opening .luke-shade { background:
 .add-demo-map svg { width: 100%; height: auto; border-radius: 13px; display: block; }
 .add-demo-map figcaption { font-size: 12px; color: var(--muted); text-align: center; }
 /* Tallene i filterfanene er alltid runde sirkler (to sifre gjorde dem ovale). */
-:is(.person-filters .filter-count, .filter-tabs button > span, .library-filters button > span) { display: inline-grid !important; place-items: center; box-sizing: border-box; flex-shrink: 0; width: 22px !important; height: 22px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; aspect-ratio: 1; font-size: 10px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+:is(.person-filters .filter-count, .filter-tabs button > span, .library-filters button > span) { display: inline-grid !important; place-items: center; box-sizing: border-box; flex-shrink: 0; width: 22px !important; height: 22px !important; min-width: 0 !important; padding: 0 !important; border-radius: 50% !important; aspect-ratio: 1; font-size: 11.5px !important; font-weight: 650 !important; line-height: 1; letter-spacing: 0; font-variant-numeric: lining-nums tabular-nums; }
 /* Knappen et vindu kom ut av, er borte så lenge vinduet er åpent (motion.ts): knappen «blir» vinduet. Plassen beholdes. */
 [data-motion-away] { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
 /* Forhåndsvisningen av puslespillet: «Hold for å se bildet» viser bildet oppå brettet (ikke over hele skjermen). */
