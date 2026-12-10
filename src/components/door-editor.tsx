@@ -174,7 +174,7 @@ export function DoorEditor({
     stackAnchor = useRef<HTMLDivElement>(null);
   const [errorBlock,setErrorBlock]=useState<string|null>(null);
   const prizeAnchor = useRef<HTMLDivElement>(null);
-  const [picker, setPicker] = useState<"content" | "competition" | null>(null);
+  const [picker, setPicker] = useState(false);
   const [pickerOrigin, setPickerOrigin] = useState<Element | null>(null);
   /** Lagkamp og premie kan skjules (bare mens luka er åpen i redigeringen). */
   const [folded, setFolded] = useState({ teams: false, prize: false });
@@ -1134,8 +1134,7 @@ export function DoorEditor({
             />
           </div>
           <div className="add-content-menu add-actions">
-            <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("content"); }}><Icon name="plus" size={18} />Legg til ting</button>
-            <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker("competition"); }}><Icon name="trophy" size={18} />Legg til konkurranse</button>
+            <button type="button" className="button primary add-action" onClick={(event) => { setPickerOrigin(event.currentTarget); setPicker(true); }}><Icon name="plus" size={18} />Legg til</button>
             <div className="add-actions-extras">{extras}</div>
           </div>
           <OpeningEffectPicker
@@ -1149,13 +1148,12 @@ export function DoorEditor({
         {/* Utenfor skjemaet: quizen i forhåndsvisningen har sitt eget skjema (skjema i skjema sendte inn hele siden). */}
         {picker && (
           <AddPicker
-            title={picker === "content" ? "Legg til ting" : "Legg til konkurranse"}
-            items={picker === "content" ? contentItems : competitionItems}
+            content={contentItems}
+            competitions={competitionItems}
             calendar={calendar}
             day={draft.day}
             origin={pickerOrigin}
-            competition={picker === "competition"}
-            onClose={() => setPicker(null)}
+            onClose={() => setPicker(false)}
             onAdd={(kind) => kind === "sentence" ? addQuiz("sentence") : kind === "quiz" ? addQuiz("quiz") : add(kind)}
           />
         )}

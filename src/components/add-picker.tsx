@@ -21,6 +21,7 @@ import { AudioControls } from "./audio-controls";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
+import { PersonFilters } from "./person-filters";
 import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
 
 export type AddKind = RepeatableBlockKind | "sentence";
@@ -317,12 +318,18 @@ function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { i
 function readRecent(): Record<string, number> {
   try { const value = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "{}"); return value && typeof value === "object" ? value : {}; } catch { return {}; }
 }
-export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin, competition = false }: {
-  title: string; items: readonly AddItem[]; calendar: AdventCalendar; day: number;
+/**
+ * «Legg til» (10. des. 2026): ting og konkurranser i samme vindu. Valgboksene over søket (som under Personer)
+ * viser alle, bare ting eller bare konkurranser; konkurransekortene viser hvor mange som minst må være med.
+ */
+type Group = "all" | "content" | "competition";
+export function AddPicker({ content, competitions, calendar, day, onAdd, onClose, origin }: {
+  content: readonly AddItem[]; competitions: readonly AddItem[]; calendar: AdventCalendar; day: number;
   onAdd: (kind: AddKind) => void; onClose: () => void; origin?: Element | null;
-  /** «Legg til konkurranse»: kortene viser hvor mange som minst må være med. */
-  competition?: boolean;
 }) {
+  const [group, setGroup] = useState<Group>("all");
+  const isCompetition = useMemo(() => new Set(competitions.map((item) => item.kind)), [competitions]);
+  const items = group === "content" ? content : group === "competition" ? competitions : [...content, ...competitions];
   // Nytt utvalg av figurer og bilder hver gang velgeren åpnes.
   useState(() => { session = new Map(); });
   // Hvor mange kort som er lastet i bakgrunnen: starter etter at vinduet har åpnet seg, så ett kort om gangen.
@@ -352,14 +359,16 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin,
     .filter((item) => !search || item.name.toLocaleLowerCase("nb").includes(search) || addDescriptions[item.kind].toLocaleLowerCase("nb").includes(search) || (item.kind === "sentence" && "ordgåte".includes(search)))
     .sort((a, b) => sort === "recent" ? (recent[b.kind] ?? 0) - (recent[a.kind] ?? 0) || a.name.localeCompare(b.name, "nb") : a.name.localeCompare(b.name, "nb"));
   return (
-    <Dialog title={title} onClose={onClose} wide className="add-picker-dialog" origin={origin}>
+    <Dialog title="Legg til" onClose={onClose} wide className="add-picker-dialog" origin={origin}>
       <div className="add-picker">
+      <PersonFilters label="Vis" value={group} onChange={(id) => setGroup(id as Group)} total={content.length + competitions.length}
+        people={[{ id: "content", name: "Ting", count: content.length }, { id: "competition", name: "Konkurranser", count: competitions.length }]} />
       <div className="add-picker-tools">
         <ListTools search={query} onSearch={setQuery} sort={sort} onSort={choose} label="Søk" recentLabel="Sist brukt" />
       </div>
       {shown.length ? (
         <div className="add-picker-grid">
-          {shown.map((item, index) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} competition={competition} index={index} budget={budget} onAdd={() => add(item.kind)} />)}
+          {shown.map((item, index) => <AddCard key={item.kind} item={item} calendar={calendar} day={day} competition={isCompetition.has(item.kind)} index={index} budget={budget} onAdd={() => add(item.kind)} />)}
         </div>
       ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
       </div>
