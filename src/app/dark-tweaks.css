@@ -719,3 +719,11 @@ html[data-theme="dark"] .stack-column::after { background: var(--theme-color, va
 html[data-theme="dark"] .playing-card-face { background: color-mix(in srgb, currentColor 8%, #f4efe6); }
 html[data-theme="dark"] .stack-column.is-done::before { background: #3f8f5f26; border-color: #3f8f5f80; }
 html[data-theme="dark"] .puzzle-hint.stack-why { color: #f08a8a; }
+
+/* Profilmenyen, varslene og innstillingssidene (10. des. 2026): nøytrale, svake kanter som kortmenyen. */
+html[data-theme="dark"] .topbar-menu-panel { background: color-mix(in srgb, var(--surface, #17151a) 96%, transparent); border-color: var(--box-edge, #ffffff0a); box-shadow: 0 10px 34px #0000006a; }
+html[data-theme="dark"] :is(.account-menu a, .notice-item.is-unread .notice-body, .purchase-orders li span:first-child) { color: #eee6f3; }
+html[data-theme="dark"] .account-menu a.is-current { background: #ffffff0d; }
+html[data-theme="dark"] :is(.notice-item, .purchase-row) { border-color: #ffffff12; background: #ffffff05; }
+html[data-theme="dark"] .notice-menu-head { border-color: #ffffff12; }
+html[data-theme="dark"] .notice-count { box-shadow: 0 0 0 2px var(--surface, #17151a); }

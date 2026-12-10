@@ -1,4 +1,4 @@
-import { BillingError, paymentUser } from "@/lib/server/billing";
+import { BillingError, admin, paymentUser } from "@/lib/server/billing";
 import { sendPush, type PushTarget } from "@/lib/server/push";
 
 export const runtime = "nodejs";
@@ -16,10 +16,12 @@ export async function POST(request: Request) {
     if (error) throw new BillingError(error.message || "Påminnelsen kunne ikke sendes.", 403);
     const result = data as { targets: PushTarget[]; waiting: number; missing: number };
     const title = typeof (calendar.document as { title?: unknown }).title === "string" ? (calendar.document as { title: string }).title : "Julekalenderen";
-    const sent = result.targets.length ? await sendPush(result.targets, {
-      title: "Luke", body: `${title}: Dagens luke venter på deg. Du har ikke fullført konkurransen i dag ennå.`,
-      url: `/calendar/${body.calendarId}/preview`, tag: `luke-remind-${body.calendarId}`,
-    }) : { reached: [], gone: [] };
+    const text = "Dagens luke venter på deg. Du har ikke fullført konkurransen i dag ennå.", url = `/calendar/${body.calendarId}/preview`, tag = `luke-remind-${body.calendarId}`;
+    // Påminnelsen lagres også i appen (bjella) hos hver mottaker.
+    const service = admin();
+    await Promise.all([...new Set(result.targets.map((target) => target.userId))].map((id) =>
+      service.rpc("luke_add_notification", { p_user: id, p_heading: title, p_body: text, p_url: url, p_tag: tag })));
+    const sent = result.targets.length ? await sendPush(result.targets, { title: "Luke", body: `${title}: ${text}`, url, tag }) : { reached: [], gone: [] };
     if (sent.gone.length) await client.rpc("luke_push_gone", { p_calendar_id: body.calendarId, p_endpoints: sent.gone });
     return Response.json({ sent: sent.reached.length, waiting: result.waiting, missing: result.missing + new Set(result.targets.map((t) => t.userId)).size - sent.reached.length }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

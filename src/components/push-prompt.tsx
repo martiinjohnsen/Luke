@@ -5,7 +5,7 @@ import { useAccount } from "./account-provider";
 import { Icon } from "./icons";
 import { Dialog } from "./dialog";
 
-const DISMISSED = "luke:push-dismissed", INVITED = "luke:push-invited";
+const DISMISSED = "luke:push-dismissed", INVITED = "luke:push-invited", OFF = "luke:push-off";
 /** Åpnet fra hjemskjermen (lagt til som app). */
 function homeScreenApp() {
   return window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
@@ -27,9 +27,29 @@ export async function enablePush(userId: string, ask = true): Promise<boolean> {
     const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
     subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
   }
+  try { localStorage.removeItem(OFF); } catch {}
   const json = subscription.toJSON();
   const { error } = await rpcForUser(userId, "save_luke_push", { p_endpoint: json.endpoint, p_p256dh: json.keys?.p256dh, p_auth: json.keys?.auth });
   return !error;
+}
+
+/** Er varsler slått på for denne enheten (abonnementet finnes og tillatelsen er gitt)? */
+export async function pushEnabledHere(): Promise<boolean> {
+  if (!pushSupported() || Notification.permission !== "granted") return false;
+  const registration = await navigator.serviceWorker.ready;
+  return !!(await registration.pushManager.getSubscription());
+}
+/** Skru av varsler på denne enheten: abonnementet slettes på kontoen og i nettleseren. */
+export async function disablePush(userId: string): Promise<void> {
+  if (!pushSupported()) return;
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+  await rpcForUser(userId, "delete_luke_push", { p_endpoint: subscription.endpoint });
+  await subscription.unsubscribe();
+  try { localStorage.setItem(OFF, "1"); } catch {}
+  // Ikke spør igjen automatisk (kortet eller vinduet) når man selv har skrudd av.
+  try { localStorage.setItem(INVITED, String(Date.now())); localStorage.setItem(DISMISSED, String(Date.now() + 1000 * 60 * 60 * 24 * 3650)); } catch {}
 }
 
 /** Spør om varsler (kort øverst). Har enheten allerede sagt ja, lagres abonnementet stille på kontoen. */
@@ -38,7 +58,8 @@ export function PushPrompt() {
   const [show, setShow] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!user || !pushSupported()) return;
-    if (Notification.permission === "granted") { void enablePush(user.id, false).catch(() => {}); return; }
+    // Har enheten sagt ja, lagres abonnementet stille på kontoen (men ikke når varsler er skrudd av under Innstillinger).
+    if (Notification.permission === "granted") { let off = false; try { off = localStorage.getItem(OFF) === "1"; } catch {} if (!off) void enablePush(user.id, false).catch(() => {}); return; }
     // På hjemskjermen spør vinduet (PushInvite) i stedet for kortet.
     if (homeScreenApp()) return;
     let dismissed = false;

@@ -11970,3 +11970,72 @@ html[data-theme="dark"] :is(.add-card-icon, .add-card-players) { border-color: #
 .gamble-choice.dice-option.is-right { --tone: #3f8f5f; }
 .gamble-choice.dice-option.is-wrong { --tone: #c0392b; }
 @media (max-width: 400px) { .dice-options .die-face.is-mini { width: 18px; height: 18px; } }
+
+/* ---------- Profilmenyen og varslene øverst til høyre (10. des. 2026) ---------- */
+/* Menyene ruller ned under knappen ([data-expand], samme utfolding som «Personer»), med samme flate som kortmenyen. */
+.topbar { position: relative; z-index: 40; }
+.topbar-menu { position: relative; display: flex; }
+.topbar-menu > button.avatar { padding: 0; cursor: pointer; font: inherit; overflow: hidden; }
+.topbar-menu-panel {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 60;
+  width: 270px; max-width: calc(100vw - 24px);
+  background: #fffcfff2; border: 1px solid white; border-radius: 16px; padding: 8px;
+  box-shadow: 0 10px 34px #2e1a4330; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+.account-menu > div { display: grid; gap: 4px; }
+.account-menu a { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 11px; color: var(--ink, #2b2230); text-decoration: none; }
+.account-menu a .soft-icon { width: 34px; height: 34px; flex-shrink: 0; }
+.account-menu a strong { display: block; font-size: 13px; font-weight: 600; }
+.account-menu a small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.account-menu a.is-current { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+@media (hover: hover) and (pointer: fine) { .account-menu a:hover { background: var(--neutral-hover); } }
+.account-menu a:focus-visible { outline: 3px solid #b09ac6; outline-offset: 1px; }
+
+.notice-button { position: relative; }
+.notice-button.is-active { background-color: var(--neutral-hover); }
+.notice-count { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: #c0392b; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; box-shadow: 0 0 0 2px var(--bg, #fff); }
+.notice-menu { width: 360px; padding: 0; overflow: hidden; }
+.notice-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.notice-menu-head strong { font-size: 15px; }
+.notice-menu-head .text-link { font-size: 12px; }
+.notice-empty { margin: 0; padding: 22px 18px 24px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.notice-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 6px; max-height: min(460px, 62vh); overflow-y: auto; overscroll-behavior: contain; }
+/* Som et varsel på iPhone: appikon, overskrift med tid til høyre, og teksten under. */
+.notice-item { display: flex; gap: 10px; width: 100%; padding: 10px 11px; text-align: left; border-radius: 13px; border: 1px solid var(--line); background: color-mix(in srgb, var(--primary) 3%, #ffffff8c); color: inherit; font: inherit; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .notice-item:hover { background: var(--neutral-hover); } }
+.notice-item:focus-visible { outline: 3px solid #b09ac6; outline-offset: 1px; }
+.notice-app { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: #fff; }
+.notice-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.notice-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.notice-top strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notice-top time { flex-shrink: 0; font-size: 11px; color: var(--muted); }
+.notice-body { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.notice-item.is-unread .notice-body { color: var(--ink, #2b2230); }
+.notice-item.is-unread .notice-top strong::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--primary); vertical-align: 1px; }
+@media (max-width: 760px) {
+  .topbar-menu-panel { position: fixed; top: 64px; right: 12px; left: auto; }
+  .notice-menu { width: calc(100vw - 24px); }
+}
+
+/* ---------- Profil, Utseende, Kontakt og Innstillinger ---------- */
+.settings-stack { display: grid; gap: 22px; max-width: 760px; }
+.settings-nav { margin: -6px 0 22px; flex-wrap: wrap; }
+.settings-toggle-row { margin-top: 0; padding-top: 0; border-top: 0; }
+.settings-toggle-row strong { font-size: 14px; }
+.settings-toggle-row p { font-size: 12px; line-height: 1.6; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.contact-card .button.primary { justify-self: start; display: inline-flex; }
+.faq-card h2 { margin-bottom: 16px; }
+.faq-list { display: grid; gap: 10px; }
+.faq-toggle { text-align: left; gap: 12px; }
+.faq-toggle strong { font-size: 14px; font-weight: 600; line-height: 1.4; }
+.faq-answer p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.purchase-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.purchase-row { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--primary) 3%, #ffffff59); }
+.purchase-row-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.purchase-row-head strong { font-size: 15px; }
+.purchase-row .field-help { margin: 8px 0 0; }
+.purchase-orders { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.purchase-orders li { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; font-size: 13px; color: var(--muted); }
+.purchase-orders li span:first-child { color: var(--ink, #2b2230); }
+@media (max-width: 560px) { .purchase-orders li { grid-template-columns: 1fr auto; } .purchase-orders li span:nth-child(2) { display: none; } }

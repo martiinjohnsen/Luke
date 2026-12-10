@@ -1,0 +1,22 @@
+begin;
+insert into auth.users(id,email,email_confirmed_at) select ('af200000-0000-4000-8000-00000000000'||g)::uuid,'nt'||g||'@example.invalid',now() from generate_series(1,2) g;
+do $$ declare r jsonb; begin
+  perform public.luke_add_notification('af200000-0000-4000-8000-000000000001','Testkalender','Person 2 har sendt deg en hilsen (luke 3).','/calendar/x#hilsen','greeting-x-3');
+  perform public.luke_add_notification('af200000-0000-4000-8000-000000000001','Testkalender','Person 2 har sendt deg en hilsen igjen (luke 3).','/calendar/x#hilsen','greeting-x-3');
+  perform public.luke_add_notification('af200000-0000-4000-8000-000000000001','Annen kalender','Dagens luke venter på deg.','/calendar/y/preview',null);
+  perform public.luke_add_notification('af200000-0000-4000-8000-000000000002','Hemmelig','Bare for person 2.','/calendar/z',null);
+  perform set_config('request.jwt.claim.sub','af200000-0000-4000-8000-000000000001',true);
+  r:=public.get_luke_notifications();
+  assert jsonb_array_length(r)=2,'Same tag is replaced, other users are hidden: '||r::text;
+  assert not (r->0->>'read')::boolean and not (r->1->>'read')::boolean,'New notifications are unread';
+  assert r::text like '%igjen%' and r::text not like '%Hemmelig%','Latest text kept, others private: '||r::text;
+  perform public.read_luke_notifications(array[(r->0->>'id')::uuid]);
+  r:=public.get_luke_notifications();
+  assert (select count(*) from jsonb_array_elements(r) x where (x->>'read')::boolean)=1,'One marked read';
+  perform public.read_luke_notifications(null);
+  assert (select count(*) from jsonb_array_elements(public.get_luke_notifications()) x where not (x->>'read')::boolean)=0,'All marked read';
+  perform set_config('request.jwt.claim.sub','af200000-0000-4000-8000-000000000002',true);
+  assert (select count(*) from jsonb_array_elements(public.get_luke_notifications()) x where not (x->>'read')::boolean)=1,'Reading all only affects yourself';
+end $$;
+rollback;
+select 'Notifications: stored per user, same tag replaced, read one or all, private' as result;

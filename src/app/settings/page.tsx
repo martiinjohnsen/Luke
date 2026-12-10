@@ -2,12 +2,10 @@
 import { Suspense, useEffect, useState } from "react";
 import { useStore } from "@/components/provider";
 import { Icon } from "@/components/icons";
-import { InstallButton } from "@/components/pwa";
 import { Dialog } from "@/components/dialog";
 import { downloadJson, repository } from "@/lib/storage";
 import { AccountPanel } from "@/components/account-panel";
-import { GlassSettings } from "@/components/glass-settings";
-import { ThemeSettings } from "@/components/theme-settings";
+import { SettingsNav } from "@/components/settings-nav";
 import { useAccount } from "@/components/account-provider";
 import { authMessage } from "@/lib/cloud/client";
 export default function SettingsPage() {
@@ -45,9 +43,10 @@ export default function SettingsPage() {
   return (
     <div className="page-enter settings-page">
       <div className="page-heading">
-        <h1>{account.user ? "Konto" : "Logg inn"}</h1>
+        <h1>{account.user ? "Profil" : "Logg inn"}</h1>
       </div>
-      <div className="settings-layout account-layout">
+      {account.user && <SettingsNav />}
+      <div className="settings-stack account-layout">
         <div className="settings-primary">
           <Suspense
             fallback={
@@ -58,8 +57,6 @@ export default function SettingsPage() {
           >
             <AccountPanel />
           </Suspense>
-          {account.user && <ThemeSettings />}
-          {account.user && <GlassSettings />}
           {store.conflict && (
             <section className="settings-card account-conflict" role="alert">
               <h2>To versjoner av utkastet</h2>
@@ -117,13 +114,6 @@ export default function SettingsPage() {
             </details>
           )}
         </div>
-        <aside className="settings-aside account-aside">
-          <section className="settings-card account-install-card">
-            <h2>Luke på hjemskjermen</h2>
-            <p>Åpne kalenderne dine som en app.</p>
-            <InstallButton />
-          </section>
-        </aside>
       </div>
       {discard && (
         <Dialog

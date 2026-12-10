@@ -1,26 +1,49 @@
+/** Hjelpen (spørsmålstegnet) viser alle stegene; Inspirasjon viser stegene som har et eksempelbilde (screen). */
 export const gettingStarted = {
   title: "Slik bruker du Luke",
-  description: "Logg inn, opprett kalenderen, fyll lukene og del den med noen du er glad i.",
+  description: "Lag en julekalender, fyll lukene med hilsener og konkurranser, og del den med noen du er glad i.",
   steps: [
     {
       icon: "user",
-      title: "Opprett bruker eller logg inn",
-      body: "Fortsett med Google. Kontoen opprettes automatisk første gang, og fungerer på både mobil og PC.",
+      title: "Logg inn",
+      screen: 0,
+      body: "Fortsett med Google. Kontoen opprettes første gang, og kalenderne følger deg på både mobil og PC.",
     },
     {
       icon: "calendar",
-      title: "Opprett og velg utseende",
-      body: "Gi kalenderen et navn, velg mottaker og finn fargene og vintermotivet som passer deg.",
+      title: "Lag en kalender",
+      screen: 1,
+      body: "Trykk «Ny kalender», gi den et navn og velg hvem den er til. Velg farger, vintermotiv og hvordan lukene åpnes.",
     },
     {
       icon: "gift",
       title: "Fyll lukene",
-      body: "Legg inn en hilsen, et bilde, en quiz eller en liten overraskelse. Du bestemmer innholdet.",
+      screen: 2,
+      body: "Trykk på en luke og «+ Legg til». Velg ting som meldinger, bilder, video og skrapelodd, eller konkurranser som quiz, memory og spill.",
+    },
+    {
+      icon: "trophy",
+      title: "Konkurranser og poeng",
+      screen: null,
+      body: "Du bestemmer hvor mange poeng hver konkurranse er verdt. Resultatene vises dag for dag og samlet, og du kan legge til premier.",
     },
     {
       icon: "eye",
-      title: "Forhåndsvis og del",
-      body: "Se gjennom kalenderen du har fylt, og send en invitasjon. Mottakeren logger inn og åpner én luke om dagen.",
+      title: "Forhåndsvis",
+      screen: null,
+      body: "Åpne lukene og prøv konkurransene slik mottakeren ser dem, uten at noe teller.",
+    },
+    {
+      icon: "share",
+      title: "Del og samarbeid",
+      screen: 3,
+      body: "Trykk «Del» for å sende kalenderen til én person eller en gruppe. Inviter en samarbeidspartner hvis dere vil lage den sammen.",
+    },
+    {
+      icon: "bell",
+      title: "Følg med",
+      screen: null,
+      body: "Hilsener og innsendte utfordringer kommer i bjella øverst. Legg Luke på hjemskjermen og slå på varsler for å få beskjed med en gang.",
     },
   ],
 } as const;

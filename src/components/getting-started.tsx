@@ -13,10 +13,10 @@ export function GettingStarted({ titleAs: Title = "h2" }: { titleAs?: "h1" | "h2
         <p>{gettingStarted.description}</p>
       </div>
       <div className="walkthrough-grid">
-        {gettingStarted.steps.map(({ title, body }, index) => (
+        {gettingStarted.steps.filter((step) => step.screen !== null).map(({ title, body, screen }, index) => (
           <article className="walkthrough-card" key={title}>
             <div className="walkthrough-screen" role="img" aria-label={`Eksempel: ${title}`}>
-              <ExampleScreen step={index} />
+              <ExampleScreen step={screen ?? 0} />
             </div>
             <div className="walkthrough-caption">
               <span className="walkthrough-number">{index + 1}</span>

@@ -1,0 +1,22 @@
+/** Ofte stilte spørsmål (Kontakt). Svarene beskriver appen slik den virker nå; oppdater dem når noe endres. */
+export const faq: { question: string; answer: string }[] = [
+  { question: "Hvordan lager jeg en ny kalender?", answer: "Trykk «Ny kalender» i menyen. Gi kalenderen et navn, skriv hvem den er til, og velg år, farger og vintermotiv. Alt kan endres senere." },
+  { question: "Hvordan fyller jeg lukene?", answer: "Åpne kalenderen og trykk på en luke. Trykk «+ Legg til» og velg ting (melding, bilde, video, lyd, lenke, kart, skrapelodd og mer) eller konkurranser. Du kan legge flere ting i samme luke og dra dem i den rekkefølgen du vil." },
+  { question: "Hvordan ser jeg kalenderen slik mottakeren ser den?", answer: "Trykk «Forhåndsvis» i kalenderen. Der kan du åpne lukene og prøve konkurransene uten at det teller." },
+  { question: "Hvordan deler jeg kalenderen?", answer: "Åpne kalenderen og trykk «Del». Velg om den skal til én person eller en gruppe, og send invitasjonen på e-post eller med en lenke. Mottakerne logger inn og legger kalenderen til på kontoen sin." },
+  { question: "Hva koster det?", answer: "Det er gratis å lage og forhåndsvise kalendere. Du betaler først når du deler, og prisen ser du i Del-vinduet før du betaler. Kjøpene dine finner du under Innstillinger." },
+  { question: "Hvordan kan andre redigere en kalender sammen med meg?", answer: "Åpne Del i kalenderen og velg «Inviter samarbeidspartner». Personen får en e-post, logger inn og kan redigere kalenderen sammen med deg. Du kan fjerne samarbeidspartnere samme sted." },
+  { question: "Må mottakeren ha en konto?", answer: "Ja. Mottakeren logger inn fra invitasjonen. Da lagres fremdriften, svarene og poengene, og kalenderen kan åpnes både på mobil og PC." },
+  { question: "Når åpnes lukene?", answer: "Luke 1 åpner 1. desember, og så kommer én ny luke hver dag fram til julaften. Luker som har åpnet, kan åpnes når som helst etterpå." },
+  { question: "Kan jeg endre kalenderen etter at den er delt?", answer: "Ja. Endringene lagres med en gang, og mottakerne ser dem neste gang de åpner kalenderen." },
+  { question: "Hvordan fungerer konkurransene og poengene?", answer: "Hver konkurranse gir poeng, og du bestemmer hvor mange den er verdt. Resultatene vises dag for dag og samlet, så alle kan se hvem som leder." },
+  { question: "Hva er hilsener tilbake?", answer: "Mottakerne kan sende deg en hilsen fra lukene. Du finner dem under Personer i kalenderen, og der kan du også skru hilsener av og på." },
+  { question: "Hvordan får jeg varsler?", answer: "Slå på varsler under Innstillinger. På iPhone virker varsler bare når Luke er lagt til på hjemskjermen. Alle varsler ligger også i bjella øverst." },
+  { question: "Hvordan legger jeg Luke på hjemskjermen?", answer: "På iPhone: åpne Luke i Safari, trykk Del og velg «Legg til på Hjem-skjerm». På Android: åpne nettlesermenyen og velg «Installer app». Du finner også en veiledning under Innstillinger." },
+  { question: "Hvordan stopper jeg delingen eller fjerner en mottaker?", answer: "Åpne Del i kalenderen. Der kan du fjerne enkeltpersoner, slå av lenker eller stoppe all deling." },
+  { question: "Mottakeren finner ikke invitasjonen. Hva gjør jeg?", answer: "Be mottakeren se etter e-posten i søppelpost eller kampanjer. Du kan også åpne Del og sende invitasjonen på nytt eller dele en lenke direkte." },
+  { question: "Hvordan sletter jeg en kalender?", answer: "Åpne kalenderen og trykk «Slett kalender» nederst, eller bruk menyen på kalenderkortet i Mine kalendere. Kalenderen kan ikke hentes tilbake etterpå." },
+  { question: "Hvordan endrer jeg navn eller avatar?", answer: "Trykk på profilbildet øverst til høyre og velg Profil. Der kan du endre navnet ditt og avataren som vises i kalenderne." },
+  { question: "Kan jeg bruke mørk modus?", answer: "Ja. Velg Utseende i profilmenyen. Der kan du velge lyst, mørkt eller automatisk, og hvordan knappene skal se ut." },
+  { question: "Hvor lagres bildene og opplysningene mine?", answer: "Kalenderne, bildene og svarene lagres på kontoen din, og bare de du deler med, kan se dem. Les mer i personvernerklæringen." },
+];

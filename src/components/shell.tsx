@@ -3,7 +3,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
-import { AvatarFigure } from "./avatar";
 import { BrandLogo } from "./brand";
 import { useAccount } from "./account-provider";
 import { useStore } from "./provider";
@@ -16,6 +15,7 @@ import { useGreetings } from "./greetings-provider";
 import { NewCalendar, startNew } from "./new-calendar";
 import { StartConfirmHost } from "./start-confirm";
 import { PushInvite } from "./push-prompt";
+import { AccountMenu, NotificationsMenu, SETTINGS_PAGES } from "./topbar-menus";
 import { ConfirmHost } from "./confirm-host";
 import { JoinAvatarHost } from "./join-avatar";
 import { ThemeHost } from "./theme-settings";
@@ -44,7 +44,7 @@ const links: { href: string; name: string; mobile: string; icon: IconName }[] =
   ];
 export function Shell({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { user, avatar } = useAccount();
+  const { user } = useAccount();
   const path = usePathname(),
     { status, cloud, requireAccount } = useStore();
   const [newCalendar, setNewCalendar] = useState(false),
@@ -118,10 +118,10 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [cloud, path, router]);
   const preview = path.endsWith("/preview") || path === "/receive";
   const active =
-    path.startsWith("/calendar/") || path === "/" ? "/calendars" : path;
+    path.startsWith("/calendar/") || path === "/" ? "/calendars" : path.startsWith("/settings") ? "/settings" : path;
   const pageName = path.startsWith("/calendar/")
     ? "Kalender"
-    : (active === "/settings" && !user ? "Logg inn" : links.find((link) => link.href === active)?.name ?? "Luke");
+    : (active === "/settings" && !user ? "Logg inn" : SETTINGS_PAGES.find((page) => page.href === path)?.name ?? links.find((link) => link.href === active)?.name ?? "Luke");
   return (
     <>
       <a className="skip-link" href="#main">
@@ -159,20 +159,8 @@ export function Shell({ children }: { children: ReactNode }) {
             Ny kalender
           </button>
           <div className="sidebar-bottom">
+            {/* Profil, innstillinger og hjelp ligger øverst til høyre (10. des. 2026). */}
             <InstallButton compact />
-            <Link
-              href="/settings"
-              className={
-                active === "/settings" ? "nav-item active" : "nav-item"
-              }
-            >
-              <Icon name="user" />
-              {user ? "Konto" : "Logg inn"}
-            </Link>
-            <button className="nav-item" onClick={() => setHelp(true)}>
-              <Icon name="help" />
-              Hjelp
-            </button>
           </div>
         </aside>
       )}
@@ -206,14 +194,8 @@ export function Shell({ children }: { children: ReactNode }) {
               >
                 <Icon name="help" size={19} />
               </button>
-              <Link
-                href="/settings"
-                className={user ? `avatar${active === "/settings" ? " is-active" : ""}` : "button secondary topbar-login"}
-                aria-label={user ? "Åpne konto og innstillinger" : "Logg inn"}
-                aria-current={active === "/settings" ? "page" : undefined}
-              >
-                {user ? <AvatarFigure value={avatar} seed={user.id}/> : "Logg inn"}
-              </Link>
+              <NotificationsMenu />
+              <AccountMenu />
             </div>
           </header>
         )}
@@ -261,11 +243,11 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
             ))}
             <div className="info-box">
-              <strong>Kalenderne følger kontoen din</strong>
+              <strong>Lurer du på noe mer?</strong>
               <p>
-                Endringene lagres på kontoen. Mottakere bruker sin egen konto og
-                ser oppdateringene dine, men kan ikke redigere kalenderen.
+                Under Kontakt finner du svar på vanlige spørsmål, og du kan sende oss en e-post.
               </p>
+              <Link className="text-link" href="/settings/kontakt" onClick={() => setHelp(false)}>Gå til vanlige spørsmål</Link>
             </div>
             <button
               className="button primary full"
