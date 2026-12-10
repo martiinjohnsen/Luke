@@ -19,7 +19,12 @@ test("faq search forgives inflections, typos and related words", async () => {
   assert.equal(first("søppelpost"), "Mottakeren finner ikke invitasjonen. Hva gjør jeg?");
   assert.equal(first("installere app"), "Hvordan legger jeg Luke på hjemskjermen?");
   assert.deepEqual(searchFaq(faq, ""), []);
-  assert.deepEqual(searchFaq(faq, "hvordan"), []);
+  // Bare småord: søket leses bokstavelig mens man skriver («hvor» → «Hvordan …», «Hvorfor …»).
+  const hvor = searchFaq(faq, "hvor", 4);
+  assert.equal(hvor.length, 4);
+  assert.ok(hvor.every((item) => /^hvor/i.test(item.question)), hvor.map((item) => item.question).join(" | "));
+  assert.ok(searchFaq(faq, "hvordan").length >= 4);
+  assert.ok(searchFaq(faq, "kan jeg").every((item) => /\bkan\b/i.test(item.question + " " + item.answer)));
   assert.deepEqual(searchFaq(faq, "xqzv blørk"), []);
   assert.ok(searchFaq(faq, "kalender", 4).length <= 4);
 });

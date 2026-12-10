@@ -722,7 +722,7 @@ html[data-theme="dark"] .puzzle-hint.stack-why { color: #f08a8a; }
 
 /* Profilmenyen, varslene og innstillingssidene (10. des. 2026): nøytrale, svake kanter som kortmenyen. */
 html[data-theme="dark"] .topbar-menu-panel { background: color-mix(in srgb, var(--surface, #17151a) 96%, transparent); border-color: var(--box-edge, #ffffff0a); box-shadow: 0 10px 34px #0000006a; }
-html[data-theme="dark"] :is(.account-menu a, .notice-item.is-unread .notice-body, .purchase-orders li span:first-child) { color: #eee6f3; }
+html[data-theme="dark"] :is(.account-menu :is(a, .account-menu-install), .notice-item.is-unread .notice-body, .purchase-orders li span:first-child) { color: #eee6f3; }
 html[data-theme="dark"] .account-menu a.is-current { background: #ffffff0d; }
 html[data-theme="dark"] :is(.notice-item, .purchase-row) { border-color: #ffffff12; background: #ffffff05; }
 html[data-theme="dark"] .notice-menu-head { border-color: #ffffff12; }
@@ -730,3 +730,7 @@ html[data-theme="dark"] .notice-count { box-shadow: 0 0 0 2px var(--surface, #17
 /* Inspirasjon: eksempelkalenderne som idékortene. */
 html[data-theme="dark"] .plan-card { border-color: #ffffff12; background: #ffffff05; }
 html[data-theme="dark"] :is(.idea-uses, .plan-day) { color: #e6d8ef; background: #ffffff10; }
+/* Innstillinger og kontaktskjema. */
+html[data-theme="dark"] .settings-card-toggle-text p { color: #b9a9c4; }
+html[data-theme="dark"] :is(.contact-to, .contact-file, .contact-sent) { border-color: #ffffff14; }
+html[data-theme="dark"] .contact-to strong { color: #eee6f3; }

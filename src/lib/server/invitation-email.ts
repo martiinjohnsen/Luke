@@ -1,9 +1,9 @@
 import { collaboratorEmailInvitation, emailInvitation } from "../personal-sharing.ts";
 import { createHash } from "node:crypto";
 
-const fromAddress = () => process.env.LUKE_EMAIL_FROM?.match(/<([^<>\s]+@[^<>\s]+)>$/)?.[1]
+export const fromAddress = () => process.env.LUKE_EMAIL_FROM?.match(/<([^<>\s]+@[^<>\s]+)>$/)?.[1]
   || process.env.LUKE_EMAIL_FROM?.trim();
-const provider = () => process.env.BREVO_API_KEY ? "brevo" : process.env.RESEND_API_KEY?.startsWith("re_") ? "resend" : null;
+export const provider = () => process.env.BREVO_API_KEY ? "brevo" : process.env.RESEND_API_KEY?.startsWith("re_") ? "resend" : null;
 export const invitationEmailConfigured = () => !!(provider() && fromAddress()?.includes("@"));
 
 export async function sendInvitationEmails(input: {

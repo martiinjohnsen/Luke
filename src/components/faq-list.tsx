@@ -23,7 +23,7 @@ export function FaqList({ mode = "all", onNavigate }: { mode?: "all" | "search";
           onChange={(event) => { setQuery(event.target.value); setOpen(null); }} />
         {query && <button type="button" className="icon-button" aria-label="Tøm søk" onClick={() => setQuery("")}><Icon name="close" size={14} /></button>}
       </div></div>
-      {searching && !hits.length && <p className="field-help faq-none">Fant ingen spørsmål om det. Prøv et annet ord{mode === "search" ? <>, eller <Link href="/settings/kontakt" onClick={onNavigate}>send oss en e-post</Link></> : ", eller send oss en e-post"}.</p>}
+      {searching && !hits.length && <p className="field-help faq-none">Fant ingen spørsmål om det. Prøv et annet ord{mode === "search" ? <>, eller <Link href="/settings/kontakt" onClick={onNavigate}>skriv til oss</Link></> : ", eller skriv til oss i skjemaet over"}.</p>}
       {shown.length > 0 && (
         <div className="faq-list" aria-live="polite">
           {shown.map((item) => (

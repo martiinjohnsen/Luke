@@ -1,8 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Icon } from "@/components/icons";
-import { InstallButton } from "@/components/pwa";
+import { useEffect, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "@/components/icons";
 import { SettingsNav } from "@/components/settings-nav";
 import { SignedInOnly } from "@/components/signed-in-only";
 import { ShareDialog } from "@/components/share-dialog";
@@ -20,7 +19,8 @@ import type { AdventCalendar } from "@/lib/model";
 
 /**
  * Innstillinger (10. des. 2026): varsler på denne enheten, kjøp og deling per kalender (samme vindu som «Del»),
- * Luke på hjemskjermen, en kopi av dataene, tilbakestilling av visningsvalg og personvern.
+ * en kopi av dataene, tilbakestilling av visningsvalg og personvern. Kortene starter lukket og åpnes med «Vis».
+ * «Ta Luke med deg» ligger i profilmenyen.
  */
 export default function PreferencesPage() {
   return (
@@ -31,10 +31,6 @@ export default function PreferencesPage() {
         <div className="settings-stack">
           <NotificationSettings />
           <Purchases />
-          <section className="settings-card">
-            <div className="settings-card-heading"><span className="soft-icon"><Icon name="phone" size={24} /></span><div><h2>Luke på hjemskjermen</h2><p>Åpne kalenderne som en app, med varsler og tall på appikonet.</p></div></div>
-            <InstallButton />
-          </section>
           <DataSettings />
         </div>
       </SignedInOnly>
@@ -63,8 +59,7 @@ function NotificationSettings() {
     } catch (failure) { setError(authMessage(failure)); } finally { setBusy(false); }
   }
   return (
-    <section className="settings-card" aria-labelledby="notice-settings-title">
-      <div className="settings-card-heading"><span className="soft-icon"><Icon name="bell" size={24} /></span><div><h2 id="notice-settings-title">Varsler</h2><p>Få beskjed når noen sender deg en hilsen, sender inn en utfordring eller blir minnet på dagens luke. Alle varsler ligger også i bjella øverst.</p></div></div>
+    <SettingsSection id="notice-settings" icon="bell" title="Varsler" text="Få beskjed når noen sender deg en hilsen, sender inn en utfordring eller blir minnet på dagens luke. Alle varsler ligger også i bjella øverst.">
       <div className="setting-toggle settings-toggle-row">
         <div><strong>Varsler på denne enheten</strong>
           <p>{state === "unsupported" ? "Denne nettleseren støtter ikke varsler. På iPhone må Luke først legges til på hjemskjermen."
@@ -74,7 +69,7 @@ function NotificationSettings() {
         <label className="switch-label"><input type="checkbox" aria-label="Varsler på denne enheten" checked={state === "on"} disabled={busy || state === "loading" || state === "unsupported" || state === "denied"} onChange={(event) => void toggle(event.target.checked)} /><span className="switch" /></label>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -83,12 +78,11 @@ function Purchases() {
   const own = data.calendars.filter((calendar) => !isReceived(calendar) && calendar.access !== "collaborator");
   const [sharing, setSharing] = useState<AdventCalendar | null>(null);
   return (
-    <section className="settings-card purchases-card" aria-labelledby="purchases-title">
-      <div className="settings-card-heading"><span className="soft-icon"><Icon name="share" size={24} /></span><div><h2 id="purchases-title">Kjøp og deling</h2><p>Se hva du har kjøpt, og administrer hvem hver kalender er delt med. Du kan fjerne mottakere, slå av lenker eller stoppe delingen.</p></div></div>
+    <SettingsSection id="purchases" className="purchases-card" icon="share" title="Kjøp og deling" text="Se hva du har kjøpt, og administrer hvem hver kalender er delt med. Du kan fjerne mottakere, slå av lenker eller stoppe delingen.">
       {!own.length ? <p className="field-help">Du har ingen egne kalendere ennå.</p>
         : <ul className="purchase-list">{own.map((calendar) => <PurchaseRow key={calendar.id} calendar={calendar} onManage={() => setSharing(calendar)} />)}</ul>}
       {sharing && <ShareDialog calendar={sharing} onClose={() => setSharing(null)} />}
-    </section>
+    </SettingsSection>
   );
 }
 
@@ -128,13 +122,27 @@ function DataSettings() {
     } catch { store.toast("Visningsvalgene kunne ikke tilbakestilles."); }
   }
   return (
-    <section className="settings-card" aria-labelledby="data-settings-title">
-      <div className="settings-card-heading"><span className="soft-icon"><Icon name="lock" size={24} /></span><div><h2 id="data-settings-title">Data og personvern</h2><p>Kalenderne og bildene dine lagres på kontoen. Her kan du laste ned en kopi og lese hvordan opplysningene brukes.</p></div></div>
+    <SettingsSection id="data-settings" icon="lock" title="Data og personvern" text="Kalenderne og bildene dine lagres på kontoen. Her kan du laste ned en kopi og lese hvordan opplysningene brukes.">
       <div className="account-action-row settings-actions">
         <button type="button" className="button secondary" onClick={() => void download()}><Icon name="download" size={17} />Last ned en kopi</button>
         <button type="button" className="button secondary" onClick={() => void reset()}><Icon name="back" size={17} />Tilbakestill visningsvalg</button>
         <Link className="button secondary" href="/privacy"><Icon name="lock" size={17} />Personvern</Link>
       </div>
+    </SettingsSection>
+  );
+}
+
+/** Et kort som starter lukket. Hele overskriften kan trykkes, og «Vis»/«Skjul» viser tydelig at det kan åpnes. */
+function SettingsSection({ id, icon, title, text, className = "", children }: { id: string; icon: IconName; title: string; text: string; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className={`settings-card settings-collapsible${open ? " is-open" : ""} ${className}`} aria-labelledby={`${id}-title`}>
+      <button type="button" className="settings-card-toggle" aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)}>
+        <span className="soft-icon"><Icon name={icon} size={24} /></span>
+        <span className="settings-card-toggle-text"><h2 id={`${id}-title`}>{title}</h2><p>{text}</p></span>
+        <span className="button secondary small-button settings-card-open" aria-hidden="true">{open ? "Skjul" : "Vis"}<Icon name="chevron" size={15} /></span>
+      </button>
+      {open && <div id={`${id}-body`} className="settings-card-body" data-expand>{children}</div>}
     </section>
   );
 }

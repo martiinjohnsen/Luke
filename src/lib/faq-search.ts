@@ -3,7 +3,7 @@
  * («kalnder») og ord som betyr omtrent det samme («pris» ↔ «koster», «betale», «kjøp») gir treff. Treff i spørsmålet
  * teller mer enn treff i svaret.
  */
-const STOP = new Set(["hvordan", "hva", "hvor", "hvem", "når", "jeg", "kan", "man", "en", "et", "ei", "det", "den", "de", "å", "på", "i", "og",
+const STOP = new Set(["hvordan", "hvorfor", "hva", "hvor", "hvem", "når", "jeg", "kan", "man", "en", "et", "ei", "det", "den", "de", "å", "på", "i", "og",
   "til", "er", "med", "meg", "du", "deg", "som", "for", "av", "om", "min", "mitt", "mine", "din", "ditt", "dine", "seg", "så", "har", "få",
   "får", "vil", "skal", "må", "noe", "noen", "eller", "fra", "ikke", "the", "a"]);
 
@@ -90,14 +90,35 @@ export type FaqItem = { question: string; answer: string; keywords?: string };
 /** Spørsmålene som passer søket, best først. Tomt søk gir ingen treff. */
 export function searchFaq<T extends FaqItem>(items: readonly T[], search: string, limit = Infinity): T[] {
   const query = words(search);
-  if (!query.length) return [];
-  return items
+  if (!query.length) return literal(items, search, limit);
+  const typed = normalize(search).split(" ").filter(Boolean);
+  const found = items
     .map((item, index) => {
-      const score = fieldScore(query, words(item.question)) * 2 + fieldScore(query, words(item.keywords ?? "")) * 1.5 + fieldScore(query, words(item.answer));
+      // Står alle ordene (også småordene, som «hvorfor») i spørsmålet slik de er skrevet, kommer det først.
+      const own = normalize(item.question).split(" "), exact = typed.every((word) => own.some((candidate) => candidate.startsWith(word))) ? 4 : 0;
+      const score = fieldScore(query, words(item.question)) * 2 + fieldScore(query, words(item.keywords ?? "")) * 1.5 + fieldScore(query, words(item.answer)) + exact;
       return { item, index, score };
     })
     // Alle søkeordene bør treffe noe; med flere ord holder det at treffene til sammen er gode nok.
     .filter((entry) => entry.score >= Math.max(2.8, query.length * 1.6))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, limit)
+    .map((entry) => entry.item);
+  // Ingen treff mens man skriver (f.eks. «hvorf»): les søket bokstavelig.
+  return found.length ? found : literal(items, search, limit);
+}
+
+/**
+ * Bare småord («hvor», «hva», «kan jeg»): søket leses bokstavelig mens man skriver, så «hvor» finner spørsmål med
+ * «hvordan» og «hvorfor». Hvert ord må være starten på et ord i spørsmålet (eller i svaret, som teller mindre).
+ */
+function literal<T extends FaqItem>(items: readonly T[], search: string, limit: number): T[] {
+  const typed = normalize(search).split(" ").filter(Boolean);
+  if (!typed.length || typed.join("").length < 2) return [];
+  const covers = (text: string) => { const list = normalize(text).split(" "); return typed.every((word) => list.some((candidate) => candidate.startsWith(word))); };
+  return items
+    .map((item, index) => ({ item, index, score: covers(item.question) ? 2 + (normalize(item.question).startsWith(typed.join(" ")) ? 1 : 0) + (typed.every((word) => normalize(item.question).split(" ").includes(word)) ? 1 : 0) : covers(item.answer) ? 1 : 0 }))
+    .filter((entry) => entry.score > 0)
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, limit)
     .map((entry) => entry.item);

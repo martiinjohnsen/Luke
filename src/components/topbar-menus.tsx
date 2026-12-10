@@ -6,6 +6,7 @@ import { rpcForUser } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { AvatarFigure } from "./avatar";
 import { Icon, type IconName } from "./icons";
+import { useInstall } from "./pwa";
 
 /**
  * Menyene øverst til høyre (10. des. 2026): profilbildet og bjella ruller ned en meny under knappen
@@ -34,11 +35,15 @@ export const SETTINGS_PAGES: { href: string; name: string; icon: IconName; text:
   { href: "/settings/innstillinger", name: "Innstillinger", icon: "settings", text: "Varsler, kjøp og data" },
 ];
 
+/** Åpnet fra hjemskjermen: da er Luke allerede «installert». Menyen vises bare etter et trykk, så dette leses i nettleseren. */
+const standalone = () => matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
 export function AccountMenu() {
   const { user, avatar } = useAccount();
   const path = usePathname();
   const { open, setOpen, box } = useDropdown();
   const here = SETTINGS_PAGES.some((page) => page.href === path);
+  const { install, installed } = useInstall();
   if (!user) return <Link href="/settings" className="button secondary topbar-login">Logg inn</Link>;
   return (
     <div className="topbar-menu" ref={box}>
@@ -54,6 +59,10 @@ export function AccountMenu() {
                 <span><strong>{page.name}</strong><small>{page.text}</small></span>
               </Link>
             ))}
+            {!installed && !standalone() && <button type="button" role="menuitem" className="account-menu-install" onClick={() => { setOpen(false); install(); }}>
+              <span className="soft-icon"><Icon name="phone" size={17} /></span>
+              <span><strong>Ta Luke med deg</strong><small>Legg til på hjemskjermen</small></span>
+            </button>}
           </div>
         </div>
       )}

@@ -11983,13 +11983,13 @@ html[data-theme="dark"] :is(.add-card-icon, .add-card-players) { border-color: #
   box-shadow: 0 10px 34px #2e1a4330; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
 }
 .account-menu > div { display: grid; gap: 4px; }
-.account-menu a { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 11px; color: var(--ink, #2b2230); text-decoration: none; }
-.account-menu a .soft-icon { width: 34px; height: 34px; flex-shrink: 0; }
-.account-menu a strong { display: block; font-size: 13px; font-weight: 600; }
-.account-menu a small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
-.account-menu a.is-current { background: color-mix(in srgb, var(--primary) 9%, transparent); }
-@media (hover: hover) and (pointer: fine) { .account-menu a:hover { background: var(--neutral-hover); } }
-.account-menu a:focus-visible { outline: 3px solid #b09ac6; outline-offset: 1px; }
+.account-menu :is(a, .account-menu-install) { display: flex; align-items: center; gap: 11px; padding: 9px 10px; border-radius: 11px; color: var(--ink, #2b2230); text-decoration: none; }
+.account-menu :is(a, .account-menu-install) .soft-icon { width: 34px; height: 34px; flex-shrink: 0; }
+.account-menu :is(a, .account-menu-install) strong { display: block; font-size: 13px; font-weight: 600; }
+.account-menu :is(a, .account-menu-install) small { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.account-menu :is(a, .account-menu-install).is-current { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+@media (hover: hover) and (pointer: fine) { .account-menu :is(a, .account-menu-install):hover { background: var(--neutral-hover); } }
+.account-menu :is(a, .account-menu-install):focus-visible { outline: 3px solid #b09ac6; outline-offset: 1px; }
 
 .notice-button { position: relative; }
 .notice-button.is-active { background-color: var(--neutral-hover); }
@@ -12096,3 +12096,39 @@ html[data-theme="dark"] .help-faq { border-color: #ffffff12; }
 .faq-toggle > svg { flex-shrink: 0; }
 .faq-toggle > svg:last-child { rotate: 90deg; }
 .faq-toggle[aria-expanded=true] > svg:last-child { rotate: -90deg; }
+/* «Ta Luke med deg» nederst i profilmenyen. */
+.account-menu-install { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; margin-top: 4px; position: relative; }
+.account-menu-install::before { content: ""; position: absolute; left: 10px; right: 10px; top: -4px; border-top: 1px solid var(--line); }
+/* Innstillinger: kort som starter lukket (10. des. 2026). */
+.settings-card-toggle { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: flex-start; gap: 14px; cursor: pointer; border-radius: 12px; }
+.settings-card-toggle:focus-visible { outline: 3px solid #b09ac6; outline-offset: 4px; }
+.settings-card-toggle-text { flex: 1; min-width: 0; }
+.settings-card-toggle-text h2 { margin: 0; }
+.settings-card-toggle-text p { color: #a38eaf; font-size: 11px; margin: 8px 0 0; line-height: 1.8; }
+.settings-card-open { flex-shrink: 0; align-self: center; pointer-events: none; gap: 6px; }
+.settings-card-open svg { rotate: 90deg; transition: rotate .2s ease; }
+.settings-collapsible.is-open .settings-card-open svg { rotate: -90deg; }
+.settings-card-body { padding-top: 22px; }
+@media (max-width: 560px) {
+  .settings-card-toggle { flex-wrap: wrap; }
+  .settings-card-toggle > .soft-icon { order: 0; }
+  .settings-card-toggle-text { order: 2; flex-basis: 100%; }
+  .settings-card-open { order: 1; margin-left: auto; }
+}
+/* Kontaktskjemaet (som e-postfeltene i «Del»). */
+.contact-form { display: grid; gap: 16px; }
+.contact-form > label { display: grid; gap: 7px; font-size: 12px; color: var(--primary); }
+.contact-form > .button[type=submit] { justify-self: start; }
+.contact-to { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 9px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 13px; font-size: 13px; }
+.contact-to > span { color: var(--muted); font-size: 12px; }
+.contact-to > small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.contact-attachment { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.contact-attachment > small { color: var(--muted); font-size: 11px; }
+.contact-attachment input[type=file] { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; overflow: hidden; }
+.contact-file { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 4px 4px 4px 11px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+.contact-file > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-file .icon-button { width: 28px; height: 28px; min-height: 28px; flex-shrink: 0; }
+.contact-sent { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+.contact-sent > div { flex: 1; min-width: 180px; }
+.contact-sent p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 560px) { .contact-form > .button[type=submit] { justify-self: stretch; } }

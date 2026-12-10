@@ -138,6 +138,8 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     </InstallContext.Provider>
   );
 }
+/** Installer Luke (nettleserens eget vindu eller veiledningen), brukt i profilmenyen. */
+export const useInstall = () => useContext(InstallContext);
 export function InstallButton({ compact = false }: { compact?: boolean }) {
   const { install, installed } = useContext(InstallContext);
   return (
