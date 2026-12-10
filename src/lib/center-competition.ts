@@ -32,9 +32,10 @@ function frameOf(box: Element) {
  * Bredden settes på boksen (--fit-width), ikke på brettet: brettet byttes ut når spillet går fra stokking til spill
  * (puslespillet ble lite under stokkingen og stort igjen da spillet startet).
  */
-function fitBoards(box: HTMLElement, view: number, margin: number) {
+function fitBoards(box: HTMLElement, view: number, margin: number, extra = 0) {
   const boards = [...box.querySelectorAll<HTMLElement>(BOARDS)];
-  const over = frameOf(box).height + margin * 2 - view;
+  // extra: rammen vokser fortsatt; regn med sluttstørrelsen, ellers ble brettet krympet en gang til litt etter (hopp).
+  const over = frameOf(box).height + extra + margin * 2 - view;
   if (!boards.length || over <= 1) return;
   const total = boards.reduce((sum, board) => sum + board.getBoundingClientRect().height, 0);
   const width = Math.max(...boards.map((board) => board.getBoundingClientRect().width));
@@ -52,10 +53,11 @@ function place(box: HTMLElement, smooth: boolean, recheck = false) {
   const page = isPage(scroll);
   const view = page ? window.innerHeight : scroll.clientHeight;
   const margin = page ? 72 : 10;
-  fitBoards(box, view, margin);
-  const measured = frameOf(box);
   // Rammen vokser nå: regn med høyden den får, så man dras dit mens den vokser (ikke etterpå).
-  const extra = growing && growing.box === box && growing.frame.isConnected ? growing.to - growing.frame.getBoundingClientRect().height : 0;
+  const growth = () => (growing && growing.box === box && growing.frame.isConnected ? Math.max(0, growing.to - growing.frame.getBoundingClientRect().height) : 0);
+  fitBoards(box, view, margin, growth());
+  const measured = frameOf(box);
+  const extra = growth();
   const rect = { top: measured.top, bottom: measured.bottom + extra, height: measured.height + extra };
   const top = page ? 0 : scroll.getBoundingClientRect().top;
   const fits = rect.height + margin * 2 <= view;
@@ -262,6 +264,11 @@ function grow(box: HTMLElement, from: number) {
   const frame = box.querySelector<HTMLElement>(".timed-quiz")
     ?? ([...box.children].find((child) => child instanceof HTMLElement && !child.classList.contains("competition-heading")) as HTMLElement | undefined);
   if (!frame) return;
+  // Brettet gjøres smalt nok før sluttstørrelsen måles, så rammen vokser rett til riktig høyde (ikke forbi og tilbake).
+  if (!box.closest("[data-demo]")) {
+    const scroll = scrollerOf(box), page = isPage(scroll);
+    fitBoards(box, page ? window.innerHeight : scroll.clientHeight, page ? 72 : 10);
+  }
   const to = frame.offsetHeight;
   if (Math.abs(to - from) < 12) return;
   const duration = GROW_MS;

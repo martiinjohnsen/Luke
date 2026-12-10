@@ -571,9 +571,10 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
     catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
   }
   /** Send inn: value til tjeneren, penalty = ekstra sekunder (feil trykk), points = lokale poeng når de ikke følger tiden. */
-  async function finish(value: EntryInfo["value"] = {}, penalty = 0, points?: number) {
+  /** at: når spillet ble klart (Date.now()), om resultatet sendes litt etterpå (f.eks. etter at siste trekk er vist). */
+  async function finish(value: EntryInfo["value"] = {}, penalty = 0, points?: number, at = Date.now()) {
     if (startedAt === null) return;
-    const raw = Math.max(0, (Date.now() + skew - startedAt) / 1000);
+    const raw = Math.max(0, (at + skew - startedAt) / 1000);
     const seconds = Math.round(Math.min(limit, raw + penalty) * 1000) / 1000;
     // Telefonens tid (uten straffesekunder) sendes med, så ventetid på nettet ikke teller.
     if (entries.remote && !COUNTED.includes(block)) value = { ...value, clientSeconds: Math.round(raw * 1000) / 1000 };
@@ -1375,7 +1376,7 @@ export function SpotBlock({ door, calendar, readOnly = false, given }: { door: D
     setTimeout(() => setMarks((list) => list.filter((mark) => mark.id !== id)), 700);
   }
   const pair = (highlight: boolean) => (
-    <div className="spot-pair">
+    <div className={`spot-pair${highlight && over ? " is-missed" : ""}`}>
       <figure className="spot-card"><figcaption>Original</figcaption><SpotFigure character={spot.character} label="Originalen" highlight={highlight ? spot.part : null} /></figure>
       <figure className="spot-card is-impostor"><figcaption>Bedrager</figcaption>
         <SpotFigure character={spot.character} part={spot.part} variant={spot.variant} label="Bedrageren – trykk på det som er forskjellig" highlight={highlight ? spot.part : null} marks={marks} onPick={running && !found ? pick : undefined} />

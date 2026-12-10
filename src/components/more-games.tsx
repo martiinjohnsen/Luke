@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, Door } from "@/lib/model";
 import { GAMBLE_ROUNDS, gamblePoints } from "@/lib/model";
 import {
-  CONNECT_COLORS, SLEIGH_SIZE, STACK_EMPTY, cardLabel, cardRed, cardSuit, CARD_SUITS, connectPuzzle, connectSolved, diceGroup, diceOptionLabel, diceOptions,
+  CONNECT_COLORS, SLEIGH_SIZE, STACK_EMPTY, cardLabel, cardRank, cardRed, cardSuit, CARD_SUITS, connectPuzzle, connectSolved, diceGroup, diceOptionLabel, diceOptions,
   seedOf, sleighSpeed, stackCanMove, stackHeight, stackPuzzle, stackSolved, type Stacks,
 } from "@/lib/more-games";
 import { useDemo } from "./demo-context";
+import { AvatarFigure } from "./avatar";
+import type { Avatar } from "@/lib/avatar";
 import { Icon } from "./icons";
 import { ScoreLine } from "./score-parts";
 import { centerCompetition, confirmStart } from "@/lib/center-competition";
@@ -48,6 +50,7 @@ export function ConnectBlock({ door, calendar, readOnly = false, given }: Props)
   const pathsRef = useRef(paths);
   pathsRef.current = paths;
   const drawing = useRef<number | null>(null);
+  const tapped = useRef<{ color: number; moved: boolean } | null>(null);
   const board = useRef<HTMLDivElement>(null);
   const finished = useRef(false);
   useEffect(() => {
@@ -65,7 +68,8 @@ export function ConnectBlock({ door, calendar, readOnly = false, given }: Props)
   };
   const linked = puzzle.ends.filter((_, color) => complete(color, paths[color] ?? [])).length;
   const solved = connectSolved(puzzle, paths);
-  useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; drawing.current = null; void game.finish(); } }, [solved, game.running]);
+  // Siste strek vises koblet helt fram til gaven en liten stund før resultatet (tiden regnes fra da brettet ble løst).
+  useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; drawing.current = null; const at = Date.now(); void wait(550).then(() => game.finish({}, 0, undefined, at)); } }, [solved, game.running]);
   useGameTouch(game.running, board);
   const cellAt = (event: React.PointerEvent) => {
     const rect = board.current?.getBoundingClientRect();
@@ -92,15 +96,16 @@ export function ConnectBlock({ door, calendar, readOnly = false, given }: Props)
     return true;
   }
   function down(event: React.PointerEvent) {
-    if (!game.running) return;
+    if (!game.running || finished.current) return;
     event.preventDefault();
     const cell = cellAt(event);
     if (cell === null) return;
     const list = pathsRef.current.map((path) => [...path]);
     const end = endAt.get(cell), mine = owner.get(cell);
     if (end !== undefined) { list[end] = [cell]; drawing.current = end; }
-    else if (mine !== undefined) { const path = list[mine]; list[mine] = path.slice(0, path.indexOf(cell) + 1); drawing.current = mine; }
+    else if (mine !== undefined) { const path = list[mine]; list[mine] = path.slice(0, path.indexOf(cell) + 1); drawing.current = mine; tapped.current = { color: mine, moved: false }; }
     else return;
+    if (end !== undefined) tapped.current = null;
     try { board.current?.setPointerCapture?.(event.pointerId); } catch {}
     setPaths(list);
   }
@@ -117,12 +122,18 @@ export function ConnectBlock({ door, calendar, readOnly = false, given }: Props)
       const next = Math.abs(dr) >= Math.abs(dc) ? last + Math.sign(dr) * size : last + Math.sign(dc);
       if (!step(list, color, next)) break;
       changed = true;
+      if (tapped.current) tapped.current.moved = true;
       last = list[color][list[color].length - 1];
       if (last !== next) break;
     }
     if (changed) setPaths(list);
   }
-  const up = () => { drawing.current = null; };
+  // Trykk (uten å dra) på en strek: hele streken forsvinner.
+  const up = () => {
+    const tap = tapped.current;
+    tapped.current = null; drawing.current = null;
+    if (tap && !tap.moved && game.running && !finished.current) setPaths((list) => list.map((path, index) => (index === tap.color ? [] : path)));
+  };
   const used = game.done?.seconds ?? null;
   if (!game.done && game.startedAt === null) {
     if (readOnly) return <Section readOnly block="connect" title="Koble gavene">{game.score?.failed ? <TimedOut block="connect" score={game.score} readOnly /> : <NotPlayed block="connect" />}</Section>;
@@ -141,7 +152,7 @@ export function ConnectBlock({ door, calendar, readOnly = false, given }: Props)
           </div>
         ) : (
           <>
-            <p className="field-help puzzle-hint">Dra fra en gave til gaven med samme farge.</p>
+            <p className="field-help puzzle-hint">Dra fra en gave til gaven med samme farge. Trykk på en strek for å fjerne den.</p>
             <div ref={board} className="connect-board" role="application" aria-label={`Brett med ${puzzle.ends.length} gavepar`}
               onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
               <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
@@ -216,39 +227,94 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
   useEffect(() => { if (game.failure || game.error) { setIntro(null); introStarted.current = false; } }, [game.failure, game.error]);
   useEffect(() => { if (game.running) game.saveProgress({ paths: stacks, moves }); }, [JSON.stringify(stacks)]);
   const solved = stackSolved(asColors(stacks), height);
-  useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; setPicked(null); void game.finish(); } }, [solved, game.running]);
+  useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; setPicked(null); const at = Date.now(); void wait(450).then(() => game.finish({}, 0, undefined, at)); } }, [solved, game.running]);
   useGameTouch(game.running, board);
+  // Flytting: gaven løftes over stabelen, glir bort over den nye og senkes ned (lifted = over stablene).
+  const [flying, setFlying] = useState<{ id: number; column: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: number; from: number; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const busy = useRef(false);
+  const columnAt = (clientX: number) => {
+    const rect = board.current?.getBoundingClientRect();
+    if (!rect) return -1;
+    return Math.max(0, Math.min(columns - 1, Math.floor(((clientX - rect.left) / rect.width) * columns)));
+  };
+  async function move(from: number, to: number, alreadyOver = false) {
+    const id = stacks[from][stacks[from].length - 1];
+    busy.current = true;
+    setPicked(null);
+    if (!alreadyOver) { setFlying({ id, column: from }); await wait(140); }
+    setFlying({ id, column: to });
+    await wait(alreadyOver ? 120 : 260);
+    setStacks((list) => { const next = list.map((stack) => [...stack]); next[to].push(next[from].pop()!); return next; });
+    setMoves((value) => value + 1);
+    setFlying(null);
+    await wait(240);
+    busy.current = false;
+  }
+  function refuse(column: number) {
+    // Ikke lov: gaven rister litt og legger seg tilbake.
+    setShake(column); setTimeout(() => setShake(null), 380);
+  }
   function tap(column: number) {
-    if (!game.running) return;
+    if (!game.running || busy.current) return;
     if (picked === null) { if (stacks[column].length) setPicked(column); return; }
     if (picked === column) { setPicked(null); return; }
-    if (stackCanMove(asColors(stacks), picked, column, height)) {
-      setStacks((list) => { const next = list.map((stack) => [...stack]); next[column].push(next[picked].pop()!); return next; });
-      setMoves((value) => value + 1);
-      setPicked(null);
-      return;
-    }
-    // Ikke lov: gaven rister litt, og en annen stabel kan velges i stedet.
-    setShake(picked); setTimeout(() => setShake(null), 380);
+    if (stackCanMove(asColors(stacks), picked, column, height)) { void move(picked, column); return; }
+    refuse(picked);
     setPicked(stacks[column].length ? column : null);
+  }
+  function pointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (!game.running || busy.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    const column = columnAt(event.clientX);
+    if (column < 0) return;
+    event.preventDefault();
+    try { board.current?.setPointerCapture(event.pointerId); } catch {}
+    const id = stacks[column][stacks[column].length - 1];
+    setDrag(id === undefined ? { id: -1, from: column, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, moved: false }
+      : { id, from: column, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, moved: false });
+  }
+  function pointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!drag || drag.id < 0) return;
+    const moved = drag.moved || Math.hypot(event.clientX - drag.ox, event.clientY - drag.oy) > 8;
+    setDrag({ ...drag, x: event.clientX, y: event.clientY, moved });
+    if (moved && picked !== null) setPicked(null);
+  }
+  function pointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    const current = drag;
+    setDrag(null);
+    if (!current) return;
+    if (!current.moved) { tap(current.from); return; }
+    const to = columnAt(event.clientX);
+    if (to !== current.from && to >= 0 && stackCanMove(asColors(stacks), current.from, to, height)) { void move(current.from, to, true); return; }
+    if (to !== current.from) refuse(current.from);
   }
   const used = game.done?.seconds ?? null;
   /** Brettet: stablene (som hyller med en fot) og gavene, plassert etter stabel og høyde. */
   const renderBoard = (layout: number[][], options: { lifted?: boolean; interactive: boolean; className?: string }) => {
     const spots = new Map<number, [number, number]>();
     layout.forEach((stack, column) => stack.forEach((id, level) => spots.set(id, [column, level])));
+    const rect = options.interactive ? board.current?.getBoundingClientRect() : undefined;
     return (
-      <div ref={options.interactive ? board : undefined} className={`stack-board${options.className ?? ""}`} style={{ "--columns": columns, "--height": height } as React.CSSProperties}>
+      <div ref={options.interactive ? board : undefined} className={`stack-board${options.className ?? ""}${drag?.moved ? " is-dragging" : ""}`} style={{ "--columns": columns, "--height": height } as React.CSSProperties}
+        {...(options.interactive ? { onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp, onPointerCancel: () => setDrag(null) } : {})}>
         {Array.from({ length: columns }, (_, column) => (
-          <button key={column} type="button" className={`stack-column${picked === column && options.interactive ? " is-picked" : ""}`} style={{ "--column": column } as React.CSSProperties}
-            disabled={!options.interactive || !game.running} onClick={() => tap(column)} aria-label={`Stabel ${column + 1}`} />
+          <button key={column} type="button" className={`stack-column${options.interactive && (picked === column || (drag?.moved && rect && columnAt(drag.x) === column && column !== drag.from)) ? " is-picked" : ""}`}
+            style={{ "--column": column } as React.CSSProperties} tabIndex={options.interactive && game.running ? 0 : -1}
+            disabled={!options.interactive || !game.running}
+            // Musetrykk og fingre håndteres på brettet (pekerhendelser); her bare tastatur (Enter/mellomrom gir klikk uten detail).
+            onClick={(event) => { if (event.detail === 0) tap(column); }} aria-label={`Stabel ${column + 1}`} />
         ))}
         {[...spots.entries()].sort((a, b) => a[0] - b[0]).map(([id, [column, level]]) => {
           const top = layout[column].length - 1 === level;
-          const lift = (options.interactive && picked === column && top) || options.lifted;
+          const fly = options.interactive && flying?.id === id;
+          const dragged = options.interactive && drag?.moved && drag.id === id;
+          const lift = fly || dragged || (options.interactive && picked === column && top) || options.lifted;
+          const shownColumn = fly ? flying!.column : column;
+          const style: Record<string, string | number> = { "--column": shownColumn, "--level": lift && options.interactive ? height + 0.25 : level, "--delay": `${(id * 53) % 320}ms` };
+          if (dragged && rect) style.transform = `translate(${drag!.x - drag!.ox}px, ${drag!.y - drag!.oy}px)`;
           return (
-            <span key={id} className={`stack-gift${lift ? " is-lifted" : ""}${shake === column && top ? " is-shaking" : ""}`}
-              style={{ "--column": column, "--level": level, "--delay": `${(id * 53) % 320}ms` } as React.CSSProperties} aria-hidden="true">
+            <span key={id} className={`stack-gift${lift && !options.interactive ? " is-lifted" : ""}${dragged ? " is-dragged" : ""}${shake === column && top ? " is-shaking" : ""}`}
+              style={style as React.CSSProperties} aria-hidden="true">
               <svg viewBox="0 0 1 1"><GiftShape x={0} y={0} color={STACK_COLORS[colorOf(id)]} /></svg>
             </span>
           );
@@ -263,7 +329,7 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
         <div ref={introRef} className="timed-quiz is-running">
           <GameHeader block="stack" running remaining={limit} used={null} over={false} />
           <progress className="timed-quiz-progress" max={limit} value={limit} aria-hidden="true" />
-          <p className="field-help puzzle-hint">Trykk på en stabel, så på stabelen gaven skal til.</p>
+          <p className="field-help puzzle-hint">Dra den øverste gaven til en annen stabel – eller trykk på stabelen og så der den skal.</p>
           {renderBoard(intro === "sorted" || intro === "lift" ? sorted : start, { lifted: intro === "lift" || intro === "mix", interactive: false, className: ` is-intro is-${intro}` })}
           <p className="field-help memory-status">Gavene stokkes …</p>
         </div>
@@ -283,7 +349,7 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
           </div>
         ) : (
           <>
-            <p className="field-help puzzle-hint">Trykk på en stabel, så på stabelen gaven skal til.</p>
+            <p className="field-help puzzle-hint">Dra den øverste gaven til en annen stabel – eller trykk på stabelen og så der den skal.</p>
             {renderBoard(stacks, { interactive: true })}
             <p className="field-help memory-status">{moves} {moves === 1 ? "trekk" : "trekk"}</p>
           </>
@@ -301,7 +367,7 @@ type Direction = "up" | "down" | "left" | "right";
 const STEP: Record<Direction, Point> = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
 const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "right", right: "left" };
 const ANGLE: Record<Direction, number> = { right: 0, down: 90, left: 180, up: 270 };
-type SleighState = { body: Point[]; previous: Point[]; dir: Direction; queue: Direction[]; food: Point; count: number; since: number; crashed: number | null; colors: number[] };
+type SleighState = { body: Point[]; previous: Point[]; dir: Direction; queue: Direction[]; food: Point; count: number; since: number; crashed: number | null; colors: number[]; ate: boolean };
 const SLEIGH_GIFTS = ["#c0505a", "#3f7f60", "#5b7fb0", "#8a63a3", "#d98a3d", "#d9b04f"];
 function freeCell(body: Point[]): Point {
   const taken = new Set(body.map((point) => point.y * SLEIGH_SIZE + point.x));
@@ -312,7 +378,7 @@ function freeCell(body: Point[]): Point {
 function freshSleigh(): SleighState {
   const middle = Math.floor(SLEIGH_SIZE / 2);
   const body = [{ x: middle - 2, y: middle }];
-  return { body, previous: body, dir: "right", queue: [], food: { x: middle + 2, y: middle }, count: 0, since: 0, crashed: null, colors: [] };
+  return { body, previous: body, dir: "right", queue: [], food: { x: middle + 2, y: middle }, count: 0, since: 0, crashed: null, colors: [], ate: false };
 }
 /** Sleden med nissen, tegnet mot høyre i en rute på 1 × 1 (snus etter retningen). */
 function Sleigh() {
@@ -354,6 +420,17 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     const s = state.current;
     const last = s.queue[s.queue.length - 1] ?? s.dir;
     if (dir === last || dir === OPPOSITE[last] || s.queue.length >= 2) return;
+    // Svingen tas med en gang hvis sleden nettopp har begynt på ruta (ellers kom den først på neste rute og føltes sen):
+    // steget gjøres om i den nye retningen.
+    const interval = 1 / sleighSpeed(s.count);
+    const old = s.previous, head = old[0];
+    const came = old.length > 1 ? { x: old[0].x - old[1].x, y: old[0].y - old[1].y } : null;
+    const back = came && STEP[dir].x === -came.x && STEP[dir].y === -came.y;
+    if (!s.queue.length && !s.ate && s.crashed === null && s.since < interval * 0.5 && !back && performance.now() >= moveStart.current) {
+      const next = { x: head.x + STEP[dir].x, y: head.y + STEP[dir].y }, rest = old.slice(0, -1);
+      const blocked = next.x < 0 || next.y < 0 || next.x >= SLEIGH_SIZE || next.y >= SLEIGH_SIZE || rest.some((p) => p.x === next.x && p.y === next.y);
+      if (!blocked && !(next.x === s.food.x && next.y === s.food.y)) { s.body = [next, ...rest]; s.dir = dir; return; }
+    }
     s.queue.push(dir);
   }
   /** Forhåndsvisningen styrer selv: mot gaven, men aldri i veggen eller gavene. */
@@ -395,6 +472,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
       if (next.x < 0 || next.y < 0 || next.x >= SLEIGH_SIZE || next.y >= SLEIGH_SIZE || rest.some((p) => p.x === next.x && p.y === next.y)) { crash(); break; }
       s.previous = eats ? [...s.body, s.body[s.body.length - 1]] : s.body;
       s.body = [next, ...rest];
+      s.ate = eats;
       if (eats) {
         s.count += 1; s.colors.push(Math.floor(Math.random() * SLEIGH_GIFTS.length));
         s.food = freeCell(s.body);
@@ -407,8 +485,9 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     if (!playing || demo) return;
     const keys: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" };
     const handle = (event: KeyboardEvent) => { const dir = keys[event.key]; if (dir) { event.preventDefault(); turn(dir); } };
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
+    // Fanges før andre (luka ruller ellers med piltastene, og en knapp med fokus kunne ta dem).
+    window.addEventListener("keydown", handle, true);
+    return () => window.removeEventListener("keydown", handle, true);
   }, [playing, demo]);
   if (!game.done && game.startedAt === null) return notStarted("sleigh", game, 0, readOnly);
   const s = state.current;
@@ -445,8 +524,11 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
               <text className="sleigh-count" x={SLEIGH_SIZE / 2} y={2.2} textAnchor="middle">{s.count}</text>
               <g transform={`translate(${s.food.x + 0.5} ${s.food.y + 0.5}) scale(${pulse}) translate(-0.5 -0.5)`}><GiftShape x={0} y={0} color="#c0505a" ribbon="#f3d27a" /></g>
               {s.body.slice(1).map((_, i) => {
-                const p = at(i + 1);
-                return <GiftShape key={i} x={p.x + 0.04} y={p.y + 0.04} size={0.92} bow={false} color={SLEIGH_GIFTS[s.colors[i] ?? 0]} ribbon="#fbf3df" />;
+                // Gavene ser ut som gaven man plukket opp, og står samme vei som sleden der de kjører (mot høyre = rett opp).
+                const p = at(i + 1), to = s.body[i], from = s.body[i + 1];
+                const dir: Direction = to.x > from.x ? "right" : to.x < from.x ? "left" : to.y > from.y ? "down" : "up";
+                const turnTo = dir === "left" || dir === "right" ? 0 : ANGLE[dir];
+                return <g key={i} transform={`translate(${p.x + 0.5} ${p.y + 0.5}) rotate(${turnTo}) translate(-0.5 -0.5)`}><GiftShape x={0.04} y={0.02} size={0.92} color={SLEIGH_GIFTS[s.colors[i] ?? 0]} ribbon="#f3d27a" /></g>;
               })}
               {(() => {
                 const p = at(0);
@@ -491,10 +573,9 @@ function GambleStart({ block, gamble, text }: { block: "higher" | "dice"; gamble
   return (
     <Section block={block} title={block === "higher" ? "Høyere eller lavere" : "Terningkast"} badge={{ ...gamble.scoring, minus: 0 }}>
       <div className="timed-quiz timed-quiz-start">
-        <button type="button" className="timed-quiz-tap" disabled={gamble.busy} onClick={async (event) => {
-          const element = event.currentTarget.closest(".competition-block");
+        <button type="button" className="timed-quiz-tap" disabled={gamble.busy} onClick={async () => {
           if (!(await confirmStart())) return;
-          try { const { apply } = await gamble.act("start"); apply(); centerCompetition(element); } catch {}
+          try { const { apply } = await gamble.act("start"); apply(); } catch {}
         }}>
           <Icon name="tap" size={34} />
           <strong>{gamble.busy ? "Starter …" : gambleStartText[block]}</strong>
@@ -507,12 +588,19 @@ function GambleStart({ block, gamble, text }: { block: "higher" | "dice"; gamble
 }
 
 /* ---------------- Høyere eller lavere ---------------- */
+/** Bildekortene: knekt = alv, dame = nissemor, konge = julenissen (avatarfigurene), i røde eller mørke klær etter fargen. */
+const FACE_AVATARS: Record<number, Omit<Avatar, "color">> = {
+  11: { character: "elf", sweater: "stripes", scarf: "bell", glasses: "none", hat: "none" },
+  12: { character: "mrs_claus", sweater: "cardigan", scarf: "kerchief", glasses: "round", hat: "none" },
+  13: { character: "santa", sweater: "knit", scarf: "none", glasses: "none", hat: "crown" },
+};
 export function PlayingCard({ card }: { card: number }) {
-  const suit = CARD_SUITS[cardSuit(card)], label = cardLabel(card);
+  const suit = CARD_SUITS[cardSuit(card)], label = cardLabel(card), rank = cardRank(card), face = FACE_AVATARS[rank];
   return (
-    <span className={`playing-card${cardRed(card) ? " is-red" : ""}`} aria-label={`${label} ${["spar", "hjerter", "ruter", "kløver"][cardSuit(card)]}`}>
+    <span className={`playing-card${cardRed(card) ? " is-red" : ""}${face ? " is-face" : ""}`} aria-label={`${label} ${["spar", "hjerter", "ruter", "kløver"][cardSuit(card)]}`}>
       <span className="playing-card-corner"><b>{label}</b><i>{suit}</i></span>
-      <span className="playing-card-suit" aria-hidden="true">{suit}</span>
+      {face ? <span className="playing-card-face" aria-hidden="true"><AvatarFigure value={{ ...face, color: cardRed(card) ? "wine" : "navy" }} /></span>
+        : <span className="playing-card-suit" aria-hidden="true">{suit}</span>}
       <span className="playing-card-corner is-bottom" aria-hidden="true"><b>{label}</b><i>{suit}</i></span>
     </span>
   );
@@ -525,7 +613,9 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
   const { game, scoring, entry } = gamble;
   const total = gambleRounds(door, "higher");
   // Trekket kort: flyr fra bunken og snus, så vises svaret, og først da tas resultatet i bruk.
-  const [draw, setDraw] = useState<{ card: number; win: boolean; stage: "fly" | "shown" } | null>(null);
+  const [draw, setDraw] = useState<{ card: number; win: boolean; stage: "lift" | "fly" | "flip" | "shown" } | null>(null);
+  // Startboksen byttes ut med spillet; derfor midtstilles spillet herfra når det starter (ikke fra startknappen).
+  const centerRef = useCenterOnStart(game?.status === "playing");
   if (entry || readOnly) return <GambleSummary block="higher" door={door} calendar={calendar} readOnly={readOnly} gamble={gamble} />;
   if (!gamble.loaded || (game && game.status !== "playing" && !draw)) return <Section block="higher" title="Høyere eller lavere" badge={{ ...scoring, minus: 0 }}><p className="field-help" role="status">Laster …</p></Section>;
   if (!game) return <GambleStart block="higher" gamble={gamble} text={`Du starter med 0 poeng. Et kort snus, og du gjetter om neste kort er høyere eller lavere (ess er 1, likt teller som riktig). Hver riktig gjetning gir like mye, og ${total} riktige gir maks. Gjetter du feil, taper du alt. Stikk av med poengene når du vil.`} />;
@@ -536,8 +626,13 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
     let result: GamblePick;
     try { result = await gamble.act("pick", pick); } catch { return; }
     const card = result.outcome?.at ?? 0, win = !!result.outcome?.win;
+    // Kortet løftes fra bunken, dras over til det åpne kortet (med baksiden opp), og snus så dramatisk.
+    setDraw({ card, win, stage: "lift" });
+    await wait(30);
     setDraw({ card, win, stage: "fly" });
-    await wait(650);
+    await wait(620);
+    setDraw({ card, win, stage: "flip" });
+    await wait(700);
     setDraw({ card, win, stage: "shown" });
     await wait(win ? 900 : 1500);
     result.apply();
@@ -546,11 +641,12 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
   const busy = !!draw || gamble.busy;
   return (
     <Section block="higher" title="Høyere eller lavere" badge={{ ...scoring, minus: 0 }}>
-      <div className="timed-quiz gamble is-running">
+      <div ref={centerRef} className="timed-quiz gamble is-running">
         <GambleHeader block="higher" round={Math.min(total, round + 1)} total={total} />
         <div className="higher-table">
           <div className="higher-deck" aria-label="Kortstokken">
-            <span className="higher-deck-card is-under" /><span className="higher-deck-card is-middle" />
+            {/* Bunken: flere kort under hverandre (kantene synes), så det ser ut som en ekte kortstokk. */}
+            {[5, 4, 3, 2, 1].map((depth) => <span key={depth} className="higher-deck-card is-depth" style={{ "--depth": depth } as React.CSSProperties}><CardBack /></span>)}
             <span className="higher-deck-card"><CardBack /></span>
             {draw && <span className={`higher-flyer is-${draw.stage}`}><span className="higher-flyer-inner"><CardBack /><PlayingCard card={draw.card} /></span></span>}
           </div>
@@ -559,7 +655,7 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
           </div>
         </div>
         <p className={`field-help gamble-hint higher-verdict${draw?.stage === "shown" ? (draw.win ? " is-right" : " is-wrong") : ""}`} role="status">
-          {draw?.stage === "shown" ? (draw.win ? `Riktig! +${gain} poeng` : "Feil – du tapte alt") : draw ? "Snur kortet …" : "Blir neste kort høyere eller lavere?"}
+          {draw?.stage === "shown" ? (draw.win ? `Riktig! +${gain} poeng` : "Feil – du tapte alt") : draw?.stage === "flip" ? "Snur kortet …" : draw ? "Trekker et kort …" : "Blir neste kort høyere eller lavere?"}
         </p>
         <div className="gamble-panel">
           <p className="gamble-points"><small>Du har</small> {current} <small>poeng</small></p>
@@ -567,11 +663,20 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
             <button type="button" className="button secondary gamble-choice is-go higher-choice" disabled={busy} onClick={() => void guess(0)}><Icon name="arrow" size={16} style={{ transform: "rotate(90deg)" }} />Lavere</button>
             <button type="button" className="button secondary gamble-choice is-go higher-choice" disabled={busy} onClick={() => void guess(1)}><Icon name="arrow" size={16} style={{ transform: "rotate(-90deg)" }} />Høyere</button>
           </div>
-          {round > 0 && <button type="button" className="button secondary gamble-choice is-stop higher-stop" disabled={busy} onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>Stikk av med {current}&nbsp;p</button>}
+          <StopButton gamble={gamble} round={round} current={current} busy={busy} />
         </div>
         {gamble.failure && <p className="form-error" role="alert">{gamble.failure}</p>}
       </div>
     </Section>
+  );
+}
+/** «Stikk av» står der hele tiden, så boksen ikke vokser etter første runde; før første runde: «Du har 0 p». */
+function StopButton({ gamble, round, current, busy }: { gamble: ReturnType<typeof useGamble>; round: number; current: number; busy: boolean }) {
+  return (
+    <button type="button" className="button secondary gamble-choice is-stop higher-stop" disabled={busy || round === 0}
+      onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>
+      {round === 0 ? <>Du har 0&nbsp;p</> : <>Stikk av med {current}&nbsp;p</>}
+    </button>
   );
 }
 
@@ -587,7 +692,10 @@ export function Die({ value, spins }: { value: number; spins: number }) {
   const [x, y] = FACE_TURN[value] ?? [0, 0];
   return (
     <span className="die-scene" aria-hidden="true">
-      <span className="die-cube" style={{ transform: `rotateX(${x + 360 * spins}deg) rotateY(${y + 360 * spins}deg)` }}>
+      {/* Vippet litt (to sider og toppen synes). Vippingen må ligge i selve terningen: et lag utenpå gjorde den flat. */}
+      <span className="die-cube" style={{ transform: `rotateX(-20deg) rotateY(26deg) rotateX(${x + 360 * spins}deg) rotateY(${y + 360 * spins}deg)` }}>
+        {/* Kjernen fyller hjørnene innvendig (de runde hjørnene på sidene viste ellers mørke kanter mens terningen triller). */}
+        <span className="die-core" /><span className="die-core is-y" /><span className="die-core is-x" />
         <DieFace value={1} className="is-front" /><DieFace value={6} className="is-back" /><DieFace value={3} className="is-right" />
         <DieFace value={4} className="is-left" /><DieFace value={5} className="is-top" /><DieFace value={2} className="is-bottom" />
       </span>
@@ -600,6 +708,7 @@ export function DiceBlock({ door, calendar, readOnly = false, given }: Props) {
   const [face, setFace] = useState(() => 1 + Math.floor(Math.random() * 6));
   const [spins, setSpins] = useState(0);
   const [roll, setRoll] = useState<{ pick: number; value: number; win: boolean; stage: "rolling" | "shown" } | null>(null);
+  const centerRef = useCenterOnStart(game?.status === "playing");
   if (entry || readOnly) return <GambleSummary block="dice" door={door} calendar={calendar} readOnly={readOnly} gamble={gamble} />;
   if (!gamble.loaded || (game && game.status !== "playing" && !roll)) return <Section block="dice" title="Terningkast" badge={{ ...scoring, minus: 0 }}><p className="field-help" role="status">Laster …</p></Section>;
   if (!game) return <GambleStart block="dice" gamble={gamble} text="Du starter med 0 poeng. Velg det terningen IKKE skal lande på, og kast. Først velger du ett tall, så to tall, og til slutt halvparten. Klarer du det, øker poengene; lander den på det du valgte, taper du alt. Stikk av med gevinsten når du vil." />;
@@ -612,7 +721,7 @@ export function DiceBlock({ door, calendar, readOnly = false, given }: Props) {
     const value = result.outcome?.at ?? 1, win = !!result.outcome?.win;
     setRoll({ pick, value, win, stage: "rolling" });
     setFace(value); setSpins((count) => count + 2);
-    await wait(1400);
+    await wait(2100);
     setRoll({ pick, value, win, stage: "shown" });
     await wait(win ? 1000 : 1600);
     result.apply();
@@ -622,7 +731,7 @@ export function DiceBlock({ door, calendar, readOnly = false, given }: Props) {
   const options = diceOptions(round);
   return (
     <Section block="dice" title="Terningkast" badge={{ ...scoring, minus: 0 }}>
-      <div className="timed-quiz gamble is-running">
+      <div ref={centerRef} className="timed-quiz gamble is-running">
         <GambleHeader block="dice" round={round + 1} />
         <ol className="gamble-ladder" aria-label="Poeng etter hver runde">
           {Array.from({ length: GAMBLE_ROUNDS }, (_, index) => (
@@ -651,7 +760,7 @@ export function DiceBlock({ door, calendar, readOnly = false, given }: Props) {
               );
             })}
           </div>
-          {round > 0 && <button type="button" className="button secondary gamble-choice is-stop higher-stop" disabled={busy} onClick={async () => { try { const { apply } = await gamble.act("stop"); apply(); } catch {} }}>Stikk av med {current}&nbsp;p</button>}
+          <StopButton gamble={gamble} round={round} current={current} busy={busy} />
         </div>
         {gamble.failure && <p className="form-error" role="alert">{gamble.failure}</p>}
       </div>

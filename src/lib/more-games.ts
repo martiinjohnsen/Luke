@@ -34,44 +34,52 @@ export type ConnectPuzzle = { size: number; ends: [number, number][]; solution: 
 /**
  * Lager et brett: én vei gjennom alle rutene (stokket med «backbite»), delt i like mange biter som gavepar.
  * Endene av hver bit er gavene, så brettet kan alltid løses (bitene er en løsning der alle ruter er brukt).
+ * Vanskelig (10. des. 2026): mange kandidater lages, og den der selv de korteste veiene mellom gavene må dekke flest
+ * ruter velges (summen av korteste vei per par, med de andre gavene som hinder). Da må nesten hele brettet fylles,
+ * og man kan ikke ta snarveier over tomme ruter.
  */
 export function connectPuzzle(size: number, pairs: number, seed: number): ConnectPuzzle {
-  // Gaver som står rett ved siden av hverandre er for lette: prøv et annet frø (høyst 40 ganger).
-  let best: ConnectPuzzle | null = null, fewest = Infinity;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const puzzle = connectAttempt(size, pairs, seed + attempt * 104729);
-    const touching = puzzle.ends.filter(([a, b]) => Math.abs(a - b) === size || (Math.abs(a - b) === 1 && Math.floor(a / size) === Math.floor(b / size))).length;
-    if (touching < fewest) { best = puzzle; fewest = touching; }
-    if (touching === 0) break;
-  }
-  return best!;
-}
-function connectAttempt(size: number, pairs: number, seed: number): ConnectPuzzle {
   const random = seededRandom(seed);
   const n = size * size;
   const count = Math.max(CONNECT_MIN_PAIRS, Math.min(connectMaxPairs(size), Math.floor(n / 3), pairs));
-  // Slangevei som start: rad for rad, annenhver baklengs.
+  let best: ConnectPuzzle | null = null, bestScore = -Infinity;
+  for (let walk = 0; walk < 8; walk++) {
+    const path = hamiltonPath(size, random);
+    for (let cut = 0; cut < 14; cut++) {
+      const puzzle = cutPath(size, path, count, random);
+      const score = connectForced(puzzle);
+      if (score > bestScore) { best = puzzle; bestScore = score; }
+    }
+  }
+  return best!;
+}
+const gridNeighbors = (size: number, cell: number) => {
+  const row = Math.floor(cell / size), col = cell % size, list: number[] = [];
+  if (row > 0) list.push(cell - size); if (row < size - 1) list.push(cell + size);
+  if (col > 0) list.push(cell - 1); if (col < size - 1) list.push(cell + 1);
+  return list;
+};
+/** En vei gjennom alle rutene: slangevei rad for rad, stokket med mange «backbite»-steg. */
+function hamiltonPath(size: number, random: () => number): number[] {
+  const n = size * size;
   let path: number[] = [];
   for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) path.push(row * size + (row % 2 ? size - 1 - col : col));
-  const neighbors = (cell: number) => {
-    const row = Math.floor(cell / size), col = cell % size, list: number[] = [];
-    if (row > 0) list.push(cell - size); if (row < size - 1) list.push(cell + size);
-    if (col > 0) list.push(cell - 1); if (col < size - 1) list.push(cell + 1);
-    return list;
-  };
   const index = new Array<number>(n);
-  const reindex = () => path.forEach((cell, at) => { index[cell] = at; });
-  reindex();
+  path.forEach((cell, at) => { index[cell] = at; });
   for (let step = 0; step < n * 40; step++) {
-    if (random() < 0.5) { path.reverse(); reindex(); }
-    const head = path[0], options = neighbors(head).filter((cell) => index[cell] > 1);
+    if (random() < 0.5) { path.reverse(); path.forEach((cell, at) => { index[cell] = at; }); }
+    const head = path[0], options = gridNeighbors(size, head).filter((cell) => index[cell] > 1);
     if (!options.length) continue;
     const at = index[options[Math.floor(random() * options.length)]];
     // Hodet kobles til naboen; biten foran snus, så det nye hodet blir ruta rett før naboen.
     path = [...path.slice(0, at).reverse(), ...path.slice(at)];
     for (let i = 0; i < at; i++) index[path[i]] = i;
   }
-  // Lengdene: minst 3 hver, resten fordeles tilfeldig (men ikke for ujevnt).
+  return path;
+}
+/** Deler veien i biter (minst 3 ruter hver, resten fordelt tilfeldig, men ikke for ujevnt) med tilfeldige farger. */
+function cutPath(size: number, path: number[], count: number, random: () => number): ConnectPuzzle {
+  const n = path.length;
   const lengths = Array.from({ length: count }, () => 3);
   const weights = lengths.map(() => 0.4 + random());
   const extra = n - 3 * count, total = weights.reduce((sum, value) => sum + value, 0);
@@ -81,9 +89,34 @@ function connectAttempt(size: number, pairs: number, seed: number): ConnectPuzzl
   const solution: number[][] = [];
   let at = 0;
   for (const length of lengths) { solution.push(path.slice(at, at + length)); at += length; }
-  // Fargene fordeles tilfeldig på bitene.
   for (let i = solution.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [solution[i], solution[j]] = [solution[j], solution[i]]; }
   return { size, ends: solution.map((part) => [part[0], part[part.length - 1]]), solution };
+}
+/**
+ * Hvor mye av brettet veiene minst må dekke (0–1): summen av korteste vei for hvert par, der de andre gavene er hinder.
+ * Høyt = man kan ikke ta snarveier, nesten alle rutene må brukes. Gaver rett ved siden av hverandre trekker mye ned.
+ */
+export function connectForced(puzzle: Pick<ConnectPuzzle, "size" | "ends">): number {
+  const { size, ends } = puzzle, n = size * size;
+  const blocked = new Set(ends.flat());
+  let covered = 0, touching = 0;
+  for (const [a, b] of ends) {
+    const distance = new Int32Array(n).fill(-1);
+    distance[a] = 0;
+    const queue = [a];
+    for (let head = 0; head < queue.length && distance[b] < 0; head++) {
+      const cell = queue[head];
+      for (const next of gridNeighbors(size, cell)) {
+        if (distance[next] >= 0 || (blocked.has(next) && next !== b)) continue;
+        distance[next] = distance[cell] + 1;
+        queue.push(next);
+      }
+    }
+    const length = distance[b] < 0 ? n : distance[b] + 1;
+    if (length <= 2) touching++;
+    covered += length;
+  }
+  return Math.min(1, covered / n) - touching * 0.2;
 }
 /** Er alle gavene koblet (hver vei går fra den ene gaven til den andre i samme farge)? */
 export function connectSolved(puzzle: Pick<ConnectPuzzle, "ends">, paths: readonly (readonly number[])[]) {

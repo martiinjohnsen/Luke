@@ -123,9 +123,12 @@ export function SpotFigure({ character, part, variant = 0, highlight, marks = []
       {character === "gingerbread" && <path d={bust} fill="#c98a4e" />}
       {(() => { const look = avatarFor(character, changed, variant); return <AvatarArt value={look.avatar} tint={look.tint} hatTint={look.hatTint} hatTransform={look.hatTransform} neckTransform={look.neckTransform} headOnly={character === "snowman" || character === "gingerbread"} />; })()}
       <Extras part={changed} variant={variant} />
-      {highlight && spotAreas[highlight].slice(0, 1).map((area, index) => (
-        <ellipse key={index} className="spot-ring" cx={area.x + area.w / 2} cy={area.y + area.h / 2} rx={area.w / 2 + 4} ry={area.h / 2 + 4} />
-      ))}
+      {highlight && spotAreas[highlight].slice(0, 1).map((area, index) => {
+        // Ringen holdes innenfor bildet (ting helt i kanten, som snøfnugget, ble ellers kuttet av rammen).
+        const rx = Math.min(area.w / 2 + 4, 86), ry = Math.min(area.h / 2 + 4, 86);
+        const cx = Math.min(178 - rx, Math.max(2 + rx, area.x + area.w / 2)), cy = Math.min(178 - ry, Math.max(2 + ry, area.y + area.h / 2));
+        return <ellipse key={index} className="spot-ring" cx={cx} cy={cy} rx={rx} ry={ry} />;
+      })}
       {marks.map((mark) => <g key={mark.id} className="spot-miss"><circle cx={mark.x} cy={mark.y} r="11" /><path d={`M${mark.x - 5} ${mark.y - 5}l10 10m0-10-10 10`} /></g>)}
     </svg>
   );
