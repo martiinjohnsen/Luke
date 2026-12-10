@@ -717,3 +717,5 @@ html[data-theme="dark"] .die-face { background: linear-gradient(145deg, #f4efe6,
 html[data-theme="dark"] .die-face > span.is-pip { background: radial-gradient(circle at 35% 35%, #5a4a64, #1d1424); }
 html[data-theme="dark"] .stack-column::after { background: var(--theme-color, var(--primary)); opacity: .6; }
 html[data-theme="dark"] .playing-card-face { background: color-mix(in srgb, currentColor 8%, #f4efe6); }
+html[data-theme="dark"] .stack-column.is-done::before { background: #3f8f5f26; border-color: #3f8f5f80; }
+html[data-theme="dark"] .puzzle-hint.stack-why { color: #f08a8a; }
