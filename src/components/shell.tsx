@@ -20,6 +20,7 @@ import { ConfirmHost } from "./confirm-host";
 import { JoinAvatarHost } from "./join-avatar";
 import { ThemeHost } from "./theme-settings";
 import { gettingStarted } from "@/lib/getting-started";
+import { FaqList } from "./faq-list";
 import { navigationScroll, type NavigationScroll } from "@/lib/mobile-navigation";
 const links: { href: string; name: string; mobile: string; icon: IconName }[] =
   [
@@ -228,8 +229,13 @@ export function Shell({ children }: { children: ReactNode }) {
       <JoinAvatarHost />
       <ThemeHost />
       {help && (
-        <Dialog title={gettingStarted.title} onClose={() => setHelp(false)}>
+        <Dialog title="Hjelp" onClose={() => setHelp(false)}>
           <div className="help-content">
+            <section className="help-faq" aria-labelledby="help-faq-title">
+              <h3 id="help-faq-title">Ofte stilte spørsmål</h3>
+              <FaqList mode="search" onNavigate={() => setHelp(false)} />
+            </section>
+            <h3 className="help-steps-title">{gettingStarted.title}</h3>
             <p className="dialog-intro">{gettingStarted.description}</p>
             {gettingStarted.steps.map(({ icon, title, body }, index) => (
               <div className="help-step" key={title}>
@@ -242,13 +248,6 @@ export function Shell({ children }: { children: ReactNode }) {
                 </div>
               </div>
             ))}
-            <div className="info-box">
-              <strong>Lurer du på noe mer?</strong>
-              <p>
-                Under Kontakt finner du svar på vanlige spørsmål, og du kan sende oss en e-post.
-              </p>
-              <Link className="text-link" href="/settings/kontakt" onClick={() => setHelp(false)}>Gå til vanlige spørsmål</Link>
-            </div>
             <button
               className="button primary full"
               onClick={() => setHelp(false)}

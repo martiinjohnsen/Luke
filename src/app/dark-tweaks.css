@@ -727,3 +727,6 @@ html[data-theme="dark"] .account-menu a.is-current { background: #ffffff0d; }
 html[data-theme="dark"] :is(.notice-item, .purchase-row) { border-color: #ffffff12; background: #ffffff05; }
 html[data-theme="dark"] .notice-menu-head { border-color: #ffffff12; }
 html[data-theme="dark"] .notice-count { box-shadow: 0 0 0 2px var(--surface, #17151a); }
+/* Inspirasjon: eksempelkalenderne som idékortene. */
+html[data-theme="dark"] .plan-card { border-color: #ffffff12; background: #ffffff05; }
+html[data-theme="dark"] :is(.idea-uses, .plan-day) { color: #e6d8ef; background: #ffffff10; }

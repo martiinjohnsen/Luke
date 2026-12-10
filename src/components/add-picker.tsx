@@ -6,7 +6,7 @@
  * Valg- og poengkonkurransene vises som et stillbilde (som om maks poeng var 100).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { defaultMemoryCards, emptyDoor, MEMORY_SYMBOLS, type MemorySymbol, SPOT_CHARACTERS, SPOT_PARTS, SPOT_VARIANTS, type AdventCalendar, type Door, type QuizQuestion, type RepeatableBlockKind } from "@/lib/model";
+import { createCalendar, defaultMemoryCards, emptyDoor, MEMORY_SYMBOLS, type MemorySymbol, SPOT_CHARACTERS, SPOT_PARTS, SPOT_VARIANTS, type AdventCalendar, type Door, type QuizQuestion, type RepeatableBlockKind } from "@/lib/model";
 import type { QuizProgress } from "@/lib/quiz-progress";
 import { questionKey } from "@/lib/quiz-progress";
 import { Dialog } from "./dialog";
@@ -295,7 +295,7 @@ function useLoaded(index: number, budget: number) {
   }, []);
   return [ref, seen || index < budget] as const;
 }
-function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void; competition: boolean; index: number; budget: number }) {
+function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { item: AddItem; calendar: AdventCalendar; day: number; /** Uten: bare visning (Inspirasjon). */ onAdd?: () => void; competition: boolean; index: number; budget: number }) {
   const [ref, visible] = useLoaded(index, budget);
   const players = competition ? minPlayers[item.kind] : undefined;
   // Vinduet blir stående etter «Legg til» (10. des. 2026); knappen viser en liten stund at det ble lagt til.
@@ -310,9 +310,9 @@ function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { i
         <h4><span className="add-card-icon"><Icon name={item.icon} size={20} /></span><span className="add-card-name">{item.name}</span>{item.left !== undefined && <span className="add-block-count">{item.left}</span>}{players !== undefined && <span className="add-card-players" title={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`} aria-label={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`}><Icon name={players > 1 ? "pair" : "user"} size={17} />{players}+</span>}</h4>
         <p>{addDescriptions[item.kind]}</p>
       </div>
-      <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={() => { onAdd(); setAdded(true); }}>
+      {onAdd && <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={() => { onAdd(); setAdded(true); }}>
         {item.disabled || added ? "Lagt til" : "Legg til"}{!item.disabled && <Icon name={added ? "check" : "plus"} size={15} />}
-      </button>
+      </button>}
     </article>
   );
 }
@@ -373,5 +373,37 @@ export function AddPicker({ content, competitions, calendar, day, onAdd, onClose
       ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
       </div>
     </Dialog>
+  );
+}
+
+/**
+ * Inspirasjon (10. des. 2026): de samme levende forhåndsvisningene som i «Legg til», uten knapp. Valgboksene
+ * (Alle, Ting, Konkurranser) og søket fungerer som i «Legg til». Kortene lastes når de kommer inn på skjermen.
+ */
+export function AddShowcase({ content, competitions }: { content: readonly AddItem[]; competitions: readonly AddItem[] }) {
+  const [group, setGroup] = useState<Group>("all");
+  const [query, setQuery] = useState("");
+  const calendar = useMemo<AdventCalendar>(() => ({ ...createCalendar({ title: "Eksempel", recipient: "", sender: "", year: new Date().getFullYear(), theme: "berry" }), id: DEMO_ID, access: "owner" }), []);
+  const isCompetition = useMemo(() => new Set(competitions.map((item) => item.kind)), [competitions]);
+  useState(() => { session = new Map(); });
+  useEffect(() => () => clearLocalCompetitions(DEMO_ID), []);
+  const items = group === "content" ? content : group === "competition" ? competitions : [...content, ...competitions];
+  const search = query.trim().toLocaleLowerCase("nb");
+  const shown = items.filter((item) => !search || item.name.toLocaleLowerCase("nb").includes(search) || addDescriptions[item.kind].toLocaleLowerCase("nb").includes(search));
+  return (
+    <div className="add-showcase">
+      <PersonFilters label="Vis" value={group} onChange={(id) => setGroup(id as Group)} total={content.length + competitions.length}
+        people={[{ id: "content", name: "Ting", count: content.length }, { id: "competition", name: "Konkurranser", count: competitions.length }]} />
+      <div className="list-tools"><div className="search-field">
+        <Icon name="search" size={16} />
+        <input type="search" aria-label="Søk" placeholder="Søk, f.eks. «quiz» eller «bilde»" value={query} autoComplete="off" spellCheck={false} onChange={(event) => setQuery(event.target.value)} />
+        {query && <button type="button" className="icon-button" aria-label="Tøm søk" onClick={() => setQuery("")}><Icon name="close" size={14} /></button>}
+      </div></div>
+      {shown.length ? (
+        <div className="add-picker-grid">
+          {shown.map((item, index) => <AddCard key={item.kind} item={item} calendar={calendar} day={1} competition={isCompetition.has(item.kind)} index={index} budget={0} />)}
+        </div>
+      ) : <p className="field-help add-picker-empty">Ingen treff på «{query.trim()}».</p>}
+    </div>
   );
 }

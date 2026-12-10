@@ -12018,7 +12018,7 @@ html[data-theme="dark"] :is(.add-card-icon, .add-card-players) { border-color: #
 }
 
 /* ---------- Profil, Utseende, Kontakt og Innstillinger ---------- */
-.settings-stack { display: grid; gap: 22px; max-width: 760px; }
+.settings-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 760px; }
 .settings-nav { margin: -6px 0 22px; flex-wrap: wrap; }
 .settings-toggle-row { margin-top: 0; padding-top: 0; border-top: 0; }
 .settings-toggle-row strong { font-size: 14px; }
@@ -12039,3 +12039,60 @@ html[data-theme="dark"] :is(.add-card-icon, .add-card-players) { border-color: #
 .purchase-orders li { display: grid; grid-template-columns: 1fr auto auto; gap: 14px; font-size: 13px; color: var(--muted); }
 .purchase-orders li span:first-child { color: var(--ink, #2b2230); }
 @media (max-width: 560px) { .purchase-orders li { grid-template-columns: 1fr auto; } .purchase-orders li span:nth-child(2) { display: none; } }
+
+/* Søk i ofte stilte spørsmål (Kontakt og Hjelp). */
+.faq-search { display: grid; gap: 10px; }
+.faq-tools { margin: 0; }
+.faq-tools .search-field { height: 46px; min-height: 46px; border-radius: 13px; }
+.faq-tools .search-field > input { font-size: 14px; }
+.faq-none { margin: 2px 0 0; }
+.faq-all { justify-self: start; font-size: 13px; }
+.faq-privacy { margin: 14px 0 0; }
+.help-faq { display: grid; gap: 12px; margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.help-faq h3, .help-steps-title { margin: 0; font: 22px/1.2 var(--serif); }
+.help-steps-title + .dialog-intro { margin-top: 8px; }
+.help-faq .faq-toggle strong { font-size: 13px; }
+.help-faq .faq-answer p { font-size: 13px; }
+html[data-theme="dark"] .help-faq { border-color: #ffffff12; }
+@media (max-width: 560px) { .faq-toggle strong { font-size: 13px; } .faq-answer p { font-size: 13px; } }
+
+/* ---------- Inspirasjon (10. des. 2026) ---------- */
+.inspiration-page .inspiration-heading { border-top: 0; padding-top: 0; }
+.inspiration-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.inspiration-heading p { margin-top: 8px; color: var(--muted); font-size: 15px; }
+.inspiration-section { margin: 0 0 54px; }
+.inspiration-section > h2 { margin: 0 0 14px; font: 30px/1.2 var(--serif); }
+.inspiration-lead { margin: -4px 0 18px; color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 640px; }
+.inspiration-section > .person-filters { margin-bottom: 18px; }
+.inspiration-page .uniform-idea-card { min-height: 0; }
+.uniform-idea-card .idea-copy > h3 { font: 23px/1.25 var(--serif); margin: 0 0 10px; overflow-wrap: anywhere; }
+.uniform-idea-card .idea-copy > p { flex: 1; }
+.idea-uses { display: inline-flex; align-items: center; gap: 5px; margin-top: 16px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.plan-card { padding: 22px; border: 1px solid var(--line); border-radius: 17px; background: linear-gradient(135deg, #ffffff80, #ffffff40); }
+.plan-card header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.plan-card h3 { margin: 0; font: 22px/1.2 var(--serif); }
+.plan-card header p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+.plan-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.plan-card li { display: flex; align-items: flex-start; gap: 11px; font-size: 13px; line-height: 1.5; }
+.plan-day { flex-shrink: 0; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; font: 600 13px/1 var(--font); color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.add-showcase { display: grid; gap: 14px; }
+.add-showcase .list-tools { margin: 0; max-width: 520px; }
+.add-showcase .add-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+@media (max-width: 1100px) { .plan-grid, .add-showcase .add-picker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 760px) {
+  .inspiration-section { margin-bottom: 40px; }
+  .inspiration-section > h2 { font-size: 25px; }
+  .inspiration-heading .button { width: 100%; justify-content: center; }
+  .plan-grid, .add-showcase .add-picker-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .inspiration-page .ideas-grid { grid-auto-rows: auto; }
+  .inspiration-page .uniform-idea-card { min-height: 0; padding: 20px; }
+  .uniform-idea-card .idea-copy > h3 { font-size: 21px; }
+}
+/* Spørsmålene bryter linjen på smale skjermer (ikke ut over kanten). */
+.faq-search, .faq-list { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.faq-toggle { min-width: 0; width: 100%; height: auto; min-height: 48px; white-space: normal; }
+.faq-toggle strong { min-width: 0; flex: 1; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.faq-toggle > svg { flex-shrink: 0; }
+.faq-toggle > svg:last-child { rotate: 90deg; }
+.faq-toggle[aria-expanded=true] > svg:last-child { rotate: -90deg; }

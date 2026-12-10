@@ -67,6 +67,7 @@ import { Celebration } from "./door-transition";
 import { DoorReveal } from "./recipient-view";
 import { clearLocalCompetitions } from "./competition-blocks";
 import { AddPicker, type AddItem } from "./add-picker";
+import { blockIcons } from "./block-icons";
 /** Forhåndsvisning av én luke i redigeringen har sitt eget, midlertidige lager (ikke kalenderens forhåndsvisning). */
 const doorPreviewId = (calendarId: string) => `${calendarId}~luke-preview`;
 import { questionKey, type QuizProgress } from "@/lib/quiz-progress";
@@ -102,43 +103,6 @@ function editorDraft(door: Door, calendar: AdventCalendar): Door {
   delete draft.showCalendarQuiz;
   return draft;
 }
-const blockIcons: Record<DoorBlockKind, IconName> = {
-  giftcard: "gift",
-  image: "image",
-  audio: "mic",
-  video: "video",
-  quiz: "quiz",
-  link: "external",
-  map: "map",
-  activity: "heart",
-  scratch: "scratch",
-  number: "dice",
-  challenge: "trophy",
-  memory: "cards",
-  puzzle: "puzzle",
-  collect: "coins",
-  reaction: "bolt",
-  steal: "pair",
-  teams: "flag",
-  either: "fork",
-  whack: "mallet",
-  luck: "clover",
-  shell: "cup",
-  rps: "fist",
-  spot: "spot",
-  tower: "stack",
-  punch: "glove",
-  ring: "orbit",
-  rhythm: "note",
-  bid: "gavel",
-  middle: "middle",
-  connect: "connect",
-  stack: "sort",
-  sleigh: "sleigh",
-  higher: "updown",
-  dice: "die",
-  effect: "sparkles",
-};
 export function DoorEditor({
   door,
   calendar,
