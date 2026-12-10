@@ -1,8 +1,7 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog } from "./dialog";
 import { setStartConfirmHandler } from "@/lib/center-competition";
-import { recentTrigger } from "@/lib/motion";
 
 /** Bekreftelsen før en konkurranse startes, i samme stil som de andre dialogene (f.eks. «Slette kalenderen?»). */
 export function StartConfirmHost() {
@@ -13,18 +12,14 @@ export function StartConfirmHost() {
 }
 
 function StartConfirm({ onDone }: { onDone: (ok: boolean) => void }) {
-  // Vinduet kommer ut av startknappen. «Gå tilbake»: det går inn i knappen igjen. «Start»: knappen blir til spillet
-  // (rammen vokser), så vinduet tones bare bort. Før krympet en mørk plate inn i rammen mens den vokste (10. des. 2026).
-  const [trigger] = useState(() => recentTrigger());
-  const started = useRef(false);
-  const done = (ok: boolean) => { started.current = ok; onDone(ok); };
+  // Vinduet åpnes og lukkes som en vanlig dialog (ikke ut av og inn i startknappen), 10. des. 2026.
   return (
-    <Dialog title="Start oppgaven?" onClose={() => done(false)} origin={() => (started.current ? null : trigger)}>
+    <Dialog title="Start oppgaven?" onClose={() => onDone(false)} origin={null}>
       <div className="dialog-content">
         <p>Er du sikker på at du har lest instruksene nøye og vil starte?</p>
         <div className="dialog-actions">
-          <button type="button" className="button secondary" onClick={() => done(false)}>Gå tilbake</button>
-          <button type="button" className="button primary" onClick={() => done(true)}>Start</button>
+          <button type="button" className="button secondary" onClick={() => onDone(false)}>Gå tilbake</button>
+          <button type="button" className="button primary" onClick={() => onDone(true)}>Start</button>
         </div>
       </div>
     </Dialog>
