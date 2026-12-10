@@ -467,9 +467,9 @@ export function GameStart({ block, limit, onStart, busy, error, scoring, loading
     : block === "punch" ? "Nissen har vært slem. Slå han (trykk) så mange ganger du klarer før tiden er ute. Jo flere slag, jo flere poeng."
     : block === "ring" ? "Trykk når juletreet er over julekula. Da snur treet, og en ny kule dukker opp. For tidlig eller for sent gir ikke poeng. Treet går litt fortere for hver gang. Treff flest mulig før tiden er ute."
     : block === "rhythm" ? "Gaver faller ned i tre baner. Trykk på gavene før de forsvinner nederst. Lange gaver holder du inne til hele gaven er spist. Det går fortere og fortere."
-    : block === "connect" ? `Tiden starter når du trykker. Dra en vei fra hver gave til gaven med samme farge. Veiene kan ikke krysse hverandre – jo raskere alle er koblet, jo flere poeng.${minus}`
-    : block === "stack" ? `Gavene stokkes først, og tiden starter når de er stokket. Flytt den øverste gaven fra én stabel til en annen (oppå hvilken farge som helst, så lenge stabelen ikke er full) til hver stabel har én farge – jo raskere, jo flere poeng.${minus}`
-    : block === "sleigh" ? "Styr nissens slede ved å dra i retningen du vil. Samle gavene – de legger seg bak sleden, og sleden går litt fortere for hver gave. Ikke kjør i veggen eller i gavene dine. Jo flere gaver, jo flere poeng."
+    : block === "connect" ? `Koble gavene med samme farge. Veiene kan ikke krysse. Jo raskere, jo flere poeng.${minus}`
+    : block === "stack" ? `Flytt gavene til hver stabel har én farge. Jo raskere, jo flere poeng.${minus}`
+    : block === "sleigh" ? "Dra for å styre sleden og samle gaver. Ikke kjør i veggen eller i gavene dine."
     : block === "whack" ? `Nisser og alver titter opp av gavene. Treff så mange nisser du kan før tiden er ute.${scoring.minus > 0 ? " Ikke treff alvene med grønn lue, de gir minuspoeng." : " Alvene med grønn lue gir ingen poeng."}`
     : `Til venstre er originalen, til høyre bedrageren. Én ting er forskjellig – trykk på feilen ved bedrageren så fort du kan. Hvert feil trykk tar 1 sekund av tiden.${minus}`;
   return (

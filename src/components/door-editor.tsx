@@ -707,7 +707,7 @@ export function DoorEditor({
       case "connect": {
         const connect=draft.connect!, most=connectMaxPairs(connect.size);
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Brettet har gaver i forskjellige farger, to av hver. Mottakeren drar en vei fra hver gave til gaven med samme farge, og veiene kan ikke krysse hverandre. Alle får det samme brettet, og det kan alltid løses. Jo raskere alle gavene er koblet, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
+          <p className="field-help competition-intro">Mottakeren kobler gavene med samme farge uten at veiene krysser. Alle får samme brett. Jo raskere, jo flere poeng; går tiden ut, gis minuspoengene.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Brett
               <select value={connect.size} onChange={event=>{const size=Number(event.target.value);change({connect:{...connect,size,pairs:Math.min(connectMaxPairs(size),Math.max(CONNECT_MIN_PAIRS,connect.pairs))}});}}>
@@ -728,7 +728,7 @@ export function DoorEditor({
       case "stack": {
         const stack=draft.stack!;
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Gavene står sortert etter farge, og så stokkes de mellom stablene (to stabler er tomme). Mottakeren flytter den øverste gaven fra én stabel til en annen – oppå hvilken farge som helst, så lenge stabelen ikke er full – til hver stabel har én farge. Flere farger gir høyere stabler. Alle får det samme brettet, og det kan alltid løses. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
+          <p className="field-help competition-intro">Mottakeren flytter gavene mellom stablene til hver stabel har én farge. Alle får samme brett. Jo raskere, jo flere poeng; går tiden ut, gis minuspoengene.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall stabler
               <select value={stack.stacks} onChange={event=>change({stack:{...stack,stacks:Number(event.target.value)}})}>
@@ -743,14 +743,14 @@ export function DoorEditor({
       }
       case "sleigh":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakeren styrer nissens slede ved å dra i retningen sleden skal. Hver gave som samles, legger seg bak sleden, og sleden går litt fortere for hver gave. Kjører den i veggen eller i gavene sine, er spillet over. Den som samler flest gaver i dag, får maks, og de andre får poeng etter hvor nær de kommer, regnet fra den dårligste (ekstremt dårlige resultater regnes ikke med).</p>
+          <p className="field-help competition-intro">Mottakeren styrer sleden og samler gaver. Flest gaver i dag gir maks; de andre får poeng etter hvor nær de kommer.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"sleigh")} onChange={({max})=>change({sleigh:{...draft.sleigh,maxScore:max}})}/>
           <CommentEditor question={draft.sleigh ?? {}} onChange={patch=>change({sleigh:{...draft.sleigh!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({sleigh:{...previous.sleigh!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("sleigh")}/>
         </div>;
       case "higher": {
         const higher=draft.higher!;
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Et kort snus, og mottakeren gjetter om neste kort i kortstokken er høyere eller lavere (ess er 1, likt teller som riktig). Første runde klarer man alltid. Hver riktig gjetning gir like mye, og klarer man alle rundene, får man maks poeng. Gjetter man feil, er alt tapt, men man kan stikke av med poengene når som helst.</p>
+          <p className="field-help competition-intro">Mottakeren gjetter om neste kort er høyere eller lavere. Hver riktig gjetning gir poeng, en feil taper alt. Man kan stikke av når som helst.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall runder
               <select value={higher.rounds} onChange={event=>change({higher:{...higher,rounds:Number(event.target.value)}})}>
@@ -764,7 +764,7 @@ export function DoorEditor({
       }
       case "dice":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakeren starter med 0 poeng og gjetter hva terningen IKKE lander på. De to første rundene velger man ett tall, så to tall (1–2, 3–4 eller 5–6), og de to siste rundene halvparten (1–3 eller 4–6). Klarer man det, øker poengene; lander terningen på det man valgte, er alt tapt. Man kan stikke av med gevinsten når som helst, og klarer man alle fem rundene, får man maks poeng.</p>
+          <p className="field-help competition-intro">Mottakeren gjetter hva terningen ikke lander på, og det blir vanskeligere for hver runde. En feil taper alt. Man kan stikke av når som helst.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"dice")} onChange={({max})=>change({dice:{...draft.dice,maxScore:max}})}/>
           <CommentEditor question={draft.dice ?? {}} onChange={patch=>change({dice:{...draft.dice!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({dice:{...previous.dice!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("dice")}/>
         </div>;

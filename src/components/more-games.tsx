@@ -635,7 +635,7 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
   if (entry || readOnly) return gambleSummary({ block: "higher", door, calendar, readOnly, gamble });
   // Ferdig, men resultatet er ikke kommet ennå: spillet står (uten knapper) til poengene vises, så rammen kan krympe dit.
   if (!gamble.loaded) return <Section block="higher" title="Høyere eller lavere" badge={{ ...scoring, minus: 0 }}><p className="field-help" role="status">Laster …</p></Section>;
-  if (!game) return gambleStart({ block: "higher", gamble, text: `Du starter med 0 poeng. Et kort snus, og du gjetter om neste kort er høyere eller lavere (ess er 1, likt teller som riktig). Hver riktig gjetning gir like mye, og ${total} riktige gir maks. Gjetter du feil, taper du alt. Stikk av med poengene når du vil.` });
+  if (!game) return gambleStart({ block: "higher", gamble, text: "Blir neste kort høyere eller lavere? Ess er 1, og likt teller som riktig. Gjetter du feil, taper du alt. Stikk av når du vil." });
   const round = game.round, current = gambleScore(door, "higher", scoring.max, round), gain = gambleScore(door, "higher", scoring.max, round + 1) - current;
   const shown = game.ball ?? 0;
   async function guess(pick: 0 | 1) {
@@ -734,7 +734,7 @@ export function DiceBlock({ door, calendar, readOnly = false, given }: Props) {
   const centerRef = useCenterOnStart(game?.status === "playing");
   if (entry || readOnly) return gambleSummary({ block: "dice", door, calendar, readOnly, gamble });
   if (!gamble.loaded) return <Section block="dice" title="Terningkast" badge={{ ...scoring, minus: 0 }}><p className="field-help" role="status">Laster …</p></Section>;
-  if (!game) return gambleStart({ block: "dice", gamble, text: "Du starter med 0 poeng. Velg det terningen IKKE skal lande på, og kast. Først velger du ett tall (det første kastet klarer du alltid), så to tall, og til slutt halvparten. Klarer du det, øker poengene; lander den på det du valgte, taper du alt. Stikk av med gevinsten når du vil." });
+  if (!game) return gambleStart({ block: "dice", gamble, text: "Velg det terningen IKKE skal lande på. Lander den der, taper du alt. Stikk av når du vil." });
   const round = game.round;
   const current = gamblePoints(scoring.max, round), next = gamblePoints(scoring.max, round + 1);
   async function throwDie(pick: number) {
