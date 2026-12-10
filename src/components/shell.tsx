@@ -15,6 +15,7 @@ import { useUnseenEntries } from "./entry-notices";
 import { useGreetings } from "./greetings-provider";
 import { NewCalendar, startNew } from "./new-calendar";
 import { StartConfirmHost } from "./start-confirm";
+import { PushInvite } from "./push-prompt";
 import { ConfirmHost } from "./confirm-host";
 import { JoinAvatarHost } from "./join-avatar";
 import { ThemeHost } from "./theme-settings";
@@ -240,6 +241,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <NewCalendar onClose={() => setNewCalendar(false)} />
       )}{" "}
       <StartConfirmHost />
+      <PushInvite />
       <ConfirmHost />
       <JoinAvatarHost />
       <ThemeHost />

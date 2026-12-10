@@ -3,8 +3,13 @@ import { useEffect, useState } from "react";
 import { rpcForUser, supabase } from "@/lib/cloud/client";
 import { useAccount } from "./account-provider";
 import { Icon } from "./icons";
+import { Dialog } from "./dialog";
 
-const DISMISSED = "luke:push-dismissed";
+const DISMISSED = "luke:push-dismissed", INVITED = "luke:push-invited";
+/** Åpnet fra hjemskjermen (lagt til som app). */
+function homeScreenApp() {
+  return window.matchMedia("(display-mode: standalone)").matches || !!(navigator as Navigator & { standalone?: boolean }).standalone;
+}
 export function pushSupported() {
   return typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
@@ -34,6 +39,8 @@ export function PushPrompt() {
   useEffect(() => {
     if (!user || !pushSupported()) return;
     if (Notification.permission === "granted") { void enablePush(user.id, false).catch(() => {}); return; }
+    // På hjemskjermen spør vinduet (PushInvite) i stedet for kortet.
+    if (homeScreenApp()) return;
     let dismissed = false;
     try { dismissed = Number(localStorage.getItem(DISMISSED) ?? 0) > Date.now() - 1000 * 60 * 60 * 24 * 7; } catch { /* Vis kortet. */ }
     setShow(Notification.permission === "default" && !dismissed);
@@ -51,6 +58,39 @@ export function PushPrompt() {
       <button type="button" className="button secondary small-button" onClick={() => { try { localStorage.setItem(DISMISSED, String(Date.now())); } catch {} setShow(false); }}>Ikke nå</button>
       <button type="button" className="button primary small-button" disabled={busy} onClick={() => void turnOn()}>{busy ? "Slår på …" : "Slå på"}</button>
     </div>
+  );
+}
+
+/**
+ * «Slå på varsler» som et vindu (10. des. 2026): første gang appen åpnes fra hjemskjermen (innlogget og ikke spurt før).
+ * Sier man «Ikke nå» (eller lukker vinduet), kommer det ikke igjen; kortet på Mine kalendere vises da heller ikke i appen.
+ */
+export function PushInvite() {
+  const { user } = useAccount();
+  const [show, setShow] = useState(false), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!user || !pushSupported() || !homeScreenApp() || Notification.permission !== "default") return;
+    try { if (localStorage.getItem(INVITED)) return; } catch { return; }
+    const timer = window.setTimeout(() => setShow(true), 1200);
+    return () => clearTimeout(timer);
+  }, [user?.id]);
+  if (!show || !user) return null;
+  const close = () => { try { localStorage.setItem(INVITED, String(Date.now())); } catch {} setShow(false); };
+  async function turnOn() {
+    setBusy(true); setFailed(false);
+    try { const ok = await enablePush(user!.id); if (ok || Notification.permission !== "default") close(); else setFailed(true); }
+    catch { setFailed(true); } finally { setBusy(false); }
+  }
+  return (
+    <Dialog title="Slå på varsler?" onClose={close} origin={null}>
+      <div className="dialog-content">
+        <p>{failed ? "Varsler kunne ikke slås på. Prøv igjen." : "Få beskjed når dagens luke venter, og når noen sender deg en hilsen eller en utfordring."}</p>
+        <div className="dialog-actions">
+          <button type="button" className="button secondary" onClick={close}>Ikke nå</button>
+          <button type="button" className="button primary" disabled={busy} onClick={() => void turnOn()}><Icon name="bell" size={17} />{busy ? "Slår på …" : "Slå på"}</button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
