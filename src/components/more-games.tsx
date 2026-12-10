@@ -660,6 +660,12 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
     <Section block="higher" title="Høyere eller lavere" badge={{ ...scoring, minus: 0 }}>
       <div ref={centerRef} className="timed-quiz gamble is-running">
         <GambleHeader block="higher" round={Math.min(total, round + 1)} total={total} />
+        {/* Poengstigen (som i Terningkast): poengene etter hver runde, ut fra avsenderens maks og antall runder. */}
+        <ol className={`gamble-ladder${total > 6 ? " is-many" : ""}`} aria-label="Poeng etter hver runde">
+          {Array.from({ length: total }, (_, index) => (
+            <li key={index} className={index < round ? "is-passed" : index === round ? "is-next" : ""}>{gambleScore(door, "higher", scoring.max, index + 1)}</li>
+          ))}
+        </ol>
         <div className="higher-table">
           <div className="higher-deck" aria-label="Kortstokken">
             {/* Bunken: flere kort under hverandre (kantene synes), så det ser ut som en ekte kortstokk. */}
