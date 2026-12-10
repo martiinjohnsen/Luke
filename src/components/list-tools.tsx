@@ -1,5 +1,20 @@
 "use client";
+import { useLayoutEffect, useState } from "react";
 import { Icon } from "./icons";
+
+/**
+ * Sorteringsvalg som huskes (10. des. 2026): det man valgte sist står der neste gang (lagret i nettleseren, som lys/mørk
+ * modus). Hver liste har sin egen nøkkel. Ukjente lagrede verdier ignoreres.
+ */
+export function useRememberedSort<T extends string>(place: string, fallback: T, allowed: readonly T[]): [T, (value: T) => void] {
+  const key = `luke:sort:${place}`;
+  const [value, setValue] = useState<T>(fallback);
+  useLayoutEffect(() => {
+    try { const saved = localStorage.getItem(key) as T | null; if (saved && allowed.includes(saved)) setValue(saved); } catch {}
+  }, [key]);
+  const choose = (next: T) => { setValue(next); try { localStorage.setItem(key, next); } catch {} };
+  return [value, choose];
+}
 
 export type ListSort = "name" | "recent";
 

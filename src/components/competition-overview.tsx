@@ -15,7 +15,7 @@ import { Dialog } from "./dialog";
 import { EXAMPLE_NAMES, exampleCollectCounts, exampleCollectPicks, exampleEitherCounts, exampleEitherPicks, exampleNumberCounts, exampleNumberPicks, exampleRandom } from "@/lib/examples";
 import { Icon } from "./icons";
 import { AvatarFigure } from "./avatar";
-import { ListTools, matchesSearch, type ListSort } from "./list-tools";
+import { ListTools, matchesSearch, useRememberedSort, type ListSort } from "./list-tools";
 import { useDragReorder } from "./drag-reorder";
 import { askConfirm } from "@/lib/confirm";
 import { competitionRunning } from "@/lib/center-competition";
@@ -700,7 +700,7 @@ function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
 function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen, onChanged, focus }: { item: DayItem; calendar: AdventCalendar; people: readonly Participant[]; locked: boolean; open: boolean; onToggle: () => void; seen: ReadonlySet<string>; onSeen: (ids: string[]) => void; onChanged?: () => void; focus?: string }) {
   const { day, door } = item;
   const [selected, setSelected] = useState<string | null>(null);
-  const [search, setSearch] = useState(""), [sort, setSort] = useState<ListSort>("name");
+  const [search, setSearch] = useState(""), [sort, setSort] = useRememberedSort<ListSort>("scores", "name", ["name", "recent"]);
   const live = useOwnerLive(calendar, day, open && !locked);
   // Eieren ser alt som om dagen var avgjort: løpende poeng, uten «kan endre seg».
   const personScores = (p: Participant): DayScores => {
@@ -1022,7 +1022,7 @@ function ChallengeRanking({ calendar, day, people, seen, onSeen, onChanged, focu
   const [scores, setScores] = useState<Record<string, number | null>>({});
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const [search, setSearch] = useState(""), [sort, setSort] = useState<ChallengeSort>("rank");
+  const [search, setSearch] = useState(""), [sort, setSort] = useRememberedSort<ChallengeSort>("challenge", "rank", ["rank", "recent", "name"]);
   const [error, setError] = useState("");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const example = (id: string) => id.startsWith("example-") || !user;

@@ -1,6 +1,7 @@
 "use client";
 import { PushPrompt } from "./push-prompt";
 import { useState } from "react";
+import { useRememberedSort } from "./list-tools";
 import Link from "next/link";
 import { useStore } from "./provider";
 import { GettingStarted } from "./getting-started";
@@ -17,7 +18,7 @@ export function CalendarLibrary() {
   const { data, cloud } = useStore();
   const [filter, setFilter] = useState<LibraryFilter>("all"),
     [search, setSearch] = useState(""),
-    [sort, setSort] = useState("newest");
+    [sort, setSort] = useRememberedSort<"newest" | "name">("calendars", "newest", ["newest", "name"]);
   const own = data.calendars.filter((calendar) => !isReceived(calendar));
   const received = data.calendars.filter(isReceived);
   const calendars = libraryCalendars(
@@ -125,7 +126,7 @@ export function CalendarLibrary() {
                 <select
                   aria-label="Sorter kalendere"
                   value={sort}
-                  onChange={(event) => setSort(event.target.value)}
+                  onChange={(event) => setSort(event.target.value as "newest" | "name")}
                 >
                   <option value="newest">Sist endret</option>
                   <option value="name">Navn A–Å</option>

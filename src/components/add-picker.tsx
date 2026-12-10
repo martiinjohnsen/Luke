@@ -22,6 +22,7 @@ import { DoorQuizPlayer } from "./door-quiz-player";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
 import { PersonFilters } from "./person-filters";
+import { useRememberedSort } from "./list-tools";
 import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
 
 export type AddKind = RepeatableBlockKind | "sentence";
@@ -29,7 +30,7 @@ export type AddItem = { kind: AddKind; name: string; icon: IconName; disabled: b
 
 /** Kalender-ID-en forhåndsvisningene bruker (det som likevel havner på enheten, ryddes når vinduet lukkes). */
 const DEMO_ID = "~luke-add-demo";
-const RECENT_KEY = "luke:add-recent", SORT_KEY = "luke:add-sort";
+const RECENT_KEY = "luke:add-recent";
 type Sort = "name" | "recent";
 
 export const addDescriptions: Record<AddKind, string> = {
@@ -341,14 +342,13 @@ export function AddPicker({ content, competitions, calendar, day, onAdd, onClose
     return () => clearTimeout(timer);
   }, []);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("name");
+  // Sist valgte sortering huskes.
+  const [sort, choose] = useRememberedSort<Sort>("add", "name", ["name", "recent"]);
   const [recent, setRecent] = useState<Record<string, number>>({});
   useEffect(() => {
     setRecent(readRecent());
-    try { if (localStorage.getItem(SORT_KEY) === "recent") setSort("recent"); } catch {}
     return () => clearLocalCompetitions(DEMO_ID);
   }, []);
-  function choose(next: Sort) { setSort(next); try { localStorage.setItem(SORT_KEY, next); } catch {} }
   function add(kind: AddKind) {
     const next = { ...readRecent(), [kind]: Date.now() };
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch {}

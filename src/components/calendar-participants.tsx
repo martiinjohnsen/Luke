@@ -10,7 +10,7 @@ import {Icon} from './icons';
 import {AvatarFigure} from './avatar';
 import {PersonFilters} from './person-filters';
 import {useGreetings} from './greetings-provider';
-import {ListTools,matchesSearch,type ListSort} from './list-tools';
+import {ListTools,matchesSearch,useRememberedSort,type ListSort} from './list-tools';
 import {askConfirm} from '@/lib/confirm';
 import {greetingsForCalendar} from '@/lib/greetings';
 import {MediaImage,AudioPlayer} from './media';
@@ -62,7 +62,7 @@ export function OwnerParticipants({calendar,source,greetingsEnabled,onGreetingsC
   // Hilsener som var nye da de ble åpnet: beholder markeringen mens de vises.
   const [fresh,setFresh]=useState<Set<string>>(new Set());
   const greetingKey=(item:{userId?:string|null;day:number;previewMode?:string|null;temporary?:boolean})=>`${item.userId ?? ""}:${item.day}:${item.previewMode ?? ""}:${item.temporary ?? false}`;
-  const [search,setSearch]=useState(""),[sort,setSort]=useState<ListSort>("recent");
+  const [search,setSearch]=useState(""),[sort,setSort]=useRememberedSort<ListSort>("people","recent",["recent","name"]);
   // Varselet (forsiden eller «N nye»): åpner personene og går til kortet med den nye hilsenen, uten å åpne hilsenen.
   const [focus,setFocus]=useState<string|null>(null);
   function jump(id:string) { setExpanded(true);setFilter("all");setDayFilter("all");setSearch("");setFocus(id); }
