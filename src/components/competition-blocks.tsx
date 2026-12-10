@@ -42,7 +42,7 @@ export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numb
   /** Eieren i «Svar dag for dag»: deltakeren som vises (for å hente gruppen i «Kjøp potten» og «Midten»). */
   subject?: string };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
-type GameSession = { startedAt: number; skew?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number; /** Koble gavene: veiene. Gavestabling: stablene. */ paths?: number[][] };
+type GameSession = { startedAt: number; skew?: number; /** Tjenerens starttid (ms). Nystartet spill bruker telefonens klokke som startedAt, så denne trengs for å kjenne igjen økten. */ server?: number; found?: number[]; moves?: number; tiles?: number[]; hits?: number[]; misses?: number; /** Koble gavene: veiene. Gavestabling: stablene. */ paths?: number[][] };
 const sessionKey = (calendarId: string, day: number, block: string) => `luke:game:${calendarId}:${day}:${block}`;
 function readSession(key: string): GameSession | null {
   try { return JSON.parse(localStorage.getItem(key) ?? "null"); } catch { return null; }
@@ -526,8 +526,13 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
     if (entries.remote && serverStart) {
       const begun = Date.parse(serverStart);
       const offset = entries.state.now ? Date.parse(entries.state.now) - Date.now() : 0;
-      setSkew(offset); setStartedAt(begun);
-      setSession(saved && saved.startedAt === begun ? saved : { startedAt: begun });
+      // Samme økt som er lagret på telefonen (også når nett eller app ble lastet på nytt): fortsett med den, med samme
+      // klokke og samme stokking, så brettet og det som er funnet ikke nullstilles. Nystartet spill lagres med
+      // telefonens starttid; da kjennes økten igjen på tjenerens starttid (eller, fra eldre versjoner, at tidene er like).
+      const same = saved && (saved.startedAt === begun || saved.server === begun
+        || (saved.server === undefined && Math.abs(saved.startedAt - (begun - offset)) < 60000));
+      if (same) { setSkew(saved.skew ?? 0); setStartedAt(saved.startedAt); setSession(saved.server === undefined ? { ...saved, server: begun } : saved); }
+      else { setSkew(offset); setStartedAt(begun); setSession({ startedAt: begun, server: begun }); }
     } else if (!entries.remote && saved) {
       setSkew(saved.skew ?? 0); setStartedAt(saved.startedAt); setSession(saved);
     }
@@ -559,7 +564,8 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
       // Klokka (og nedtellingen) starter først når rammen har vokst ferdig og spillet vises.
       const result = fresh ? { startedAt: Date.now() + startDelay(), skew: 0 } : raw;
       const saved = readSession(key);
-      const next = saved && saved.startedAt === result.startedAt ? saved : { startedAt: result.startedAt, skew: result.skew };
+      const server = entries.remote ? raw.startedAt : undefined;
+      const next = saved && (saved.startedAt === result.startedAt || (server !== undefined && saved.server === server)) ? saved : { startedAt: result.startedAt, skew: result.skew, server };
       store(next); setSession(next); setSkew(result.skew); setStartedAt(result.startedAt);
     }
     catch (error) { setFailure(authMessage(error)); } finally { setBusy(false); }
@@ -590,7 +596,9 @@ export function useTimedGame(calendar: AdventCalendar, door: Door, block: GameBl
   const elapsedNow = () => startedAt === null ? 0 : Math.max(0, (Date.now() + skew - startedAt) / 1000);
   /** Tallet i nedtellingen (3, 2, 1), regnet fra når spillet faktisk vises (4 eller mer = ikke begynt ennå). */
   const countdown = () => startedAt === null ? 0 : Math.ceil(GAME_LEAD - (Date.now() + skew - startedAt) / 1000);
-  return { ...entries, done, startedAt, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, elapsedNow, countdown, retry: () => resend.current?.() };
+  /** Frø til stokking: tjenerens starttid når den finnes (samme etter ny innlasting og på alle enheter). */
+  const seed = session?.server ?? startedAt;
+  return { ...entries, done, startedAt, seed, session, saveProgress, running: running && remaining > 0, remaining, over, start, finish, busy, failure, scoring, score, elapsedNow, countdown, retry: () => resend.current?.() };
 }
 /** Feilmelding når resultatet ikke kom fram, med «Send på nytt» (samme tid). */
 export function GameFailure({ game }: { game: { failure: string; retry: () => unknown; done?: unknown } }) {
@@ -654,8 +662,8 @@ export function MemoryBlock({ door, calendar, readOnly = false, given }: { door:
   const imagesReady = usePreloadedImages(memory.cards.filter((card) => !card.startsWith("sym:")));
   const deck = useMemo(() => {
     const cards = memory.cards.flatMap((card, pair) => [{ pair, card }, { pair, card }]);
-    return shuffled(cards.length, demoSeed ?? game.startedAt ?? 7).map((index) => cards[index]);
-  }, [memory.cards.join("|"), game.startedAt, demoSeed]);
+    return shuffled(cards.length, demoSeed ?? game.seed ?? 7).map((index) => cards[index]);
+  }, [memory.cards.join("|"), game.seed, demoSeed]);
   const [open, setOpen] = useState<number[]>([]);
   const [found, setFound] = useState<Set<number>>(new Set());
   const [moves, setMoves] = useState(0);
@@ -753,7 +761,7 @@ export function PuzzleBlock({ door, calendar, readOnly = false, given }: { door:
   }
   useEffect(() => {
     const saved = game.session?.tiles;
-    setTiles(saved && saved.length === count ? saved : introOrder.current?.length === count ? introOrder.current : shuffled(count, game.startedAt ?? 11)); finished.current = false;
+    setTiles(saved && saved.length === count ? saved : introOrder.current?.length === count ? introOrder.current : shuffled(count, game.seed ?? 11)); finished.current = false;
     if (game.startedAt !== null) setIntro(null);
   }, [game.startedAt, count]);
   // Starten feilet: tilbake til startknappen.
@@ -1266,8 +1274,8 @@ export function WhackBlock({ door, calendar, readOnly = false, given }: { door: 
   const limit = whack.timeLimit, slots = whack.grid, columns = Math.round(Math.sqrt(slots));
   // Nedtelling før nissene kommer.
   const game = useTimedGame(calendar, door, "whack", limit + GAME_LEAD + GAME_END, readOnly, given);
-  const pops = useMemo(() => whackSchedule(game.startedAt ?? 1, slots, limit), [game.startedAt, slots, limit]);
-  const colors = useMemo(() => giftColors(game.startedAt ?? 1, slots, columns, giftPalette.length), [game.startedAt, slots, columns]);
+  const pops = useMemo(() => whackSchedule(game.seed ?? 1, slots, limit), [game.seed, slots, limit]);
+  const colors = useMemo(() => giftColors(game.seed ?? 1, slots, columns, giftPalette.length), [game.seed, slots, columns]);
   const [hit, setHit] = useState<Map<number, number>>(new Map());
   const shown = useRef<boolean[]>([]);
   const sent = useRef(false);
