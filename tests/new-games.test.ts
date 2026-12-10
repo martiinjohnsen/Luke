@@ -41,16 +41,19 @@ test("gift stacks are always solvable and never start sorted", async () => {
   }
 });
 
-test("higher or lower: first round always won, ties count as right", async () => {
+test("higher or lower: first round won when possible, ties count as wrong", async () => {
   const { localGamble } = await import("../src/lib/gamble.ts");
   const { higherWins, higherPoints } = await import("../src/lib/more-games.ts");
-  assert.equal(higherWins(4, 17, 1), true); // 5 og 5: likt er riktig
+  assert.equal(higherWins(4, 17, 1), false); // 5 og 5: likt er feil
+  assert.equal(higherWins(4, 18, 1), true);
   assert.equal(higherWins(12, 0, 1), false); // konge, så ess
   assert.equal(higherPoints(100, 3, 10), 30);
   for (let i = 0; i < 200; i++) {
     const start = localGamble("higher", null, "start", undefined, Math.random, 4).game;
     const played = localGamble("higher", start, "pick", i % 2, Math.random, 4);
-    assert.equal(played.outcome?.win, true);
+    // Vinner alltid, unntatt «lavere» på ess (rank 0) eller «høyere» på konge (rank 12).
+    const rank = (start!.ball ?? 0) % 13;
+    assert.equal(played.outcome?.win, i % 2 === 1 ? rank < 12 : rank > 0);
     assert.equal(played.game?.cards?.length, 2);
   }
 });

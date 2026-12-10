@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AdventCalendar, Door } from "@/lib/model";
 import { GAMBLE_ROUNDS, gamblePoints } from "@/lib/model";
 import {
-  CONNECT_COLORS, SLEIGH_SIZE, STACK_EMPTY, cardLabel, cardRank, cardRed, cardSuit, CARD_SUITS, connectPuzzle, connectSolved, diceGroup, diceOptionLabel, diceOptions,
+  CONNECT_COLORS, SLEIGH_SIZE, SLEIGH_SIZES, STACK_EMPTY, cardLabel, cardRank, cardRed, cardSuit, CARD_SUITS, connectPuzzle, connectSolved, diceGroup, diceOptionLabel, diceOptions,
   seedOf, sleighSpeed, stackCanMove, stackHeight, stackPuzzle, stackSolved, type Stacks,
 } from "@/lib/more-games";
 import { useDemo } from "./demo-context";
@@ -231,27 +231,22 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
   const solved = stackSolved(asColors(stacks), height);
   useEffect(() => { if (solved && game.running && !finished.current) { finished.current = true; setPicked(null); const at = Date.now(); void wait(450).then(() => game.finish({}, 0, undefined, at)); } }, [solved, game.running]);
   useGameTouch(game.running, board);
-  // Flytting: gaven løftes over stabelen, glir bort over den nye og senkes ned (lifted = over stablene).
-  const [flying, setFlying] = useState<{ id: number; column: number } | null>(null);
+  // Flytting: trekket gjelder med en gang (man kan dra neste gave straks); gaven glir opp over den nye stabelen og senkes
+  // ned for seg selv (10. des. 2026; før måtte animasjonen bli ferdig før neste trekk).
+  const [flying, setFlying] = useState<ReadonlySet<number>>(new Set());
   const [drag, setDrag] = useState<{ id: number; from: number; x: number; y: number; ox: number; oy: number; moved: boolean } | null>(null);
-  const busy = useRef(false);
   const columnAt = (clientX: number) => {
     const rect = board.current?.getBoundingClientRect();
     if (!rect) return -1;
     return Math.max(0, Math.min(columns - 1, Math.floor(((clientX - rect.left) / rect.width) * columns)));
   };
-  async function move(from: number, to: number, alreadyOver = false) {
+  function move(from: number, to: number, alreadyOver = false) {
     const id = stacks[from][stacks[from].length - 1];
-    busy.current = true;
     setPicked(null);
-    if (!alreadyOver) { setFlying({ id, column: from }); await wait(140); }
-    setFlying({ id, column: to });
-    await wait(alreadyOver ? 120 : 260);
     setStacks((list) => { const next = list.map((stack) => [...stack]); next[to].push(next[from].pop()!); return next; });
     setMoves((value) => value + 1);
-    setFlying(null);
-    await wait(240);
-    busy.current = false;
+    setFlying((set) => new Set(set).add(id));
+    void wait(alreadyOver ? 120 : 260).then(() => setFlying((set) => { const next = new Set(set); next.delete(id); return next; }));
   }
   // Hvorfor et trekk ikke er lov vises en liten stund der hjelpeteksten står (samme plass, så ingenting hopper).
   const [why, setWhy] = useState<string | null>(null);
@@ -266,15 +261,15 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
     whyTimer.current = setTimeout(() => setWhy(null), 2200);
   }
   function tap(column: number) {
-    if (!game.running || busy.current) return;
+    if (!game.running) return;
     if (picked === null) { if (isDone(stacks[column])) refuse(column); else if (stacks[column].length) setPicked(column); return; }
     if (picked === column) { setPicked(null); return; }
-    if (stackCanMove(asColors(stacks), picked, column, height)) { void move(picked, column); return; }
+    if (stackCanMove(asColors(stacks), picked, column, height)) { move(picked, column); return; }
     refuse(picked, column);
     setPicked(stacks[column].length && !isDone(stacks[column]) ? column : null);
   }
   function pointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if (!game.running || busy.current || (event.pointerType === "mouse" && event.button !== 0)) return;
+    if (!game.running || (event.pointerType === "mouse" && event.button !== 0)) return;
     const column = columnAt(event.clientX);
     if (column < 0) return;
     event.preventDefault();
@@ -295,7 +290,7 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
     if (!current) return;
     if (!current.moved) { tap(current.from); return; }
     const to = columnAt(event.clientX);
-    if (to !== current.from && to >= 0 && stackCanMove(asColors(stacks), current.from, to, height)) { void move(current.from, to, true); return; }
+    if (to !== current.from && to >= 0 && stackCanMove(asColors(stacks), current.from, to, height)) { move(current.from, to, true); return; }
     if (to !== current.from) refuse(current.from, to >= 0 ? to : undefined);
   }
   const used = game.done?.seconds ?? null;
@@ -318,10 +313,10 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
         ))}
         {[...spots.entries()].sort((a, b) => a[0] - b[0]).map(([id, [column, level]]) => {
           const top = layout[column].length - 1 === level;
-          const fly = options.interactive && flying?.id === id;
+          const fly = options.interactive && flying.has(id);
           const dragged = options.interactive && drag?.moved && drag.id === id;
           const lift = fly || dragged || (options.interactive && picked === column && top) || options.lifted;
-          const shownColumn = fly ? flying!.column : column;
+          const shownColumn = column;
           const style: Record<string, string | number> = { "--column": shownColumn, "--level": lift && options.interactive ? height + 0.25 : level, "--delay": `${(id * 53) % 320}ms` };
           if (dragged && rect) style.transform = `translate(${drag!.x - drag!.ox}px, ${drag!.y - drag!.oy}px)`;
           return (
@@ -381,14 +376,14 @@ const OPPOSITE: Record<Direction, Direction> = { up: "down", down: "up", left: "
 const ANGLE: Record<Direction, number> = { right: 0, down: 90, left: 180, up: 270 };
 type SleighState = { body: Point[]; previous: Point[]; dir: Direction; queue: Direction[]; food: Point; count: number; since: number; crashed: number | null; colors: number[]; ate: boolean; foodColor: number };
 const SLEIGH_GIFTS = ["#c0505a", "#3f7f60", "#5b7fb0", "#8a63a3", "#d98a3d", "#d9b04f"];
-function freeCell(body: Point[]): Point {
-  const taken = new Set(body.map((point) => point.y * SLEIGH_SIZE + point.x));
-  const free = Array.from({ length: SLEIGH_SIZE * SLEIGH_SIZE }, (_, cell) => cell).filter((cell) => !taken.has(cell));
+function freeCell(body: Point[], size: number): Point {
+  const taken = new Set(body.map((point) => point.y * size + point.x));
+  const free = Array.from({ length: size * size }, (_, cell) => cell).filter((cell) => !taken.has(cell));
   const cell = free[Math.floor(Math.random() * free.length)] ?? 0;
-  return { x: cell % SLEIGH_SIZE, y: Math.floor(cell / SLEIGH_SIZE) };
+  return { x: cell % size, y: Math.floor(cell / size) };
 }
-function freshSleigh(): SleighState {
-  const middle = Math.floor(SLEIGH_SIZE / 2);
+function freshSleigh(size: number): SleighState {
+  const middle = Math.floor(size / 2);
   const body = [{ x: middle - 2, y: middle }];
   return { body, previous: body, dir: "right", queue: [], food: { x: middle + 2, y: middle }, count: 0, since: 0, crashed: null, colors: [], ate: false, foodColor: 0 };
 }
@@ -411,7 +406,9 @@ function Sleigh() {
 export function SleighBlock({ door, calendar, readOnly = false, given }: Props) {
   const game = useTimedGame(calendar, door, "sleigh", 86400, readOnly, given);
   const demo = !!useDemo();
-  const state = useRef<SleighState>(freshSleigh());
+  // Brettet avsenderen har valgt (13 × 13 som standard).
+  const size = (SLEIGH_SIZES as readonly number[]).includes(Number(door.sleigh?.size)) ? Number(door.sleigh?.size) : SLEIGH_SIZE;
+  const state = useRef<SleighState>(freshSleigh(size));
   const [over, setOver] = useState(false);
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
@@ -419,7 +416,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   useEffect(() => {
-    state.current = freshSleigh(); setOver(false);
+    state.current = freshSleigh(size); setOver(false);
     moveStart.current = performance.now() + (demo ? 600 : Math.max(0, (game.startedAt ?? 0) - Date.now()) + GAME_LEAD * 1000);
   }, [game.startedAt]);
   // Lukket midt i spillet: gavene som var samlet, sendes inn.
@@ -440,7 +437,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     const back = came && STEP[dir].x === -came.x && STEP[dir].y === -came.y;
     if (!s.queue.length && !s.ate && s.crashed === null && s.since < interval * 0.5 && !back && performance.now() >= moveStart.current) {
       const next = { x: head.x + STEP[dir].x, y: head.y + STEP[dir].y }, rest = old.slice(0, -1);
-      const blocked = next.x < 0 || next.y < 0 || next.x >= SLEIGH_SIZE || next.y >= SLEIGH_SIZE || rest.some((p) => p.x === next.x && p.y === next.y);
+      const blocked = next.x < 0 || next.y < 0 || next.x >= size || next.y >= size || rest.some((p) => p.x === next.x && p.y === next.y);
       if (!blocked && !(next.x === s.food.x && next.y === s.food.y)) { s.body = [next, ...rest]; s.dir = dir; return; }
     }
     s.queue.push(dir);
@@ -450,7 +447,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     const head = s.body[0];
     const safe = (dir: Direction) => {
       const next = { x: head.x + STEP[dir].x, y: head.y + STEP[dir].y };
-      return next.x >= 0 && next.y >= 0 && next.x < SLEIGH_SIZE && next.y < SLEIGH_SIZE && !s.body.slice(0, -1).some((p) => p.x === next.x && p.y === next.y);
+      return next.x >= 0 && next.y >= 0 && next.x < size && next.y < size && !s.body.slice(0, -1).some((p) => p.x === next.x && p.y === next.y);
     };
     const options = (Object.keys(STEP) as Direction[]).filter((dir) => dir !== OPPOSITE[s.dir] && safe(dir));
     options.sort((a, b) => {
@@ -464,7 +461,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     const s = state.current;
     s.crashed = performance.now();
     setOver(true);
-    if (demo) { setTimeout(() => { state.current = freshSleigh(); moveStart.current = performance.now() + 600; setOver(false); }, 1600); return; }
+    if (demo) { setTimeout(() => { state.current = freshSleigh(size); moveStart.current = performance.now() + 600; setOver(false); }, 1600); return; }
     sent.current = true;
     const count = s.count;
     setTimeout(() => void game.finish({ count }, 0, count > 0 ? game.scoring.max : 0), 1000);
@@ -481,14 +478,14 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
       const head = s.body[0], next = { x: head.x + STEP[s.dir].x, y: head.y + STEP[s.dir].y };
       const eats = next.x === s.food.x && next.y === s.food.y;
       const rest = eats ? s.body : s.body.slice(0, -1);
-      if (next.x < 0 || next.y < 0 || next.x >= SLEIGH_SIZE || next.y >= SLEIGH_SIZE || rest.some((p) => p.x === next.x && p.y === next.y)) { crash(); break; }
+      if (next.x < 0 || next.y < 0 || next.x >= size || next.y >= size || rest.some((p) => p.x === next.x && p.y === next.y)) { crash(); break; }
       s.previous = eats ? [...s.body, s.body[s.body.length - 1]] : s.body;
       s.body = [next, ...rest];
       s.ate = eats;
       if (eats) {
         // Gaven som henger seg på har samme farge som gaven som ble plukket opp.
         s.count += 1; s.colors.push(s.foodColor); s.foodColor = Math.floor(Math.random() * SLEIGH_GIFTS.length);
-        s.food = freeCell(s.body);
+        s.food = freeCell(s.body, size);
         if (!demo) game.saveProgress({ moves: s.count });
       }
     }
@@ -531,10 +528,10 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
               swipe.current = { x: event.clientX, y: event.clientY };
             }}
             onPointerUp={() => { swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
-            <svg viewBox={`0 0 ${SLEIGH_SIZE} ${SLEIGH_SIZE}`} aria-hidden="true">
-              {Array.from({ length: SLEIGH_SIZE * SLEIGH_SIZE }, (_, cell) => (cell % SLEIGH_SIZE + Math.floor(cell / SLEIGH_SIZE)) % 2 === 0 &&
-                <rect key={cell} className="sleigh-tile" x={cell % SLEIGH_SIZE} y={Math.floor(cell / SLEIGH_SIZE)} width={1} height={1} />)}
-              <text className="sleigh-count" x={SLEIGH_SIZE / 2} y={2.2} textAnchor="middle">{s.count}</text>
+            <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+              {Array.from({ length: size * size }, (_, cell) => (cell % size + Math.floor(cell / size)) % 2 === 0 &&
+                <rect key={cell} className="sleigh-tile" x={cell % size} y={Math.floor(cell / size)} width={1} height={1} />)}
+              <text className="sleigh-count" x={size / 2} y={2.2 * size / 13} style={{ fontSize: 2.2 * size / 13 }} textAnchor="middle">{s.count}</text>
               <g transform={`translate(${s.food.x + 0.5} ${s.food.y + 0.5}) scale(${pulse}) translate(-0.5 -0.5)`}><GiftShape x={0} y={0} color={SLEIGH_GIFTS[s.foodColor]} ribbon="#f3d27a" /></g>
               {s.body.slice(1).map((_, i) => {
                 // Gavene ser ut som gaven man plukket opp, og står samme vei som sleden der de kjører (mot høyre = rett opp).
@@ -610,12 +607,29 @@ const FACE_AVATARS: Record<number, { avatar: Avatar; tint?: string }> = {
   12: { avatar: { character: "mrs_claus", sweater: "cardigan", color: "berry", scarf: "classic", glasses: "round", hat: "none" }, tint: FACE_RED },
   13: { avatar: { character: "santa", sweater: "knit", color: "berry", scarf: "none", glasses: "none", hat: "santa" }, tint: FACE_RED },
 };
+/**
+ * Tallkortene har like mange symboler på midten som tallet, i samme mønster som en ekte kortstokk (x: 0 venstre, ½ midt,
+ * 1 høyre; y: 0 øverst, 1 nederst). Symbolene i nedre halvdel står på hodet, som på ekte kort.
+ */
+const CARD_PIPS: Record<number, [number, number][]> = {
+  2: [[.5, 0], [.5, 1]],
+  3: [[.5, 0], [.5, .5], [.5, 1]],
+  4: [[0, 0], [1, 0], [0, 1], [1, 1]],
+  5: [[0, 0], [1, 0], [.5, .5], [0, 1], [1, 1]],
+  6: [[0, 0], [1, 0], [0, .5], [1, .5], [0, 1], [1, 1]],
+  7: [[0, 0], [1, 0], [.5, .25], [0, .5], [1, .5], [0, 1], [1, 1]],
+  8: [[0, 0], [1, 0], [.5, .25], [0, .5], [1, .5], [.5, .75], [0, 1], [1, 1]],
+  9: [[0, 0], [1, 0], [0, 1 / 3], [1, 1 / 3], [.5, .5], [0, 2 / 3], [1, 2 / 3], [0, 1], [1, 1]],
+  10: [[0, 0], [1, 0], [.5, 1 / 6], [0, 1 / 3], [1, 1 / 3], [0, 2 / 3], [1, 2 / 3], [.5, 5 / 6], [0, 1], [1, 1]],
+};
 export function PlayingCard({ card }: { card: number }) {
   const suit = CARD_SUITS[cardSuit(card)], label = cardLabel(card), rank = cardRank(card), face = FACE_AVATARS[rank];
   return (
     <span className={`playing-card${cardRed(card) ? " is-red" : ""}${face ? " is-face" : ""}`} aria-label={`${label} ${["spar", "hjerter", "ruter", "kløver"][cardSuit(card)]}`}>
       <span className="playing-card-corner"><b>{label}</b><i>{suit}</i></span>
       {face ? <span className="playing-card-face" aria-hidden="true"><svg className="avatar-figure" viewBox="0 0 180 180"><AvatarArt value={face.avatar} tint={face.tint} /></svg></span>
+        : CARD_PIPS[rank] ? <span className="playing-card-pips" aria-hidden="true">{CARD_PIPS[rank].map(([x, y], index) =>
+          <i key={index} className={y > .5 ? "is-down" : undefined} style={{ left: `${x * 100}%`, top: `${y * 100}%` }}>{suit}</i>)}</span>
         : <span className="playing-card-suit" aria-hidden="true">{suit}</span>}
       <span className="playing-card-corner is-bottom" aria-hidden="true"><b>{label}</b><i>{suit}</i></span>
     </span>
@@ -635,7 +649,7 @@ export function HigherBlock({ door, calendar, readOnly = false, given }: Props) 
   if (entry || readOnly) return gambleSummary({ block: "higher", door, calendar, readOnly, gamble });
   // Ferdig, men resultatet er ikke kommet ennå: spillet står (uten knapper) til poengene vises, så rammen kan krympe dit.
   if (!gamble.loaded) return <Section block="higher" title="Høyere eller lavere" badge={{ ...scoring, minus: 0 }}><p className="field-help" role="status">Laster …</p></Section>;
-  if (!game) return gambleStart({ block: "higher", gamble, text: "Blir neste kort høyere eller lavere? Ess er 1, og likt teller som riktig. Gjetter du feil, taper du alt. Stikk av når du vil." });
+  if (!game) return gambleStart({ block: "higher", gamble, text: "Blir neste kort høyere eller lavere? Ess er 1, og likt teller som feil. Gjetter du feil, taper du alt. Stikk av når du vil." });
   const round = game.round, current = gambleScore(door, "higher", scoring.max, round), gain = gambleScore(door, "higher", scoring.max, round + 1) - current;
   const shown = game.ball ?? 0;
   async function guess(pick: 0 | 1) {

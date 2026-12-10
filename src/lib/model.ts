@@ -1,5 +1,5 @@
 import { isImageSource, isAudioSource } from "./media-reference.ts";
-import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, STACK_COUNTS, connectMaxPairs } from "./more-games.ts";
+import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, SLEIGH_SIZES, STACK_COUNTS, connectMaxPairs } from "./more-games.ts";
 export const THEMES = [
   "mulled",
   "berry",
@@ -297,7 +297,8 @@ export interface Door {
   /** Gavestabling: flytt den øverste gaven mellom stablene til hver stabel har én farge. stacks = antall farger (3–6, like høye stabler), pluss to tomme. */
   stack?: { stacks: number; timeLimit: number; maxScore?: number; minusScore?: number } & AuthorNote;
   /** Nissesleden: styr sleden (dra i retningen) og samle gaver; de legger seg bak sleden. Ikke kjør i veggen. Poeng som i Tårn. */
-  sleigh?: { maxScore?: number } & AuthorNote;
+  /** size: brettet (9, 13 eller 17 ruter på hver side; standard 13). */
+  sleigh?: { maxScore?: number; size?: number } & AuthorNote;
   /** Høyere eller lavere: gjett om neste kort er høyere eller lavere (3–20 runder, like mye per runde). Stikk av når du vil. */
   higher?: { rounds: number; maxScore?: number } & AuthorNote;
   /** Terningkast: gjett hva terningen IKKE lander på (5 runder som Prøv lykken). Stikk av når du vil. */
@@ -1274,6 +1275,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       !Number.isInteger(door.connect.timeLimit) || Number(door.connect.timeLimit) < 10 || Number(door.connect.timeLimit) > 3600)) return false;
     if (door.stack !== undefined && (!record(door.stack) || !(STACK_COUNTS as readonly number[]).includes(Number(door.stack.stacks)) ||
       !Number.isInteger(door.stack.timeLimit) || Number(door.stack.timeLimit) < 10 || Number(door.stack.timeLimit) > 3600)) return false;
+    if (door.sleigh !== undefined && record(door.sleigh) && door.sleigh.size !== undefined && !(SLEIGH_SIZES as readonly number[]).includes(Number(door.sleigh.size))) return false;
     if (door.higher !== undefined && (!record(door.higher) || !Number.isInteger(door.higher.rounds) || Number(door.higher.rounds) < HIGHER_ROUNDS.min || Number(door.higher.rounds) > HIGHER_ROUNDS.max)) return false;
     for (const game of [door.connect, door.stack]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
     for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.sleigh, door.higher, door.dice]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;

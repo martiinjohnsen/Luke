@@ -47,7 +47,7 @@ import {
   PRIZE_PLACES,
   emptyDoor,
 } from "@/lib/model";
-import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, STACK_COUNTS, connectDefaultPairs, connectMaxPairs, stackHeight } from "@/lib/more-games";
+import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, SLEIGH_SIZE, SLEIGH_SIZES, STACK_COUNTS, connectDefaultPairs, connectMaxPairs, stackHeight } from "@/lib/more-games";
 import { validateDoor,issuesForBlock,prizeIssues,ISSUE_SCOPE } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { compressImage } from "@/lib/storage";
@@ -744,13 +744,20 @@ export function DoorEditor({
       case "sleigh":
         return <div className="competition-editor">
           <p className="field-help competition-intro">Mottakeren styrer sleden og samler gaver. Flest gaver i dag gir maks; de andre får poeng etter hvor nær de kommer.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Brettstørrelse
+              <select value={draft.sleigh?.size ?? SLEIGH_SIZE} onChange={event=>change({sleigh:{...draft.sleigh,size:Number(event.target.value)}})}>
+                {SLEIGH_SIZES.map(size=><option key={size} value={size}>{size===9?"Lite":size===13?"Middels":"Stort"} ({size} × {size})</option>)}
+              </select>
+            </label>
+          </div>
           <ScoreFields withMinus={false} {...entryScoring(draft,"sleigh")} onChange={({max})=>change({sleigh:{...draft.sleigh,maxScore:max}})}/>
           <CommentEditor question={draft.sleigh ?? {}} onChange={patch=>change({sleigh:{...draft.sleigh!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({sleigh:{...previous.sleigh!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("sleigh")}/>
         </div>;
       case "higher": {
         const higher=draft.higher!;
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakeren gjetter om neste kort er høyere eller lavere. Hver riktig gjetning gir poeng, en feil taper alt. Man kan stikke av når som helst.</p>
+          <p className="field-help competition-intro">Mottakeren gjetter om neste kort er høyere eller lavere (likt teller som feil). Hver riktig gjetning gir poeng, en feil taper alt. Man kan stikke av når som helst.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall runder
               <select value={higher.rounds} onChange={event=>change({higher:{...higher,rounds:Number(event.target.value)}})}>

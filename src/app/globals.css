@@ -11901,6 +11901,11 @@ html[data-theme="dark"] :is(.add-card-icon, .add-card-players) { border-color: #
 .playing-card { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; background: #fffdf8; border: 1px solid #e6dccb; box-shadow: 0 3px 8px #3a244d2e; color: #1d1424; font-family: var(--serif); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .playing-card.is-red { color: #c0392b; }
 .playing-card-suit { font-size: 54px; line-height: 1; }
+.playing-card { container-type: size; }
+/* Tallkortene: symbolene i ekte mønster (posisjonene i PIPS). Feltet ligger innenfor hjørnetallene. */
+.playing-card-pips { position: absolute; inset: 19% 30%; }
+.playing-card-pips i { position: absolute; font-style: normal; font-size: 19px; font-size: min(19px, 16cqw); line-height: 1; transform: translate(-50%, -50%); }
+.playing-card-pips i.is-down { transform: translate(-50%, -50%) rotate(180deg); }
 .playing-card-corner { position: absolute; top: 6px; left: 8px; display: grid; justify-items: center; line-height: .95; }
 .playing-card-corner b { font-size: 20px; font-weight: 700; }
 .playing-card-corner i { font-style: normal; font-size: 16px; }

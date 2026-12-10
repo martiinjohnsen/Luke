@@ -54,8 +54,9 @@ function localCardsAndDice(block: "higher" | "dice", game: GambleGame | null, ac
   if (block === "higher") {
     const current = game.ball ?? 0, guess = pick === 1 ? 1 : 0;
     const left = Array.from({ length: 52 }, (_, card) => card).filter((card) => !cards.includes(card));
-    // Første runde klarer man alltid (samme som Prøv lykken).
-    const pool = game.round === 0 ? left.filter((card) => higherWins(current, card, guess)) : left;
+    // Første runde klarer man alltid når det går (samme som tjeneren; ikke «lavere» på ess eller «høyere» på konge).
+    const winning = game.round === 0 ? left.filter((card) => higherWins(current, card, guess)) : [];
+    const pool = winning.length ? winning : left;
     const next = pool[Math.floor(random() * pool.length)] ?? left[0];
     cards = [...cards, next];
     outcome = { win: higherWins(current, next, guess), at: next };

@@ -34,9 +34,10 @@ do $$ declare r jsonb; i integer; first integer; begin
     first:=(r->'game'->>'ball')::integer;
     assert first between 0 and 51 and r->'game'->'cards'=jsonb_build_array(first),'Higher starts with one open card: '||r::text;
     r:=public.play_luke_gamble('fm-test',1,'higher','pick',100+(i%2));
-    assert (r->'outcome'->>'win')::boolean,'The first round of higher or lower is always won: '||r::text;
+    -- Første runde klares alltid når det går (ikke «lavere» på ess eller «høyere» på konge). Likt teller som feil.
+    assert (r->'outcome'->>'win')::boolean=(case when i%2=1 then first%13<12 else first%13>0 end),'The first round of higher or lower is won when possible: '||r::text;
     assert (r->'outcome'->>'at')::integer<>first and jsonb_array_length(r->'game'->'cards')=2,'A new card is drawn: '||r::text;
-    assert ((r->'outcome'->>'at')::integer%13>=first%13)=(i%2=1) or (r->'outcome'->>'at')::integer%13=first%13,'The drawn card matches the guess: '||r::text;
+    assert (r->'outcome'->>'win')::boolean=(case when i%2=1 then (r->'outcome'->>'at')::integer%13>first%13 else (r->'outcome'->>'at')::integer%13<first%13 end),'Equal counts as wrong: '||r::text;
     -- Sendt på nytt (svaret gikk tapt): samme utfall, ikke en ny runde.
     assert public.play_luke_gamble('fm-test',1,'higher','pick',100+(i%2))->'outcome'=r->'outcome','A repeated pick gives the same outcome';
   end loop;

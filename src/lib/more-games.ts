@@ -177,6 +177,8 @@ export function stackPuzzle(colors: number, seed: number): Stacks {
 
 /* ---------------- Nissesleden ---------------- */
 /** Ruter på brettet (bredde og høyde). */
+/** Nissesleden: brettet avsenderen velger (13 × 13 som standard). */
+export const SLEIGH_SIZES = [9, 13, 17] as const;
 export const SLEIGH_SIZE = 13;
 /** Fart i ruter per sekund: litt raskere for hver gave (bittelitt), opp til en grense. */
 export function sleighSpeed(gifts: number) { return Math.min(9.5, 5.2 * Math.pow(1.018, gifts)); }
@@ -191,7 +193,8 @@ export const cardLabel = (card: number) => ["A", "2", "3", "4", "5", "6", "7", "
 export const cardRed = (card: number) => cardSuit(card) === 1 || cardSuit(card) === 2;
 /** Riktig gjetning? Likt teller som riktig. pick 1 = høyere, 0 = lavere. */
 export function higherWins(current: number, next: number, pick: number) {
-  return pick === 1 ? cardRank(next) >= cardRank(current) : cardRank(next) <= cardRank(current);
+  // Likt teller som feil (10. des. 2026).
+  return pick === 1 ? cardRank(next) > cardRank(current) : cardRank(next) < cardRank(current);
 }
 /** Poeng etter et antall klarte runder: like mye per runde (samme som tjeneren). */
 export function higherPoints(max: number, rounds: number, total: number) {
