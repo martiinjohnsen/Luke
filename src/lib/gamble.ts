@@ -60,7 +60,8 @@ function localCardsAndDice(block: "higher" | "dice", game: GambleGame | null, ac
     cards = [...cards, next];
     outcome = { win: higherWins(current, next, guess), at: next };
   } else {
-    const roll = 1 + Math.floor(random() * 6);
+    // Første kast klares alltid (samme som tjeneren): terningen lander på et av de fem andre tallene.
+    const roll = game.round === 0 ? ((pick ?? 1) + Math.floor(random() * 5)) % 6 + 1 : 1 + Math.floor(random() * 6);
     outcome = { win: !diceGroup(game.round, pick ?? 1).includes(roll), at: roll };
   }
   const round = game.round + (outcome.win ? 1 : 0);

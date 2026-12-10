@@ -52,13 +52,10 @@ do $$ declare r jsonb; begin
   perform public.play_luke_gamble('fm-test',1,'dice','start');
   begin perform public.play_luke_gamble('fm-test',1,'dice','pick',100+0); raise exception 'Invalid dice pick accepted'; exception when raise_exception then assert sqlerrm='Velg hva terningen ikke skal lande på.',sqlerrm; end;
   r:=public.play_luke_gamble('fm-test',1,'dice','pick',100+3);
-  assert (r->'outcome'->>'at')::integer between 1 and 6 and (r->'outcome'->>'win')::boolean=((r->'outcome'->>'at')::integer<>3),'Dice: win unless it lands on the pick: '||r::text;
-  if (r->'outcome'->>'win')::boolean then
-    r:=public.play_luke_gamble('fm-test',1,'dice','stop');
-    assert (r->'state'->'entries'->'dice'->'value'->>'points')::integer=10,'Dice: one round gives 10 %: '||r::text;
-  else
-    assert (r->'state'->'entries'->'dice'->'value'->>'points')::integer=0,'Dice: lost gives 0: '||r::text;
-  end if;
+  -- Første kast klares alltid.
+  assert (r->'outcome'->>'at')::integer between 1 and 6 and (r->'outcome'->>'at')::integer<>3 and (r->'outcome'->>'win')::boolean,'Dice: first roll always wins: '||r::text;
+  r:=public.play_luke_gamble('fm-test',1,'dice','stop');
+  assert (r->'state'->'entries'->'dice'->'value'->>'points')::integer=10,'Dice: one round gives 10 %: '||r::text;
 end $$;
 reset role;
 do $$ declare s jsonb; begin

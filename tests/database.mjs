@@ -32,7 +32,7 @@ try {
       const migration=await readFile(new URL("../supabase/migrations/"+name,import.meta.url),"utf8");
       // Exercise the existing app before the paid-sharing upgrade changes its
       // invitation permissions, then test that upgrade and its paid entry point.
-      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126") || name.startsWith("20261127") || name.startsWith("20261128") || name.startsWith("20261129") || name.startsWith("20261130") || name.startsWith("20261201") || name.startsWith("20261202") || name.startsWith("20261203") || name.startsWith("20261204") || name.startsWith("20261205") || name.startsWith("20261206") || name.startsWith("20261207") || name.startsWith("20261208") || name.startsWith("20261209")) continue;
+      if (name.startsWith("20261109") || name.startsWith("20261122") || name.startsWith("20261126") || name.startsWith("20261127") || name.startsWith("20261128") || name.startsWith("20261129") || name.startsWith("20261130") || name.startsWith("20261201") || name.startsWith("20261202") || name.startsWith("20261203") || name.startsWith("20261204") || name.startsWith("20261205") || name.startsWith("20261206") || name.startsWith("20261207") || name.startsWith("20261208") || name.startsWith("20261209") || name.startsWith("20261210")) continue;
       await db.exec(migration);
       if((name.startsWith("20261107") || name.startsWith("20261108"))) await db.exec(migration);
     }
@@ -316,6 +316,7 @@ try {
   await db.exec(await readFile(new URL("../supabase/migrations/202612080003_quiz_lead_grace.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202612080004_bid_winner_pays.sql", import.meta.url), "utf8"));
   await db.exec(await readFile(new URL("../supabase/migrations/202612090001_more_games.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202612100001_dice_first_round.sql", import.meta.url), "utf8"));
   // Mellomlagringen av poeng er av i de eldre testene (de endrer data og leser poengene rett etterpå).
   await db.exec("set luke.score_cache_seconds = '0'");
   for (const name of ["five_more_games.sql", "more_games.sql", "push.sql", "owner_push.sql", "tower_stack.sql", "prizes.sql", "hide_challenge_scores.sql", "six_teams.sql", "comment_video.sql", "challenge_points.sql", "owner_live_partner.sql", "theme_settings.sql", "team_partial.sql", "closed_choices.sql", "day_choices.sql", "owner_live.sql", "rekey_answers.sql", "steal_guess.sql", "stable_pairs.sql", "unified_share.sql", "person_link.sql", "gamble_retry.sql", "gamble.sql", "load_safety.sql", "rps.sql", "stable_teams.sql", "any_correct.sql", "missed_comments.sql", "timed_quiz.sql", "new_games.sql", "collect_twenty.sql", "teams_late.sql", "relative_scoring.sql", "entry_competitions.sql", "reaction_stricter.sql"]) {
