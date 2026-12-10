@@ -250,13 +250,15 @@ function armGrow() {
   tapped = null;
   if (!start || !start.box.isConnected || reduced() || typeof ResizeObserver === "undefined") return;
   armedAt = Date.now();
-  const observer = new ResizeObserver(() => {
-    if (Math.abs(start.box.offsetHeight - start.height) < 4) return;
-    observer.disconnect();
-    grow(start.box, start.frame);
-  });
+  let done = false;
+  const run = () => { if (done) return; done = true; observer.disconnect(); swapped.disconnect(); grow(start.box, start.frame); };
+  const observer = new ResizeObserver(() => { if (Math.abs(start.box.offsetHeight - start.height) >= 4) run(); });
+  // Spillet kan være nesten like høyt som startknappen (f.eks. Enten eller): da endres ikke størrelsen, men startknappen
+  // forsvinner. Også da skal overgangen vises (spillet tones inn i rammen), ikke bare dukke opp.
+  const swapped = new MutationObserver(() => { if (!start.box.querySelector(".timed-quiz-tap")) run(); });
   observer.observe(start.box);
-  setTimeout(() => observer.disconnect(), 4000);
+  swapped.observe(start.box, { childList: true, subtree: true });
+  setTimeout(() => { done = true; observer.disconnect(); swapped.disconnect(); }, 4000);
 }
 let growing: { box: HTMLElement; frame: HTMLElement; to: number } | null = null;
 function grow(box: HTMLElement, from: number) {
@@ -270,7 +272,13 @@ function grow(box: HTMLElement, from: number) {
     fitBoards(box, page ? window.innerHeight : scroll.clientHeight, page ? 72 : 10);
   }
   const to = frame.offsetHeight;
-  if (Math.abs(to - from) < 12) return;
+  if (Math.abs(to - from) < 12) {
+    // Nesten samme høyde: ingen vekst, men spillet tones inn som etter en vekst.
+    frame.setAttribute("data-revealing", "");
+    setTimeout(() => frame.removeAttribute("data-revealing"), REVEAL_MS + 50);
+    place(box, true);
+    return;
+  }
   const duration = GROW_MS;
   const saved = { overflow: frame.style.overflow, boxSizing: frame.style.boxSizing };
   frame.style.overflow = "hidden";

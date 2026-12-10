@@ -728,7 +728,7 @@ export function DoorEditor({
       case "stack": {
         const stack=draft.stack!;
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Gavene står sortert etter farge, og så stokkes de mellom stablene (to stabler er tomme). Mottakeren flytter den øverste gaven fra én stabel til en annen – bare oppå samme farge eller i en tom stabel – til hver stabel har én farge. Flere farger gir høyere stabler. Alle får det samme brettet, og det kan alltid løses. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
+          <p className="field-help competition-intro">Gavene står sortert etter farge, og så stokkes de mellom stablene (to stabler er tomme). Mottakeren flytter den øverste gaven fra én stabel til en annen – oppå hvilken farge som helst, så lenge stabelen ikke er full – til hver stabel har én farge. Flere farger gir høyere stabler. Alle får det samme brettet, og det kan alltid løses. Jo raskere, jo flere poeng. Går tiden ut, gis minuspoengene.</p>
           <div className="quiz-scoring-fields timed-limit-fields">
             <label>Antall stabler
               <select value={stack.stacks} onChange={event=>change({stack:{...stack,stacks:Number(event.target.value)}})}>

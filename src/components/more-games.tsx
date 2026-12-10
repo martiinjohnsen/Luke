@@ -260,8 +260,7 @@ export function StackBlock({ door, calendar, readOnly = false, given }: Props) {
     // Ikke lov: gaven rister litt og legger seg tilbake.
     setShake(column); setTimeout(() => setShake(null), 380);
     const message = isDone(stacks[column]) ? "Den stabelen er ferdig og låst."
-      : to !== undefined && stacks[to].length >= height ? "Den stabelen er full."
-      : to !== undefined ? "Gaven kan bare ligge oppå samme farge – eller i en tom stabel." : null;
+      : to !== undefined && stacks[to].length >= height ? "Den stabelen er full." : null;
     clearTimeout(whyTimer.current);
     setWhy(message);
     whyTimer.current = setTimeout(() => setWhy(null), 2200);

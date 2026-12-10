@@ -136,44 +136,23 @@ export type Stacks = number[][];
 export function stackSolved(stacks: Stacks, height: number) {
   return stacks.every((stack) => stack.length === 0 || (stack.length === height && stack.every((gift) => gift === stack[0])));
 }
-/** Kan gaven øverst i «from» flyttes til «to»? (Bare oppå samme farge eller i en tom stabel, og aldri over toppen.) */
+/** Kan gaven øverst i «from» flyttes til «to»? (Oppå hvilken farge som helst, men aldri over toppen.) */
 export function stackCanMove(stacks: Stacks, from: number, to: number, height: number) {
   if (from === to) return false;
   const source = stacks[from], target = stacks[to];
-  if (!source?.length || !target || target.length >= height) return false;
-  return target.length === 0 || target[target.length - 1] === source[source.length - 1];
+  // Oppå hvilken farge som helst (10. des. 2026, etter ønske); bare en full stabel stopper trekket.
+  return !!source?.length && !!target && target.length < height;
 }
-/** Finnes det en løsning? Dybde-først med husking av stillinger (fargene er like, så rekkefølgen på stablene spiller ingen rolle). */
-export function stackSolvable(start: Stacks, height: number, budget = 80000) {
-  const seen = new Set<string>();
-  const key = (stacks: Stacks) => stacks.map((stack) => stack.join(",")).sort().join("|");
-  const todo: Stacks[] = [start];
-  while (todo.length && seen.size < budget) {
-    const stacks = todo.pop()!;
-    const id = key(stacks);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    if (stackSolved(stacks, height)) return true;
-    const moves: [number, number, number][] = [];
-    stacks.forEach((source, from) => {
-      if (!source.length) return;
-      const top = source[source.length - 1];
-      const pure = source.every((gift) => gift === top);
-      stacks.forEach((target, to) => {
-        if (!stackCanMove(stacks, from, to, height)) return;
-        if (pure && target.length === 0) return; // Å flytte en ensfarget stabel til en tom stabel hjelper aldri.
-        moves.push([from, to, target.length ? 2 : 0]);
-      });
-    });
-    // Best først (oppå samme farge), så de prøves sist inn / først ut.
-    moves.sort((a, b) => a[2] - b[2]);
-    for (const [from, to] of moves) {
-      const next = stacks.map((stack) => [...stack]);
-      next[to].push(next[from].pop()!);
-      todo.push(next);
-    }
-  }
-  return false;
+/**
+ * Finnes det en løsning? Gavene kan legges oppå hvilken farge som helst (10. des. 2026), så brettet kan alltid løses når
+ * hver farge har nøyaktig én stabel med gaver og det er minst én full stabel med ledig plass (da kan én farge av gangen
+ * samles i det ledige feltet). Før (bare oppå samme farge) trengtes et søk.
+ */
+export function stackSolvable(start: Stacks, height: number) {
+  const counts = new Map<number, number>();
+  start.forEach((stack) => stack.forEach((gift) => counts.set(gift, (counts.get(gift) ?? 0) + 1)));
+  const free = start.reduce((sum, stack) => sum + height - stack.length, 0);
+  return start.every((stack) => stack.length <= height) && [...counts.values()].every((count) => count === height) && free >= height;
 }
 /** Brettet: gavene stokket i stablene (og to tomme), alltid mulig å løse og aldri nesten ferdig. */
 export function stackPuzzle(colors: number, seed: number): Stacks {
