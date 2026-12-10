@@ -296,6 +296,9 @@ function useLoaded(index: number, budget: number) {
 function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { item: AddItem; calendar: AdventCalendar; day: number; onAdd: () => void; competition: boolean; index: number; budget: number }) {
   const [ref, visible] = useLoaded(index, budget);
   const players = competition ? minPlayers[item.kind] : undefined;
+  // Vinduet blir stående etter «Legg til» (10. des. 2026); knappen viser en liten stund at det ble lagt til.
+  const [added, setAdded] = useState(false);
+  useEffect(() => { if (!added) return; const timer = window.setTimeout(() => setAdded(false), 1400); return () => clearTimeout(timer); }, [added]);
   return (
     <article className={`add-card${item.disabled ? " is-disabled" : ""}`}>
       <div ref={ref} className="add-preview" data-demo>
@@ -305,8 +308,8 @@ function AddCard({ item, calendar, day, onAdd, competition, index, budget }: { i
         <h4><span className="add-card-icon"><Icon name={item.icon} size={20} /></span><span className="add-card-name">{item.name}</span>{item.left !== undefined && <span className="add-block-count">{item.left}</span>}{players !== undefined && <span className="add-card-players" title={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`} aria-label={`Minst ${players} ${players === 1 ? "deltaker" : "deltakere"}`}><Icon name={players > 1 ? "pair" : "user"} size={17} />{players}+</span>}</h4>
         <p>{addDescriptions[item.kind]}</p>
       </div>
-      <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={onAdd}>
-        {item.disabled ? "Lagt til" : "Legg til"}{!item.disabled && <Icon name="plus" size={15} />}
+      <button type="button" className="button primary small-button add-card-button" disabled={item.disabled} onClick={() => { onAdd(); setAdded(true); }}>
+        {item.disabled || added ? "Lagt til" : "Legg til"}{!item.disabled && <Icon name={added ? "check" : "plus"} size={15} />}
       </button>
     </article>
   );
@@ -343,7 +346,6 @@ export function AddPicker({ title, items, calendar, day, onAdd, onClose, origin,
     const next = { ...readRecent(), [kind]: Date.now() };
     try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch {}
     onAdd(kind);
-    onClose();
   }
   const search = query.trim().toLocaleLowerCase("nb");
   const shown = items
