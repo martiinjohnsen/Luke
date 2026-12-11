@@ -23,8 +23,7 @@ const list = (text: string) => text === "" ? [] : text.split(".").map(Number);
 export const SNOWBALL_SIZES = [3, 4, 5] as const;
 export type SnowballSize = (typeof SNOWBALL_SIZES)[number];
 /** Skjold og snøballer hver: rett under halvparten av feltene (3 × 3: 4, 4 × 4: 7, 5 × 5: 12). */
-/** Antall skjold og snøballer hver: to under halvparten av rutene (3 × 3: 3, 4 × 4: 6, 5 × 5: 11). */
-export const snowballCount = (size: number) => Math.floor((size * size - 1) / 2) - 1;
+export const snowballCount = (size: number) => Math.floor((size * size - 1) / 2);
 export const snowballSize = (value: unknown): SnowballSize => (SNOWBALL_SIZES as readonly number[]).includes(Number(value)) ? Number(value) as SnowballSize : 3;
 export type SnowballMove = { shields: number[]; balls: number[] };
 export const encodeSnowball = (move: SnowballMove) => `${[...move.shields].sort((a, b) => a - b).join(".")};${[...move.balls].sort((a, b) => a - b).join(".")}`;

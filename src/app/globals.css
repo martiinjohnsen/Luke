@@ -12364,3 +12364,10 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
   .kettlebell, .load-cancel { width: 28px; }
   .load-result .kettlebell, .load-result .load-cancel { width: 26px; }
 }
+/* Kortduell (v571): lavere på mobil – mindre kort på bordet og i hånden, tettere bord. */
+@media (max-width: 520px) {
+  .duel-table { gap: 4px; padding: 8px 8px 6px; }
+  .duel-row { grid-template-columns: repeat(var(--cards), minmax(0, 46px)); gap: 6px; }
+  .duel-row-label { font-size: 11px; }
+  .duel-hand .duel-tray-card { flex-basis: 46px; padding: 2px !important; }
+}
