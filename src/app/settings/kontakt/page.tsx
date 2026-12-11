@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons";
 import { SettingsNav } from "@/components/settings-nav";
 import { useAccount } from "@/components/account-provider";
 import { FaqList } from "@/components/faq-list";
+import { Dialog } from "@/components/dialog";
 import { supabase, authMessage } from "@/lib/cloud/client";
 
 /** Til-adressen vises i skjemaet; selve sendingen skjer på tjeneren (/api/contact). */
@@ -12,19 +13,21 @@ const CONTACT_TO = "martin.johnsen@outlook.com";
 const MAX_BYTES = 3 * 1024 * 1024;
 const ACCEPT = ".jpg,.jpeg,.png,.gif,.pdf,.txt,image/jpeg,image/png,image/gif,application/pdf,text/plain";
 
-/** Kontakt (10. des. 2026): skriv til Luke rett i appen (som «Del»), med valgfritt vedlegg, og ofte stilte spørsmål. */
+/** Kontakt (10.–11. des. 2026): «Ta kontakt» åpner et vindu der man skriver til Luke (som «Del»), med valgfritt vedlegg; under ligger ofte stilte spørsmål. */
 export default function ContactPage() {
   const { user } = useAccount();
+  const [writing, setWriting] = useState(false);
   return (
     <div className="page-enter settings-page">
       <div className="page-heading"><h1>Kontakt</h1></div>
       {user && <SettingsNav />}
       <div className="settings-stack">
         <section className="settings-card contact-card" aria-labelledby="contact-title">
-          <div className="settings-card-heading"><span className="soft-icon"><Icon name="message" size={24} /></span><div><h2 id="contact-title">Ta kontakt</h2><p>Spørsmål, noe som ikke virker, eller et ønske til Luke? Skriv til oss her, så svarer vi på e-post så fort vi kan.</p></div></div>
-          {user ? <ContactForm key={user.id} userId={user.id} initialEmail={user.email ?? ""} />
+          <div className="settings-card-heading"><span className="soft-icon"><Icon name="message" size={24} /></span><div><h2 id="contact-title">Ta kontakt</h2><p>Spørsmål, noe som ikke virker, eller et ønske til Luke? Skriv til oss, så svarer vi på e-post så fort vi kan.</p></div></div>
+          {user ? <button type="button" className="button primary" onClick={() => setWriting(true)}><Icon name="message" size={17} />Ta kontakt</button>
             : <p className="field-help">Logg inn for å sende en melding, eller skriv til <a href={`mailto:${CONTACT_TO}`}>{CONTACT_TO}</a>.</p>}
         </section>
+        {user && writing && <Dialog title="Skriv til Luke" onClose={() => setWriting(false)}><ContactForm key={user.id} userId={user.id} initialEmail={user.email ?? ""} onDone={() => setWriting(false)} /></Dialog>}
         <section className="settings-card faq-card" aria-labelledby="faq-title">
           <h2 id="faq-title">Ofte stilte spørsmål</h2>
           <FaqList />
@@ -35,7 +38,7 @@ export default function ContactPage() {
   );
 }
 
-function ContactForm({ userId, initialEmail }: { userId: string; initialEmail: string }) {
+function ContactForm({ userId, initialEmail, onDone }: { userId: string; initialEmail: string; onDone: () => void }) {
   const [email, setEmail] = useState(initialEmail), [message, setMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(""), [sent, setSent] = useState(false);
@@ -64,7 +67,7 @@ function ContactForm({ userId, initialEmail }: { userId: string; initialEmail: s
     <div className="contact-sent" role="status">
       <span className="soft-icon"><Icon name="check" size={22} /></span>
       <div><strong>Takk! Meldingen er sendt.</strong><p>Vi svarer til {email.trim()} så fort vi kan.</p></div>
-      <button type="button" className="button secondary small-button" onClick={() => setSent(false)}>Skriv en ny</button>
+      <button type="button" className="button secondary small-button" onClick={onDone}>Lukk</button>
     </div>
   );
   return (

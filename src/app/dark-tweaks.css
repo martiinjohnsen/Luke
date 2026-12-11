@@ -700,10 +700,12 @@ html[data-theme="dark"] :is(.quiz-author-comment, .answer-comment-editor)::after
 html[data-theme="dark"] :is(.filter-tabs span, .library-filters button > span, :is(.filter-tabs, .library-filters) > button.active > span) { background: color-mix(in srgb, var(--control-accent, #a17fbd) 78%, transparent) !important; color: #fff !important; }
 
 /* Koble gavene, Gavestabling, Nissesleden, Høyere eller lavere, Terningkast (9. des. 2026) */
-html[data-theme="dark"] :is(.connect-board, .sleigh-board) { background: color-mix(in srgb, var(--theme-color) 10%, #29282e); border-color: #ffffff12; }
+html[data-theme="dark"] .connect-board { background: color-mix(in srgb, var(--theme-color) 10%, #29282e); border-color: #ffffff12; }
+/* Nissesleden litt lysere enn resten (11. des. 2026), så sleden og gavene synes godt. */
+html[data-theme="dark"] .sleigh-board { background: color-mix(in srgb, var(--theme-color) 14%, #3a3940); border-color: #ffffff1c; }
 html[data-theme="dark"] .connect-cell { fill: #ffffff0d; }
-html[data-theme="dark"] .sleigh-tile { fill: #ffffff08; }
-html[data-theme="dark"] .sleigh-count { fill: #ffffff26; }
+html[data-theme="dark"] .sleigh-tile { fill: #ffffff0f; }
+html[data-theme="dark"] .sleigh-count { fill: #ffffff33; }
 html[data-theme="dark"] .stack-column::before { background: #ffffff0b; border-color: #ffffff12; }
 html[data-theme="dark"] .stack-column.is-picked::before { background: #ffffff16; border-color: #ffffff30; }
 html[data-theme="dark"] .playing-card { border-color: #ffffff30; }
