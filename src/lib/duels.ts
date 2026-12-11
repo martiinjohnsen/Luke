@@ -108,3 +108,6 @@ export function duelBlockPoints(block: DuelBlock, max: number, mine: string, oth
     case "load": { const a = decodeLoad(mine); return a ? loadPoints(max, a, other === null ? null : decodeLoad(other) ?? []) : 0; }
   }
 }
+
+/** Fornavnet til motstanderen – motspillene skriver alltid fornavnet, aldri «motstanderen», når navnet er kjent. */
+export const firstNameOf = (name: string | null | undefined) => (name ?? "").trim().split(/\s+/)[0] || null;

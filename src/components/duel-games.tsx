@@ -15,6 +15,7 @@ import { seedOf, seededRandom } from "@/lib/more-games";
 import {
   LOAD_WEIGHTS, decodeDuel, decodeLoad, decodeSnowball, decodeStore, duelBlockPoints, duelCardCount, duelCards, duelWins,
   encodeDuel, encodeLoad, encodeSnowball, loadCount, loadTotal, snowballCount, snowballHits, snowballSize, type DuelBlock, type SnowballMove,
+  firstNameOf,
 } from "@/lib/duels";
 import { AvatarFigure } from "./avatar";
 import { Icon } from "./icons";
@@ -112,7 +113,7 @@ type Frame = {
   /** Resultatteksten. */
   verdict: (mine: string, other: string | null, opponent: string, points: number, max: number) => string;
   /** Mens man venter: hva som gir poeng. */
-  waiting: (max: number) => string;
+  waiting: (opponent: string) => string;
   /** Instruksen – står alltid rett under «Din motstander i dag» mens man velger. */
   hint: (opponent: string) => ReactNode;
 };
@@ -132,7 +133,7 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
     : chosen ? { partner: { name: exampleName } as StealCard, partnerChoice: exampleMove, points: duelBlockPoints(block, scoring.max, chosen, exampleMove) } : undefined;
   const [opened, open] = useOpened(calendar, door.day, block);
   const title = TITLES[block];
-  const opponent = result?.partner?.name ?? partner?.name ?? "motstanderen";
+  const opponent = firstNameOf(result?.partner?.name ?? partner?.name) ?? "motstanderen";
   if (!readOnly && chosen === null && !opened) return (
     <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}>
       <EntryStart title={`Trykk for å starte ${title}`} onStart={open}>{intro}</EntryStart>
@@ -153,9 +154,9 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
             <span><small>Din motstander i dag</small><strong>{partner?.name ?? (remote ? "Henter …" : "Ingen ennå")}</strong></span>
           </div>
         )}
-        {!readOnly && chosen === null && <p className="field-help duel-hint">{hint(partner?.name ?? "motstanderen")}</p>}
+        {!readOnly && chosen === null && <p className="field-help duel-hint">{hint(opponent)}</p>}
         {!readOnly && <p className="gamble-points steal-pot"><small>Potten er</small> {scoring.max} <small>poeng</small></p>}
-        {chosen === null && !readOnly && pick(send, sending, partner?.name ?? "motstanderen")}
+        {chosen === null && !readOnly && pick(send, sending, opponent)}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
         {chosen !== null && (result ? (
           <>
@@ -170,7 +171,7 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
           <>
             {board(chosen, null, opponent)}
             <div className="quiz-result-message" role="status">
-              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">{waiting(scoring.max)}</p>}
+              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">{waiting(opponent)}</p>}
             </div>
           </>
         ))}
@@ -180,7 +181,8 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
     </Section>
   );
 }
-const waitText = (rest: string) => `Resultatet kommer så snart motstanderen din har valgt eller dagen er over. ${rest}`;
+const waitText = (rest: string) => (opponent: string) => `Resultatet kommer så snart ${opponent} har valgt eller dagen er over. ${rest}`;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /* ---------------- Snøballkrig ---------------- */
 function ShieldArt() {
@@ -310,7 +312,7 @@ export function SnowballBlock({ door, calendar, readOnly = false, given }: Props
       const hits = snowballHits(a, b).length, theirs = snowballHits(b, a).length;
       return `${hits === count ? "Fullt treff! " : hits === 0 ? "Alle snøballene ble stoppet. " : ""}Du traff ${hits} av ${count}, ${opponent} traff ${theirs} av ${count}. Du får ${points} poeng.`;
     }}
-    waiting={() => waitText("Hver snøball som treffer, gir poeng.")} />;
+    waiting={waitText("Hver snøball som treffer, gir poeng.")} />;
 }
 
 /* ---------------- Kortduell ---------------- */
@@ -384,7 +386,7 @@ export function DuelBlock({ door, calendar, readOnly = false, given }: Props) {
       const a = decodeDuel(mine) ?? [], b = other === null ? null : decodeDuel(other);
       return (
         <div className="duel-table is-result">
-          <span className="duel-row-label">{b ? opponent : "Motstanderen har ikke lagt ut ennå"}</span>
+          <span className="duel-row-label">{b ? opponent : `${capital(opponent)} har ikke lagt ut ennå`}</span>
           <div className="duel-row is-theirs" style={{ "--cards": count } as React.CSSProperties}>{a.map((_, slot) => <span key={slot} className={`duel-card-slot is-filled${b ? (b[slot] > a[slot] ? " is-won" : "") : ""}`}>{b && cards[b[slot]] !== undefined ? <DuelCard card={cards[b[slot]]} /> : <DuelCard card={null} />}</span>)}</div>
           <div className="duel-row is-mine" style={{ "--cards": count } as React.CSSProperties}>{a.map((card, slot) => <span key={slot} className={`duel-card-slot is-filled${b ? (card > b[slot] ? " is-won" : " is-lost") : ""}`}>{cards[card] !== undefined && <DuelCard card={cards[card]} />}</span>)}</div>
           <span className="duel-row-label">{readOnly ? "Rekkefølgen" : "Dine kort"}</span>
@@ -397,7 +399,7 @@ export function DuelBlock({ door, calendar, readOnly = false, given }: Props) {
       const wins = duelWins(a, b), theirs = duelWins(b, a), ties = a.length - wins - theirs;
       return `Du vant ${wins} av ${a.length} stikk, ${opponent} vant ${theirs}${ties ? ` (${ties} likt – tap for begge)` : ""}. Du får ${points} poeng.`;
     }}
-    waiting={() => waitText("Hvert stikk du vinner, gir poeng.")} />;
+    waiting={waitText("Hvert stikk du vinner, gir poeng.")} />;
 }
 
 /* ---------------- Nissens lager ---------------- */
@@ -451,11 +453,11 @@ export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
     intro="Nissens lager er fullt av gaver. Velg hvor mange prosent du tar – uten å vite hva motstanderen tar. Er dere til sammen på 100 % eller under, får dere det dere tok. Over 100 %: ingen får noe."
     example={() => String(10 + Math.round(exampleRandom(calendar.id, "store-example", door.day) * 14) * 5)}
     pick={(send, sending) => <StorePick max={max} send={send} sending={sending} />}
-    board={(mine, other) => {
+    board={(mine, other, opponent) => {
       const a = decodeStore(mine) ?? 0, b = other === null ? null : decodeStore(other) ?? 0;
       return <>
         <Storehouse mine={a} theirs={b ?? 0} over={b !== null && a + b > 100} />
-        <p className="store-legend"><span className="is-mine">{readOnly ? "Tok" : "Du tok"} {a} %</span>{b !== null && <span className="is-theirs">Motstanderen tok {b} %</span>}</p>
+        <p className="store-legend"><span className="is-mine">{readOnly ? "Tok" : "Du tok"} {a} %</span>{b !== null && <span className="is-theirs">{capital(opponent)} tok {b} %</span>}</p>
       </>;
     }}
     verdict={(mine, other, opponent, points) => {
@@ -463,7 +465,7 @@ export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
       if (b === null) return `Ingen motstander – du får det du tok, opptil halve lageret: ${points} poeng.`;
       return a + b > 100 ? `Dere tok ${a + b} % til sammen. Lageret ble tomt, og ingen fikk noe.` : `Du tok ${a} %, ${opponent} tok ${b} %. Det gikk! Du får ${points} poeng.`;
     }}
-    waiting={() => waitText("Er dere til sammen på 100 % eller under, får du det du tok.")} />;
+    waiting={waitText("Er dere til sammen på 100 % eller under, får du det du tok.")} />;
 }
 
 /* ---------------- Sledelasten ---------------- */
@@ -560,5 +562,5 @@ export function LoadBlock({ door, calendar, readOnly = false, given }: Props) {
       const fell = shared.length ? ` ${listed} kg falt av fordi dere begge valgte ${shared.length === 1 ? "den" : "dem"}.` : "";
       return `${x > y ? "Tyngst slede!" : x === y ? "Like tunge – dere deler potten." : `${opponent} hadde tyngst slede.`} ${x} mot ${y} kg.${fell} Du får ${points === max ? "hele potten" : `${points} poeng`}.`;
     }}
-    waiting={() => waitText("Tyngst slede får hele potten.")} />;
+    waiting={waitText("Tyngst slede får hele potten.")} />;
 }
