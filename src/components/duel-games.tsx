@@ -355,7 +355,6 @@ function DuelPick({ cards, send, sending, opponent }: { cards: number[]; send: (
   return (
     <>
       <div className="duel-table">
-        <span className="duel-row-label">{opponent} har lagt ut kortene sine</span>
         <div className="duel-row is-theirs" style={{ "--cards": cards.length } as React.CSSProperties}>{cards.map((_, index) => <span key={index} className="duel-card-slot is-filled"><DuelCard card={null} /></span>)}</div>
         <div className="duel-row is-mine" style={{ "--cards": cards.length } as React.CSSProperties}>
           {slots.map((card, slot) => (
@@ -391,7 +390,7 @@ export function DuelBlock({ door, calendar, readOnly = false, given }: Props) {
       const a = decodeDuel(mine) ?? [], b = other === null ? null : decodeDuel(other);
       return (
         <div className="duel-table is-result">
-          <span className="duel-row-label">{b ? opponent : `${capital(opponent)} har ikke lagt ut ennå`}</span>
+          <span className="duel-row-label">{opponent}</span>
           <div className="duel-row is-theirs" style={{ "--cards": count } as React.CSSProperties}>{a.map((_, slot) => <span key={slot} className={`duel-card-slot is-filled${b ? (b[slot] > a[slot] ? " is-won" : "") : ""}`}>{b && cards[b[slot]] !== undefined ? <DuelCard card={cards[b[slot]]} /> : <DuelCard card={null} />}</span>)}</div>
           <div className="duel-row is-mine" style={{ "--cards": count } as React.CSSProperties}>{a.map((card, slot) => <span key={slot} className={`duel-card-slot is-filled${b ? (card > b[slot] ? " is-won" : " is-lost") : ""}`}>{cards[card] !== undefined && <DuelCard card={cards[card]} />}</span>)}</div>
           <span className="duel-row-label">{readOnly ? "Rekkefølgen" : "Dine kort"}</span>
@@ -455,7 +454,7 @@ export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
   const max = entryScoring(door, "store").max;
   return <DuelFrame block="store" door={door} calendar={calendar} readOnly={readOnly} given={given}
     hint={() => <>Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe.</>}
-    intro="Nissens lager er fullt av gaver. Velg hvor mange prosent du tar – uten å vite hva motstanderen tar. Er dere til sammen på 100 % eller under, får dere det dere tok. Over 100 %: ingen får noe."
+    intro="Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe. Velg hvor mange prosent du tar – uten å vite hva motstanderen tar."
     example={() => String(10 + Math.round(exampleRandom(calendar.id, "store-example", door.day) * 14) * 5)}
     pick={(send, sending) => <StorePick max={max} send={send} sending={sending} />}
     board={(mine, other, opponent) => {
@@ -470,7 +469,7 @@ export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
       if (b === null) return `Ingen motstander – du får det du tok, opptil halve lageret: ${points} poeng.`;
       return a + b > 100 ? `Dere tok ${a + b} % til sammen. Lageret ble tomt, og ingen fikk noe.` : `Du tok ${a} %, ${opponent} tok ${b} %. Det gikk! Du får ${points} poeng.`;
     }}
-    waiting={waitText("Er dere til sammen på 100 % eller under, får du det du tok.")} />;
+    waiting={waitText("Tar dere til sammen 100 % eller mindre, får du det du tok.")} />;
 }
 
 /* ---------------- Sledelasten ---------------- */

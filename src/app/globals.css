@@ -12339,7 +12339,7 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 /* Motspill (v570): instruksen går like bredt som boksen over; ingenting kan presse boksen ut av skjermen;
    mer kompakt på mobil (mindre lager, slede og vekter, mindre luft mellom tekst og ting). */
 .duel-game > * { min-width: 0; }
-.duel-game > .duel-hint { margin: -4px 0 0; max-width: none; text-align: center; text-wrap: pretty; }
+.duel-game > .duel-hint { margin: -4px 0 0; max-width: none; text-align: center; text-wrap: wrap; }
 .duel-hand { flex-wrap: nowrap; }
 .duel-hand .duel-tray-card { width: auto; flex: 0 1 58px; min-width: 0; }
 @media (max-width: 520px) {
