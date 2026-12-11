@@ -484,7 +484,11 @@ function Sled({ weights, count, dropping, over, shared = [], label, children }: 
           const kg = weights[slot];
           return <span key={slot} className={`load-slot${kg ? " is-filled" : ""}${kg && dropping === kg ? " is-dropping" : ""}`}>
             {kg ? (children ? children(kg) : <Kettlebell kg={kg} muted={shared.includes(kg)} />) : null}
-            {kg && shared.includes(kg) && <span className="load-cancel" aria-hidden="true" />}
+            {kg && shared.includes(kg) && <svg className="load-cancel" viewBox="0 0 40 46" aria-hidden="true">
+              {/* Skarpt kryss midt over vekten: begge valgte den, så den teller ikke. */}
+              <path d="M9 15 31 41M31 15 9 41" stroke="#00000033" strokeWidth="6" strokeLinecap="round" />
+              <path d="M9 15 31 41M31 15 9 41" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" />
+            </svg>}
           </span>;
         })}
       </div>

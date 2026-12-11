@@ -12302,3 +12302,7 @@ span.snow-cell { cursor: default; }
 .load-result .kettlebell { width: 36px; }
 .load-rack-item { min-height: 0; padding: 8px 4px !important; place-items: center; }
 @media (max-width: 520px) { .kettlebell { width: 36px; } .load-result .kettlebell { width: 30px; } }
+/* Sledelasten: vekt begge valgte får et skarpt kryss midt over seg (samme størrelse og plass som vekten). */
+.load-cancel { position: absolute; left: 50%; bottom: 0; inset-block-start: auto; inset-inline-end: auto; width: 44px; height: auto; translate: -50% 0; background: none; opacity: 1; pointer-events: none; overflow: visible; }
+.load-result .load-cancel { width: 36px; }
+@media (max-width: 520px) { .load-cancel { width: 36px; } .load-result .load-cancel { width: 30px; } }
