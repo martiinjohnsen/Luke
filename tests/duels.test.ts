@@ -7,16 +7,17 @@ import {
 
 // Same cases as supabase/tests/duels.sql (luke_duel_points), so the preview and the server agree.
 test("snowball fight: shields and snowballs, points by share of hits", () => {
-  assert.deepEqual([3, 4, 5].map(snowballCount), [4, 7, 12]);
-  const a = "0.1.2.3;4.5.6.7", b = encodeSnowball({ shields: [8, 0, 5, 4], balls: [8, 7, 1, 0] });
-  assert.equal(b, "0.4.5.8;0.1.7.8");
-  assert.equal(duelBlockPoints("snowball", 100, a, b), 50);
-  assert.equal(duelBlockPoints("snowball", 100, b, a), 50);
-  assert.equal(duelBlockPoints("snowball", 100, a, "4.5.6.7;0.1.2.3"), 0);
+  assert.deepEqual([3, 4, 5].map(snowballCount), [3, 6, 11]);
+  const a = "0.1.2;4.5.6", b = encodeSnowball({ shields: [8, 5, 4], balls: [8, 7, 0] });
+  assert.equal(b, "4.5.8;0.7.8");
+  assert.equal(duelBlockPoints("snowball", 100, a, b), 33);
+  assert.equal(duelBlockPoints("snowball", 100, b, a), 67);
+  assert.equal(duelBlockPoints("snowball", 100, a, "4.5.6;0.1.2"), 0);
   assert.equal(duelBlockPoints("snowball", 100, a, null), 50);
   assert.ok(validSnowball(decodeSnowball(a)!, 3));
-  assert.ok(!validSnowball(decodeSnowball("0.1.2;4.5.6.7")!, 3));
-  assert.ok(!validSnowball(decodeSnowball("0.1.2.9;4.5.6.7")!, 3));
+  assert.ok(!validSnowball(decodeSnowball("0.1;4.5.6")!, 3));
+  assert.ok(!validSnowball(decodeSnowball("0.1.9;4.5.6")!, 3));
+  assert.ok(!validSnowball(decodeSnowball("0.1.2.3;4.5.6.7")!, 3));
 });
 
 test("card duel: same cards, higher wins, ties lose for both", () => {

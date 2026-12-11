@@ -12157,7 +12157,7 @@ html[data-theme="dark"] .help-faq { border-color: #ffffff12; }
 .snow-cell { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; margin: 0; border: 0; border-right: 1px dashed #a9bfd666; border-bottom: 1px dashed #a9bfd666; background: transparent; box-shadow: none; border-radius: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 span.snow-cell { cursor: default; }
 .snow-cell:disabled { cursor: default; opacity: 1; }
-@media (hover: hover) and (pointer: fine) { button.snow-cell:hover:not(:disabled) { background: #ffffff70; } }
+@media (hover: hover) and (pointer: fine) { button.snow-cell:hover:not(:disabled) { background: #ffffff38; } }
 .snow-cell.is-over { background: color-mix(in srgb, var(--theme-color, var(--primary)) 16%, #ffffff40); }
 .snow-fields.is-armed-shield .is-own button.snow-cell:empty, .snow-fields.is-armed-ball .is-enemy button.snow-cell:empty { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--theme-color, var(--primary)) 40%, transparent); }
 .snow-piece { display: grid; place-items: center; width: 100%; height: 100%; cursor: grab; }
@@ -12306,3 +12306,36 @@ span.snow-cell { cursor: default; }
 .load-cancel { position: absolute; left: 50%; bottom: 0; inset-block-start: auto; inset-inline-end: auto; width: 44px; height: auto; translate: -50% 0; background: none; opacity: 1; pointer-events: none; overflow: visible; }
 .load-result .load-cancel { width: 36px; }
 @media (max-width: 520px) { .load-cancel { width: 36px; } .load-result .load-cancel { width: 30px; } }
+/* Kortduell (v563): ryddige små kort – hjørnet (tall over farge) har egen plass, ett stort fargetegn i midten. */
+.duel-game, .duel-ghost { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
+.duel-card .duel-card-face { position: absolute; inset: 0; display: block; }
+.duel-corner { position: absolute; top: 5%; left: 7%; display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 1px; }
+.duel-corner.is-bottom { top: auto; left: auto; bottom: 5%; right: 7%; transform: rotate(180deg); }
+.duel-corner b { font: 700 clamp(10px, 19cqw, 17px)/1 var(--serif); letter-spacing: -.02em; }
+.duel-corner i { font-style: normal; font-size: clamp(8px, 14cqw, 13px); line-height: 1; }
+.duel-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(20px, 46cqw, 40px); line-height: 1; }
+.duel-card.is-face .playing-card-corner { top: 4%; left: 6%; display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 1px; }
+.duel-card.is-face .playing-card-corner.is-bottom { top: auto; left: auto; bottom: 4%; right: 6%; }
+.duel-card.is-face .playing-card-corner b { font-size: clamp(10px, 19cqw, 17px); line-height: 1; }
+.duel-card.is-face .playing-card-corner i { font-size: clamp(8px, 14cqw, 13px); line-height: 1; }
+.duel-card.is-face .playing-card-face { inset: 31% 12%; }
+/* Snøballkrig (v563): faste, kvadratiske ruter; brikkene under sitt felt; jevn markering av feltet man legger på; treff som når man slår nissen. */
+.snow-grid { grid-template-rows: repeat(var(--size), minmax(0, 1fr)); }
+.snow-cell, .snow-cell:empty { position: relative; min-height: 0; overflow: visible; box-shadow: none !important; outline: none; }
+.snow-cell > .snow-piece, .snow-cell > .snow-shield, .snow-cell > .snow-landed { position: absolute; inset: 0; display: grid; place-items: center; }
+.snow-cell :is(.snow-shield, .snow-ball) { width: 60%; max-width: 48px; height: auto; }
+.snow-cell > .snow-shield { position: absolute; inset: 0; margin: auto; }
+.snow-field.is-armed .snow-grid { box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-color, var(--primary)) 40%, transparent), inset 0 2px 8px #6d8fb422; }
+.snow-field-footer { display: flex; justify-content: center; margin-top: 4px; }
+.snow-field-footer .rps-choice { grid-auto-flow: column; align-items: center; gap: 8px; padding: 6px 12px; cursor: grab; }
+.snow-field-footer :is(.snow-shield, .snow-ball) { width: 30px; height: auto; }
+.snow-field-footer strong { font-size: 18px; }
+.snow-field-footer .rps-choice:disabled { opacity: .45; cursor: default; }
+.snow-landed .snow-ball { width: 56%; max-width: 44px; position: relative; z-index: 1; }
+.snow-landed.is-blocked .snow-ball { width: 40%; translate: 24% -24%; }
+.snow-ball.is-hit { filter: none; }
+.snow-burst { position: absolute; left: 50%; top: 50%; width: 82%; max-width: 64px; aspect-ratio: 1; translate: -50% -50%; background: #f6d35b; clip-path: polygon(50% 0, 61% 34%, 98% 22%, 70% 50%, 98% 78%, 61% 66%, 50% 100%, 39% 66%, 2% 78%, 30% 50%, 2% 22%, 39% 34%); animation: snow-burst .45s ease-out both; animation-delay: .35s; }
+@keyframes snow-burst { 0% { transform: scale(.3) rotate(0); opacity: 1; } 60% { transform: scale(1.15) rotate(20deg); opacity: 1; } 100% { transform: scale(1) rotate(25deg); opacity: .95; } }
+@media (max-width: 520px) { .snow-field-footer .rps-choice { padding: 5px 8px; gap: 5px; font-size: 13px; } .snow-field-footer :is(.snow-shield, .snow-ball) { width: 24px; } .snow-field-footer strong { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { .snow-burst { animation: none; } }

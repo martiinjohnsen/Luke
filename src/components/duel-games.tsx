@@ -11,7 +11,7 @@ import type { AdventCalendar, Door } from "@/lib/model";
 import { authMessage } from "@/lib/cloud/client";
 import { EXAMPLE_NAMES, exampleRandom } from "@/lib/examples";
 import { entryScoring } from "@/lib/scoring";
-import { seedOf, seededRandom } from "@/lib/more-games";
+import { CARD_SUITS, cardLabel, cardRank, cardRed, cardSuit, seedOf, seededRandom } from "@/lib/more-games";
 import {
   LOAD_WEIGHTS, decodeDuel, decodeLoad, decodeSnowball, decodeStore, duelBlockPoints, duelCardCount, duelCards, duelWins,
   encodeDuel, encodeLoad, encodeSnowball, loadCount, loadTotal, snowballCount, snowballHits, snowballSize, type DuelBlock, type SnowballMove,
@@ -46,6 +46,7 @@ function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (it
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (event.pointerType === "mouse") event.preventDefault(); // ingen tekstmarkering eller nettleserens egen dra
+      document.documentElement.classList.add("is-duel-dragging");
       stop.current?.();
       const id = event.pointerId;
       // I lukevinduet (<dialog>) må brikken tegnes inne i vinduet, ellers havner den bak det.
@@ -81,6 +82,7 @@ function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (it
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", cancel); window.removeEventListener("touchmove", touch);
         stop.current = null;
+        document.documentElement.classList.remove("is-duel-dragging");
       }
       window.addEventListener("pointermove", move, { passive: false });
       window.addEventListener("pointerup", up);
@@ -191,27 +193,29 @@ function ShieldArt() {
 function SnowballArt({ hit }: { hit?: boolean }) {
   return (
     <svg className={`snow-ball${hit ? " is-hit" : ""}`} viewBox="0 0 40 40" aria-hidden="true">
-      {hit && <path d="M20 1l3.5 9 9-4.5-4.5 9 9 3.5-9 3.5 4.5 9-9-4.5-3.5 9-3.5-9-9 4.5 4.5-9-9-3.5 9-3.5-4.5-9 9 4.5Z" fill="#fff" opacity=".85" />}
       <circle cx="20" cy="20" r="12.5" fill="url(#snowball-shade)" stroke="#8ea8c6" strokeWidth="2" />
       <path d="M13 17c2-2 5-3 7-2M22 26c3 0 5-1 6-3" stroke="#a9bfd8" strokeWidth="2" fill="none" strokeLinecap="round" />
       <defs><radialGradient id="snowball-shade" cx=".38" cy=".34" r=".75"><stop offset="0" stopColor="#ffffff" /><stop offset=".7" stopColor="#eef4fb" /><stop offset="1" stopColor="#cfdcec" /></radialGradient></defs>
     </svg>
   );
 }
-/** Feltet: et snødekt jorde (snøen dekker hele bildet) delt i ruter. */
-function SnowField({ size, label, side, children }: { size: number; label: string; side: "own" | "enemy"; children: (cell: number) => ReactNode }) {
+/** Feltet: himmel og snødekt bakke, delt i like store, kvadratiske ruter. footer: brikkene som hører til feltet (under midten av det). */
+function SnowField({ size, label, side, armed = false, footer, children }: { size: number; label: string; side: "own" | "enemy"; armed?: boolean; footer?: ReactNode; children: (cell: number) => ReactNode }) {
   return (
-    <div className={`snow-field is-${side}`}>
+    <div className={`snow-field is-${side}${armed ? " is-armed" : ""}`}>
       <span className="snow-field-label">{label}</span>
       <div className="snow-grid" style={{ "--size": size } as React.CSSProperties}>
         <svg className="snow-drift" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <rect width="100" height="100" fill="url(#snow-sky)" />
-          <path d="M0 22c14-8 26 4 40-2s30-10 60 0V100H0Z" fill="#f6fbff" opacity=".7" />
-          <path d="M0 58c18-9 34 5 52-3s32-7 48 0V100H0Z" fill="#ffffff" opacity=".8" />
-          <defs><linearGradient id="snow-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#e4eef8" /><stop offset="1" stopColor="#fbfdff" /></linearGradient></defs>
+          <rect width="100" height="100" fill={`url(#snow-sky-${side})`} />
+          <g fill="#ffffff" opacity=".8"><circle cx="14" cy="12" r=".9" /><circle cx="38" cy="22" r=".7" /><circle cx="63" cy="9" r="1" /><circle cx="86" cy="26" r=".8" /><circle cx="27" cy="40" r=".7" /><circle cx="74" cy="44" r=".9" /></g>
+          <path d="M0 58C16 50 30 57 48 53S80 47 100 54V100H0Z" fill="#e9f2fb" />
+          <path d="M0 68C18 62 33 71 52 66S83 60 100 67V100H0Z" fill="#ffffff" />
+          <path d="M0 86C22 82 40 89 60 85S86 81 100 85V100H0Z" fill="#f2f7fd" />
+          <defs><linearGradient id={`snow-sky-${side}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#cfe2f5" /><stop offset=".6" stopColor="#eaf3fc" /></linearGradient></defs>
         </svg>
         {Array.from({ length: size * size }, (_, cell) => children(cell))}
       </div>
+      {footer && <div className="snow-field-footer">{footer}</div>}
     </div>
   );
 }
@@ -225,13 +229,12 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
   const count = snowballCount(size);
   const [shields, setShields] = useState<number[]>([]), [balls, setBalls] = useState<number[]>([]);
   const [armed, setArmed] = useState<"shield" | "ball" | null>(null);
-  const place = (kind: "shield" | "ball", cell: number, from: number | null = null) => {
-    const [list, set] = kind === "shield" ? [shields, setShields] : [balls, setBalls];
-    if (list.includes(cell)) return;
-    if (from !== null) { set(list.map((item) => item === from ? cell : item)); return; }
-    if (list.length >= count) return;
-    set([...list, cell]);
-  };
+  // Alltid fra siste tilstand (flere raske trykk før neste tegning går ikke tapt).
+  const place = (kind: "shield" | "ball", cell: number, from: number | null = null) => (kind === "shield" ? setShields : setBalls)((list) => {
+    if (list.includes(cell)) return list;
+    if (from !== null) return list.map((item) => item === from ? cell : item);
+    return list.length >= count ? list : [...list, cell];
+  });
   const remove = (kind: "shield" | "ball", cell: number) => (kind === "shield" ? setShields : setBalls)((list) => list.filter((item) => item !== cell));
   const drag = useDrag<SnowPiece>((piece, target) => {
     const [side, cell] = (target ?? "").split(":");
@@ -246,29 +249,27 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
   const cellClass = (side: string, cell: number) => `snow-cell${drag.over === `${side}:${cell}` ? " is-over" : ""}`;
   return (
     <>
-      <div className={`snow-fields${armed ? ` is-armed-${armed}` : ""}`}>
-        <SnowField size={size} label="Ditt felt" side="own">{(cell) => (
+      <div className="snow-fields">
+        <SnowField size={size} label="Ditt felt" side="own" armed={armed === "shield"} footer={
+          <button type="button" className={`rps-choice duel-tray-item${armed === "shield" ? " is-picked" : ""}`} data-drop="tray" disabled={sending || leftShields === 0} {...drag.bind({ kind: "shield", from: null }, <ShieldArt />, leftShields === 0)}>
+            <ShieldArt /><span><strong>{leftShields}</strong> skjold</span>
+          </button>}>{(cell) => (
           <button key={cell} type="button" data-drop={`own:${cell}`} className={cellClass("own", cell)} disabled={sending} aria-label={`Ditt felt, rute ${cell + 1}${shields.includes(cell) ? ", skjold" : ""}`}
             onClick={() => tapCell("shield", cell)}>
             {shields.includes(cell) && <span className="snow-piece" {...drag.bind({ kind: "shield", from: cell }, <ShieldArt />)} onClick={(event) => { event.stopPropagation(); if (event.detail === 0) remove("shield", cell); }}><ShieldArt /></span>}
           </button>
         )}</SnowField>
-        <SnowField size={size} label={`${opponent} sitt felt`} side="enemy">{(cell) => (
+        <SnowField size={size} label={`${opponent} sitt felt`} side="enemy" armed={armed === "ball"} footer={
+          <button type="button" className={`rps-choice duel-tray-item${armed === "ball" ? " is-picked" : ""}`} data-drop="tray" disabled={sending || leftBalls === 0} {...drag.bind({ kind: "ball", from: null }, <SnowballArt />, leftBalls === 0)}>
+            <SnowballArt /><span><strong>{leftBalls}</strong> {leftBalls === 1 ? "snøball" : "snøballer"}</span>
+          </button>}>{(cell) => (
           <button key={cell} type="button" data-drop={`enemy:${cell}`} className={cellClass("enemy", cell)} disabled={sending} aria-label={`Motstanderens felt, rute ${cell + 1}${balls.includes(cell) ? ", snøball" : ""}`}
             onClick={() => tapCell("ball", cell)}>
             {balls.includes(cell) && <span className="snow-piece" {...drag.bind({ kind: "ball", from: cell }, <SnowballArt />)} onClick={(event) => { event.stopPropagation(); if (event.detail === 0) remove("ball", cell); }}><SnowballArt /></span>}
           </button>
         )}</SnowField>
       </div>
-      <div className="duel-tray snow-tray" data-drop="tray">
-        <button type="button" className={`rps-choice duel-tray-item${armed === "shield" ? " is-picked" : ""}`} disabled={sending || leftShields === 0} {...drag.bind({ kind: "shield", from: null }, <ShieldArt />, leftShields === 0)}>
-          <ShieldArt /><span><strong>{leftShields}</strong> skjold</span>
-        </button>
-        <button type="button" className={`rps-choice duel-tray-item${armed === "ball" ? " is-picked" : ""}`} disabled={sending || leftBalls === 0} {...drag.bind({ kind: "ball", from: null }, <SnowballArt />, leftBalls === 0)}>
-          <SnowballArt /><span><strong>{leftBalls}</strong> {leftBalls === 1 ? "snøball" : "snøballer"}</span>
-        </button>
-      </div>
-      <p className="field-help duel-hint">Trykk på rutene, eller dra skjoldene til ditt felt og snøballene til {opponent} sitt. Trykk igjen for å ta tilbake.</p>
+      <p className="field-help duel-hint">Trykk på rutene, eller dra skjoldene til ditt felt og snøballene til {opponent} sitt. Dra mellom rutene for å flytte, og trykk igjen for å ta tilbake.</p>
       <button type="button" className="button primary quiz-submit" disabled={sending || leftShields > 0 || leftBalls > 0}
         onClick={() => void send(encodeSnowball({ shields, balls }))}>{sending ? "Sender …" : label}<Icon name="arrow" size={15} /></button>
       {drag.ghost}
@@ -278,7 +279,7 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
 export function SnowballBlock({ door, calendar, readOnly = false, given }: Props) {
   const size = snowballSize(door.snowball?.size), count = snowballCount(size);
   return <DuelFrame block="snowball" door={door} calendar={calendar} readOnly={readOnly} given={given}
-    intro={`Legg ut ${count} skjold på ditt felt og kast ${count} snøballer mot motstanderens – uten å vite hvor den andre forsvarer seg. Hver snøball som treffer, gir en del av potten.`}
+    intro={`Legg ut skjoldene på ditt felt og kast snøballene mot motstanderens – uten å vite hvor den andre forsvarer seg. Hver snøball som treffer, gir poeng.`}
     example={() => snowballExample(calendar.id, door.day, size)}
     pick={(send, sending, opponent) => <SnowballPick size={size} send={send} sending={sending} opponent={opponent} />}
     board={(mine, other, opponent) => {
@@ -288,13 +289,13 @@ export function SnowballBlock({ door, calendar, readOnly = false, given }: Props
           <SnowField size={size} label={readOnly ? "Feltet" : "Ditt felt"} side="own">{(cell) => (
             <span key={cell} className="snow-cell">
               {a.shields.includes(cell) && <ShieldArt />}
-              {b?.balls.includes(cell) && <span className={`snow-landed${a.shields.includes(cell) ? " is-blocked" : ""}`}><SnowballArt hit={!a.shields.includes(cell)} /></span>}
+              {b?.balls.includes(cell) && <span className={`snow-landed${a.shields.includes(cell) ? " is-blocked" : " is-hit"}`}>{!a.shields.includes(cell) && <i className="snow-burst" aria-hidden="true" />}<SnowballArt hit={!a.shields.includes(cell)} /></span>}
             </span>
           )}</SnowField>
           <SnowField size={size} label={b ? `${opponent} sitt felt` : "Kastene"} side="enemy">{(cell) => (
             <span key={cell} className="snow-cell">
               {b?.shields.includes(cell) && <ShieldArt />}
-              {a.balls.includes(cell) && <span className={`snow-landed${b?.shields.includes(cell) ? " is-blocked" : ""}`}><SnowballArt hit={!!b && !b.shields.includes(cell)} /></span>}
+              {a.balls.includes(cell) && <span className={`snow-landed${b?.shields.includes(cell) ? " is-blocked" : b ? " is-hit" : ""}`}>{!!b && !b.shields.includes(cell) && <i className="snow-burst" aria-hidden="true" />}<SnowballArt hit={!!b && !b.shields.includes(cell)} /></span>}
             </span>
           )}</SnowField>
         </div>
@@ -306,14 +307,26 @@ export function SnowballBlock({ door, calendar, readOnly = false, given }: Props
       const hits = snowballHits(a, b).length, theirs = snowballHits(b, a).length;
       return `${hits === count ? "Fullt treff! " : hits === 0 ? "Alle snøballene ble stoppet. " : ""}Du traff ${hits} av ${count}, ${opponent} traff ${theirs} av ${count}. Du får ${points} poeng.`;
     }}
-    waiting={(max) => waitText(`Hver snøball som treffer, gir ${Math.round(max / count)} poeng.`)} />;
+    waiting={() => waitText("Hver snøball som treffer, gir poeng.")} />;
 }
 
 /* ---------------- Kortduell ---------------- */
 type CardPiece = { card: number; from: number | null };
 /** Et kort i Kortduell (fast størrelse; kortene fra Høyere eller lavere fyller rammen). null: baksiden. */
 function DuelCard({ card }: { card: number | null }) {
-  return <span className="duel-card">{card === null ? <CardBack /> : <PlayingCard card={card} />}</span>;
+  if (card === null) return <span className="duel-card"><CardBack /></span>;
+  // Bildekort (knekt, dame, konge) beholder figuren; tallkort og ess får ett stort fargetegn (prikkene blir for trange på små kort).
+  if (cardRank(card) >= 11) return <span className="duel-card is-face"><PlayingCard card={card} /></span>;
+  const suit = CARD_SUITS[cardSuit(card)], label = cardLabel(card);
+  return (
+    <span className="duel-card">
+      <span className={`playing-card duel-card-face${cardRed(card) ? " is-red" : ""}`} aria-label={`${label} ${["spar", "hjerter", "ruter", "kløver"][cardSuit(card)]}`}>
+        <span className="duel-corner"><b>{label}</b><i>{suit}</i></span>
+        <span className="duel-center" aria-hidden="true">{suit}</span>
+        <span className="duel-corner is-bottom" aria-hidden="true"><b>{label}</b><i>{suit}</i></span>
+      </span>
+    </span>
+  );
 }
 function DuelPick({ cards, send, sending, opponent }: { cards: number[]; send: (move: string) => Promise<void>; sending: boolean; opponent: string }) {
   // Plassene på bordet: indeksen (0 = laveste kort) eller null.
@@ -372,7 +385,7 @@ export function DuelBlock({ door, calendar, readOnly = false, given }: Props) {
   const count = duelCardCount(door.duel?.cards);
   const cards = useMemo(() => duelCards(calendar.id, door.day, count), [calendar.id, door.day, count]);
   return <DuelFrame block="duel" door={door} calendar={calendar} readOnly={readOnly} given={given}
-    intro={`Dere får de samme ${count} kortene og legger dem i en rekkefølge. Kortene møtes ett og ett: høyeste kort vinner stikket, og likt er tap for begge. Hvert stikk gir en del av potten.`}
+    intro={`Dere får de samme kortene og legger dem i en rekkefølge. Kortene møtes ett og ett: høyeste kort vinner stikket, og likt er tap for begge. Hvert stikk du vinner, gir poeng.`}
     example={() => { const random = seededRandom(seedOf(calendar.id, door.day, "duel-example")); const order = cards.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } return encodeDuel(order); }}
     pick={(send, sending, opponent) => <DuelPick cards={cards} send={send} sending={sending} opponent={opponent} />}
     board={(mine, other, opponent) => {
@@ -392,7 +405,7 @@ export function DuelBlock({ door, calendar, readOnly = false, given }: Props) {
       const wins = duelWins(a, b), theirs = duelWins(b, a), ties = a.length - wins - theirs;
       return `Du vant ${wins} av ${a.length} stikk, ${opponent} vant ${theirs}${ties ? ` (${ties} likt – tap for begge)` : ""}. Du får ${points} poeng.`;
     }}
-    waiting={(max) => waitText(`Hvert stikk du vinner, gir ${Math.round(max / count)} poeng.`)} />;
+    waiting={() => waitText("Hvert stikk du vinner, gir poeng.")} />;
 }
 
 /* ---------------- Nissens lager ---------------- */
@@ -535,7 +548,7 @@ function LoadPick({ count, send, sending, opponent }: { count: number; send: (mo
 export function LoadBlock({ door, calendar, readOnly = false, given }: Props) {
   const count = loadCount(door.load?.weights);
   return <DuelFrame block="load" door={door} calendar={calendar} readOnly={readOnly} given={given}
-    intro={`Legg ${count} vekter (1–10 kg) i sleden din. Vekter dere begge velger, faller av og teller ikke. Tyngst slede vinner hele potten, og like tunge deler den.`}
+    intro={`Legg vektene (1–10 kg) i sleden din. Vekter dere begge velger, faller av og teller ikke. Tyngst slede vinner hele potten, og like tunge deler den.`}
     example={() => { const random = seededRandom(seedOf(calendar.id, door.day, "load-example")); const pool = [...LOAD_WEIGHTS] as number[]; for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } return encodeLoad(pool.slice(0, count)); }}
     pick={(send, sending, opponent) => <LoadPick count={count} send={send} sending={sending} opponent={opponent} />}
     board={(mine, other, opponent) => {
@@ -553,5 +566,5 @@ export function LoadBlock({ door, calendar, readOnly = false, given }: Props) {
       const fell = shared.length ? ` ${shared.join(", ")} kg falt av fordi dere begge valgte ${shared.length === 1 ? "den" : "dem"}.` : "";
       return `${x > y ? "Tyngst slede!" : x === y ? "Like tunge – dere deler potten." : `${opponent} hadde tyngst slede.`} ${x} mot ${y} kg.${fell} Du får ${points === max ? "hele potten" : `${points} poeng`}.`;
     }}
-    waiting={(max) => waitText(`Tyngst slede får ${max} poeng.`)} />;
+    waiting={() => waitText("Tyngst slede får hele potten.")} />;
 }
