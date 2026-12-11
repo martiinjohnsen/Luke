@@ -11,7 +11,7 @@ import type { AdventCalendar, Door } from "@/lib/model";
 import { authMessage } from "@/lib/cloud/client";
 import { EXAMPLE_NAMES, exampleRandom } from "@/lib/examples";
 import { entryScoring } from "@/lib/scoring";
-import { CARD_SUITS, cardLabel, cardRank, cardRed, cardSuit, seedOf, seededRandom } from "@/lib/more-games";
+import { seedOf, seededRandom } from "@/lib/more-games";
 import {
   LOAD_WEIGHTS, decodeDuel, decodeLoad, decodeSnowball, decodeStore, duelBlockPoints, duelCardCount, duelCards, duelWins,
   encodeDuel, encodeLoad, encodeSnowball, loadCount, loadTotal, snowballCount, snowballHits, snowballSize, type DuelBlock, type SnowballMove,
@@ -314,19 +314,8 @@ export function SnowballBlock({ door, calendar, readOnly = false, given }: Props
 type CardPiece = { card: number; from: number | null };
 /** Et kort i Kortduell (fast størrelse; kortene fra Høyere eller lavere fyller rammen). null: baksiden. */
 function DuelCard({ card }: { card: number | null }) {
-  if (card === null) return <span className="duel-card"><CardBack /></span>;
-  // Bildekort (knekt, dame, konge) beholder figuren; tallkort og ess får ett stort fargetegn (prikkene blir for trange på små kort).
-  if (cardRank(card) >= 11) return <span className="duel-card is-face"><PlayingCard card={card} /></span>;
-  const suit = CARD_SUITS[cardSuit(card)], label = cardLabel(card);
-  return (
-    <span className="duel-card">
-      <span className={`playing-card duel-card-face${cardRed(card) ? " is-red" : ""}`} aria-label={`${label} ${["spar", "hjerter", "ruter", "kløver"][cardSuit(card)]}`}>
-        <span className="duel-corner"><b>{label}</b><i>{suit}</i></span>
-        <span className="duel-center" aria-hidden="true">{suit}</span>
-        <span className="duel-corner is-bottom" aria-hidden="true"><b>{label}</b><i>{suit}</i></span>
-      </span>
-    </span>
-  );
+  // Samme kort som i Høyere eller lavere (felles PlayingCard, skalert etter bredden).
+  return <span className="duel-card">{card === null ? <CardBack /> : <PlayingCard card={card} />}</span>;
 }
 function DuelPick({ cards, send, sending, opponent }: { cards: number[]; send: (move: string) => Promise<void>; sending: boolean; opponent: string }) {
   // Plassene på bordet: indeksen (0 = laveste kort) eller null.

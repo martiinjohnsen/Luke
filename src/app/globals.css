@@ -12177,7 +12177,7 @@ span.snow-cell { cursor: default; }
 .duel-table { display: grid; gap: 8px; padding: 14px 12px; border-radius: 16px; background: color-mix(in srgb, #2f7a55 82%, var(--theme-color, #2f7a55)); box-shadow: inset 0 2px 14px #0004; }
 .duel-row-label { font-size: 12px; font-weight: 600; color: #ffffffd0; text-align: center; }
 .duel-row { display: grid; grid-template-columns: repeat(var(--cards), minmax(0, 64px)); justify-content: center; gap: 8px; }
-.duel-card-slot { position: relative; display: grid; place-items: center; aspect-ratio: 5 / 7; min-width: 0; padding: 0; margin: 0; border: 2px dashed #ffffff66; border-radius: 9px; background: #ffffff14; box-shadow: none; color: #ffffffb0; cursor: pointer; }
+.duel-card-slot { position: relative; display: grid; place-items: center; aspect-ratio: .7; min-width: 0; padding: 0; margin: 0; border: 2px dashed #ffffff66; border-radius: 9px; background: #ffffff14; box-shadow: none; color: #ffffffb0; cursor: pointer; }
 .duel-card-slot.is-filled { border: 0; background: none; }
 .duel-card-slot.is-over, .duel-card-slot.is-ready { border-color: #fff; background: #ffffff2e; }
 .duel-card-slot:disabled { cursor: default; opacity: 1; }
@@ -12257,12 +12257,6 @@ span.snow-cell { cursor: default; }
 /* Kortduell: kortene fra Høyere eller lavere i en ramme med fast form (5 × 7), litt mindre skrift i hjørnene. */
 .duel-card { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; container-type: inline-size; }
 .duel-card .luck-card-back { transform: none; }
-.duel-card .playing-card-corner { top: 4%; left: 6%; }
-.duel-card .playing-card-corner.is-bottom { top: auto; left: auto; bottom: 4%; right: 6%; }
-.duel-card .playing-card-corner b { font-size: clamp(10px, 24cqw, 20px); }
-.duel-card .playing-card-corner i { font-size: clamp(8px, 19cqw, 16px); }
-.duel-card .playing-card-face { inset: 24% 12%; }
-.duel-card .playing-card-suit { font-size: clamp(18px, 50cqw, 54px); }
 .duel-ghost .duel-card { width: 60px; }
 .duel-card-slot > .duel-card, .duel-card-slot > .duel-piece > .duel-card { height: 100%; }
 @media (max-width: 520px) { .duel-hand { gap: 6px; flex-wrap: nowrap; } .duel-tray-card { width: 52px; flex: 0 1 52px; min-width: 0; padding: 3px !important; } }
@@ -12309,17 +12303,6 @@ span.snow-cell { cursor: default; }
 /* Kortduell (v563): ryddige små kort – hjørnet (tall over farge) har egen plass, ett stort fargetegn i midten. */
 .duel-game, .duel-ghost { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }
-.duel-card .duel-card-face { position: absolute; inset: 0; display: block; }
-.duel-corner { position: absolute; top: 5%; left: 7%; display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 1px; }
-.duel-corner.is-bottom { top: auto; left: auto; bottom: 5%; right: 7%; transform: rotate(180deg); }
-.duel-corner b { font: 700 clamp(10px, 19cqw, 17px)/1 var(--serif); letter-spacing: -.02em; }
-.duel-corner i { font-style: normal; font-size: clamp(8px, 14cqw, 13px); line-height: 1; }
-.duel-center { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(20px, 46cqw, 40px); line-height: 1; }
-.duel-card.is-face .playing-card-corner { top: 4%; left: 6%; display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 1px; }
-.duel-card.is-face .playing-card-corner.is-bottom { top: auto; left: auto; bottom: 4%; right: 6%; }
-.duel-card.is-face .playing-card-corner b { font-size: clamp(10px, 19cqw, 17px); line-height: 1; }
-.duel-card.is-face .playing-card-corner i { font-size: clamp(8px, 14cqw, 13px); line-height: 1; }
-.duel-card.is-face .playing-card-face { inset: 31% 12%; }
 /* Snøballkrig (v563): faste, kvadratiske ruter; brikkene under sitt felt; jevn markering av feltet man legger på; treff som når man slår nissen. */
 .snow-grid { grid-template-rows: repeat(var(--size), minmax(0, 1fr)); }
 .snow-cell, .snow-cell:empty { position: relative; min-height: 0; overflow: visible; box-shadow: none !important; outline: none; }
@@ -12340,5 +12323,17 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 @media (max-width: 520px) { .snow-field-footer .rps-choice { padding: 5px 8px; gap: 5px; font-size: 13px; } .snow-field-footer :is(.snow-shield, .snow-ball) { width: 24px; } .snow-field-footer strong { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .snow-burst { animation: none; } }
 /* Kortduell (v565): bildekort – mindre ramme og figur, så fargetegnet i hjørnene alltid synes. */
-.duel-card.is-face .playing-card-face { inset: 27% 24%; border-width: 1.2px; border-radius: 5px; }
-.duel-card.is-face .playing-card-corner { z-index: 1; }
+
+/* Spillekort (v566): ett felles kort for alle konkurranser (Høyere eller lavere, Kortduell og senere spill).
+   Alt skaleres etter kortets bredde (cqw), så kortet ser likt ut i alle størrelser; prikkene er like store på alle kort.
+   Målene er satt ut fra kortet i Høyere eller lavere (124 px bredt). */
+.playing-card { container-type: size; }
+.playing-card-corner { top: 4%; left: 6.5%; display: flex; flex-direction: column; align-items: center; gap: .5cqw; line-height: 1; z-index: 1; }
+.playing-card-corner.is-bottom { top: auto; left: auto; bottom: 4%; right: 6.5%; }
+.playing-card-corner b { font-size: 16cqw; line-height: 1; font-weight: 700; letter-spacing: -.02em; }
+.playing-card-corner i { font-size: 12cqw; line-height: 1; }
+.playing-card-pips { inset: 21% 33%; }
+.playing-card-pips i { font-size: 17cqw; }
+.playing-card-suit { font-size: 44cqw; }
+.playing-card-face { inset: 25% 22%; border-width: max(1px, 1.2cqw); border-radius: 5cqw; }
+.duel-card { aspect-ratio: .7; container-type: normal; }
