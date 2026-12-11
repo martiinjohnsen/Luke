@@ -47,7 +47,8 @@ do $$ declare r jsonb; i integer; begin
   for i in 4..30 loop
     perform set_config('request.jwt.claim.sub','ac000000-0000-4000-8000-0000000000'||lpad(i::text,2,'0'),true);
     r:=public.play_luke_gamble('fm-test',1,'higher','stop');
-    exit when r->'game'->>'status'='stopped';
+    -- Husk hvem som stoppet (den første kan ha tapt første runde med et ess eller en konge).
+    if r->'game'->>'status'='stopped' then perform set_config('test.higher_user',lpad(i::text,2,'0'),false); exit; end if;
   end loop;
   assert r->'game'->>'status'='stopped' and (r->'state'->'entries'->'higher'->'value'->>'points')::integer=25,'Stopping after 1 of 4 rounds gives a quarter: '||r::text;
 end $$;
@@ -68,7 +69,7 @@ do $$ declare s jsonb; begin
   -- Som Tårn: under fire resultater er bunnen 0, så 6 av 12 gaver gir mellom 1/4 og maks.
   assert (s->>'02:sleigh')::integer=100 and (s->>'03:sleigh')::integer between 26 and 99,'Sleigh: relative to the best, as in the tower: '||s::text;
   assert (s->>'02:connect')::integer>50 and (s->>'02:stack')::integer>50,'Connect and stack are scored on time: '||s::text;
-  assert (s->>'04:higher')::integer=25,'Higher: points per round: '||s::text;
+  assert (s->>(current_setting('test.higher_user')||':higher'))::integer=25,'Higher: points per round: '||s::text;
   assert (select count(*) from public.luke_door_media(jsonb_build_object('doors',jsonb_build_array(jsonb_build_object('day',1,'dice',jsonb_build_object('explanationImage','luke-media:x/1/door/a.jpg'))))))>=0,'Door media accepts the new games';
 end $$;
 -- Rekkefølgen med de nye konkurransene er gyldig.
