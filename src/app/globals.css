@@ -12287,7 +12287,6 @@ span.snow-cell { cursor: default; }
 @keyframes duel-deal { from { opacity: 0; transform: translate(0, -24px) rotate(-8deg) scale(.85); } }
 @keyframes duel-rise { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .duel-game *, .duel-ghost { animation: none !important; } }
-.duel-game > .store-rule { margin: -6px auto 0; max-width: 380px; }
 .duel-store .storehouse { max-width: 340px; }
 .snow-fields { width: 100%; max-width: 460px; margin: 0 auto; }
 .load-rack { width: 100%; max-width: 440px; margin: 0 auto; }
@@ -12337,3 +12336,5 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 .playing-card-suit { font-size: 44cqw; }
 .playing-card-face { inset: 25% 22%; border-width: max(1px, 1.2cqw); border-radius: 5cqw; }
 .duel-card { aspect-ratio: .7; container-type: normal; }
+/* Motspill (v567): instruksen står alltid rett under «Din motstander i dag» i alle spillene. */
+.duel-game > .duel-hint { margin: -4px auto 0; max-width: 520px; text-wrap: balance; }

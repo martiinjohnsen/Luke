@@ -113,8 +113,10 @@ type Frame = {
   verdict: (mine: string, other: string | null, opponent: string, points: number, max: number) => string;
   /** Mens man venter: hva som gir poeng. */
   waiting: (max: number) => string;
+  /** Instruksen – står alltid rett under «Din motstander i dag» mens man velger. */
+  hint: (opponent: string) => ReactNode;
 };
-function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pick, board, verdict, waiting }: Frame) {
+function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pick, board, verdict, waiting, hint }: Frame) {
   const { state, error, submit } = useEntries(calendar, door.day, readOnly, given);
   const mine = state?.entries[block];
   const remote = calendar.access === "received";
@@ -151,6 +153,7 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
             <span><small>Din motstander i dag</small><strong>{partner?.name ?? (remote ? "Henter …" : "Ingen ennå")}</strong></span>
           </div>
         )}
+        {!readOnly && chosen === null && <p className="field-help duel-hint">{hint(partner?.name ?? "motstanderen")}</p>}
         {!readOnly && <p className="gamble-points steal-pot"><small>Potten er</small> {scoring.max} <small>poeng</small></p>}
         {chosen === null && !readOnly && pick(send, sending, partner?.name ?? "motstanderen")}
         {readOnly && chosen === null && <p className="quiz-not-answered">Ikke valgt</p>}
@@ -269,7 +272,6 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
           </button>
         )}</SnowField>
       </div>
-      <p className="field-help duel-hint">Trykk på rutene, eller dra skjoldene til ditt felt og snøballene til {opponent} sitt. Dra mellom rutene for å flytte, og trykk igjen for å ta tilbake.</p>
       <button type="button" className="button primary quiz-submit" disabled={sending || leftShields > 0 || leftBalls > 0}
         onClick={() => void send(encodeSnowball({ shields, balls }))}>{sending ? "Sender …" : label}<Icon name="arrow" size={15} /></button>
       {drag.ghost}
@@ -279,6 +281,7 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
 export function SnowballBlock({ door, calendar, readOnly = false, given }: Props) {
   const size = snowballSize(door.snowball?.size), count = snowballCount(size);
   return <DuelFrame block="snowball" door={door} calendar={calendar} readOnly={readOnly} given={given}
+    hint={(opponent) => <>Trykk på rutene, eller dra skjoldene til ditt felt og snøballene til {opponent} sitt. Dra mellom rutene for å flytte, og trykk igjen for å ta tilbake.</>}
     intro={`Legg ut skjoldene på ditt felt og kast snøballene mot motstanderens – uten å vite hvor den andre forsvarer seg. Hver snøball som treffer, gir poeng.`}
     example={() => snowballExample(calendar.id, door.day, size)}
     pick={(send, sending, opponent) => <SnowballPick size={size} send={send} sending={sending} opponent={opponent} />}
@@ -363,7 +366,6 @@ function DuelPick({ cards, send, sending, opponent }: { cards: number[]; send: (
           <button key={card} type="button" disabled={sending} className={`rps-choice duel-tray-card${armed === card ? " is-picked" : ""}`} {...drag.bind({ card, from: null }, <DuelCard card={cards[card]} />)}><DuelCard card={cards[card]} /></button>
         )) : null}
       </div>
-      <p className="field-help duel-hint">Dra kortene til bordet, eller trykk på et kort og så på plassen. Trykk på et kort på bordet for å ta det tilbake.</p>
       <button type="button" className="button primary quiz-submit" disabled={sending || left > 0}
         onClick={() => void send(encodeDuel(slots as number[]))}>{sending ? "Sender …" : left > 0 ? `Legg ut ${left} ${left === 1 ? "kort" : "kort"} til` : "Legg ned kortene"}<Icon name="arrow" size={15} /></button>
       {drag.ghost}
@@ -374,6 +376,7 @@ export function DuelBlock({ door, calendar, readOnly = false, given }: Props) {
   const count = duelCardCount(door.duel?.cards);
   const cards = useMemo(() => duelCards(calendar.id, door.day, count), [calendar.id, door.day, count]);
   return <DuelFrame block="duel" door={door} calendar={calendar} readOnly={readOnly} given={given}
+    hint={() => <>Dra kortene til bordet, eller trykk på et kort og så på plassen. Trykk på et kort på bordet for å ta det tilbake.</>}
     intro={`Dere får de samme kortene og legger dem i en rekkefølge. Kortene møtes ett og ett: høyeste kort vinner stikket, og likt er tap for begge. Hvert stikk du vinner, gir poeng.`}
     example={() => { const random = seededRandom(seedOf(calendar.id, door.day, "duel-example")); const order = cards.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; } return encodeDuel(order); }}
     pick={(send, sending, opponent) => <DuelPick cards={cards} send={send} sending={sending} opponent={opponent} />}
@@ -429,7 +432,6 @@ function StorePick({ max, send, sending }: { max: number; send: (move: string) =
   const points = Math.round(max * value / 100);
   return (
     <>
-      <p className="field-help duel-hint store-rule">Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe.</p>
       <Storehouse mine={value} />
       <div className="store-controls">
         <label className="store-percent">Hvor mye tar du?
@@ -445,6 +447,7 @@ function StorePick({ max, send, sending }: { max: number; send: (move: string) =
 export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
   const max = entryScoring(door, "store").max;
   return <DuelFrame block="store" door={door} calendar={calendar} readOnly={readOnly} given={given}
+    hint={() => <>Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe.</>}
     intro="Nissens lager er fullt av gaver. Velg hvor mange prosent du tar – uten å vite hva motstanderen tar. Er dere til sammen på 100 % eller under, får dere det dere tok. Over 100 %: ingen får noe."
     example={() => String(10 + Math.round(exampleRandom(calendar.id, "store-example", door.day) * 14) * 5)}
     pick={(send, sending) => <StorePick max={max} send={send} sending={sending} />}
@@ -527,7 +530,6 @@ function LoadPick({ count, send, sending, opponent }: { count: number; send: (mo
             aria-label={`${kg} kg`} {...drag.bind({ kg, inSled: false }, <Kettlebell kg={kg} />, inSled || left === 0)}><Kettlebell kg={kg} /></button>;
         })}
       </div>
-      <p className="field-help duel-hint">Dra vektene inn i sleden, eller trykk på en vekt og så på sleden. Vekter du og {opponent} begge velger, teller ikke.</p>
       <button type="button" className="button primary quiz-submit" disabled={sending || left > 0}
         onClick={() => void send(encodeLoad(picked))}>{sending ? "Sender …" : left > 0 ? `Legg ${left} ${left === 1 ? "vekt" : "vekter"} til i sleden` : `Send sleden · ${total} kg`}<Icon name="arrow" size={15} /></button>
       {drag.ghost}
@@ -537,6 +539,7 @@ function LoadPick({ count, send, sending, opponent }: { count: number; send: (mo
 export function LoadBlock({ door, calendar, readOnly = false, given }: Props) {
   const count = loadCount(door.load?.weights);
   return <DuelFrame block="load" door={door} calendar={calendar} readOnly={readOnly} given={given}
+    hint={(opponent) => <>Dra vektene inn i sleden, eller trykk på en vekt og så på sleden. Vekter du og {opponent} begge velger, teller ikke.</>}
     intro={`Legg vektene (1–10 kg) i sleden din. Vekter dere begge velger, faller av og teller ikke. Tyngst slede vinner hele potten, og like tunge deler den.`}
     example={() => { const random = seededRandom(seedOf(calendar.id, door.day, "load-example")); const pool = [...LOAD_WEIGHTS] as number[]; for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } return encodeLoad(pool.slice(0, count)); }}
     pick={(send, sending, opponent) => <LoadPick count={count} send={send} sending={sending} opponent={opponent} />}
