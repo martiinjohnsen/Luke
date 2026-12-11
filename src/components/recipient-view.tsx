@@ -37,6 +37,7 @@ import { CompetitionOverview, YesterdayResults, hasCompetition } from "./competi
 import { CalendarOverview } from "./calendar-overview";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
+import { DuelBlock, LoadBlock, SnowballBlock, StoreBlock } from "./duel-games";
 import { PrizeDialog, PrizeTransition, markPrizeSeen, unseenPrizes, usePrizes, type WonPrize } from "./prize-reveal";
 import { usePreviewProgress } from "./use-preview-progress";
 import { GiftCardView, MapBlock, VideoBlock } from "./door-content";
@@ -783,6 +784,14 @@ export function DoorReveal({
                 return payload.higher ? <HigherBlock key={block} door={payload} calendar={calendar} /> : null;
               case "dice":
                 return payload.dice ? <DiceBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "snowball":
+                return payload.snowball ? <SnowballBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "duel":
+                return payload.duel ? <DuelBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "store":
+                return payload.store ? <StoreBlock key={block} door={payload} calendar={calendar} /> : null;
+              case "load":
+                return payload.load ? <LoadBlock key={block} door={payload} calendar={calendar} /> : null;
               case "teams":
                 // Lagkampen vises i konkurranseoversikten, ikke i luka.
                 return null;

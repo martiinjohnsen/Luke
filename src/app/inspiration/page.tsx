@@ -11,7 +11,7 @@ import { startNew } from "@/components/new-calendar";
 
 /** Det som kan ligge bak en luke (samme rekkefølge som i «Legg til»). */
 const CONTENT: RepeatableBlockKind[] = ["giftcard", "image", "audio", "video", "link", "map", "activity", "scratch"];
-const COMPETITIONS: RepeatableBlockKind[] = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice"];
+const COMPETITIONS: RepeatableBlockKind[] = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice", "snowball", "duel", "store", "load"];
 const item = (kind: RepeatableBlockKind): AddItem => ({ kind, name: blockNames[kind], icon: blockIcons[kind], disabled: false });
 const contentItems = CONTENT.map(item);
 const competitionItems: AddItem[] = [{ kind: "quiz", name: "Quiz", icon: "quiz", disabled: false }, { kind: "sentence", name: "Setningsgåte", icon: "words", disabled: false }, ...COMPETITIONS.map(item)];

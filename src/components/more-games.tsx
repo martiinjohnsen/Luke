@@ -23,7 +23,7 @@ type Props = { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?:
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** En gave sett forfra (boks, bånd og sløyfe) i en rute på 1 × 1. */
-function GiftShape({ x, y, size = 1, color, ribbon = "#fbf3df", bow = true }: { x: number; y: number; size?: number; color: string; ribbon?: string; bow?: boolean }) {
+export function GiftShape({ x, y, size = 1, color, ribbon = "#fbf3df", bow = true }: { x: number; y: number; size?: number; color: string; ribbon?: string; bow?: boolean }) {
   const s = size, pad = 0.14 * s, w = s - 2 * pad, top = y + pad + (bow ? 0.12 * s : 0), h = s - pad - (top - y);
   const cx = x + s / 2, band = 0.13 * s;
   return (
@@ -635,7 +635,7 @@ export function PlayingCard({ card }: { card: number }) {
     </span>
   );
 }
-function CardBack() {
+export function CardBack() {
   return <span className="luck-card-back playing-card-back" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5 2.7 1-5.6-4.1-3.9 5.6-.8Z" /></svg></span>;
 }
 export function HigherBlock({ door, calendar, readOnly = false, given }: Props) {

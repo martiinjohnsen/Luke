@@ -677,7 +677,7 @@ function CalendarSettings({
 }
 
 /** Det i luka som avgjør poengene (konkurransene, uten forklaringer). Brukes til å varsle før en besvart luke endres. */
-const SCORED = ["questions", "showCalendarQuiz", "quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice"] as const;
+const SCORED = ["questions", "showCalendarQuiz", "quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice", "snowball", "duel", "store", "load"] as const;
 const NOTES = new Set(["explanation", "explanationImage", "explanationAudio", "explanationVideo"]);
 function competitionSignature(door: Door): string {
   const strip = (value: unknown): unknown => Array.isArray(value) ? value.map(strip)

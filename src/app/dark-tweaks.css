@@ -736,3 +736,13 @@ html[data-theme="dark"] :is(.idea-uses, .plan-day) { color: #e6d8ef; background:
 html[data-theme="dark"] .settings-card-toggle-text p { color: #b9a9c4; }
 html[data-theme="dark"] :is(.contact-to, .contact-file, .contact-sent) { border-color: #ffffff14; }
 html[data-theme="dark"] .contact-to strong { color: #eee6f3; }
+/* Spill mot en annen deltaker (11. des. 2026): snøen og lageret litt dempet, ingen fargede kanter. */
+html[data-theme="dark"] .snow-grid { border-color: #ffffff1f; filter: brightness(.86); }
+html[data-theme="dark"] .snow-field.is-enemy .snow-grid { border-color: #ffffff2a; }
+html[data-theme="dark"] .storehouse-wall { fill: #3a3540; stroke: #6b5a4a; }
+html[data-theme="dark"] .storehouse-shelf { fill: #6b5a4a; }
+html[data-theme="dark"] .duel-table { background: #24463a; }
+html[data-theme="dark"] :is(.load-total, .store-legend .is-mine, .store-percent) { color: #eee6f3; }
+html[data-theme="dark"] .load-stage { background: #ffffff05; }
+html[data-theme="dark"] .kettlebell-body { fill: #6c6874; }
+html[data-theme="dark"] .kettlebell-handle { stroke: #6c6874; }

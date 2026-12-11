@@ -48,6 +48,7 @@ import {
   emptyDoor,
 } from "@/lib/model";
 import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, SLEIGH_SIZE, SLEIGH_SIZES, STACK_COUNTS, connectDefaultPairs, connectMaxPairs, stackHeight } from "@/lib/more-games";
+import { DUEL_CARD_COUNTS, LOAD_COUNTS, SNOWBALL_SIZES, snowballCount } from "@/lib/duels";
 import { validateDoor,issuesForBlock,prizeIssues,ISSUE_SCOPE } from "@/lib/door-validation";
 import { FieldError, validationAttributes } from "./field-validation";
 import { compressImage } from "@/lib/storage";
@@ -81,8 +82,8 @@ type Target = "door" | "prize";
 const scopeOf = (root: Door, target: Target): Door => target === "prize" ? root.prize?.door ?? emptyDoor(root.day) : root;
 const taskKey = (id: DoorBlockId, target: Target) => target === "prize" ? `prize/${id}` : id;
 const isWordPuzzle=(door:Door,id:DoorBlockId)=>!!blockDoor(door,id).questions?.some(question=>question.letters);
-const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice"];
-const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice"] as const;
+const competitionBlocks: readonly RepeatableBlockKind[] = ["quiz", "number", "challenge", "memory", "puzzle", "collect", "reaction", "steal", "rps", "teams", "either", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice", "snowball", "duel", "store", "load"];
+const entryKinds = ["number", "challenge", "memory", "puzzle", "collect", "reaction", "whack", "spot", "luck", "shell", "tower", "punch", "ring", "rhythm", "steal", "rps", "either", "bid", "middle", "connect", "stack", "sleigh", "higher", "dice", "snowball", "duel", "store", "load"] as const;
 const contentBlocks = DOOR_BLOCKS.filter((block): block is RepeatableBlockKind => block !== "effect" && !(competitionBlocks as readonly string[]).includes(block));
 const emptyGift = (): GiftCard => ({
   merchant: "",
@@ -229,6 +230,10 @@ export function DoorEditor({
     if(block==="sleigh") patch.sleigh={};
     if(block==="higher") patch.higher={rounds:HIGHER_ROUNDS.standard};
     if(block==="dice") patch.dice={};
+    if(block==="snowball") patch.snowball={size:3};
+    if(block==="duel") patch.duel={cards:5};
+    if(block==="store") patch.store={};
+    if(block==="load") patch.load={weights:4};
     if(block==="either") patch.either={question:"",a:"",b:""};
     if(block==="whack") patch.whack={grid:9,timeLimit:30,minusScore:2};
     if(block==="spot") patch.spot={character:"gingerbread",timeLimit:10,minusScore:10};
@@ -738,6 +743,51 @@ export function DoorEditor({
           <p className="field-help competition-intro">Mottakeren gjetter hva terningen ikke lander på, og det blir vanskeligere for hver runde. En feil taper alt. Man kan stikke av når som helst.</p>
           <ScoreFields withMinus={false} {...entryScoring(draft,"dice")} onChange={({max})=>change({dice:{...draft.dice,maxScore:max}})}/>
           <CommentEditor question={draft.dice ?? {}} onChange={patch=>change({dice:{...draft.dice!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({dice:{...previous.dice!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("dice")}/>
+        </div>;
+      case "snowball":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren møter en annen deltaker. Begge legger ut skjold på sitt eget felt og kaster snøballer mot den andres. Hver snøball som treffer (ikke stoppes av et skjold), gir en like stor del av potten.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Feltet
+              <select value={draft.snowball?.size ?? 3} onChange={event=>change({snowball:{...draft.snowball,size:Number(event.target.value)}})}>
+                {SNOWBALL_SIZES.map(value=><option key={value} value={value}>{value} × {value} ({snowballCount(value)} skjold og snøballer)</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"snowball")} onChange={({max})=>change({snowball:{...draft.snowball,maxScore:max}})}/>
+          <CommentEditor question={draft.snowball ?? {}} onChange={patch=>change({snowball:{...draft.snowball!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({snowball:{...previous.snowball!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("snowball")}/>
+        </div>;
+      case "duel":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren møter en annen deltaker. Begge får de samme kortene og legger dem i en rekkefølge. Kortene møtes ett og ett, og høyeste kort vinner stikket (likt er tap for begge). Hvert stikk gir en like stor del av potten.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall kort
+              <select value={draft.duel?.cards ?? 5} onChange={event=>change({duel:{...draft.duel,cards:Number(event.target.value)}})}>
+                {DUEL_CARD_COUNTS.map(value=><option key={value} value={value}>{value} kort</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"duel")} onChange={({max})=>change({duel:{...draft.duel,maxScore:max}})}/>
+          <CommentEditor question={draft.duel ?? {}} onChange={patch=>change({duel:{...draft.duel!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({duel:{...previous.duel!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("duel")}/>
+        </div>;
+      case "store":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren møter en annen deltaker, og begge velger hvor stor andel av nissens lager de vil ta. Tar de til sammen 100 % eller mindre, får hver det de tok. Tar de mer, får ingen noe.</p>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"store")} onChange={({max})=>change({store:{...draft.store,maxScore:max}})}/>
+          <CommentEditor question={draft.store ?? {}} onChange={patch=>change({store:{...draft.store!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({store:{...previous.store!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("store")}/>
+        </div>;
+      case "load":
+        return <div className="competition-editor">
+          <p className="field-help competition-intro">Mottakeren møter en annen deltaker, og begge legger vekter (1–10 kg) i sleden sin. Vekter begge valgte, teller ikke. Tyngst slede vinner hele potten, og like tunge deler den.</p>
+          <div className="quiz-scoring-fields timed-limit-fields">
+            <label>Antall vekter
+              <select value={draft.load?.weights ?? 4} onChange={event=>change({load:{...draft.load,weights:Number(event.target.value)}})}>
+                {LOAD_COUNTS.map(value=><option key={value} value={value}>{value} vekter</option>)}
+              </select>
+            </label>
+          </div>
+          <ScoreFields withMinus={false} {...entryScoring(draft,"load")} onChange={({max})=>change({load:{...draft.load,maxScore:max}})}/>
+          <CommentEditor question={draft.load ?? {}} onChange={patch=>change({load:{...draft.load!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({load:{...previous.load!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("load")}/>
         </div>;
       case "reaction":
         return <div className="competition-editor reaction-editor">

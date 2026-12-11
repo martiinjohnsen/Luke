@@ -1,5 +1,6 @@
 import { isImageSource, isAudioSource } from "./media-reference.ts";
 import { CONNECT_MIN_PAIRS, CONNECT_SIZES, HIGHER_ROUNDS, SLEIGH_SIZES, STACK_COUNTS, connectMaxPairs } from "./more-games.ts";
+import { DUEL_CARD_COUNTS, LOAD_COUNTS, SNOWBALL_SIZES } from "./duels.ts";
 export const THEMES = [
   "mulled",
   "berry",
@@ -157,6 +158,10 @@ export const DOOR_BLOCKS = [
   "sleigh",
   "higher",
   "dice",
+  "snowball",
+  "duel",
+  "store",
+  "load",
   "effect",
 ] as const;
 export type DoorBlockKind = (typeof DOOR_BLOCKS)[number];
@@ -198,6 +203,10 @@ export const blockNames: Record<DoorBlockKind, string> = {
   sleigh: "Nissesleden",
   higher: "Høyere eller lavere",
   dice: "Terningkast",
+  snowball: "Snøballkrig",
+  duel: "Kortduell",
+  store: "Nissens lager",
+  load: "Sledelasten",
   effect: "Åpningseffekt",
 };
 export interface QuizResponse {
@@ -303,6 +312,14 @@ export interface Door {
   higher?: { rounds: number; maxScore?: number } & AuthorNote;
   /** Terningkast: gjett hva terningen IKKE lander på (5 runder som Prøv lykken). Stikk av når du vil. */
   dice?: { maxScore?: number } & AuthorNote;
+  /** Spill mot en annen deltaker (11. des. 2026, se lib/duels.ts). Snøballkrig: feltet er 3 × 3, 4 × 4 eller 5 × 5 (standard 3). */
+  snowball?: { maxScore?: number; size?: number } & AuthorNote;
+  /** Kortduell: 3–6 like kort hver (standard 5), lagt i en rekkefølge. */
+  duel?: { maxScore?: number; cards?: number } & AuthorNote;
+  /** Nissens lager: ta en andel; til sammen over 100 % gir ingenting. */
+  store?: { maxScore?: number } & AuthorNote;
+  /** Sledelasten: 3–5 vekter (standard 4) fra 1 til 10 kg; like vekter faller av. */
+  load?: { maxScore?: number; weights?: number } & AuthorNote;
 }
 /** Premien: vanlig innhold (tekst, gavekort, bilde, lyd, video, lenke, kart, opplevelse, skrapelodd), ingen konkurranser. */
 export interface DoorPrize { places: number; /** «day»: dagens beste (standard). «total»: den som leder sammenlagt etter dagen. */ basis?: PrizeBasis; door: Door }
@@ -954,6 +971,10 @@ export function doorBlockOrder(door: Door): DoorBlockId[] {
   if (door.sleigh) inferred.push("sleigh");
   if (door.higher) inferred.push("higher");
   if (door.dice) inferred.push("dice");
+  if (door.snowball) inferred.push("snowball");
+  if (door.duel) inferred.push("duel");
+  if (door.store) inferred.push("store");
+  if (door.load) inferred.push("load");
   if (door.effect && door.effect !== "none") inferred.push("effect");
   return [...new Set([...(door.contentOrder ?? []), ...inferred,...Object.keys(door.extra ?? {}) as ExtraBlockId[]])];
 }
@@ -1017,6 +1038,10 @@ export function removeDoorBlock(door: Door, block: DoorBlockId): Door {
   if (block === "sleigh") delete next.sleigh;
   if (block === "higher") delete next.higher;
   if (block === "dice") delete next.dice;
+  if (block === "snowball") delete next.snowball;
+  if (block === "duel") delete next.duel;
+  if (block === "store") delete next.store;
+  if (block === "load") delete next.load;
   if (block === "effect") delete next.effect;
   return next;
 }
@@ -1083,6 +1108,14 @@ function isBlockComplete(root: Door, id: DoorBlockId): boolean {
       return Boolean(door.higher);
     case "dice":
       return Boolean(door.dice);
+    case "snowball":
+      return Boolean(door.snowball);
+    case "duel":
+      return Boolean(door.duel);
+    case "store":
+      return Boolean(door.store);
+    case "load":
+      return Boolean(door.load);
     case "quiz": {
       const questions = questionsForDoor(door);
       return questions.length > 0 && questions.every(isQuestionComplete);
@@ -1225,7 +1258,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
         door.contentOrder.length > 22 ||
         new Set(door.contentOrder).size !== door.contentOrder.length ||
         !door.contentOrder.every((block) =>
-          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps|tower|punch|ring|rhythm|bid|middle|connect|stack|sleigh|higher|dice)$/.test(block)) || block==="effect"),
+          typeof block==="string" && ((/^(giftcard|image|audio|video|link|map|quiz|activity|scratch)(:[23])?$/.test(block) || /^(number|challenge|memory|puzzle|collect|reaction|steal|teams|either|whack|spot|luck|shell|rps|tower|punch|ring|rhythm|bid|middle|connect|stack|sleigh|higher|dice|snowball|duel|store|load)$/.test(block)) || block==="effect"),
         ))
     )
       return false;
@@ -1276,9 +1309,12 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.stack !== undefined && (!record(door.stack) || !(STACK_COUNTS as readonly number[]).includes(Number(door.stack.stacks)) ||
       !Number.isInteger(door.stack.timeLimit) || Number(door.stack.timeLimit) < 10 || Number(door.stack.timeLimit) > 3600)) return false;
     if (door.sleigh !== undefined && record(door.sleigh) && door.sleigh.size !== undefined && !(SLEIGH_SIZES as readonly number[]).includes(Number(door.sleigh.size))) return false;
+    if (door.snowball !== undefined && record(door.snowball) && door.snowball.size !== undefined && !(SNOWBALL_SIZES as readonly number[]).includes(Number(door.snowball.size))) return false;
+    if (door.duel !== undefined && record(door.duel) && door.duel.cards !== undefined && !(DUEL_CARD_COUNTS as readonly number[]).includes(Number(door.duel.cards))) return false;
+    if (door.load !== undefined && record(door.load) && door.load.weights !== undefined && !(LOAD_COUNTS as readonly number[]).includes(Number(door.load.weights))) return false;
     if (door.higher !== undefined && (!record(door.higher) || !Number.isInteger(door.higher.rounds) || Number(door.higher.rounds) < HIGHER_ROUNDS.min || Number(door.higher.rounds) > HIGHER_ROUNDS.max)) return false;
     for (const game of [door.connect, door.stack]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.sleigh, door.higher, door.dice]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
+    for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.sleigh, door.higher, door.dice, door.snowball, door.duel, door.store, door.load]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || !TEAM_COUNTS.includes(door.teams.count as TeamCount) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;
@@ -1288,7 +1324,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
       (door.spot.variant !== undefined && (!Number.isInteger(door.spot.variant) || Number(door.spot.variant) < 1 || Number(door.spot.variant) > SPOT_VARIANTS)) ||
       !Number.isInteger(door.spot.timeLimit) || Number(door.spot.timeLimit) < 3 || Number(door.spot.timeLimit) > 600)) return false;
     for (const game of [door.memory, door.puzzle, door.reaction, door.whack, door.spot]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
-    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.connect, door.stack, door.sleigh, door.higher, door.dice]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
+    for (const block of [door.number, door.challenge, door.memory, door.puzzle, door.collect, door.reaction, door.steal, door.either, door.whack, door.spot, door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.connect, door.stack, door.sleigh, door.higher, door.dice, door.snowball, door.duel, door.store, door.load]) if (block !== undefined && record(block) && !isAuthorNote(block)) return false;
     if (door.memory !== undefined && (!record(door.memory) || ![4, 5, 6].includes(door.memory.size as number) || (door.memory.rows !== undefined && (door.memory.size === 6 || !MEMORY_ROWS[door.memory.size as 4 | 5].includes(door.memory.rows as MemoryRows))) || !Array.isArray(door.memory.cards) ||
       door.memory.cards.length !== memoryPairs(door.memory.size as MemorySize, door.memory.rows as MemoryRows | undefined) || !door.memory.cards.every(card => string(card, 3000) && (MEMORY_SYMBOLS.includes(card.slice(4) as MemorySymbol) && card.startsWith("sym:") || isImageSource(card))) ||
       !Number.isInteger(door.memory.timeLimit) || Number(door.memory.timeLimit) < 10 || Number(door.memory.timeLimit) > 3600)) return false;
@@ -1419,7 +1455,7 @@ export function memoryRows(size: MemorySize, rows?: MemoryRows): number { return
 export function memoryPairs(size: MemorySize, rows?: MemoryRows): number { return size * memoryRows(size, rows) / 2; }
 export function defaultMemoryCards(size: MemorySize, rows?: MemoryRows): string[] { return MEMORY_SYMBOLS.slice(0, memoryPairs(size, rows)).map(symbol => `sym:${symbol}`); }
 /** Konkurranser som lagres som innsendinger (ikke quizsvar). */
-export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps","tower","punch","ring","rhythm","bid","middle","connect","stack","sleigh","higher","dice"] as const;
+export const ENTRY_BLOCKS = ["number","challenge","memory","puzzle","collect","reaction","steal","either","whack","spot","luck","shell","rps","tower","punch","ring","rhythm","bid","middle","connect","stack","sleigh","higher","dice","snowball","duel","store","load"] as const;
 export type EntryBlock = (typeof ENTRY_BLOCKS)[number];
 export function isEntryBlock(value: string): value is EntryBlock { return (ENTRY_BLOCKS as readonly string[]).includes(value); }
 

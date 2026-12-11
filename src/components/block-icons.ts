@@ -37,5 +37,9 @@ export const blockIcons: Record<DoorBlockKind, IconName> = {
   sleigh: "sleigh",
   higher: "updown",
   dice: "die",
+  snowball: "snowball",
+  duel: "cards",
+  store: "warehouse",
+  load: "kettlebell",
   effect: "sparkles",
 };

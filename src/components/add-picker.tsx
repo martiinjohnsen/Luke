@@ -21,6 +21,7 @@ import { AudioControls } from "./audio-controls";
 import { DoorQuizPlayer } from "./door-quiz-player";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
+import { DuelBlock, LoadBlock, SnowballBlock, StoreBlock } from "./duel-games";
 import { PersonFilters } from "./person-filters";
 import { useRememberedSort } from "./list-tools";
 import { ChallengeBlock, CollectBlock, EitherBlock, LuckBlock, MemoryBlock, NumberBlock, PuzzleBlock, RpsBlock, ShellBlock, SpotBlock, StealBlock, WhackBlock, clearLocalCompetitions } from "./competition-blocks";
@@ -69,6 +70,10 @@ export const addDescriptions: Record<AddKind, string> = {
   sleigh: "Styr nissens slede og samle gaver. De legger seg bak sleden – ikke kjør i veggen.",
   higher: "Blir neste kort høyere eller lavere? Hver riktig gjetning gir poeng. Stikk av når du vil.",
   dice: "Gjett hva terningen ikke lander på. Det blir vanskeligere for hver runde. Stikk av når du vil.",
+  snowball: "Legg ut skjold på ditt felt og kast snøballer mot motstanderens. Jo flere treff, jo flere poeng.",
+  duel: "Dere får de samme kortene og legger dem i en rekkefølge. Høyere kort vinner stikket.",
+  store: "Ta en andel av nissens lager. Tar dere til sammen mer enn alt, får ingen noe.",
+  load: "Fyll sleden med vekter. Vekter dere begge valgte, teller ikke. Tyngst slede tar potten.",
 };
 /** Bare et stillbilde: konkurransene der man velger eller skriver noe og poengene avhenger av de andre. */
 /**
@@ -77,10 +82,10 @@ export const addDescriptions: Record<AddKind, string> = {
  */
 export const minPlayers: Partial<Record<AddKind, number>> = {
   quiz: 1, sentence: 1, challenge: 1, memory: 1, puzzle: 1, reaction: 1, whack: 1, spot: 1, luck: 1, shell: 1, tower: 1, punch: 1, ring: 1, rhythm: 1, connect: 1, stack: 1, sleigh: 1, higher: 1, dice: 1,
-  number: 2, collect: 2, steal: 2, either: 2, rps: 2, bid: 2,
+  number: 2, collect: 2, steal: 2, either: 2, rps: 2, bid: 2, snowball: 2, duel: 2, store: 2, load: 2,
   middle: 3,
 };
-const STILL = new Set<AddKind>(["reaction", "number", "collect", "either", "steal", "rps", "bid", "middle", "challenge"]);
+const STILL = new Set<AddKind>(["reaction", "number", "collect", "either", "steal", "rps", "bid", "middle", "challenge", "snowball", "duel", "store", "load"]);
 const pick = <T,>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)];
 /**
  * Det tilfeldige i forhåndsvisningene (puslebilde, memory-stokking, «Finn forskjellen», reaksjonsfigurer) velges én
@@ -123,6 +128,10 @@ function demoDoor(kind: AddKind, day: number): Door {
     case "sleigh": door.sleigh = {}; break;
     case "higher": door.higher = { rounds: 10 }; break;
     case "dice": door.dice = {}; break;
+    case "snowball": door.snowball = {}; break;
+    case "duel": door.duel = {}; break;
+    case "store": door.store = {}; break;
+    case "load": door.load = {}; break;
   }
   return door;
 }
@@ -132,6 +141,7 @@ const games: Partial<Record<AddKind, ComponentType<BlockProps>>> = {
   steal: StealBlock, either: EitherBlock, whack: WhackBlock, spot: SpotBlock, luck: LuckBlock, shell: ShellBlock, rps: RpsBlock,
   tower: TowerBlock, punch: PunchBlock, ring: RingBlock, rhythm: RhythmBlock, bid: BidBlock, middle: MiddleBlock,
   connect: ConnectBlock, stack: StackBlock, sleigh: SleighBlock, higher: HigherBlock, dice: DiceBlock,
+  snowball: SnowballBlock, duel: DuelBlock, store: StoreBlock, load: LoadBlock,
 };
 
 /** En kort, lys bjellemelodi (lages på enheten), så lydhilsenen kan spilles av i forhåndsvisningen. */

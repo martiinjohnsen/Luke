@@ -42,9 +42,13 @@ do $$ declare r jsonb; i integer; first integer; begin
     assert public.play_luke_gamble('fm-test',1,'higher','pick',100+(i%2))->'outcome'=r->'outcome','A repeated pick gives the same outcome';
   end loop;
 end $$;
-select set_config('request.jwt.claim.sub','ac000000-0000-4000-8000-000000000004',true);
-do $$ declare r jsonb; begin
-  r:=public.play_luke_gamble('fm-test',1,'higher','stop');
+-- Stopp hos den første som klarte første runde (et ess med «lavere» kan ikke vinnes; ferdige spill endres ikke av stopp).
+do $$ declare r jsonb; i integer; begin
+  for i in 4..30 loop
+    perform set_config('request.jwt.claim.sub','ac000000-0000-4000-8000-0000000000'||lpad(i::text,2,'0'),true);
+    r:=public.play_luke_gamble('fm-test',1,'higher','stop');
+    exit when r->'game'->>'status'='stopped';
+  end loop;
   assert r->'game'->>'status'='stopped' and (r->'state'->'entries'->'higher'->'value'->>'points')::integer=25,'Stopping after 1 of 4 rounds gives a quarter: '||r::text;
 end $$;
 -- Terningkast: valgene følger runden, terningen viser 1–6, og utfallet stemmer med valget.

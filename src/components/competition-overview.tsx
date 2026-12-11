@@ -2,6 +2,7 @@
 import { backgroundOk } from "@/lib/cloud/shared-rpc";
 import { BidBlock, MiddleBlock, PunchBlock, RhythmBlock, RingBlock, TowerBlock } from "./arcade-games";
 import { ConnectBlock, DiceBlock, HigherBlock, SleighBlock, StackBlock } from "./more-games";
+import { DuelBlock, LoadBlock, SnowballBlock, StoreBlock } from "./duel-games";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ENTRY_BLOCKS, availableDay, collectValues, blockDoor, doorBlockOrder, isQuestionComplete, isQuizResponseCorrect, questionsForDoor, type AdventCalendar, type Door, type DoorBlockId, type EntryBlock, type QuizQuestion, type QuizResponse, type TeamCount } from "@/lib/model";
 import { challengeRankPoints, collectPoints, eitherPoints, entryScoring, localQuizScore, numberShare, quizBlocks, quizScoring, type DayScores } from "@/lib/scoring";
@@ -319,7 +320,7 @@ function DayDetail({ item, calendar, answers, state, scores }: { item: DayItem; 
 function EntryBlocksView({ door, calendar, blocks, state }: { door: Door; calendar: AdventCalendar; blocks: EntryBlock[]; state: EntryState }) {
   return <>{blocks.map((block) => {
     const props = { key: block, door, calendar, readOnly: true, given: state };
-    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : block === "either" ? <EitherBlock {...props} /> : block === "whack" ? <WhackBlock {...props} /> : block === "spot" ? <SpotBlock {...props} /> : block === "luck" ? <LuckBlock {...props} /> : block === "shell" ? <ShellBlock {...props} /> : block === "rps" ? <RpsBlock {...props} /> : block === "tower" ? <TowerBlock {...props} /> : block === "punch" ? <PunchBlock {...props} /> : block === "ring" ? <RingBlock {...props} /> : block === "rhythm" ? <RhythmBlock {...props} /> : block === "bid" ? <BidBlock {...props} /> : block === "middle" ? <MiddleBlock {...props} /> : block === "connect" ? <ConnectBlock {...props} /> : block === "stack" ? <StackBlock {...props} /> : block === "sleigh" ? <SleighBlock {...props} /> : block === "higher" ? <HigherBlock {...props} /> : block === "dice" ? <DiceBlock {...props} /> : <PuzzleBlock {...props} />;
+    return block === "number" ? <NumberBlock {...props} /> : block === "challenge" ? <ChallengeBlock {...props} /> : block === "memory" ? <MemoryBlock {...props} /> : block === "collect" ? <CollectBlock {...props} /> : block === "reaction" ? <ReactionBlock {...props} /> : block === "steal" ? <StealBlock {...props} /> : block === "either" ? <EitherBlock {...props} /> : block === "whack" ? <WhackBlock {...props} /> : block === "spot" ? <SpotBlock {...props} /> : block === "luck" ? <LuckBlock {...props} /> : block === "shell" ? <ShellBlock {...props} /> : block === "rps" ? <RpsBlock {...props} /> : block === "tower" ? <TowerBlock {...props} /> : block === "punch" ? <PunchBlock {...props} /> : block === "ring" ? <RingBlock {...props} /> : block === "rhythm" ? <RhythmBlock {...props} /> : block === "bid" ? <BidBlock {...props} /> : block === "middle" ? <MiddleBlock {...props} /> : block === "connect" ? <ConnectBlock {...props} /> : block === "stack" ? <StackBlock {...props} /> : block === "sleigh" ? <SleighBlock {...props} /> : block === "higher" ? <HigherBlock {...props} /> : block === "dice" ? <DiceBlock {...props} /> : block === "snowball" ? <SnowballBlock {...props} /> : block === "duel" ? <DuelBlock {...props} /> : block === "store" ? <StoreBlock {...props} /> : block === "load" ? <LoadBlock {...props} /> : <PuzzleBlock {...props} />;
   })}</>;
 }
 
@@ -806,7 +807,7 @@ function examplePeople(calendar: AdventCalendar, base: readonly Participant[], s
   const rivalOf = (day: number) => Math.floor(exampleRandom(salt, "rival", day) * EXAMPLE_NAMES.length);
   const failures = new Map([...new Set(own.map((score) => score.day))].map((day) => {
     // «Velg et tall» og «Dagens utfordring» kan ikke mislykkes.
-    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect", "steal", "either", "rps", "bid", "middle"].includes(score.block)).map((score) => score.block);
+    const blocks = own.filter((score) => score.day === day && !["number", "challenge", "collect", "steal", "either", "rps", "bid", "middle", "snowball", "duel", "store", "load"].includes(score.block)).map((score) => score.block);
     const others = EXAMPLE_NAMES.map((_, index) => index).filter((index) => index !== rivalOf(day));
     return [day, { person: others[Math.floor(exampleRandom(salt, "fail", day) * others.length)], block: blocks[Math.floor(exampleRandom(salt, "fail-block", day) * blocks.length)] }];
   }));

@@ -75,7 +75,11 @@ export type IconName =
   | "cup"
   | "poop"
   | "thumbdown"
-  | "turtle";
+  | "turtle"
+  | "snowball"
+  | "shield"
+  | "kettlebell"
+  | "warehouse";
 const paths: Record<IconName, React.ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></>,
   monitor: <><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
@@ -243,6 +247,11 @@ const paths: Record<IconName, React.ReactNode> = {
   poop: <><path d="M6 20h12a2.5 2.5 0 0 0 0-5H6a2.5 2.5 0 0 0 0 5Z"/><path d="M8 15h8a2.2 2.2 0 0 0 0-4.4H8A2.2 2.2 0 0 0 8 15Z"/><path d="M10 10.6h4a2 2 0 0 0 .4-4c.4-1.4-.1-2.6-1.2-3.4-.3 1.5-1.6 2.3-3 2.8a2.3 2.3 0 0 0-.2 4.6Z"/></>,
   thumbdown: <><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></>,
   turtle: <><path d="m12 10 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a8 8 0 1 0-16 0v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3l2-4h4Z"/><path d="M4.82 7.9 8 10"/><path d="M15.18 7.9 12 10"/><path d="M16.93 10H20a2 2 0 0 1 0 4H2"/></>,
+  // Snøballkrig: snøball med litt struktur. Skjold: treskjold. Sledelasten: kettlebell. Nissens lager: lagerbygning.
+  snowball: <><circle cx="12" cy="12" r="8.5"/><path d="M7.5 9.5c1-.8 2.2-.9 3.2-.3M13.5 15.5c1.3.4 2.6 0 3.4-1M9 15.2h.01M15.5 8.5h.01"/></>,
+  shield: <><path d="M12 3 4.5 5.8v5.4c0 4.6 3.1 8.3 7.5 9.8 4.4-1.5 7.5-5.2 7.5-9.8V5.8Z"/><path d="M12 3v18M4.8 11h14.4"/></>,
+  kettlebell: <><path d="M8.5 9.5 8 7.2a4 4 0 0 1 8 0l-.5 2.3"/><path d="M6.3 11.4A6.8 6.8 0 0 0 7.6 20.5h8.8a6.8 6.8 0 0 0 1.3-9.1A6.8 6.8 0 0 0 6.3 11.4Z"/></>,
+  warehouse: <><path d="M3 20.5V9l9-5.5L21 9v11.5"/><path d="M7 20.5v-8h10v8M7 15.2h10M7 17.9h10"/></>,
   connect: <><rect x="2.5" y="7" width="8" height="6.5" rx="1.2"/><path d="M6.5 7v6.5M6.5 7c-.7-2.3-3.6-2.3-3 0 .3.5 1.6.2 3 0Zm0 0c.7-2.3 3.6-2.3 3 0-.3.5-1.6.2-3 0Z"/><rect x="13.5" y="15" width="8" height="6.5" rx="1.2"/><path d="M17.5 15v6.5M17.5 15c-.7-2.3-3.6-2.3-3 0 .3.5 1.6.2 3 0Zm0 0c.7-2.3 3.6-2.3 3 0-.3.5-1.6.2-3 0Z"/><path d="M10.5 10.2h4a3 3 0 0 1 3 3"/></>,
   sort: <><path d="M4 21V9M10 21V9M14 21V9M20 21V9"/><rect x="4.8" y="16.5" width="4.4" height="3.6" rx=".8"/><rect x="4.8" y="12.2" width="4.4" height="3.6" rx=".8"/><rect x="14.8" y="16.5" width="4.4" height="3.6" rx=".8"/><path d="M12 3.5c2.5 0 4.5 1.4 5.2 3.6m0 0 .6-2.2m-.6 2.2-2.2-.5"/></>,
   sleigh: <><path d="M3 17.5h14.5a3.5 3.5 0 0 0 3.5-3.5"/><path d="M5.5 17.5 6.5 15M14.5 17.5l-1-2.5"/><path d="M4.5 15h11a2.5 2.5 0 0 0 2.5-2.5V9h-3l-1.5 3H7L5.5 8.5H3.5Z"/><rect x="8" y="5" width="4.5" height="4" rx=".8"/><path d="M10.25 5v4"/></>,

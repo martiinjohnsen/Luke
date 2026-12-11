@@ -31,7 +31,7 @@ import { HIGHER_ROUNDS, higherPoints } from "@/lib/more-games";
 import { giftColors, whackSchedule } from "@/lib/whack";
 import { whackPoints } from "@/lib/scoring";
 
-export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; video?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors"; ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number; count?: number; best?: number; stack?: number[][]; tries?: number; bid?: number; pick?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
+export type EntryInfo = { value: { number?: number; text?: string; image?: string | null; audio?: string | null; video?: string | null; box?: number; choice?: "share" | "steal" | "guess" | "a" | "b" | "rock" | "paper" | "scissors" | (string & {}); ms?: number | null; ok?: boolean; reason?: "early" | "wrong" | "late" | null; hits?: number; elves?: number; misses?: number; rounds?: number; outcome?: "stopped" | "won" | "lost"; clientSeconds?: number; count?: number; best?: number; stack?: number[][]; tries?: number; bid?: number; pick?: number }; seconds?: number | null; rank?: number | null; scored?: boolean; points?: number };
 export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numbers?: Record<string, number> | null; boxes?: Record<string, number> | null; either?: Record<string, number> | null; started?: Record<string, string>; now?: string; scores?: DayScores;
   /** Dagen er over: velg et tall, poengsamling og enten eller kan ikke velges lenger (fra tjeneren). */
   closed?: boolean;
@@ -58,8 +58,8 @@ export function clearLocalCompetitions(calendarId: string) {
   } catch {}
 }
 
-export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir", tower: "Tårn", punch: "Slå nissen", ring: "Trykk", rhythm: "Rytme", bid: "Kjøp potten", middle: "Midten", connect: "Koble gavene", stack: "Gavestabling", sleigh: "Nissesleden", higher: "Høyere eller lavere", dice: "Terningkast" };
-export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "fist", tower: "stack", punch: "glove", ring: "orbit", rhythm: "note", bid: "gavel", middle: "middle", connect: "connect", stack: "sort", sleigh: "sleigh", higher: "updown", dice: "die" };
+export const entryNames: Record<EntryBlock, string> = { number: "Velg et tall", challenge: "Utfordring", memory: "Memory", puzzle: "Puslespill", collect: "Poengsamling", reaction: "Reaksjonstid", steal: "Del eller stjel", either: "Enten eller", whack: "Treff nissen", spot: "Finn forskjellen", luck: "Prøv lykken", shell: "Følg koppen", rps: "Stein, saks, papir", tower: "Tårn", punch: "Slå nissen", ring: "Trykk", rhythm: "Rytme", bid: "Kjøp potten", middle: "Midten", connect: "Koble gavene", stack: "Gavestabling", sleigh: "Nissesleden", higher: "Høyere eller lavere", dice: "Terningkast" , snowball: "Snøballkrig", duel: "Kortduell", store: "Nissens lager", load: "Sledelasten" };
+export const entryIcons: Record<EntryBlock, IconName> = { number: "dice", challenge: "trophy", memory: "cards", puzzle: "puzzle", collect: "coins", reaction: "bolt", steal: "pair", either: "fork", whack: "mallet", spot: "spot", luck: "clover", shell: "cup", rps: "fist", tower: "stack", punch: "glove", ring: "orbit", rhythm: "note", bid: "gavel", middle: "middle", connect: "connect", stack: "sort", sleigh: "sleigh", higher: "updown", dice: "die" , snowball: "snowball", duel: "cards", store: "warehouse", load: "kettlebell" };
 /** Poengene for en konkurranse: fra tjeneren når de finnes, ellers fra innsendingen på denne enheten. */
 export function entryScore(state: EntryState | null | undefined, block: EntryBlock): BlockScore | null {
   const server = state?.scores?.[block];
@@ -152,7 +152,7 @@ export function useEntries(calendar: AdventCalendar, day: number, readOnly: bool
       const next: EntryState = { ...base, entries: { ...base.entries, [block]: { value, rank: null, points: 0, ...local } } };
       // Forhåndsvisning: eksempeldeltakerne har også valgt et tall (samme tall som i konkurranseoversikten).
       if (block === "number" && value.number) next.numbers = exampleNumberCounts(calendar.id, day, value.number);
-      if (block === "either" && (value.choice === "a" || value.choice === "b")) next.either = exampleEitherCounts(calendar.id, day, value.choice);
+      if (block === "either" && (value.choice === "a" || value.choice === "b")) next.either = exampleEitherCounts(calendar.id, day, value.choice as "a" | "b");
       if (block === "collect" && value.box) next.boxes = exampleCollectCounts(calendar.id, day, value.box, collectValues(calendar.doors.find((item) => item.day === day)?.collect?.boxes));
       // Lyd fra denne økten (blob:) lagres ikke på enheten.
       try { localStorage.setItem(key, JSON.stringify(next, (field, item) => field === "audio" && typeof item === "string" && item.startsWith("blob:") ? null : item)); } catch {}
@@ -408,7 +408,7 @@ export function ChallengeBlock({ door, calendar, readOnly = false, given }: { do
 
 /* ---------------- Felles startboks for konkurranser uten tid ---------------- */
 /** Er konkurransen åpnet på denne enheten? (Huskes, så den står åpen når luka åpnes igjen.) */
-function useOpened(calendar: AdventCalendar, day: number, block: EntryBlock) {
+export function useOpened(calendar: AdventCalendar, day: number, block: EntryBlock) {
   const key = `${sessionKey(calendar.id, day, block)}:open`;
   const demo = !!useDemo();
   const [opened, setOpened] = useState(demo);
@@ -416,7 +416,7 @@ function useOpened(calendar: AdventCalendar, day: number, block: EntryBlock) {
   return [opened, () => { setOpened(true); if (!demo) try { localStorage.setItem(key, "1"); } catch {} }] as const;
 }
 /** Samme startboks som spillene på tid: pekefinger, «Trykk for å starte …» og forklaringen i kursiv. */
-function EntryStart({ title, children, onStart }: { title: string; children: React.ReactNode; onStart: () => void }) {
+export function EntryStart({ title, children, onStart }: { title: string; children: React.ReactNode; onStart: () => void }) {
   return (
     <div className="timed-quiz timed-quiz-start">
       <button type="button" className="timed-quiz-tap" onClick={async (event) => { const block = event.currentTarget.closest(".competition-block"); if (!(await confirmStart())) return; onStart(); centerCompetition(block); }}>
@@ -1064,23 +1064,23 @@ export function ReactionBlock({ door, calendar, readOnly = false, given }: { doo
 }
 
 /* ---------------- Del eller stjel ---------------- */
-type StealCard = { name: string; avatar?: Avatar | null };
+export type StealCard = { name: string; avatar?: Avatar | null };
 type StealState = { partner: StealCard | null; choice: StealChoice | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: StealChoice; points: number } };
 /** Partner og resultat fra tjeneren (mottakere), hentet på nytt jevnlig. */
 function useStealState(calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown) {
   return useDuelState<StealState>("get_luke_steal", calendar, day, enabled, trigger);
 }
-function useDuelState<T>(rpc: "get_luke_steal" | "get_luke_rps", calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown) {
+export function useDuelState<T>(rpc: "get_luke_steal" | "get_luke_rps" | "get_luke_duel", calendar: AdventCalendar, day: number, enabled: boolean, trigger: unknown, block?: string) {
   const { user } = useAccount();
   const [state, setState] = useState<T | null>(null);
   useEffect(() => {
     if (!enabled || !user) return;
     let alive = true;
-    const load = () => void rpcForUser(user.id, rpc, { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error) setState(data as T); });
+    const load = () => void rpcForUser(user.id, rpc, { p_calendar_id: calendar.id, p_day: day, ...(block ? { p_block: block } : {}) }).then(({ data, error }) => { if (alive && !error) setState(data as T); });
     load();
     const timer = setInterval(() => { if (backgroundOk()) load(); }, 30000);
     return () => { alive = false; clearInterval(timer); };
-  }, [enabled, user?.id, calendar.id, day, trigger]);
+  }, [enabled, user?.id, calendar.id, day, trigger, block]);
   return state;
 }
 export function StealBlock({ door, calendar, readOnly = false, given }: { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState }) {
