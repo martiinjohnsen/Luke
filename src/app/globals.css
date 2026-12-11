@@ -12336,4 +12336,31 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 .playing-card-face { inset: 25% 22%; border-width: max(1px, 1.2cqw); border-radius: 5cqw; }
 .duel-card { aspect-ratio: .7; container-type: normal; }
 /* Motspill (v567): instruksen står alltid rett under «Din motstander i dag» i alle spillene. */
-.duel-game > .duel-hint { margin: -4px auto 0; max-width: 520px; text-wrap: balance; }
+/* Motspill (v570): instruksen går like bredt som boksen over; ingenting kan presse boksen ut av skjermen;
+   mer kompakt på mobil (mindre lager, slede og vekter, mindre luft mellom tekst og ting). */
+.duel-game > * { min-width: 0; }
+.duel-game > .duel-hint { margin: -4px 0 0; max-width: none; text-align: center; text-wrap: pretty; }
+.duel-hand { flex-wrap: nowrap; }
+.duel-hand .duel-tray-card { width: auto; flex: 0 1 58px; min-width: 0; }
+@media (max-width: 520px) {
+  .duel-game { gap: 8px; }
+  .duel-game > .duel-hint { margin: -2px 0 0; font-size: 12px; line-height: 1.4; }
+  .duel-game .steal-partner { padding: 8px 10px; }
+  .duel-game .steal-partner .steal-avatar { width: 44px; height: 44px; }
+  .duel-game .gamble-points { font-size: 24px; }
+  .duel-hand { gap: 5px; }
+  .duel-hand .duel-tray-card { padding: 3px !important; }
+  .duel-store .storehouse { max-width: 220px; }
+  .store-controls { gap: 4px; }
+  .store-percent input { width: 64px; padding-block: 4px; font-size: 17px; }
+  .load-stage { gap: 2px; padding: 2px; }
+  .load-sled { max-width: 280px; }
+  .load-bed { min-height: 50px; gap: 4px; padding: 4px 10px 3px; }
+  .load-slot { min-height: 42px; }
+  .load-runner { height: 18px; }
+  .load-total { font-size: 19px; }
+  .load-rack { gap: 5px; max-width: 320px; }
+  .load-rack-item { padding: 4px 2px !important; }
+  .kettlebell, .load-cancel { width: 28px; }
+  .load-result .kettlebell, .load-result .load-cancel { width: 26px; }
+}
