@@ -46,12 +46,20 @@ export function snowballPoints(max: number, mine: SnowballMove, other: SnowballM
 export const DUEL_CARD_COUNTS = [3, 4, 5, 6] as const;
 export const duelCardCount = (value: unknown) => (DUEL_CARD_COUNTS as readonly number[]).includes(Number(value)) ? Number(value) : 5;
 /** Kortene den dagen (lavest først): forskjellige verdier fra 2 til konge, med tilfeldig sort. Like for alle i kalenderen. */
+/** Kortene i Kortduell: like for alle i kalenderen, spredt fra 2 til ess (ess er høyest).
+ *  Verdiene 2–14 deles i like store bolker, og det trekkes ett kort fra hver, så man får både lave og høye kort. */
 export function duelCards(calendarId: string, day: number, count: number): number[] {
-  const random = seededRandom(seedOf(calendarId, day, "duel"));
-  const ranks = Array.from({ length: 12 }, (_, index) => index + 2);
-  for (let index = ranks.length - 1; index > 0; index--) { const swap = Math.floor(random() * (index + 1)); [ranks[index], ranks[swap]] = [ranks[swap], ranks[index]]; }
-  return ranks.slice(0, count).sort((a, b) => a - b).map((rank) => Math.floor(random() * 4) * 13 + rank - 1);
+  const random = seededRandom(seedOf(calendarId, day, "duel-spread"));
+  const values: number[] = [];
+  for (let band = 0; band < count; band++) {
+    const from = 2 + Math.round(band * 13 / count), to = 1 + Math.round((band + 1) * 13 / count);
+    values.push(from + Math.floor(random() * (to - from + 1)));
+  }
+  // Ess (14) er kort 0 i bunken (A); de andre har kortnummer verdi − 1.
+  return values.map((value) => Math.floor(random() * 4) * 13 + (value === 14 ? 0 : value - 1));
 }
+/** Verdien til et kort i Kortduell (2–14, ess høyest). */
+export const duelValue = (card: number) => (card % 13 === 0 ? 14 : (card % 13) + 1);
 /** Rekkefølgen er plassene til kortene (0 = laveste kort) fra venstre mot høyre. */
 export const encodeDuel = (order: number[]) => order.join(".");
 export function decodeDuel(text: string | null | undefined): number[] | null {

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCalendar, isCalendar } from "../src/lib/model.ts";
 import {
-  decodeSnowball, duelBlockPoints, duelCards, encodeLoad, encodeSnowball, loadTotal, snowballCount, validDuel, validLoad, validSnowball,
+  decodeSnowball, duelBlockPoints, duelCards, duelValue, encodeLoad, encodeSnowball, loadTotal, snowballCount, validDuel, validLoad, validSnowball,
 } from "../src/lib/duels.ts";
 
 // Same cases as supabase/tests/duels.sql (luke_duel_points), so the preview and the server agree.
@@ -27,9 +27,14 @@ test("card duel: same cards, higher wins, ties lose for both", () => {
   // Everyone in the calendar gets the same, different cards (2 to king), lowest first.
   const cards = duelCards("cal", 4, 6);
   assert.deepEqual(cards, duelCards("cal", 4, 6));
-  const ranks = cards.map((card) => (card % 13) + 1);
-  assert.equal(new Set(ranks).size, 6);
-  assert.ok(ranks.every((rank, index) => rank >= 2 && rank <= 13 && (index === 0 || rank > ranks[index - 1])));
+  // Spredt fra 2 til ess (14): ett kort fra hver bolk, stigende, og ess finnes i bunken.
+  for (const count of [3, 4, 5, 6]) for (const id of ["a", "b", "c", "d", "e", "f"]) {
+    const values = duelCards(id, 7, count).map(duelValue);
+    assert.equal(values.length, count);
+    assert.ok(values.every((value, index) => value >= 2 && value <= 14 && (index === 0 || value > values[index - 1])), String(values));
+    assert.ok(values[0] <= 2 + Math.ceil(13 / count) && values[count - 1] >= 14 - Math.ceil(13 / count), String(values));
+  }
+  assert.ok(Array.from({ length: 40 }, (_, day) => duelCards("x", day, 5)).some((list) => list.some((card) => duelValue(card) === 14)));
 });
 
 test("Santa's storehouse: over 100 % together gives nothing", () => {

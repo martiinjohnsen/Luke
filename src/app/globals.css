@@ -12266,3 +12266,39 @@ span.snow-cell { cursor: default; }
 .duel-ghost .duel-card { width: 60px; }
 .duel-card-slot > .duel-card, .duel-card-slot > .duel-piece > .duel-card { height: 100%; }
 @media (max-width: 520px) { .duel-hand { gap: 6px; flex-wrap: nowrap; } .duel-tray-card { width: 52px; flex: 0 1 52px; min-width: 0; padding: 3px !important; } }
+/* Kortduell (v561): tettere oppsett, hånda forsvinner når alle kortene ligger på bordet. */
+.duel-game { gap: 10px; }
+.duel-table { gap: 6px; padding: 10px 10px 8px; }
+.duel-row { grid-template-columns: repeat(var(--cards), minmax(0, 58px)); gap: 7px; }
+.duel-hand { min-height: 0; }
+.duel-hand.is-empty { display: none; }
+.duel-hand .duel-tray-card { width: 58px; }
+.duel-game > .duel-hint { margin: -2px 0 0; }
+/* Spill mot en annen (v561): kort «utdeling» når spillet åpnes. */
+.duel-ghost { transition: none; animation: duel-lift .12s ease-out; }
+@keyframes duel-lift { from { transform: translate(-50%, -50%) scale(.9); } }
+.duel-row.is-theirs > .duel-card-slot { animation: duel-deal .42s cubic-bezier(.2, .9, .3, 1.15) both; animation-delay: calc(var(--deal, 0) * 70ms); }
+.duel-row.is-theirs > .duel-card-slot:nth-child(2) { --deal: 1; } .duel-row.is-theirs > .duel-card-slot:nth-child(3) { --deal: 2; }
+.duel-row.is-theirs > .duel-card-slot:nth-child(4) { --deal: 3; } .duel-row.is-theirs > .duel-card-slot:nth-child(5) { --deal: 4; }
+.duel-row.is-theirs > .duel-card-slot:nth-child(6) { --deal: 5; }
+.duel-hand .duel-tray-card { animation: duel-rise .35s ease-out both; }
+.snow-field { animation: duel-rise .4s ease-out both; }
+.snow-field + .snow-field { animation-delay: .1s; }
+.storehouse { animation: duel-rise .45s ease-out both; }
+.load-sled { animation: duel-rise .4s ease-out both; }
+.load-rack-item { animation: duel-pop .35s cubic-bezier(.3, 1.5, .5, 1) both; }
+.load-rack-item:nth-child(n+2) { animation-delay: 30ms; } .load-rack-item:nth-child(n+3) { animation-delay: 60ms; } .load-rack-item:nth-child(n+4) { animation-delay: 90ms; }
+.load-rack-item:nth-child(n+5) { animation-delay: 120ms; } .load-rack-item:nth-child(n+6) { animation-delay: 150ms; } .load-rack-item:nth-child(n+7) { animation-delay: 180ms; }
+.load-rack-item:nth-child(n+8) { animation-delay: 210ms; } .load-rack-item:nth-child(n+9) { animation-delay: 240ms; } .load-rack-item:nth-child(n+10) { animation-delay: 270ms; }
+@keyframes duel-deal { from { opacity: 0; transform: translate(0, -24px) rotate(-8deg) scale(.85); } }
+@keyframes duel-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .duel-game *, .duel-ghost { animation: none !important; } }
+.duel-game > .store-rule { margin: -6px auto 0; max-width: 380px; }
+.duel-store .storehouse { max-width: 340px; }
+.snow-fields { width: 100%; max-width: 460px; margin: 0 auto; }
+.load-rack { width: 100%; max-width: 440px; margin: 0 auto; }
+/* Sledelasten (v561): like store vekter. */
+.kettlebell { width: 44px; overflow: visible; }
+.load-result .kettlebell { width: 36px; }
+.load-rack-item { min-height: 0; padding: 8px 4px !important; place-items: center; }
+@media (max-width: 520px) { .kettlebell { width: 36px; } .load-result .kettlebell { width: 30px; } }

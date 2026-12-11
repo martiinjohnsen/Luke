@@ -29,39 +29,70 @@ const TITLES: Record<DuelBlock, string> = { snowball: "Snøballkrig", duel: "Kor
 /* ---------------- Dra eller trykk ---------------- */
 /** Dra en brikke til en plass ([data-drop]). Uten bevegelse regnes det som et trykk. Brikken følger fingeren. */
 function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (item: T) => void) {
-  type Drag = { item: T; x: number; y: number; ox: number; oy: number; moved: boolean; ghost: ReactNode; over: string | null };
+  type Drag = { item: T; x: number; y: number; ox: number; oy: number; moved: boolean; ghost: ReactNode; over: string | null; root: HTMLElement; dx: number; dy: number };
   const [drag, setDrag] = useState<Drag | null>(null);
-  // Ref oppdateres med en gang (slippet kan komme før neste tegning).
+  // Ref oppdateres med en gang (slippet kan komme før neste tegning); siste onDrop/onTap brukes alltid.
   const current = useRef<Drag | null>(null);
+  const handlers = useRef({ onDrop, onTap });
+  handlers.current = { onDrop, onTap };
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
   const update = (next: Drag | null) => { current.current = next; setDrag(next); };
   const targetAt = (x: number, y: number) => (document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop) ?? null;
   const bind = (item: T, ghost: ReactNode, disabled = false) => disabled ? {} : {
     "data-drag": "",
+    draggable: false,
+    onDragStart: (event: React.DragEvent) => event.preventDefault(),
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
-      try { event.currentTarget.setPointerCapture(event.pointerId); } catch {}
-      update({ item, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, moved: false, ghost, over: null });
+      if (event.pointerType === "mouse") event.preventDefault(); // ingen tekstmarkering eller nettleserens egen dra
+      stop.current?.();
+      const id = event.pointerId;
+      // I lukevinduet (<dialog>) må brikken tegnes inne i vinduet, ellers havner den bak det.
+      const root = event.currentTarget.closest<HTMLElement>("dialog[open]") ?? document.body;
+      // Et vindu med transform flytter «fixed»: mål hvor (0, 0) faktisk havner og trekk det fra.
+      const probe = document.createElement("span");
+      probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;visibility:hidden";
+      root.appendChild(probe);
+      const origin = probe.getBoundingClientRect();
+      probe.remove();
+      update({ item, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, moved: false, ghost, over: null, root, dx: origin.left, dy: origin.top });
+      // Bevegelsen følges på hele vinduet (virker selv om kortet tegnes på nytt eller flyttes under fingeren).
+      const move = (e: PointerEvent) => {
+        const value = current.current;
+        if (!value || e.pointerId !== id) return;
+        const moved = value.moved || Math.hypot(e.clientX - value.ox, e.clientY - value.oy) > 7;
+        if (moved && e.cancelable) e.preventDefault();
+        update({ ...value, x: e.clientX, y: e.clientY, moved, over: moved ? targetAt(e.clientX, e.clientY) : null });
+      };
+      const up = (e: PointerEvent) => {
+        if (e.pointerId !== id) return;
+        const value = current.current;
+        cleanup(); update(null);
+        if (!value) return;
+        // Sluppet et annet sted enn der den ble tatt: alltid et drag (også når bevegelsen kom i én hendelse).
+        if (!value.moved && Math.hypot(e.clientX - value.ox, e.clientY - value.oy) <= 7) { handlers.current.onTap(value.item); return; }
+        handlers.current.onDrop(value.item, targetAt(e.clientX, e.clientY));
+      };
+      const cancel = (e: PointerEvent) => { if (e.pointerId === id) { cleanup(); update(null); } };
+      // Hindrer at siden ruller mens man drar på mobil (touch-action gjelder bare der fingeren startet).
+      const touch = (e: TouchEvent) => { if (current.current?.moved && e.cancelable) e.preventDefault(); };
+      function cleanup() {
+        window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", cancel); window.removeEventListener("touchmove", touch);
+        stop.current = null;
+      }
+      window.addEventListener("pointermove", move, { passive: false });
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", cancel);
+      window.addEventListener("touchmove", touch, { passive: false });
+      stop.current = cleanup;
     },
-    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
-      const value = current.current;
-      if (!value) return;
-      const moved = value.moved || Math.hypot(event.clientX - value.ox, event.clientY - value.oy) > 7;
-      update({ ...value, x: event.clientX, y: event.clientY, moved, over: moved ? targetAt(event.clientX, event.clientY) : null });
-    },
-    onPointerUp: (event: React.PointerEvent<HTMLElement>) => {
-      const value = current.current;
-      update(null);
-      if (!value) return;
-      // Sluppet et annet sted enn der den ble tatt: alltid et drag (også når bevegelsen kom i én hendelse).
-      if (!value.moved && Math.hypot(event.clientX - value.ox, event.clientY - value.oy) <= 7) { onTap(value.item); return; }
-      onDrop(value.item, targetAt(event.clientX, event.clientY));
-    },
-    onPointerCancel: () => update(null),
     // Tastatur: Enter/mellomrom gir et klikk uten pekerhendelser.
-    onClick: (event: React.MouseEvent) => { if (event.detail === 0) onTap(item); },
+    onClick: (event: React.MouseEvent) => { if (event.detail === 0) handlers.current.onTap(item); },
   };
   const ghost = drag?.moved && typeof document !== "undefined"
-    ? createPortal(<span className="duel-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">{drag.ghost}</span>, document.body) : null;
+    ? createPortal(<span className="duel-ghost" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy }} aria-hidden="true">{drag.ghost}</span>, drag.root) : null;
   return { bind, ghost, dragging: drag?.moved ? drag.item : null, over: drag?.moved ? drag.over : null };
 }
 
@@ -325,10 +356,10 @@ function DuelPick({ cards, send, sending, opponent }: { cards: number[]; send: (
         </div>
         <span className="duel-row-label">Dine kort</span>
       </div>
-      <div className="duel-tray duel-hand" data-drop="tray" style={{ "--cards": cards.length } as React.CSSProperties}>
+      <div className={`duel-tray duel-hand${hand.length ? "" : " is-empty"}`} data-drop="tray" style={{ "--cards": cards.length } as React.CSSProperties}>
         {hand.length ? hand.map((card) => (
           <button key={card} type="button" disabled={sending} className={`rps-choice duel-tray-card${armed === card ? " is-picked" : ""}`} {...drag.bind({ card, from: null }, <DuelCard card={cards[card]} />)}><DuelCard card={cards[card]} /></button>
-        )) : <span className="duel-tray-empty">Alle kortene ligger på bordet</span>}
+        )) : null}
       </div>
       <p className="field-help duel-hint">Dra kortene til bordet, eller trykk på et kort og så på plassen. Trykk på et kort på bordet for å ta det tilbake.</p>
       <button type="button" className="button primary quiz-submit" disabled={sending || left > 0}
@@ -396,6 +427,7 @@ function StorePick({ max, send, sending }: { max: number; send: (move: string) =
   const points = Math.round(max * value / 100);
   return (
     <>
+      <p className="field-help duel-hint store-rule">Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe.</p>
       <Storehouse mine={value} />
       <div className="store-controls">
         <label className="store-percent">Hvor mye tar du?
@@ -404,7 +436,6 @@ function StorePick({ max, send, sending }: { max: number; send: (move: string) =
         </label>
         <input type="range" className="store-slider" min={0} max={100} value={value} disabled={sending} aria-label="Andel av lageret" onChange={(event) => setValue(Number(event.target.value))} style={{ "--value": `${value}%` } as React.CSSProperties} />
       </div>
-      <p className="field-help duel-hint">Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe.</p>
       <button type="button" className="button primary quiz-submit" disabled={sending} onClick={() => void send(String(value))}>{sending ? "Sender …" : `Ta ${value} % · ${points} p`}<Icon name="arrow" size={15} /></button>
     </>
   );
@@ -432,14 +463,15 @@ export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
 
 /* ---------------- Sledelasten ---------------- */
 function Kettlebell({ kg, muted = false }: { kg: number; muted?: boolean }) {
-  const scale = 0.72 + kg * 0.028;
+  // Alle vektene er like store (bare tallet skiller dem); hele håndtaket og den runde bunnen får plass i tegningen.
   return (
-    <svg className={`kettlebell${muted ? " is-muted" : ""}`} viewBox="0 0 40 44" style={{ "--scale": scale } as React.CSSProperties} aria-hidden="true">
-      <path d="M12.5 16 11.4 10a8.6 8.6 0 0 1 17.2 0l-1.1 6" className="kettlebell-handle" fill="none" stroke="#2c2a30" strokeWidth="4.2" strokeLinecap="round" />
-      <path d="M8.2 18.6a13.6 13.6 0 0 0 2.6 22.4h18.4a13.6 13.6 0 0 0 2.6-22.4A13.6 13.6 0 0 0 8.2 18.6Z" className="kettlebell-body" fill="#2c2a30" />
-      <path d="M11 22a10 10 0 0 1 6-4" stroke="#ffffff30" strokeWidth="2" strokeLinecap="round" fill="none" />
-      <text x="20" y="34.5" textAnchor="middle" className="kettlebell-kg">{kg}</text>
-      <text x="20" y="39.6" textAnchor="middle" className="kettlebell-unit">KG</text>
+    <svg className={`kettlebell${muted ? " is-muted" : ""}`} viewBox="0 0 40 46" aria-hidden="true">
+      <path d="M12.6 18 11.6 11.8a8.4 8.4 0 0 1 16.8 0L27.4 18" className="kettlebell-handle" fill="none" stroke="#2c2a30" strokeWidth="4.2" strokeLinecap="round" />
+      <rect x="12" y="39.5" width="16" height="4" rx="2" className="kettlebell-body" fill="#2c2a30" />
+      <circle cx="20" cy="29" r="13.4" className="kettlebell-body" fill="#2c2a30" />
+      <path d="M11.4 24.5a9.6 9.6 0 0 1 5.6-4.6" stroke="#ffffff30" strokeWidth="2" strokeLinecap="round" fill="none" />
+      <text x="20" y="32.6" textAnchor="middle" className="kettlebell-kg">{kg}</text>
+      <text x="20" y="37.8" textAnchor="middle" className="kettlebell-unit">KG</text>
     </svg>
   );
 }
