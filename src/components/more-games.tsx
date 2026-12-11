@@ -413,7 +413,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swipe = useRef<{ x: number; y: number; dir?: Direction } | null>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   useEffect(() => {
     state.current = freshSleigh(size); setOver(false);
@@ -523,9 +523,15 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
               const origin = swipe.current;
               if (!origin) return;
               const dx = event.clientX - origin.x, dy = event.clientY - origin.y;
-              if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-              turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
-              swipe.current = { x: event.clientX, y: event.clientY };
+              const major = Math.max(Math.abs(dx), Math.abs(dy)), minor = Math.min(Math.abs(dx), Math.abs(dy));
+              if (major < 20) return;
+              // Bare tydelige sveip styrer: skrå bevegelser (f.eks. kroken fingeren lager i en sving eller når den
+              // slippes) ga før en tilfeldig retning. Uklart etter et stykke: start målingen på nytt herfra.
+              if (major < minor * 1.6) { if (major > 60) swipe.current = { x: event.clientX, y: event.clientY, dir: origin.dir }; return; }
+              const dir: Direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
+              // Samme vei som forrige sveip: bare følg fingeren videre. Rett tilbake samme sveip: ignoreres (sleden kan ikke snu).
+              if (dir !== origin.dir && dir !== (origin.dir && OPPOSITE[origin.dir])) turn(dir);
+              swipe.current = { x: event.clientX, y: event.clientY, dir: dir === (origin.dir && OPPOSITE[origin.dir]) ? origin.dir : dir };
             }}
             onPointerUp={() => { swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
             <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
