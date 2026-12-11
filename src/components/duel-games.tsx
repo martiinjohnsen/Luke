@@ -29,7 +29,7 @@ const TITLES: Record<DuelBlock, string> = { snowball: "Snøballkrig", duel: "Kor
 /* ---------------- Dra eller trykk ---------------- */
 /** Dra en brikke til en plass ([data-drop]). Uten bevegelse regnes det som et trykk. Brikken følger fingeren. */
 function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (item: T) => void) {
-  type Drag = { item: T; x: number; y: number; ox: number; oy: number; moved: boolean; ghost: ReactNode; over: string | null; root: HTMLElement; dx: number; dy: number };
+  type Drag = { item: T; x: number; y: number; ox: number; oy: number; moved: boolean; ghost: ReactNode; over: string | null; root: HTMLElement; dx: number; dy: number; width: number };
   const [drag, setDrag] = useState<Drag | null>(null);
   // Ref oppdateres med en gang (slippet kan komme før neste tegning); siste onDrop/onTap brukes alltid.
   const current = useRef<Drag | null>(null);
@@ -57,7 +57,7 @@ function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (it
       root.appendChild(probe);
       const origin = probe.getBoundingClientRect();
       probe.remove();
-      update({ item, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, moved: false, ghost, over: null, root, dx: origin.left, dy: origin.top });
+      update({ item, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, moved: false, ghost, over: null, root, dx: origin.left, dy: origin.top, width: (event.currentTarget as HTMLElement).getBoundingClientRect().width });
       // Bevegelsen følges på hele vinduet (virker selv om kortet tegnes på nytt eller flyttes under fingeren).
       const move = (e: PointerEvent) => {
         const value = current.current;
@@ -94,7 +94,7 @@ function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (it
     onClick: (event: React.MouseEvent) => { if (event.detail === 0) handlers.current.onTap(item); },
   };
   const ghost = drag?.moved && typeof document !== "undefined"
-    ? createPortal(<span className="duel-ghost" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy }} aria-hidden="true">{drag.ghost}</span>, drag.root) : null;
+    ? createPortal(<span className="duel-ghost" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, "--ghost-width": `${drag.width}px` } as React.CSSProperties} aria-hidden="true">{drag.ghost}</span>, drag.root) : null;
   return { bind, ghost, dragging: drag?.moved ? drag.item : null, over: drag?.moved ? drag.over : null };
 }
 

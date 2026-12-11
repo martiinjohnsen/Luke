@@ -12137,10 +12137,9 @@ html[data-theme="dark"] .help-faq { border-color: #ffffff12; }
 .duel-game { display: grid; gap: 14px; }
 .duel-hint { margin: -4px 0 0; text-align: center; }
 .duel-ghost { position: fixed; z-index: 10000; pointer-events: none; transform: translate(-50%, -50%) scale(1.08); filter: drop-shadow(0 10px 14px #0003); }
-.duel-ghost > svg, .duel-ghost .playing-card { display: block; }
+.duel-ghost > svg { display: block; }
 .duel-ghost > .snow-shield, .duel-ghost > .snow-ball { width: 46px; height: auto; }
 .duel-ghost > .kettlebell { width: 52px; height: auto; }
-.duel-ghost .playing-card { width: 58px; }
 [data-drag] { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .duel-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .duel-tray .rps-choice { padding: 8px 12px; cursor: grab; }
@@ -12257,7 +12256,7 @@ span.snow-cell { cursor: default; }
 /* Kortduell: kortene fra Høyere eller lavere i en ramme med fast form (5 × 7), litt mindre skrift i hjørnene. */
 .duel-card { position: relative; display: block; width: 100%; aspect-ratio: 5 / 7; container-type: inline-size; }
 .duel-card .luck-card-back { transform: none; }
-.duel-ghost .duel-card { width: 60px; }
+.duel-ghost .duel-card { width: var(--ghost-width, 60px); }
 .duel-card-slot > .duel-card, .duel-card-slot > .duel-piece > .duel-card { height: 100%; }
 @media (max-width: 520px) { .duel-hand { gap: 6px; flex-wrap: nowrap; } .duel-tray-card { width: 52px; flex: 0 1 52px; min-width: 0; padding: 3px !important; } }
 /* Kortduell (v561): tettere oppsett, hånda forsvinner når alle kortene ligger på bordet. */
