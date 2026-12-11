@@ -48,6 +48,7 @@ function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (it
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if (event.pointerType === "mouse") event.preventDefault(); // ingen tekstmarkering eller nettleserens egen dra
       document.documentElement.classList.add("is-duel-dragging");
+      window.getSelection()?.removeAllRanges();
       stop.current?.();
       const id = event.pointerId;
       // I lukevinduet (<dialog>) må brikken tegnes inne i vinduet, ellers havner den bak det.
@@ -78,13 +79,17 @@ function useDrag<T>(onDrop: (item: T, target: string | null) => void, onTap: (it
       };
       const cancel = (e: PointerEvent) => { if (e.pointerId === id) { cleanup(); update(null); } };
       // Hindrer at siden ruller mens man drar på mobil (touch-action gjelder bare der fingeren startet).
+      const noSelect = (e: Event) => e.preventDefault();
       const touch = (e: TouchEvent) => { if (current.current?.moved && e.cancelable) e.preventDefault(); };
       function cleanup() {
         window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
         window.removeEventListener("pointercancel", cancel); window.removeEventListener("touchmove", touch);
         stop.current = null;
         document.documentElement.classList.remove("is-duel-dragging");
+        document.removeEventListener("selectstart", noSelect, true);
+        window.getSelection()?.removeAllRanges();
       }
+      document.addEventListener("selectstart", noSelect, true);
       window.addEventListener("pointermove", move, { passive: false });
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", cancel);

@@ -32,6 +32,9 @@ export function useDragReorder({ onMove, onDrop, onTap, disabled = false }: {
     const box = element.getBoundingClientRect();
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    // Ingen tekstmarkering mens man drar (iOS markerer ellers teksten fingeren glir over).
+    document.documentElement.classList.add("is-drag-reordering");
+    window.getSelection()?.removeAllRanges();
     current.current = { index, over: index, x: event.clientX, y: event.clientY, dx: event.clientX - box.left, dy: event.clientY - box.top, width: box.width, height: box.height, moved: false };
     setDrag(current.current);
     // Følg pekeren i hele vinduet: når ordene bytter plass, flyttes elementet i DOM-en og kan
@@ -41,7 +44,10 @@ export function useDragReorder({ onMove, onDrop, onTap, disabled = false }: {
     const onUp = (next: PointerEvent) => { if (next.pointerId === pointer) finish(); };
     const onCancel = (next: PointerEvent) => { if (next.pointerId === pointer) finish(true); };
     const onBlur = () => finish(true);
+    const noSelect = (next: Event) => next.preventDefault();
     function finish(cancel = false) {
+      document.removeEventListener("selectstart", noSelect, true);
+      window.getSelection()?.removeAllRanges();
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp, true);
       window.removeEventListener("pointercancel", onCancel, true);
@@ -52,6 +58,7 @@ export function useDragReorder({ onMove, onDrop, onTap, disabled = false }: {
     window.addEventListener("pointerup", onUp, true);
     window.addEventListener("pointercancel", onCancel, true);
     window.addEventListener("blur", onBlur);
+    document.addEventListener("selectstart", noSelect, true);
   }
   function move(event: { clientX: number; clientY: number }) {
     const state = current.current;
