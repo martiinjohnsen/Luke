@@ -563,7 +563,9 @@ export function LoadBlock({ door, calendar, readOnly = false, given }: Props) {
       const a = decodeLoad(mine), b = other === null ? null : decodeLoad(other);
       if (!a || !b) return "Ingen motstander – du får halve potten.";
       const shared = a.filter((kg) => b.includes(kg)), x = loadTotal(a, b), y = loadTotal(b, a);
-      const fell = shared.length ? ` ${shared.join(", ")} kg falt av fordi dere begge valgte ${shared.length === 1 ? "den" : "dem"}.` : "";
+      // «4 og 9 kg», «2, 4 og 9 kg».
+      const listed = shared.length > 1 ? `${shared.slice(0, -1).join(", ")} og ${shared[shared.length - 1]}` : `${shared[0] ?? ""}`;
+      const fell = shared.length ? ` ${listed} kg falt av fordi dere begge valgte ${shared.length === 1 ? "den" : "dem"}.` : "";
       return `${x > y ? "Tyngst slede!" : x === y ? "Like tunge – dere deler potten." : `${opponent} hadde tyngst slede.`} ${x} mot ${y} kg.${fell} Du får ${points === max ? "hele potten" : `${points} poeng`}.`;
     }}
     waiting={() => waitText("Tyngst slede får hele potten.")} />;
