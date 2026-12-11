@@ -9,7 +9,7 @@ export function previewGlassFeedback(root:HTMLElement) {
 }
 /** One shared response for pointer, keyboard and assistive-technology activation. */
 export function installGlassFeedback(readLevel:()=>number):()=>void {
-  const selector='button:not(:disabled):not(.block-grip),a.button,.bottom-nav > a,.nav-item,.avatar,.glass-choice,.scene-toggle,summary,label.button';
+  const selector='button:not(:disabled):not(.block-grip):not(.stack-column),a.button,.bottom-nav > a,.nav-item,.avatar,.glass-choice,.scene-toggle,summary,label.button';
   let held:{element:HTMLElement;pointer:number|null;mobile:boolean;animation:Animation|null}|null=null;
   let lastRelease=-Infinity;
   const running=new Map<HTMLElement,Animation>();
