@@ -12339,3 +12339,6 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 @keyframes snow-burst { 0% { transform: scale(.3) rotate(0); opacity: 1; } 60% { transform: scale(1.15) rotate(20deg); opacity: 1; } 100% { transform: scale(1) rotate(25deg); opacity: .95; } }
 @media (max-width: 520px) { .snow-field-footer .rps-choice { padding: 5px 8px; gap: 5px; font-size: 13px; } .snow-field-footer :is(.snow-shield, .snow-ball) { width: 24px; } .snow-field-footer strong { font-size: 15px; } }
 @media (prefers-reduced-motion: reduce) { .snow-burst { animation: none; } }
+/* Kortduell (v565): bildekort – mindre ramme og figur, så fargetegnet i hjørnene alltid synes. */
+.duel-card.is-face .playing-card-face { inset: 27% 24%; border-width: 1.2px; border-radius: 5px; }
+.duel-card.is-face .playing-card-corner { z-index: 1; }
