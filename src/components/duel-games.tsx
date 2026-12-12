@@ -210,7 +210,7 @@ function SnowballArt({ hit }: { hit?: boolean }) {
   );
 }
 /** Feltet: himmel og snødekt bakke, delt i like store, kvadratiske ruter. footer: brikkene som hører til feltet (under midten av det). */
-/** Snøslottet bak rutene i Snøballkrig: tårn med tinder, mur av snøblokker, port og vinduer. Fyller det meste av feltet. */
+/** Snøslottet bak rutene i Snøballkrig: hovedtårn med spiss snøtopp, to tårn og mur av snøblokker med tinder, port og vinduer. Fyller det meste av feltet. */
 function SnowCastle({ id }: { id: string }) {
   const brick = `url(#${id})`;
   // Tinder (små blokker på toppen) med snø på.
@@ -227,25 +227,27 @@ function SnowCastle({ id }: { id: string }) {
           <path d="M0 .2H10M0 3.2H10M2.5 .2V3.2M7.5 3.2V6.2" fill="none" stroke="#c9d8e8" strokeWidth=".4" />
         </pattern>
       </defs>
-      {/* Hovedtårnet bak */}
-      <rect x="40" y="16" width="20" height="40" fill={brick} />
-      {merlons(40, 60, 11, 3.6, 1.88)}
-      <path d="M47.6 33V28.4a2.4 2.4 0 0 1 4.8 0V33Z" fill="#a8bccf" />
+      {/* Hovedtårnet bak, med spiss snøtopp */}
+      <rect x="40" y="21" width="20" height="45" fill={brick} />
+      <path d="M37.5 22 50 3 62.5 22Z" fill="#edf3fa" />
+      <path d="M50 3 62.5 22H55Z" fill="#9fb6cc" opacity=".25" stroke="none" />
+      <path d="M37.5 22h25" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M47.6 37V32.4a2.4 2.4 0 0 1 4.8 0V37Z" fill="#a8bccf" />
       {/* Muren */}
-      <rect x="18" y="40" width="64" height="46" fill={brick} />
-      {merlons(18, 82, 35, 4, 3.14)}
+      <rect x="18" y="45" width="64" height="50" fill={brick} />
+      {merlons(18, 82, 40, 4, 3.14)}
       {/* Tårnene */}
-      <rect x="5" y="26" width="21" height="60" fill={brick} />
-      {merlons(5, 26, 21, 4, 4.5)}
-      <rect x="74" y="26" width="21" height="60" fill={brick} />
-      {merlons(74, 95, 21, 4, 4.5)}
-      <path d="M21 26h5v60h-5Z M90 26h5v60h-5Z" fill="#9fb6cc" opacity=".22" stroke="none" />
-      <path d="M13 44V39a2.5 2.5 0 0 1 5 0V44Z M82 44V39a2.5 2.5 0 0 1 5 0V44Z" fill="#a8bccf" />
+      <rect x="5" y="29" width="21" height="66" fill={brick} />
+      {merlons(5, 26, 24, 4, 4.5)}
+      <rect x="74" y="29" width="21" height="66" fill={brick} />
+      {merlons(74, 95, 24, 4, 4.5)}
+      <path d="M21 29h5v66h-5Z M90 29h5v66h-5Z" fill="#9fb6cc" opacity=".22" stroke="none" />
+      <path d="M13 49V44a2.5 2.5 0 0 1 5 0V49Z M82 49V44a2.5 2.5 0 0 1 5 0V49Z" fill="#a8bccf" />
       {/* Porten */}
-      <path d="M41 86V70a9 9 0 0 1 18 0V86Z" fill="#9fb4ca" />
-      <path d="M43.5 86V71a6.5 6.5 0 0 1 13 0V86Z" fill="#8aa1b9" stroke="none" />
+      <path d="M41 95V77a9 9 0 0 1 18 0V95Z" fill="#9fb4ca" />
+      <path d="M43.5 95V78a6.5 6.5 0 0 1 13 0V95Z" fill="#8aa1b9" stroke="none" />
       {/* Snø på kantene */}
-      <path d="M18 40.4h64M5 26.4h21M74 26.4h21M40 16.4h20" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" />
+      <path d="M18 45.4h64M5 29.4h21M74 29.4h21" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" />
     </g>
   );
 }
@@ -257,10 +259,10 @@ function SnowField({ size, label, side, armed = false, footer, children }: { siz
         <svg className="snow-drift" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <rect width="100" height="100" fill={`url(#snow-sky-${side})`} />
           <g fill="#ffffff" opacity=".8"><circle cx="14" cy="8" r=".9" /><circle cx="33" cy="15" r=".7" /><circle cx="67" cy="6" r="1" /><circle cx="88" cy="13" r=".8" /></g>
-          <path d="M0 62C16 56 30 61 48 58S80 53 100 59V100H0Z" fill="#e9f2fb" />
+          <path d="M0 74C16 69 30 73 48 71S80 67 100 72V100H0Z" fill="#e9f2fb" />
           <SnowCastle id={`snow-brick-${side}`} />
-          <path d="M0 84C22 79 40 87 60 83S86 78 100 83V100H0Z" fill="#ffffff" />
-          <path d="M0 92C24 89 44 95 64 92S88 89 100 92V100H0Z" fill="#f2f7fd" />
+          <path d="M0 92C22 89 40 94 60 91.5S86 89 100 92V100H0Z" fill="#ffffff" />
+          <path d="M0 96.5C24 95 44 98 64 96.5S88 95 100 96.5V100H0Z" fill="#f2f7fd" />
           <defs><linearGradient id={`snow-sky-${side}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#cfe2f5" /><stop offset=".6" stopColor="#eaf3fc" /></linearGradient></defs>
         </svg>
         {Array.from({ length: size * size }, (_, cell) => children(cell))}
@@ -292,7 +294,7 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
     if (fits) place(piece.kind, Number(cell), piece.from);
     else if (piece.from !== null) remove(piece.kind, piece.from);
   }, (piece) => { if (piece.from !== null) remove(piece.kind, piece.from); else setArmed(armed === piece.kind ? null : piece.kind); });
-  // Trykk på en rute: legg ut (eller ta tilbake) et skjold på ditt felt eller en snøball på motstanderens.
+  // Trykk på en rute: legg ut (eller ta tilbake) et skjold i ditt slott eller en snøball i motstanderens.
   const tapCell = (kind: "shield" | "ball", cell: number) => { const list = kind === "shield" ? shields : balls; if (list.includes(cell)) remove(kind, cell); else place(kind, cell); };
   const leftShields = count - shields.length, leftBalls = count - balls.length;
   const label = leftShields > 0 ? `Legg ut ${leftShields} ${leftShields === 1 ? "skjold" : "skjold"} til` : leftBalls > 0 ? `Kast ${leftBalls} ${leftBalls === 1 ? "snøball" : "snøballer"} til` : "Kast snøballene";
@@ -300,20 +302,20 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
   return (
     <>
       <div className="snow-fields">
-        <SnowField size={size} label="Ditt felt" side="own" armed={armed === "shield"} footer={
+        <SnowField size={size} label="Forsvar ditt slott" side="own" armed={armed === "shield"} footer={
           <button type="button" className={`rps-choice duel-tray-item${armed === "shield" ? " is-picked" : ""}`} data-drop="tray" disabled={sending || leftShields === 0} {...drag.bind({ kind: "shield", from: null }, <ShieldArt />, leftShields === 0)}>
             <ShieldArt /><span><strong>{leftShields}</strong> skjold</span>
           </button>}>{(cell) => (
-          <button key={cell} type="button" data-drop={`own:${cell}`} className={cellClass("own", cell)} disabled={sending} aria-label={`Ditt felt, rute ${cell + 1}${shields.includes(cell) ? ", skjold" : ""}`}
+          <button key={cell} type="button" data-drop={`own:${cell}`} className={cellClass("own", cell)} disabled={sending} aria-label={`Ditt slott, rute ${cell + 1}${shields.includes(cell) ? ", skjold" : ""}`}
             onClick={() => tapCell("shield", cell)}>
             {shields.includes(cell) && <span className="snow-piece" {...drag.bind({ kind: "shield", from: cell }, <ShieldArt />)} onClick={(event) => { event.stopPropagation(); if (event.detail === 0) remove("shield", cell); }}><ShieldArt /></span>}
           </button>
         )}</SnowField>
-        <SnowField size={size} label={`${opponent} sitt felt`} side="enemy" armed={armed === "ball"} footer={
+        <SnowField size={size} label={`Angrip ${opponent} sitt slott`} side="enemy" armed={armed === "ball"} footer={
           <button type="button" className={`rps-choice duel-tray-item${armed === "ball" ? " is-picked" : ""}`} data-drop="tray" disabled={sending || leftBalls === 0} {...drag.bind({ kind: "ball", from: null }, <SnowballArt />, leftBalls === 0)}>
             <SnowballArt /><span><strong>{leftBalls}</strong> {leftBalls === 1 ? "snøball" : "snøballer"}</span>
           </button>}>{(cell) => (
-          <button key={cell} type="button" data-drop={`enemy:${cell}`} className={cellClass("enemy", cell)} disabled={sending} aria-label={`Motstanderens felt, rute ${cell + 1}${balls.includes(cell) ? ", snøball" : ""}`}
+          <button key={cell} type="button" data-drop={`enemy:${cell}`} className={cellClass("enemy", cell)} disabled={sending} aria-label={`Motstanderens slott, rute ${cell + 1}${balls.includes(cell) ? ", snøball" : ""}`}
             onClick={() => tapCell("ball", cell)}>
             {balls.includes(cell) && <span className="snow-piece" {...drag.bind({ kind: "ball", from: cell }, <SnowballArt />)} onClick={(event) => { event.stopPropagation(); if (event.detail === 0) remove("ball", cell); }}><SnowballArt /></span>}
           </button>
@@ -328,21 +330,21 @@ function SnowballPick({ size, send, sending, opponent }: { size: number; send: (
 export function SnowballBlock({ door, calendar, readOnly = false, given }: Props) {
   const size = snowballSize(door.snowball?.size), count = snowballCount(size);
   return <DuelFrame block="snowball" door={door} calendar={calendar} readOnly={readOnly} given={given}
-    hint={(opponent) => <>Trykk på rutene, eller dra skjoldene til ditt felt og snøballene til {opponent} sitt. Dra mellom rutene for å flytte, og trykk igjen for å ta tilbake.</>}
-    intro={`Legg ut skjoldene på ditt felt og kast snøballene mot motstanderens – uten å vite hvor den andre forsvarer seg. Hver snøball som treffer, gir poeng.`}
+    hint={(opponent) => <>Forsvar ditt slott med skjoldene og angrip {opponent} sitt med snøballene: trykk på rutene eller dra. Dra mellom rutene for å flytte, og trykk igjen for å ta tilbake.</>}
+    intro={`Forsvar ditt slott med skjold og angrip motstanderens med snøballer – uten å vite hvor den andre forsvarer seg. Hver snøball som treffer, gir poeng.`}
     example={() => snowballExample(calendar.id, door.day, size)}
     pick={(send, sending, opponent) => <SnowballPick size={size} send={send} sending={sending} opponent={opponent} />}
     board={(mine, other, opponent) => {
       const a = decodeSnowball(mine) ?? { shields: [], balls: [] }, b: SnowballMove | null = other === null ? null : decodeSnowball(other);
       return (
         <div className="snow-fields is-result">
-          <SnowField size={size} label={readOnly ? "Feltet" : "Ditt felt"} side="own">{(cell) => (
+          <SnowField size={size} label={readOnly ? "Slottet" : "Ditt slott"} side="own">{(cell) => (
             <span key={cell} className="snow-cell">
               {a.shields.includes(cell) && <ShieldArt />}
               {b?.balls.includes(cell) && <span className={`snow-landed${a.shields.includes(cell) ? " is-blocked" : " is-hit"}`}>{!a.shields.includes(cell) && <i className="snow-burst" aria-hidden="true" />}<SnowballArt hit={!a.shields.includes(cell)} /></span>}
             </span>
           )}</SnowField>
-          <SnowField size={size} label={b ? `${opponent} sitt felt` : "Kastene"} side="enemy">{(cell) => (
+          <SnowField size={size} label={b ? `${opponent} sitt slott` : "Kastene"} side="enemy">{(cell) => (
             <span key={cell} className="snow-cell">
               {b?.shields.includes(cell) && <ShieldArt />}
               {a.balls.includes(cell) && <span className={`snow-landed${b?.shields.includes(cell) ? " is-blocked" : b ? " is-hit" : ""}`}>{!!b && !b.shields.includes(cell) && <i className="snow-burst" aria-hidden="true" />}<SnowballArt hit={!!b && !b.shields.includes(cell)} /></span>}

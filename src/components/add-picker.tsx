@@ -70,7 +70,7 @@ export const addDescriptions: Record<AddKind, string> = {
   sleigh: "Styr nissens slede og samle gaver. De legger seg bak sleden – ikke kjør i veggen.",
   higher: "Blir neste kort høyere eller lavere? Hver riktig gjetning gir poeng. Stikk av når du vil.",
   dice: "Gjett hva terningen ikke lander på. Det blir vanskeligere for hver runde. Stikk av når du vil.",
-  snowball: "Legg ut skjold på ditt felt og kast snøballer mot motstanderens. Jo flere treff, jo flere poeng.",
+  snowball: "Forsvar ditt slott med skjold og angrip motstanderens med snøballer. Jo flere treff, jo flere poeng.",
   duel: "Dere får de samme kortene og legger dem i en rekkefølge. Høyere kort vinner stikket.",
   store: "Ta en andel av nissens lager. Tar dere til sammen mer enn alt, får ingen noe.",
   load: "Fyll sleden med vekter. Vekter dere begge valgte, teller ikke. Tyngst slede tar potten.",
