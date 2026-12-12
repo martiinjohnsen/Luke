@@ -413,7 +413,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number; sx: number; sy: number; turned: boolean } | null>(null);
+  const swipe = useRef<{ x: number; y: number; sx: number; sy: number; turned: boolean; t: number; inside: boolean } | null>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   useEffect(() => {
     state.current = freshSleigh(size); setOver(false);
@@ -465,7 +465,9 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   /** Trykk uten å dra: sving mot den siden av sleden man trykket på (sikring om et sveip ikke blir registrert). */
   function tapSteer(x: number, y: number) {
     const origin = swipe.current, element = board.current;
-    if (!origin || origin.turned || !element || Math.hypot(x - origin.sx, y - origin.sy) > 12) return;
+    // Bare et ekte, raskt trykk på selve brettet. Et kort sveip (eller et trykk under brettet) skal aldri svinge sleden
+    // mot fingerens side – det ga svinger i feil retning.
+    if (!origin || origin.turned || !origin.inside || !element || performance.now() - origin.t > 300 || Math.hypot(x - origin.sx, y - origin.sy) > 8) return;
     const s = state.current, box = element.getBoundingClientRect(), cell = box.width / size;
     const head = s.body[0], hx = box.left + (head.x + .5) * cell, hy = box.top + (head.y + .5) * cell;
     const heading = s.queue[s.queue.length - 1] ?? s.dir;
@@ -530,7 +532,8 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
       if (event.pointerType === "mouse" && event.button !== 0) return;
       if ((event.target as Element | null)?.closest?.("button, a, input, textarea, select")) return;
       id = event.pointerId;
-      swipe.current = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, turned: false };
+      const inside = !!board.current?.contains(event.target as Node);
+      swipe.current = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, turned: false, t: performance.now(), inside };
     };
     const move = (event: PointerEvent) => { if (event.pointerId === id) steer(event.clientX, event.clientY); };
     const up = (event: PointerEvent) => { if (event.pointerId !== id) return; steer(event.clientX, event.clientY); tapSteer(event.clientX, event.clientY); swipe.current = null; id = null; };
@@ -541,10 +544,14 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     window.addEventListener("pointerup", up, true);
     window.addEventListener("pointercancel", cancel, true);
     document.addEventListener("touchmove", still, { passive: false });
+    // Ingen panorering i nettleseren mens man spiller: ellers kan den avbryte sveipet (pointercancel) utenfor brettet.
+    const root = document.documentElement, before = root.style.touchAction;
+    root.style.touchAction = "none";
     return () => {
       window.removeEventListener("pointerdown", down, true); window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", cancel, true);
       document.removeEventListener("touchmove", still);
+      root.style.touchAction = before;
     };
   }, [playing, demo]);
   useEffect(() => {
