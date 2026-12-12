@@ -12380,3 +12380,16 @@ html.is-drag-reordering body, html.is-duel-dragging body { -webkit-user-select: 
    den ekstra kanten tegnes innvendig. Feltene ligger fast øverst i raden. */
 .duel-game .rps-choice.is-picked { border-width: 1px; box-shadow: inset 0 0 0 1px var(--theme-color, var(--primary)), 0 6px 16px color-mix(in srgb, var(--theme-color, var(--primary)) 22%, transparent); }
 .snow-field { align-content: start; }
+/* Nissesleden (v580): under nedtellingen viser en finger at man drar i en retning for å styre (høyre, ned, venstre, opp). */
+.sleigh-swipe-hint { position: absolute; left: 0; right: 0; bottom: 8%; z-index: 4; display: grid; justify-items: center; gap: 4px; pointer-events: none; color: var(--theme-color, var(--primary)); }
+.sleigh-swipe-hint small { font-size: 12px; font-weight: 700; color: var(--primary-dark); background: color-mix(in srgb, var(--paper, #fff) 80%, transparent); padding: 2px 8px; border-radius: 999px; }
+.sleigh-swipe-finger { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: color-mix(in srgb, var(--paper, #fff) 88%, transparent); box-shadow: 0 4px 12px #3a244d26; animation: sleigh-swipe 3.2s ease-in-out infinite; }
+@keyframes sleigh-swipe {
+  0%, 4% { transform: translate(-26px, 0); opacity: 0; }
+  8% { opacity: 1; } 20% { transform: translate(26px, 0); opacity: 1; } 24% { opacity: 0; }
+  26% { transform: translate(0, -22px); opacity: 0; } 30% { opacity: 1; } 44% { transform: translate(0, 18px); opacity: 1; } 48% { opacity: 0; }
+  50% { transform: translate(26px, 0); opacity: 0; } 54% { opacity: 1; } 70% { transform: translate(-26px, 0); opacity: 1; } 74% { opacity: 0; }
+  76% { transform: translate(0, 18px); opacity: 0; } 80% { opacity: 1; } 94% { transform: translate(0, -22px); opacity: 1; } 98%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sleigh-swipe-finger { animation: none; } }
+[data-demo] .sleigh-swipe-hint { display: none !important; }

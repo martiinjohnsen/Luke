@@ -554,6 +554,8 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
             {s.count === 0 && playing && !waiting && <p className="tower-hint">Dra for å styre sleden</p>}
             {s.crashed !== null && <p className="sleigh-crash">Krasj!</p>}
             {waiting && <GameCountdown value={Math.ceil((moveStart.current - now) / 1000)} />}
+            {/* Under nedtellingen: fingeren viser at man drar i en retning for å styre sleden. */}
+            {waiting && <span className="sleigh-swipe-hint" aria-hidden="true"><span className="sleigh-swipe-finger"><Icon name="tap" size={30} /></span><small>Dra for å styre</small></span>}
           </div>
         )}
         {(game.done || readOnly) && <Result text={`${readOnly ? "Samlet" : "Du samlet"} ${result} ${result === 1 ? "gave" : "gaver"}`} score={entryScore(game.state, "sleigh")} />}
