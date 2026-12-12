@@ -134,7 +134,10 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
   const exampleMove = useMemo(example, [calendar.id, door.day, block]);
   const partner: StealCard | null = remote ? server?.partner ?? null : { name: exampleName };
   const chosen = (mine?.value.choice ?? server?.choice ?? null) as string | null;
-  const result = readOnly ? undefined : remote ? server?.result
+  // Eieren («Svar dag for dag»): motstanderen og trekket fra get_luke_owner_live.
+  const live = readOnly ? given?.live?.[block] : undefined;
+  const result = live && chosen && !live.waiting ? { partner: live.partner ? { name: live.partner } as StealCard : null, partnerChoice: live.partnerChoice, points: score?.points ?? 0 }
+    : readOnly ? undefined : remote ? server?.result
     : chosen ? { partner: { name: exampleName } as StealCard, partnerChoice: exampleMove, points: duelBlockPoints(block, scoring.max, chosen, exampleMove) } : undefined;
   const [opened, open] = useOpened(calendar, door.day, block);
   const title = TITLES[block];
@@ -176,7 +179,7 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
           <>
             {board(chosen, null, opponent)}
             <div className="quiz-result-message" role="status">
-              {readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">{waiting(opponent)}</p>}
+              {live?.waiting ? <p className="score-note">Mot {firstNameOf(live.partner) ?? "en motstander"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">{waiting(opponent)}</p>}
             </div>
           </>
         ))}

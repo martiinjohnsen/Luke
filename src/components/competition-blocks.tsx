@@ -39,7 +39,7 @@ export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numb
   /** Hvem som valgte hva (nøkkel: tallet, boksen eller «a»/«b»). Eieren hele tiden, mottakerne når dagen er over. */
   pickers?: Partial<Record<PickBlock, Record<string, Picker[]>>>;
   /** Eieren i «Svar dag for dag»: partner og partnerens valg slik det står nå (som om dagen var over). */
-  live?: Partial<Record<"steal" | "rps", { partner: string | null; partnerChoice: string | null; waiting?: boolean }>>;
+  live?: Partial<Record<"steal" | "rps" | "snowball" | "duel" | "store" | "load", { partner: string | null; partnerChoice: string | null; waiting?: boolean }>>;
   /** Eieren i «Svar dag for dag»: deltakeren som vises (for å hente gruppen i «Kjøp potten» og «Midten»). */
   subject?: string };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */

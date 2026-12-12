@@ -10338,6 +10338,8 @@ html.is-drag-reordering, html.is-drag-reordering * { cursor: grabbing !important
 /* Flere konkurranser samme dag i oversikten: luft mellom dem */
 .own-results-detail, .owner-day-detail { display: grid; gap: 22px; }
 .own-results-detail > .door-quiz-player, .own-results-detail > .competition-block, .owner-day-detail > .door-quiz-player, .owner-day-detail > .competition-block { margin: 0; }
+/* Spill med klokke har egen margin (4px over, 18px under) i luka; i oversiktene styrer gap-en avstanden alene. */
+:is(.own-results-detail, .owner-day-detail) > :is(.door-quiz-player, .competition-block) > .timed-quiz { margin: 0; }
 /* Memory-editor: bildeknappen er en like stor boks på linje med symbolene */
 .memory-upload { display: grid; place-items: center; cursor: pointer; color: var(--primary-dark); position: relative; overflow: hidden; }
 .memory-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

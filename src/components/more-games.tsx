@@ -454,7 +454,10 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     const heading = s.queue[s.queue.length - 1] ?? s.dir;
     const across = heading === "left" || heading === "right" ? y - origin.y : x - origin.x;
     const along = heading === "left" || heading === "right" ? x - origin.x : y - origin.y;
-    if (Math.abs(across) >= 14 && Math.abs(across) >= Math.abs(along) * 0.5) {
+    // Første sving i et sveip er romslig (skrå sveip teller). Etter en sving fortsetter tommelen gjerne i en liten bue:
+    // en ny sving i samme sveip krever derfor en tydelig bevegelse på tvers, som er mye større enn bevegelsen langs.
+    const first = !origin.turned;
+    if (Math.abs(across) >= (first ? 14 : 30) && Math.abs(across) >= Math.abs(along) * (first ? 0.5 : 1.5)) {
       turn(heading === "left" || heading === "right" ? (across > 0 ? "down" : "up") : (across > 0 ? "right" : "left"));
       swipe.current = { ...origin, x, y, turned: true };
     } else if (Math.abs(along) > 40) swipe.current = { ...origin, x, y }; // bare langs kjøreretningen: start målingen på nytt
