@@ -413,7 +413,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const swipe = useRef<{ x: number; y: number; sx: number; sy: number; turned: boolean } | null>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   useEffect(() => {
     state.current = freshSleigh(size); setOver(false);
@@ -456,8 +456,18 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     const along = heading === "left" || heading === "right" ? x - origin.x : y - origin.y;
     if (Math.abs(across) >= 14 && Math.abs(across) >= Math.abs(along) * 0.5) {
       turn(heading === "left" || heading === "right" ? (across > 0 ? "down" : "up") : (across > 0 ? "right" : "left"));
-      swipe.current = { x, y };
-    } else if (Math.abs(along) > 40) swipe.current = { x, y }; // bare langs kjøreretningen: start målingen på nytt
+      swipe.current = { ...origin, x, y, turned: true };
+    } else if (Math.abs(along) > 40) swipe.current = { ...origin, x, y }; // bare langs kjøreretningen: start målingen på nytt
+  }
+  /** Trykk uten å dra: sving mot den siden av sleden man trykket på (sikring om et sveip ikke blir registrert). */
+  function tapSteer(x: number, y: number) {
+    const origin = swipe.current, element = board.current;
+    if (!origin || origin.turned || !element || Math.hypot(x - origin.sx, y - origin.sy) > 12) return;
+    const s = state.current, box = element.getBoundingClientRect(), cell = box.width / size;
+    const head = s.body[0], hx = box.left + (head.x + .5) * cell, hy = box.top + (head.y + .5) * cell;
+    const heading = s.queue[s.queue.length - 1] ?? s.dir;
+    if (heading === "left" || heading === "right") { if (Math.abs(y - hy) > cell * .4) turn(y > hy ? "down" : "up"); }
+    else if (Math.abs(x - hx) > cell * .4) turn(x > hx ? "right" : "left");
   }
   /** Forhåndsvisningen styrer selv: mot gaven, men aldri i veggen eller gavene. */
   function autopilot(s: SleighState) {
@@ -535,9 +545,9 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
         <GameHeader block="sleigh" running={false} remaining={0} used={null} over={false} />
         {!finished && !readOnly && (
           <div ref={board} className={`sleigh-board${s.crashed !== null ? " is-crashed" : ""}`} role="application" aria-label="Styr sleden ved å dra i retningen du vil (eller med piltastene)"
-            onPointerDown={(event) => { event.preventDefault(); swipe.current = { x: event.clientX, y: event.clientY }; try { board.current?.setPointerCapture?.(event.pointerId); } catch {} }}
+            onPointerDown={(event) => { event.preventDefault(); swipe.current = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, turned: false }; try { board.current?.setPointerCapture?.(event.pointerId); } catch {} }}
             onPointerMove={(event) => steer(event.clientX, event.clientY)}
-            onPointerUp={(event) => { steer(event.clientX, event.clientY); swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
+            onPointerUp={(event) => { steer(event.clientX, event.clientY); tapSteer(event.clientX, event.clientY); swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
             <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
               {Array.from({ length: size * size }, (_, cell) => (cell % size + Math.floor(cell / size)) % 2 === 0 &&
                 <rect key={cell} className="sleigh-tile" x={cell % size} y={Math.floor(cell / size)} width={1} height={1} />)}
@@ -555,7 +565,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
                 return <g transform={`translate(${p.x + 0.5 + shakeX} ${p.y + 0.5}) rotate(${ANGLE[s.dir]}) ${s.dir === "left" ? "scale(1 -1)" : ""} translate(-0.5 -0.5)`}><Sleigh /></g>;
               })()}
             </svg>
-            {s.count === 0 && playing && !waiting && <p className="tower-hint">Dra for å styre sleden</p>}
+            {s.count === 0 && playing && !waiting && <p className="tower-hint">Dra eller trykk for å styre sleden</p>}
             {s.crashed !== null && <p className="sleigh-crash">Krasj!</p>}
             {waiting && <GameCountdown value={Math.ceil((moveStart.current - now) / 1000)} />}
             {/* Under nedtellingen: fingeren viser at man drar i en retning for å styre sleden. */}
