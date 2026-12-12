@@ -210,7 +210,7 @@ function SnowballArt({ hit }: { hit?: boolean }) {
   );
 }
 /** Feltet: himmel og snødekt bakke, delt i like store, kvadratiske ruter. footer: brikkene som hører til feltet (under midten av det). */
-/** Snøslottet bak rutene i Snøballkrig: hovedtårn med spiss snøtopp, to tårn og mur av snøblokker med tinder, port og vinduer. Fyller det meste av feltet. */
+/** Snøslottet bak rutene i Snøballkrig: hovedtårn og to tårn med tinder og mur av snøblokker med tinder, port og vinduer. Fyller det meste av feltet. */
 function SnowCastle({ id }: { id: string }) {
   const brick = `url(#${id})`;
   // Tinder (små blokker på toppen) med snø på.
@@ -227,27 +227,25 @@ function SnowCastle({ id }: { id: string }) {
           <path d="M0 .2H10M0 3.2H10M2.5 .2V3.2M7.5 3.2V6.2" fill="none" stroke="#c9d8e8" strokeWidth=".4" />
         </pattern>
       </defs>
-      {/* Hovedtårnet bak, med spiss snøtopp */}
-      <rect x="40" y="21" width="20" height="45" fill={brick} />
-      <path d="M37.5 22 50 3 62.5 22Z" fill="#edf3fa" />
-      <path d="M50 3 62.5 22H55Z" fill="#9fb6cc" opacity=".25" stroke="none" />
-      <path d="M37.5 22h25" stroke="#ffffff" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M47.6 37V32.4a2.4 2.4 0 0 1 4.8 0V37Z" fill="#a8bccf" />
+      {/* Hovedtårnet bak, med fire tinder som sidetårnene */}
+      <rect x="40" y="13" width="20" height="53" fill={brick} />
+      {merlons(40, 60, 8, 3.5, 2)}
+      <path d="M47.6 29V24.4a2.4 2.4 0 0 1 4.8 0V29Z" fill="#a8bccf" />
       {/* Muren */}
-      <rect x="18" y="45" width="64" height="50" fill={brick} />
-      {merlons(18, 82, 40, 4, 3.14)}
+      <rect x="18" y="38" width="64" height="57" fill={brick} />
+      {merlons(18, 82, 33, 4, 3.14)}
       {/* Tårnene */}
-      <rect x="5" y="29" width="21" height="66" fill={brick} />
-      {merlons(5, 26, 24, 4, 4.5)}
-      <rect x="74" y="29" width="21" height="66" fill={brick} />
-      {merlons(74, 95, 24, 4, 4.5)}
-      <path d="M21 29h5v66h-5Z M90 29h5v66h-5Z" fill="#9fb6cc" opacity=".22" stroke="none" />
-      <path d="M13 49V44a2.5 2.5 0 0 1 5 0V49Z M82 49V44a2.5 2.5 0 0 1 5 0V49Z" fill="#a8bccf" />
+      <rect x="5" y="22" width="21" height="73" fill={brick} />
+      {merlons(5, 26, 17, 4, 4.5)}
+      <rect x="74" y="22" width="21" height="73" fill={brick} />
+      {merlons(74, 95, 17, 4, 4.5)}
+      <path d="M21 22h5v73h-5Z M90 22h5v73h-5Z" fill="#9fb6cc" opacity=".22" stroke="none" />
+      <path d="M13 43V38a2.5 2.5 0 0 1 5 0V43Z M82 43V38a2.5 2.5 0 0 1 5 0V43Z" fill="#a8bccf" />
       {/* Porten */}
       <path d="M41 95V77a9 9 0 0 1 18 0V95Z" fill="#9fb4ca" />
       <path d="M43.5 95V78a6.5 6.5 0 0 1 13 0V95Z" fill="#8aa1b9" stroke="none" />
-      {/* Snø på kantene */}
-      <path d="M18 45.4h64M5 29.4h21M74 29.4h21" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" />
+      {/* Snø på kantene (muren bare mellom tårnene) */}
+      <path d="M26.6 38.4H73.4M5 22.4h21M74 22.4h21M40 13.4h20" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" />
     </g>
   );
 }
