@@ -518,6 +518,32 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
     }
   });
   useGameTouch(playing, board);
+  // Hele skjermen styrer mens sleden kjører (ikke bare brettet): på mobil sveiper tommelen ofte nedenfor brettet,
+  // og det ble ikke registrert. Siden ruller ikke imens. Pekeren følges på vinduet, så ingenting går tapt.
+  useEffect(() => {
+    if (!playing || demo) return;
+    let id: number | null = null;
+    const down = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if ((event.target as Element | null)?.closest?.("button, a, input, textarea, select")) return;
+      id = event.pointerId;
+      swipe.current = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, turned: false };
+    };
+    const move = (event: PointerEvent) => { if (event.pointerId === id) steer(event.clientX, event.clientY); };
+    const up = (event: PointerEvent) => { if (event.pointerId !== id) return; steer(event.clientX, event.clientY); tapSteer(event.clientX, event.clientY); swipe.current = null; id = null; };
+    const cancel = (event: PointerEvent) => { if (event.pointerId === id) { swipe.current = null; id = null; } };
+    const still = (event: TouchEvent) => { if (event.cancelable) event.preventDefault(); };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", cancel, true);
+    document.addEventListener("touchmove", still, { passive: false });
+    return () => {
+      window.removeEventListener("pointerdown", down, true); window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true); window.removeEventListener("pointercancel", cancel, true);
+      document.removeEventListener("touchmove", still);
+    };
+  }, [playing, demo]);
   useEffect(() => {
     if (!playing || demo) return;
     const keys: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" };
@@ -545,9 +571,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
         <GameHeader block="sleigh" running={false} remaining={0} used={null} over={false} />
         {!finished && !readOnly && (
           <div ref={board} className={`sleigh-board${s.crashed !== null ? " is-crashed" : ""}`} role="application" aria-label="Styr sleden ved å dra i retningen du vil (eller med piltastene)"
-            onPointerDown={(event) => { event.preventDefault(); swipe.current = { x: event.clientX, y: event.clientY, sx: event.clientX, sy: event.clientY, turned: false }; try { board.current?.setPointerCapture?.(event.pointerId); } catch {} }}
-            onPointerMove={(event) => steer(event.clientX, event.clientY)}
-            onPointerUp={(event) => { steer(event.clientX, event.clientY); tapSteer(event.clientX, event.clientY); swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
+            >
             <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
               {Array.from({ length: size * size }, (_, cell) => (cell % size + Math.floor(cell / size)) % 2 === 0 &&
                 <rect key={cell} className="sleigh-tile" x={cell % size} y={Math.floor(cell / size)} width={1} height={1} />)}
