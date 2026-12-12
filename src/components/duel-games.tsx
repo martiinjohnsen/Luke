@@ -210,6 +210,45 @@ function SnowballArt({ hit }: { hit?: boolean }) {
   );
 }
 /** Feltet: himmel og snødekt bakke, delt i like store, kvadratiske ruter. footer: brikkene som hører til feltet (under midten av det). */
+/** Snøslottet bak rutene i Snøballkrig: tårn med tinder, mur av snøblokker, port og vinduer. Fyller det meste av feltet. */
+function SnowCastle({ id }: { id: string }) {
+  const brick = `url(#${id})`;
+  // Tinder (små blokker på toppen) med snø på.
+  const merlons = (x0: number, x1: number, y: number, w: number, gap: number) => {
+    const items: ReactNode[] = [];
+    for (let x = x0; x + w <= x1 + .01; x += w + gap) items.push(<g key={x}><rect x={x} y={y} width={w} height={5} fill={brick} /><path d={`M${x - .3} ${y + .6}q${w / 2 + .3} -1.6 ${w + .6} 0`} fill="#ffffff" /></g>);
+    return items;
+  };
+  return (
+    <g className="snow-castle" stroke="#bccde0" strokeWidth=".35" strokeLinejoin="round">
+      <defs>
+        <pattern id={id} width="10" height="6" patternUnits="userSpaceOnUse">
+          <rect width="10" height="6" fill="#e3edf7" stroke="none" />
+          <path d="M0 .2H10M0 3.2H10M2.5 .2V3.2M7.5 3.2V6.2" fill="none" stroke="#c9d8e8" strokeWidth=".4" />
+        </pattern>
+      </defs>
+      {/* Hovedtårnet bak */}
+      <rect x="40" y="16" width="20" height="40" fill={brick} />
+      {merlons(40, 60, 11, 3.6, 1.88)}
+      <path d="M47.6 33V28.4a2.4 2.4 0 0 1 4.8 0V33Z" fill="#a8bccf" />
+      {/* Muren */}
+      <rect x="18" y="40" width="64" height="46" fill={brick} />
+      {merlons(18, 82, 35, 4, 3.14)}
+      {/* Tårnene */}
+      <rect x="5" y="26" width="21" height="60" fill={brick} />
+      {merlons(5, 26, 21, 4, 4.5)}
+      <rect x="74" y="26" width="21" height="60" fill={brick} />
+      {merlons(74, 95, 21, 4, 4.5)}
+      <path d="M21 26h5v60h-5Z M90 26h5v60h-5Z" fill="#9fb6cc" opacity=".22" stroke="none" />
+      <path d="M13 44V39a2.5 2.5 0 0 1 5 0V44Z M82 44V39a2.5 2.5 0 0 1 5 0V44Z" fill="#a8bccf" />
+      {/* Porten */}
+      <path d="M41 86V70a9 9 0 0 1 18 0V86Z" fill="#9fb4ca" />
+      <path d="M43.5 86V71a6.5 6.5 0 0 1 13 0V86Z" fill="#8aa1b9" stroke="none" />
+      {/* Snø på kantene */}
+      <path d="M18 40.4h64M5 26.4h21M74 26.4h21M40 16.4h20" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" />
+    </g>
+  );
+}
 function SnowField({ size, label, side, armed = false, footer, children }: { size: number; label: string; side: "own" | "enemy"; armed?: boolean; footer?: ReactNode; children: (cell: number) => ReactNode }) {
   return (
     <div className={`snow-field is-${side}${armed ? " is-armed" : ""}`}>
@@ -217,10 +256,11 @@ function SnowField({ size, label, side, armed = false, footer, children }: { siz
       <div className="snow-grid" style={{ "--size": size } as React.CSSProperties}>
         <svg className="snow-drift" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <rect width="100" height="100" fill={`url(#snow-sky-${side})`} />
-          <g fill="#ffffff" opacity=".8"><circle cx="14" cy="12" r=".9" /><circle cx="38" cy="22" r=".7" /><circle cx="63" cy="9" r="1" /><circle cx="86" cy="26" r=".8" /><circle cx="27" cy="40" r=".7" /><circle cx="74" cy="44" r=".9" /></g>
-          <path d="M0 58C16 50 30 57 48 53S80 47 100 54V100H0Z" fill="#e9f2fb" />
-          <path d="M0 68C18 62 33 71 52 66S83 60 100 67V100H0Z" fill="#ffffff" />
-          <path d="M0 86C22 82 40 89 60 85S86 81 100 85V100H0Z" fill="#f2f7fd" />
+          <g fill="#ffffff" opacity=".8"><circle cx="14" cy="8" r=".9" /><circle cx="33" cy="15" r=".7" /><circle cx="67" cy="6" r="1" /><circle cx="88" cy="13" r=".8" /></g>
+          <path d="M0 62C16 56 30 61 48 58S80 53 100 59V100H0Z" fill="#e9f2fb" />
+          <SnowCastle id={`snow-brick-${side}`} />
+          <path d="M0 84C22 79 40 87 60 83S86 78 100 83V100H0Z" fill="#ffffff" />
+          <path d="M0 92C24 89 44 95 64 92S88 89 100 92V100H0Z" fill="#f2f7fd" />
           <defs><linearGradient id={`snow-sky-${side}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#cfe2f5" /><stop offset=".6" stopColor="#eaf3fc" /></linearGradient></defs>
         </svg>
         {Array.from({ length: size * size }, (_, cell) => children(cell))}
