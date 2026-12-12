@@ -413,7 +413,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   const moveStart = useRef(performance.now());
   const sent = useRef(false);
   const board = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number; dir?: Direction } | null>(null);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const playing = game.startedAt !== null && !game.done && !readOnly && !over;
   useEffect(() => {
     state.current = freshSleigh(size); setOver(false);
@@ -428,7 +428,7 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
   function turn(dir: Direction) {
     const s = state.current;
     const last = s.queue[s.queue.length - 1] ?? s.dir;
-    if (dir === last || dir === OPPOSITE[last] || s.queue.length >= 2) return;
+    if (dir === last || dir === OPPOSITE[last] || s.queue.length >= 3) return;
     // Svingen tas med en gang hvis sleden nettopp har begynt på ruta (ellers kom den først på neste rute og føltes sen):
     // steget gjøres om i den nye retningen.
     const interval = 1 / sleighSpeed(s.count);
@@ -441,6 +441,23 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
       if (!blocked && !(next.x === s.food.x && next.y === s.food.y)) { s.body = [next, ...rest]; s.dir = dir; return; }
     }
     s.queue.push(dir);
+  }
+  /**
+   * Sveip: bare bevegelsen på tvers av kjøreretningen betyr noe (samme vei gjør ingenting, rett tilbake går ikke).
+   * Kjører sleden bortover, er et sveip med litt opp eller ned en sving opp eller ned – også når det er raskt og skrått.
+   * Retningen måles mot siste sving som venter, så flere raske sveip etter hverandre blir med.
+   */
+  function steer(x: number, y: number) {
+    const origin = swipe.current;
+    if (!origin) return;
+    const s = state.current;
+    const heading = s.queue[s.queue.length - 1] ?? s.dir;
+    const across = heading === "left" || heading === "right" ? y - origin.y : x - origin.x;
+    const along = heading === "left" || heading === "right" ? x - origin.x : y - origin.y;
+    if (Math.abs(across) >= 14 && Math.abs(across) >= Math.abs(along) * 0.5) {
+      turn(heading === "left" || heading === "right" ? (across > 0 ? "down" : "up") : (across > 0 ? "right" : "left"));
+      swipe.current = { x, y };
+    } else if (Math.abs(along) > 40) swipe.current = { x, y }; // bare langs kjøreretningen: start målingen på nytt
   }
   /** Forhåndsvisningen styrer selv: mot gaven, men aldri i veggen eller gavene. */
   function autopilot(s: SleighState) {
@@ -519,21 +536,8 @@ export function SleighBlock({ door, calendar, readOnly = false, given }: Props) 
         {!finished && !readOnly && (
           <div ref={board} className={`sleigh-board${s.crashed !== null ? " is-crashed" : ""}`} role="application" aria-label="Styr sleden ved å dra i retningen du vil (eller med piltastene)"
             onPointerDown={(event) => { event.preventDefault(); swipe.current = { x: event.clientX, y: event.clientY }; try { board.current?.setPointerCapture?.(event.pointerId); } catch {} }}
-            onPointerMove={(event) => {
-              const origin = swipe.current;
-              if (!origin) return;
-              const dx = event.clientX - origin.x, dy = event.clientY - origin.y;
-              const major = Math.max(Math.abs(dx), Math.abs(dy)), minor = Math.min(Math.abs(dx), Math.abs(dy));
-              if (major < 20) return;
-              // Bare tydelige sveip styrer: skrå bevegelser (f.eks. kroken fingeren lager i en sving eller når den
-              // slippes) ga før en tilfeldig retning. Uklart etter et stykke: start målingen på nytt herfra.
-              if (major < minor * 1.6) { if (major > 60) swipe.current = { x: event.clientX, y: event.clientY, dir: origin.dir }; return; }
-              const dir: Direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up");
-              // Samme vei som forrige sveip: bare følg fingeren videre. Rett tilbake samme sveip: ignoreres (sleden kan ikke snu).
-              if (dir !== origin.dir && dir !== (origin.dir && OPPOSITE[origin.dir])) turn(dir);
-              swipe.current = { x: event.clientX, y: event.clientY, dir: dir === (origin.dir && OPPOSITE[origin.dir]) ? origin.dir : dir };
-            }}
-            onPointerUp={() => { swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
+            onPointerMove={(event) => steer(event.clientX, event.clientY)}
+            onPointerUp={(event) => { steer(event.clientX, event.clientY); swipe.current = null; }} onPointerCancel={() => { swipe.current = null; }}>
             <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
               {Array.from({ length: size * size }, (_, cell) => (cell % size + Math.floor(cell / size)) % 2 === 0 &&
                 <rect key={cell} className="sleigh-tile" x={cell % size} y={Math.floor(cell / size)} width={1} height={1} />)}
