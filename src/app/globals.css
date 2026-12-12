@@ -12376,3 +12376,7 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 [data-drag-item], [data-drag-item] :where(:not(input, textarea, select, [contenteditable="true"])),
 [data-drag], [data-drag] *, .drag-ghost, .drag-ghost *,
 html.is-drag-reordering body, html.is-duel-dragging body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Motspill (v579): valgt brikke-knapp får ikke tykkere kant (det gjorde knappen 2 px høyere og dyttet feltet);
+   den ekstra kanten tegnes innvendig. Feltene ligger fast øverst i raden. */
+.duel-game .rps-choice.is-picked { border-width: 1px; box-shadow: inset 0 0 0 1px var(--theme-color, var(--primary)), 0 6px 16px color-mix(in srgb, var(--theme-color, var(--primary)) 22%, transparent); }
+.snow-field { align-content: start; }
