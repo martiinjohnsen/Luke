@@ -43,6 +43,7 @@ test("Santa's storehouse: over 100 % together gives nothing", () => {
   assert.equal(duelBlockPoints("store", 100, "70", "31"), 0);
   assert.equal(duelBlockPoints("store", 100, "80", null), 50);
   assert.equal(duelBlockPoints("store", 100, "30", null), 30);
+  assert.equal(duelBlockPoints("store", 100, "60", "50", 20), -20);
 });
 
 test("sled load: shared weights fall off, heaviest takes the pot", () => {

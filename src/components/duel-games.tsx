@@ -138,22 +138,22 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
   const live = readOnly ? given?.live?.[block] : undefined;
   const result = live && chosen && !live.waiting ? { partner: live.partner ? { name: live.partner } as StealCard : null, partnerChoice: live.partnerChoice, points: score?.points ?? 0 }
     : readOnly ? undefined : remote ? server?.result
-    : chosen ? { partner: { name: exampleName } as StealCard, partnerChoice: exampleMove, points: duelBlockPoints(block, scoring.max, chosen, exampleMove) } : undefined;
+    : chosen ? { partner: { name: exampleName } as StealCard, partnerChoice: exampleMove, points: duelBlockPoints(block, scoring.max, chosen, exampleMove, scoring.minus) } : undefined;
   const [opened, open] = useOpened(calendar, door.day, block);
   const title = TITLES[block];
   const opponent = firstNameOf(result?.partner?.name ?? partner?.name) ?? "motstanderen";
   if (!readOnly && chosen === null && !opened) return (
-    <Section block={block} title={title} badge={{ ...scoring, minus: 0 }}>
+    <Section block={block} title={title} badge={scoring}>
       <EntryStart title={`Trykk for å starte ${title}`} onStart={open}>{intro}</EntryStart>
     </Section>
   );
   async function send(move: string) {
     setSending(true); setFailure("");
-    try { await submit(block, { choice: move }, { points: remote ? 0 : duelBlockPoints(block, scoring.max, move, exampleMove) }); }
+    try { await submit(block, { choice: move }, { points: remote ? 0 : duelBlockPoints(block, scoring.max, move, exampleMove, scoring.minus) }); }
     catch (failed) { setFailure(authMessage(failed)); } finally { setSending(false); }
   }
   return (
-    <Section readOnly={readOnly} block={block} title={title} badge={{ ...scoring, minus: 0 }}>
+    <Section readOnly={readOnly} block={block} title={title} badge={scoring}>
       <div className={`number-game steal-game duel-game duel-${block}`}>
         {readOnly && <SummaryHeader block={block} points={score?.points} />}
         {!readOnly && (
@@ -494,10 +494,11 @@ function StorePick({ max, send, sending }: { max: number; send: (move: string) =
   );
 }
 export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
-  const max = entryScoring(door, "store").max;
+  const { max, minus } = entryScoring(door, "store");
+  const empty = minus > 0 ? "blir lageret tomt og dere får begge minuspoeng" : "blir lageret tomt og ingen får noe";
   return <DuelFrame block="store" door={door} calendar={calendar} readOnly={readOnly} given={given}
-    hint={() => <>Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe.</>}
-    intro="Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, blir lageret tomt og ingen får noe. Velg hvor mange prosent du tar – uten å vite hva motstanderen tar."
+    hint={() => <>Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, {empty}.</>}
+    intro={`Tar dere til sammen 100 % eller mindre, får dere det dere tok. Tar dere mer, ${empty}. Velg hvor mange prosent du tar – uten å vite hva motstanderen tar.`}
     example={() => String(10 + Math.round(exampleRandom(calendar.id, "store-example", door.day) * 14) * 5)}
     pick={(send, sending) => <StorePick max={max} send={send} sending={sending} />}
     board={(mine, other, opponent) => {
@@ -510,9 +511,9 @@ export function StoreBlock({ door, calendar, readOnly = false, given }: Props) {
     verdict={(mine, other, opponent, points) => {
       const a = decodeStore(mine) ?? 0, b = other === null ? null : decodeStore(other);
       if (b === null) return `Ingen motstander – du får det du tok, opptil halve lageret: ${points} poeng.`;
-      return a + b > 100 ? `Dere tok ${a + b} % til sammen. Lageret ble tomt, og ingen fikk noe.` : `Du tok ${a} %, ${opponent} tok ${b} %. Det gikk! Du får ${points} poeng.`;
+      return a + b > 100 ? (points < 0 ? `Dere tok ${a + b} % til sammen. Lageret ble tomt, og du får ${points} poeng.` : `Dere tok ${a + b} % til sammen. Lageret ble tomt, og ingen fikk noe.`) : `Du tok ${a} %, ${opponent} tok ${b} %. Det gikk! Du får ${points} poeng.`;
     }}
-    waiting={waitText("Tar dere til sammen 100 % eller mindre, får du det du tok.")} />;
+    waiting={waitText(minus > 0 ? "Tar dere til sammen 100 % eller mindre, får du det du tok. Tar dere mer, får dere begge minuspoeng." : "Tar dere til sammen 100 % eller mindre, får du det du tok.")} />;
 }
 
 /* ---------------- Sledelasten ---------------- */

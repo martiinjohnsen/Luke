@@ -317,7 +317,7 @@ export interface Door {
   /** Kortduell: 3–6 like kort hver (standard 5), lagt i en rekkefølge. */
   duel?: { maxScore?: number; cards?: number } & AuthorNote;
   /** Nissens lager: ta en andel; til sammen over 100 % gir ingenting. */
-  store?: { maxScore?: number } & AuthorNote;
+  store?: { maxScore?: number; /** Minuspoeng til begge når de til sammen tar mer enn 100 %. */ minusScore?: number } & AuthorNote;
   /** Sledelasten: 3–5 vekter (standard 4) fra 1 til 10 kg; like vekter faller av. */
   load?: { maxScore?: number; weights?: number } & AuthorNote;
 }
@@ -1315,6 +1315,7 @@ export function isCalendar(value: unknown): value is AdventCalendar {
     if (door.higher !== undefined && (!record(door.higher) || !Number.isInteger(door.higher.rounds) || Number(door.higher.rounds) < HIGHER_ROUNDS.min || Number(door.higher.rounds) > HIGHER_ROUNDS.max)) return false;
     for (const game of [door.connect, door.stack]) if (game !== undefined && record(game) && (!scoreSetting(game.maxScore) || !scoreSetting(game.minusScore))) return false;
     for (const gamble of [door.luck, door.shell, door.rps, door.tower, door.punch, door.ring, door.rhythm, door.bid, door.middle, door.sleigh, door.higher, door.dice, door.snowball, door.duel, door.store, door.load]) if (gamble !== undefined && (!record(gamble) || !scoreSetting(gamble.maxScore))) return false;
+    if (door.store !== undefined && record(door.store) && !scoreSetting(door.store.minusScore)) return false;
     if (door.either !== undefined && (!record(door.either) || !string(door.either.question, 300) || !string(door.either.a, 80) || !string(door.either.b, 80) || !scoreSetting(door.either.maxScore))) return false;
     if (door.teams !== undefined && (!record(door.teams) || !TEAM_COUNTS.includes(door.teams.count as TeamCount) || !Array.isArray(door.teams.prizes) ||
       door.teams.prizes.length !== door.teams.count || !door.teams.prizes.every((value) => Number.isInteger(value) && Number(value) >= 0 && Number(value) <= 100))) return false;

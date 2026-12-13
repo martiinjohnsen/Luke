@@ -432,7 +432,7 @@ export function EntryStart({ title, children, onStart }: { title: string; childr
 /* ---------------- Felles for spill på tid ---------------- */
 
 /** Når gis minuspoengene? Memory, puslespill og Finn forskjellen: bare når tiden går ut. */
-export function minusUnitFor(block: string) { return block === "whack" ? "per alv" : ["memory", "puzzle", "spot", "connect", "stack"].includes(block) ? "ved tiden ute" : "ved feil"; }
+export function minusUnitFor(block: string) { return block === "whack" ? "per alv" : block === "store" ? "over 100 %" : ["memory", "puzzle", "spot", "connect", "stack"].includes(block) ? "ved tiden ute" : "ved feil"; }
 export type GameBlock = "memory" | "puzzle" | "whack" | "spot" | "tower" | "punch" | "ring" | "rhythm" | "connect" | "stack" | "sleigh";
 /** Spill der resultatet er et antall (ikke tid). */
 const COUNTED: string[] = ["whack", "tower", "punch", "ring", "rhythm", "sleigh"];

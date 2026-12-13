@@ -65,6 +65,7 @@ begin
   -- Poengreglene direkte.
   assert public.luke_duel_points('load',60,'1.9.10','2.8.9')=60,'Heavier sled takes the pot';
   assert public.luke_duel_points('load',60,'1.2.3',null)=30 and public.luke_duel_points('snowball',100,'0.1.2.3;4.5.6.7',null)=50,'No opponent: half the pot';
+  assert public.luke_duel_points('store',100,'60','50',20)=-20 and public.luke_duel_points('store',100,'60','40',20)=60 and public.luke_duel_points('store',100,'60','50',0)=0,'Store: minus points when over 100 %';
   assert public.luke_duel_points('store',100,'80',null)=50 and public.luke_duel_points('store',100,'30',null)=30,'No opponent in the store: what you took, at most half';
   assert public.luke_duel_points('snowball',100,'0.1.2.3;4.5.6.7','4.5.6.7;0.1.2.3')=0,'Every snowball blocked gives nothing';
   assert public.luke_duel_points('snowball',100,'0.1.2.3;4.5.6.7','0.1.2.3;8.8.8.8')=100,'Every snowball hits';

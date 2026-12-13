@@ -75,10 +75,10 @@ export function duelPoints(max: number, mine: number[], other: number[] | null) 
 
 /* ---------------- Nissens lager ---------------- */
 export const decodeStore = (text: string | null | undefined) => /^([0-9]|[1-9][0-9]|100)$/.test(text ?? "") ? Number(text) : null;
-/** Andelen du tar. Til sammen over 100 %: ingen får noe. Uten motstander: høyst halvparten. */
-export function storePoints(max: number, mine: number, other: number | null) {
+/** Andelen du tar. Til sammen over 100 %: ingen får noe (eller minuspoeng, om avsenderen har valgt det). Uten motstander: høyst halvparten. */
+export function storePoints(max: number, mine: number, other: number | null, minus = 0) {
   if (other === null) return Math.round(max * Math.min(mine, 50) / 100);
-  return mine + other > 100 ? 0 : Math.round(max * mine / 100);
+  return mine + other > 100 ? (minus > 0 ? -minus : 0) : Math.round(max * mine / 100);
 }
 
 /* ---------------- Sledelasten ---------------- */
@@ -99,11 +99,11 @@ export function loadPoints(max: number, mine: number[], other: number[] | null) 
 }
 
 /** Poengene for et trekk mot motstanderens trekk (null: ingen motstander). */
-export function duelBlockPoints(block: DuelBlock, max: number, mine: string, other: string | null) {
+export function duelBlockPoints(block: DuelBlock, max: number, mine: string, other: string | null, minus = 0) {
   switch (block) {
     case "snowball": { const a = decodeSnowball(mine); return a ? snowballPoints(max, a, other === null ? null : decodeSnowball(other) ?? { shields: [], balls: [] }) : 0; }
     case "duel": { const a = decodeDuel(mine); return a ? duelPoints(max, a, other === null ? null : decodeDuel(other) ?? []) : 0; }
-    case "store": { const a = decodeStore(mine); return a === null ? 0 : storePoints(max, a, other === null ? null : decodeStore(other) ?? 0); }
+    case "store": { const a = decodeStore(mine); return a === null ? 0 : storePoints(max, a, other === null ? null : decodeStore(other) ?? 0, minus); }
     case "load": { const a = decodeLoad(mine); return a ? loadPoints(max, a, other === null ? null : decodeLoad(other) ?? []) : 0; }
   }
 }

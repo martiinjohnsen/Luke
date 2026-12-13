@@ -772,8 +772,8 @@ export function DoorEditor({
         </div>;
       case "store":
         return <div className="competition-editor">
-          <p className="field-help competition-intro">Mottakeren møter en annen deltaker, og begge velger hvor stor andel av nissens lager de vil ta. Tar de til sammen 100 % eller mindre, får hver det de tok. Tar de mer, får ingen noe.</p>
-          <ScoreFields withMinus={false} {...entryScoring(draft,"store")} onChange={({max})=>change({store:{...draft.store,maxScore:max}})}/>
+          <p className="field-help competition-intro">Mottakeren møter en annen deltaker, og begge velger hvor stor andel av nissens lager de vil ta. Tar de til sammen 100 % eller mindre, får hver det de tok. Tar de mer, får ingen noe – eller begge får minuspoeng, om du legger inn det.</p>
+          <ScoreFields minusLabel="Minuspoeng over 100 %" {...entryScoring(draft,"store")} onChange={({max,minus})=>change({store:{...draft.store,maxScore:max,minusScore:minus}})}/>
           <CommentEditor question={draft.store ?? {}} onChange={patch=>change({store:{...draft.store!,...patch}})} onImage={file=>void uploadCompetitionImage(file,(image,previous)=>({store:{...previous.store!,explanationImage:image}}),false,true)} uploading={uploading} audioInput={commentAudio("store")}/>
         </div>;
       case "load":
