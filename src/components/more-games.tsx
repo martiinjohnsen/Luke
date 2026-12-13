@@ -785,9 +785,8 @@ export function Die({ value, spins }: { value: number; spins: number }) {
   const [x, y] = FACE_TURN[value] ?? [0, 0];
   return (
     <span className="die-scene" aria-hidden="true">
-      {/* Nesten rett forfra, så siden mot personen (resultatet) er klart størst; toppen og en side synes bare så vidt.
-          Før var den vippet mer, og toppen (som ofte viste 5) kunne leses som resultatet. Vippingen må ligge i selve terningen: et lag utenpå gjorde den flat. */}
-      <span className="die-cube" style={{ transform: `rotateX(-8deg) rotateY(12deg) rotateX(${x + 360 * spins}deg) rotateY(${y + 360 * spins}deg)` }}>
+      {/* Vippet litt (to sider og toppen synes). Vippingen må ligge i selve terningen: et lag utenpå gjorde den flat. */}
+      <span className="die-cube" style={{ transform: `rotateX(-14deg) rotateY(17deg) rotateX(${x + 360 * spins}deg) rotateY(${y + 360 * spins}deg)` }}>
         {/* Innvendige, firkantede sider litt innenfor de runde: fyller hjørnene, så de ikke er svarte (synes gjennom de runde hjørnene). */}
         {["is-front", "is-back", "is-right", "is-left", "is-top", "is-bottom"].map((side) => <span key={side} className={`die-inner ${side}`} />)}
         <DieFace value={1} className="is-front" /><DieFace value={6} className="is-back" /><DieFace value={3} className="is-right" />
