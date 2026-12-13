@@ -776,8 +776,9 @@ function StopButton({ gamble, round, current, busy }: { gamble: ReturnType<typeo
 /* ---------------- Terningkast ---------------- */
 /** Øynene på hver side (3 × 3-rutenett, 0–8). */
 const PIPS: Record<number, number[]> = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-/** Rotasjonen som viser hver side forfra. */
-const FACE_TURN: Record<number, [number, number]> = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };
+/** Rotasjonen som legger hver side opp (som en ekte terning: det er toppen som teller). Før ble resultatet vist forfra,
+ *  men toppen synes også, og den viste 5 ved 1, 3, 4 og 6 – folk leste toppen og trodde terningen viste 5. */
+const FACE_TURN: Record<number, [number, number]> = { 5: [0, 0], 2: [180, 0], 1: [90, 0], 6: [90, 180], 3: [90, -90], 4: [90, 90] };
 function DieFace({ value, className }: { value: number; className?: string }) {
   return <span className={`die-face ${className ?? ""}`}>{Array.from({ length: 9 }, (_, i) => <span key={i} className={PIPS[value].includes(i) ? "is-pip" : ""} />)}</span>;
 }
@@ -785,8 +786,8 @@ export function Die({ value, spins }: { value: number; spins: number }) {
   const [x, y] = FACE_TURN[value] ?? [0, 0];
   return (
     <span className="die-scene" aria-hidden="true">
-      {/* Vippet litt (to sider og toppen synes). Vippingen må ligge i selve terningen: et lag utenpå gjorde den flat. */}
-      <span className="die-cube" style={{ transform: `rotateX(-14deg) rotateY(17deg) rotateX(${x + 360 * spins}deg) rotateY(${y + 360 * spins}deg)` }}>
+      {/* Sett ovenfra (toppen, der resultatet ligger, er størst; to sider synes litt). Vippingen må ligge i selve terningen: et lag utenpå gjorde den flat. */}
+      <span className="die-cube" style={{ transform: `rotateX(-55deg) rotateY(17deg) rotateX(${x + 360 * spins}deg) rotateY(${y + 360 * spins}deg)` }}>
         {/* Innvendige, firkantede sider litt innenfor de runde: fyller hjørnene, så de ikke er svarte (synes gjennom de runde hjørnene). */}
         {["is-front", "is-back", "is-right", "is-left", "is-top", "is-bottom"].map((side) => <span key={side} className={`die-inner ${side}`} />)}
         <DieFace value={1} className="is-front" /><DieFace value={6} className="is-back" /><DieFace value={3} className="is-right" />
