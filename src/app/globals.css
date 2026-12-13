@@ -4914,20 +4914,16 @@ input[type="radio"] {
     transform: none;
   }
 }
+/* Konkurransene er unntatt: bevegelsen er en del av spillet (terningen som triller, nissene som spretter opp, kortene som snus). */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :not(.competition-block, .competition-block *, .duel-ghost, .duel-ghost *, .drag-ghost, .drag-ghost *),
+  :not(.competition-block, .competition-block *)::before,
+  :not(.competition-block, .competition-block *)::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-/* Terningkastet er selve spillet: hoppet og trillingen vises også med «Reduser bevegelse» (ellers byttet terningen bare tall). */
-@media (prefers-reduced-motion: reduce) {
-  .die-bounce.is-a, .die-bounce.is-b, .die-shadow.is-a, .die-shadow.is-b { animation-duration: 2s !important; }
-  .die-cube { transition-duration: 2s !important; }
 }
 
 /* Optional content, calendar quiz and the door-opening transition. */
@@ -11558,7 +11554,7 @@ dialog > form:focus, dialog > div:focus, dialog > div:focus-visible { outline: n
 .tower-count { font-family: var(--serif); font-size: 96px; fill: color-mix(in srgb, var(--theme-color) 85%, var(--paper)); }
 .tower-glow { fill: #fff; opacity: 0; pointer-events: none; animation: tower-glow .45s ease-out; }
 @keyframes tower-glow { from { opacity: .4; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tower-glow { animation: none; } }
+
 .tower-hint { position: absolute; left: 0; right: 0; bottom: 10px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); pointer-events: none; }
 /* ---------------- Slå nissen ---------------- */
 .punch-board { position: relative; width: min(100%, 320px); margin: 6px auto 0; padding: 18px 18px 8px; border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--theme-color) 10%, var(--paper)), color-mix(in srgb, var(--theme-color) 24%, var(--paper))); border: 1px solid color-mix(in srgb, var(--theme-color) 28%, transparent); box-shadow: inset 0 2px 8px #0001; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -11622,7 +11618,7 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .bid-opponents li.is-self span { color: var(--theme-color); }
 .bid-form { display: flex; gap: 8px; }
 .bid-form input { flex: 1; min-width: 0; font-size: 16px; }
-@media (prefers-reduced-motion: reduce) { .punch-shake.is-hit, .punch-burst, .ring-pop { animation: none; } .tower-world { transition: none; } }
+
 
 /* Rytme: sprut ved treff og en jevn fontene mens en lang brikke holdes inne */
 .rhythm-splash circle { transform-box: fill-box; transform-origin: center; animation: rhythm-splash .45s ease-out forwards; }
@@ -11630,7 +11626,7 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .rhythm-fountain circle { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rhythm-fountain .45s ease-out infinite; }
 @keyframes rhythm-fountain { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
 .rhythm-lanes button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-@media (prefers-reduced-motion: reduce) { .game-countdown > span, .rhythm-splash circle, .rhythm-fountain circle, .rhythm-target.is-holding { animation: none; } }
+
 
 .rhythm-target.is-holding { fill: color-mix(in srgb, currentColor 35%, transparent); animation: rhythm-hold .3s ease-in-out infinite alternate; }
 @keyframes rhythm-hold { from { stroke-width: 6; } to { stroke-width: 10; } }
@@ -11642,7 +11638,7 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .game-time-up { position: relative; height: 6px; border-radius: 100px; overflow: hidden; background: color-mix(in srgb, var(--theme-color) 14%, var(--paper)); }
 .game-time-up > span { position: absolute; inset: 0; border-radius: 100px; background: var(--theme-color); transform-origin: left center; animation: game-time-up 1.3s ease-in-out forwards; will-change: transform; }
 @keyframes game-time-up { 0% { transform: scaleX(0); } 45% { transform: scaleX(1); } 60% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { .game-time-up > span { animation: none; transform: scaleX(0); } }
+
 /* Trykk: julekula og juletreet */
 .ring-bauble { fill: var(--theme-color); }
 .ring-tree-bauble { fill: color-mix(in srgb, var(--theme-color) 85%, #fff); stroke: #fff; stroke-width: .8; }
@@ -11651,7 +11647,7 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .game-combo { font-size: 22px; font-weight: 900; fill: var(--theme-color); transform-box: view-box; transform-origin: 0 0; animation: game-combo .35s cubic-bezier(.2, 1.6, .4, 1) both; pointer-events: none; }
 @keyframes game-combo { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .ring-score-unit { font-size: 22px; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .game-combo { animation: none; } }
+
 /* Rytme: kraftigere, knitrende sprut */
 .rhythm-splash .rhythm-shock { fill: none; stroke: currentColor; stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: rhythm-shock .38s ease-out forwards; }
 @keyframes rhythm-shock { from { transform: scale(.5); opacity: .95; stroke-width: 8; } to { transform: scale(2.6); opacity: 0; stroke-width: 1; } }
@@ -11659,7 +11655,7 @@ body.game-active { -webkit-user-select: none; user-select: none; -webkit-touch-c
 .rhythm-spark.is-burst { stroke-width: 3; animation: rhythm-spark-burst .3s ease-out forwards; }
 @keyframes rhythm-spark { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes rhythm-spark-burst { 0%, 20%, 45% { opacity: 1; } 10%, 35% { opacity: .2; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rhythm-shock, .rhythm-spark { animation: none; opacity: 0; } }
+
 /* Lagkamp og premie: pil for å skjule og vise innstillingene */
 .add-content-group > div.teams-toggle { position: relative; }
 /* Samme glassknapp som «minimer» på innholdsboksene, plassert oppe til høyre. */
@@ -12292,7 +12288,7 @@ span.snow-cell { cursor: default; }
 .load-rack-item:nth-child(n+8) { animation-delay: 210ms; } .load-rack-item:nth-child(n+9) { animation-delay: 240ms; } .load-rack-item:nth-child(n+10) { animation-delay: 270ms; }
 @keyframes duel-deal { from { opacity: 0; transform: translate(0, -24px) rotate(-8deg) scale(.85); } }
 @keyframes duel-rise { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .duel-game *, .duel-ghost { animation: none !important; } }
+
 .duel-store .storehouse { max-width: 340px; }
 .snow-fields { width: 100%; max-width: 460px; margin: 0 auto; }
 .load-rack { width: 100%; max-width: 440px; margin: 0 auto; }
@@ -12326,7 +12322,7 @@ html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !impo
 .snow-burst { position: absolute; left: 50%; top: 50%; width: 82%; max-width: 64px; aspect-ratio: 1; translate: -50% -50%; background: #f6d35b; clip-path: polygon(50% 0, 61% 34%, 98% 22%, 70% 50%, 98% 78%, 61% 66%, 50% 100%, 39% 66%, 2% 78%, 30% 50%, 2% 22%, 39% 34%); animation: snow-burst .45s ease-out both; animation-delay: .35s; }
 @keyframes snow-burst { 0% { transform: scale(.3) rotate(0); opacity: 1; } 60% { transform: scale(1.15) rotate(20deg); opacity: 1; } 100% { transform: scale(1) rotate(25deg); opacity: .95; } }
 @media (max-width: 520px) { .snow-field-footer .rps-choice { padding: 5px 8px; gap: 5px; font-size: 13px; } .snow-field-footer :is(.snow-shield, .snow-ball) { width: 24px; } .snow-field-footer strong { font-size: 15px; } }
-@media (prefers-reduced-motion: reduce) { .snow-burst { animation: none; } }
+
 /* Kortduell (v565): bildekort – mindre ramme og figur, så fargetegnet i hjørnene alltid synes. */
 
 /* Spillekort (v566): ett felles kort for alle konkurranser (Høyere eller lavere, Kortduell og senere spill).
@@ -12398,7 +12394,7 @@ html.is-drag-reordering body, html.is-duel-dragging body { -webkit-user-select: 
   50% { transform: translate(26px, 0); opacity: 0; } 54% { opacity: 1; } 70% { transform: translate(-26px, 0); opacity: 1; } 74% { opacity: 0; }
   76% { transform: translate(0, 18px); opacity: 0; } 80% { opacity: 1; } 94% { transform: translate(0, -22px); opacity: 1; } 98%, 100% { opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .sleigh-swipe-finger { animation: none; } }
+
 [data-demo] .sleigh-swipe-hint { display: none !important; }
 /* Nissesleden (v581): nedtellingen står høyere på brettet, så fingeren nederst står alene. */
 .sleigh-board .game-countdown { place-items: start center; padding-top: 16%; }
