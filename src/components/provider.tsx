@@ -30,8 +30,7 @@ import {
   workspacePatch,
   type CloudSnapshot,
   type CloudCache,
-  type CloudProgress,
-} from "@/lib/cloud/workspace";
+  type CloudProgress, mergeConflict } from "@/lib/cloud/workspace";
 import { useAccount } from "./account-provider";
 import { workspaceRefresher } from "@/lib/cloud/workspace-refresh";
 import { needsMediaMigration, prepareWorkspaceMedia, cleanUnusedMedia } from "@/lib/cloud/media";
@@ -162,6 +161,7 @@ export function Provider({ children }: { children: ReactNode }) {
     const generation = epoch.current;
     const mediaCalendars = new Set<string>();
     const task = (async () => {
+      let conflicts = 0;
       while (
         dirty.current &&
         current.current &&
@@ -181,7 +181,25 @@ export function Provider({ children }: { children: ReactNode }) {
           "save_luke_workspace",
           workspacePatch(base.current!, staged.data),
         );
-        if (error) throw error;
+        if (error) {
+          // Endret på en annen enhet imens: hent den nyeste versjonen, slå sammen med det som er endret her, og lagre igjen.
+          // (Før ble utkastet lagt bort i en sikkerhetskopi og skyversjonen vist – da forsvant endringer.)
+          if ((error as { code?: string }).code === "40001" && conflicts < 3) {
+            conflicts++;
+            const latest = await fetchWorkspace(uid.current!);
+            if (generation !== epoch.current) return;
+            try { localStorage.setItem(`luke:draft-backup:${uid.current}`, JSON.stringify({ savedAt: new Date().toISOString(), data: current.current })); } catch {}
+            const { data: merged, clashes } = mergeConflict(base.current!, current.current!, latest);
+            base.current = latest;
+            dirty.current = hasCloudChanges(latest, merged);
+            show(merged);
+            setProgress(latest.progress);
+            await persistCloud();
+            if (clashes) setNotice("Noe av det samme ble endret på en annen enhet samtidig. Det du endret her, er beholdt.");
+            continue;
+          }
+          throw error;
+        }
         if (generation !== epoch.current) return;
         const result = parseCloudSnapshot(data);
         const next = restoreStagedMedia(mergedAfterSave(sent, current.current!, result),current.current!,staged.pending);
@@ -201,12 +219,11 @@ export function Provider({ children }: { children: ReactNode }) {
         if (generation === epoch.current) {
           const isConflict = error?.code === "40001";
           if (isConflict) {
-            // Endret på en annen enhet: hent den nyeste versjonen (utkastet tas vare på i en sikkerhetskopi), uten feilmelding.
-            refreshNeeded.current = true;
-            dirty.current = false;
+            // Kolliderte flere ganger på rad (begge enhetene lagrer nå): utkastet beholdes og lagres igjen om litt. Aldri forkastet.
             blocked.current = false;
-            try { localStorage.setItem(`luke:draft-backup:${uid.current}`, JSON.stringify({ savedAt: new Date().toISOString(), data: current.current })); } catch {}
+            setStatus("saving");
             try { await persistCloud(); } catch {}
+            setTimeout(() => { void pumpRef.current().catch(() => {}); }, 4000);
             throw error;
           }
           blocked.current = false;
@@ -272,19 +289,20 @@ export function Provider({ children }: { children: ReactNode }) {
         const result = await fetchWorkspace(uid.current);
         if (!valid()) return;
         if (cache?.dirty && hasVersionConflict(cache, result)) {
-          // Utdatert utkast (kalenderen er endret på en annen enhet): bruk den nyeste versjonen fra skyen, og ta vare på
-          // utkastet i en sikkerhetskopi på enheten. Ingen feilmelding som stopper appen (1. desember 2026).
+          // Ulagret utkast, og kalenderen er endret på en annen enhet imens: slå sammen (endringer fra begge beholdes)
+          // og lagre. Før ble utkastet lagt bort og skyversjonen vist, så endringer forsvant (14. desember 2026).
           try { localStorage.setItem(`luke:draft-backup:${uid.current}`, JSON.stringify({ savedAt: new Date().toISOString(), data: cache.data })); } catch {}
+          const { data: merged, clashes } = mergeConflict(cache.base, cache.data, result);
           base.current = result;
-          dirty.current = false;
+          dirty.current = hasCloudChanges(result, merged);
           blocked.current = false;
           setConflict(false);
-          show(result.data);
+          show(merged);
           setProgress(result.progress);
-          setStatus("saved");
           setSaveError("");
           await persistCloud();
-          setNotice("Kalenderen er oppdatert fra en annen enhet.");
+          if (dirty.current) void pumpRef.current().catch(() => {}); else setStatus("saved");
+          if (clashes) setNotice("Noe av det samme ble endret på en annen enhet samtidig. Det du endret her, er beholdt.");
         } else if (cache?.dirty) {
           const clash = false;
           base.current = clash ? cache.base : result;

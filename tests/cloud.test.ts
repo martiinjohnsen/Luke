@@ -14,6 +14,7 @@ import {
   hasVersionConflict,
   rebaseDraft,
   mergedAfterSave,
+  mergeConflict,
   inviteToken,
   nextOsloMidnight,
   ownedDocument,
@@ -193,4 +194,29 @@ test("remote questions use server results and can count hidden questions without
   assert.equal(summary.total, 3);
   assert.equal(summary.correct, 1);
   assert.equal(summary.days.find((d) => d.day === 5)?.locked, true);
+});
+
+test("a save conflict merges edits from both devices instead of dropping the local draft", () => {
+  const a = calendar("a");
+  const base = snapshot([a]);
+  const withBody = (cal: AdventCalendar, day: number, body: string) => ({ ...cal, doors: cal.doors.map((door) => door.day === day ? { ...door, body } : door) });
+  // Mobilen endret luke 20; Macen lagret imens en endring i luke 5 og tittelen.
+  const draft = { ...base.data, calendars: [withBody(a, 20, "Fra mobilen")] };
+  const server = { ...snapshot([{ ...withBody(a, 5, "Fra Macen"), title: "Ny tittel" }]), versions: { a: 2 } };
+  const { data, clashes } = mergeConflict(base, draft, server);
+  const merged = data.calendars[0];
+  assert.equal(clashes, 0);
+  assert.equal(merged.title, "Ny tittel");
+  assert.equal(merged.doors.find((door) => door.day === 5)?.body, "Fra Macen");
+  assert.equal(merged.doors.find((door) => door.day === 20)?.body, "Fra mobilen");
+  // Lagres mot den nye revisjonen.
+  assert.equal(workspacePatch(server, data).p_changes[0].expectedRevision, 2);
+  // Samme felt endret begge steder: det som ble redigert her, vinner – og det telles.
+  const both = mergeConflict(base, draft, { ...snapshot([withBody(a, 20, "Fra Macen")]), versions: { a: 2 } });
+  assert.equal(both.clashes, 1);
+  assert.equal(both.data.calendars[0].doors.find((door) => door.day === 20)?.body, "Fra mobilen");
+  // En ny kalender laget her blir med; en som ble slettet her og ikke endret der, blir borte.
+  const fresh = calendar("ny");
+  const kept = mergeConflict(base, { ...base.data, calendars: [fresh] }, { ...snapshot([a]), versions: { a: 1 } });
+  assert.deepEqual(kept.data.calendars.map((c) => c.id), ["ny"]);
 });
