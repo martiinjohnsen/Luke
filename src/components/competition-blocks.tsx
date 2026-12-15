@@ -40,6 +40,8 @@ export type EntryState = { entries: Partial<Record<EntryBlock, EntryInfo>>; numb
   pickers?: Partial<Record<PickBlock, Record<string, Picker[]>>>;
   /** Eieren i «Svar dag for dag»: partner og partnerens valg slik det står nå (som om dagen var over). */
   live?: Partial<Record<"steal" | "rps" | "snowball" | "duel" | "store" | "load", { partner: string | null; partnerChoice: string | null; waiting?: boolean }>>;
+  /** Eieren: hvem hver deltaker er mot i motspillene (også før de har valgt). */
+  opponents?: Partial<Record<"steal" | "rps" | "snowball" | "duel" | "store" | "load", string | null>>;
   /** Eieren i «Svar dag for dag»: deltakeren som vises (for å hente gruppen i «Kjøp potten» og «Midten»). */
   subject?: string };
 /** Påbegynt spill på denne enheten: starttid og fremdrift, så det fortsetter når luka åpnes igjen. */
@@ -189,6 +191,17 @@ export function NotPlayed({ block }: { block: EntryBlock }) {
   return <div className="timed-quiz"><SummaryHeader block={block} points={0} /><p className="quiz-not-answered">Ikke spilt</p></div>;
 }
 /** Overskrift inne i boksen i oversikten: tegn, navn og poeng. */
+/** Eieren («Svar dag for dag»): hvem deltakeren er mot i dag, også før noen har valgt. */
+export function OwnerOpponent({ given, block, label = "Motstander" }: { given?: EntryState; block: "steal" | "rps" | "snowball" | "duel" | "store" | "load"; label?: string }) {
+  const known = given?.opponents && block in given.opponents;
+  const name = known ? given?.opponents?.[block] : given?.live?.[block]?.partner;
+  if (!known && name === undefined) return null;
+  return (
+    <div className="steal-partner owner-opponent">
+      <span><small>{label}</small><strong>{name ?? "Ingen motstander"}</strong></span>
+    </div>
+  );
+}
 export function SummaryHeader({ block, points, detail }: { block: EntryBlock; points?: number; detail?: string }) {
   return (
     <header className="timed-quiz-header">
@@ -1116,6 +1129,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
     <Section readOnly={readOnly} block="steal" title="Del eller stjel" badge={{ ...scoring, minus: 0 }}>
       <div className="number-game steal-game">
         {readOnly && <SummaryHeader block="steal" points={score?.points} />}
+        {readOnly && <OwnerOpponent given={given} block="steal" label="Partner" />}
         {!readOnly && (
           <div className="steal-partner">
             {partner ? <AvatarFigure className="steal-avatar" value={partner.avatar ?? null} seed={partner.name} /> : <span className="steal-avatar is-empty" aria-hidden="true" />}
@@ -1148,7 +1162,7 @@ export function StealBlock({ door, calendar, readOnly = false, given }: { door: 
           ) : (
             <div className="quiz-result-message" role="status">
               <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} å {verb(chosen)}.</p>
-              {live?.waiting ? <p className="score-note">Mot {firstNameOf(live.partner) ?? "en partner"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart {firstNameOf(partner?.name) ?? "partneren din"} har valgt eller dagen er over.</p>}
+              {live?.waiting ? <p className="score-note">{firstNameOf(live.partner) ?? "Motparten"} har ikke valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart {firstNameOf(partner?.name) ?? "partneren din"} har valgt eller dagen er over.</p>}
             </div>
           )
         )}
@@ -1796,6 +1810,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
     <Section readOnly={readOnly} block="rps" title="Stein, saks, papir" badge={{ ...scoring, minus: 0 }}>
       <div className="number-game steal-game rps-game">
         {readOnly && <SummaryHeader block="rps" points={score?.points} />}
+        {readOnly && <OwnerOpponent given={given} block="rps" label="Motstander" />}
         {!readOnly && (
           <div className="steal-partner">
             {partner ? <AvatarFigure className="steal-avatar" value={partner.avatar ?? null} seed={partner.name} /> : <span className="steal-avatar is-empty" aria-hidden="true" />}
@@ -1841,7 +1856,7 @@ export function RpsBlock({ door, calendar, readOnly = false, given }: { door: Do
             <div className="rps-duel is-single" aria-hidden="true"><span><SantaHand choice={chosen} /></span></div>
             <div className="quiz-result-message" role="status">
               <p className="quiz-result-status">{readOnly ? "Valgte" : "Du valgte"} {rpsNames[chosen]}.</p>
-              {live?.waiting ? <p className="score-note">Mot {firstNameOf(live.partner) ?? "en partner"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart {firstNameOf(partner?.name) ?? "motstanderen din"} har valgt eller dagen er over. Seier gir {scoring.max} poeng, uavgjort {half}.</p>}
+              {live?.waiting ? <p className="score-note">{firstNameOf(live.partner) ?? "Motparten"} har ikke valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">Resultatet kommer så snart {firstNameOf(partner?.name) ?? "motstanderen din"} har valgt eller dagen er over. Seier gir {scoring.max} poeng, uavgjort {half}.</p>}
             </div>
             </>
           )

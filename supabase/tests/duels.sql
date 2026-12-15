@@ -87,4 +87,11 @@ do $$ begin
   assert (select bool_and(ended) from public.luke_duel_pairs('duel-future',1,'load')),'Decided when both have chosen';
   assert (select public.luke_duel_points('load',100,choice,other) from public.luke_duel_pairs('duel-future',1,'load') where user_id='a9300000-0000-4000-8000-000000000002')=100,'24 kg beats 6 kg';
 end $$;
+select set_config('request.jwt.claim.sub','a9300000-0000-4000-8000-000000000001',true);
+do $$ declare r jsonb; begin
+  -- Eieren ser motstanderen til alle i motspillene.
+  r:=public.get_luke_owner_pairs('duel-test',4);
+  assert r->'load'->>'a9300000-0000-4000-8000-000000000002' is not null and r->'load'->>'a9300000-0000-4000-8000-000000000003' is not null,'Owner sees both opponents: '||r;
+  assert not r ? 'store','Only blocks in the door: '||r;
+end $$;
 select 'Snowball fight, card duel, Santa''s storehouse and sled load: moves are validated and scored like rock, paper, scissors' as result;

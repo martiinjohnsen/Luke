@@ -229,6 +229,7 @@ export function RecipientView({
       : {};
   const summary = quizSummary(calendar, answers, limit);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const doorBusy = day !== null || transitionDay !== null;
   /** «Start på nytt»: nullstiller åpnede luker, svar og konkurranser (også lagret fremdrift). */
   function restartPreview() {
     greetings.clearPreview(calendar.id);
@@ -522,9 +523,10 @@ export function RecipientView({
           }}
         />
       )}
-      {prizeQueue.length > 0 && prizeOpening && <PrizeTransition key={`gift-${prizeQueue[0].day}`} theme={calendar.theme} onReveal={prizeRevealed} onComplete={prizeOpened} />}
-      {prizeQueue.length > 0 && (prizeShown || !prizeOpening) && <PrizeDialog key={prizeQueue[0].day} prize={prizeQueue[0]} calendar={calendar} preview={owner} zoom={prizeOpening} onClose={closePrize} />}
-      {yesterday !== null && prizesReady && prizeQueue.length === 0 && (
+      {/* Premier og gårsdagens resultater dukker aldri opp mens en luke er åpen (f.eks. midt i en quiz); de venter til luka lukkes. */}
+      {prizeQueue.length > 0 && prizeOpening && !doorBusy && <PrizeTransition key={`gift-${prizeQueue[0].day}`} theme={calendar.theme} onReveal={prizeRevealed} onComplete={prizeOpened} />}
+      {prizeQueue.length > 0 && (prizeShown || !prizeOpening) && !doorBusy && <PrizeDialog key={prizeQueue[0].day} prize={prizeQueue[0]} calendar={calendar} preview={owner} zoom={prizeOpening} onClose={closePrize} />}
+      {yesterday !== null && prizesReady && prizeQueue.length === 0 && !doorBusy && (
         <YesterdayResults calendar={calendar} day={yesterday} preview={yesterdayExample} people={yesterdayExample ? [] : competitors} onClose={() => setYesterday(null)} />
       )}
       {competitionOpen && (

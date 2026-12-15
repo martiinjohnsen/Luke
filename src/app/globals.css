@@ -12301,6 +12301,15 @@ span.snow-cell { cursor: default; }
 .load-cancel { position: absolute; left: 50%; bottom: 0; inset-block-start: auto; inset-inline-end: auto; width: 44px; height: auto; translate: -50% 0; background: none; opacity: 1; pointer-events: none; overflow: visible; }
 .load-result .load-cancel { width: 36px; }
 @media (max-width: 520px) { .load-cancel { width: 36px; } .load-result .load-cancel { width: 30px; } }
+/* Sledelasten (v593): sleden står midt i boksen, og vektene i sleden fyller plassen sin (hele vekten synlig). */
+.load-sled { margin-inline: auto; justify-self: center; }
+.load-bed { min-height: 0; gap: 4px; padding: 8px 10px 4px; }
+.load-slot { min-height: 0; aspect-ratio: 40 / 46; max-height: 92px; }
+.load-slot > .kettlebell, .load-slot > .load-piece, .load-slot > .load-piece > .kettlebell { width: min(100%, 80px); max-width: none; }
+.load-slot > .load-piece { display: grid; place-items: end center; }
+.load-cancel, .load-result .load-cancel { width: min(100%, 80px); }
+.load-result .load-slot > .kettlebell { width: min(100%, 64px); }
+.load-result .load-cancel { width: min(100%, 64px); }
 /* Kortduell (v563): ryddige små kort – hjørnet (tall over farge) har egen plass, ett stort fargetegn i midten. */
 .duel-game, .duel-ghost { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html.is-duel-dragging, html.is-duel-dragging * { -webkit-user-select: none !important; user-select: none !important; cursor: grabbing !important; }

@@ -682,7 +682,7 @@ function OwnerDays({ calendar, people, available, onChanged, focus }: { calendar
   );
 }
 
-type OwnerLive = { live: { user: string; block: "steal" | "rps" | "either" | "snowball" | "duel" | "store" | "load"; points: number | null; waiting?: boolean; partner?: string | null; partnerChoice?: string | null }[]; last: Record<string, string> };
+type OwnerLive = { live: { user: string; block: "steal" | "rps" | "either" | "snowball" | "duel" | "store" | "load"; points: number | null; waiting?: boolean; partner?: string | null; partnerChoice?: string | null }[]; last: Record<string, string>; pairs?: Partial<Record<"steal" | "rps" | "snowball" | "duel" | "store" | "load", Record<string, string | null>>> };
 /** Eieren: resultatene som venter på alle (del eller stjel, stein, saks, papir, enten eller) regnet som om dagen var over nå, og siste innsending per person. */
 function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
   const { user } = useAccount();
@@ -690,7 +690,11 @@ function useOwnerLive(calendar: AdventCalendar, day: number, enabled: boolean) {
   useEffect(() => {
     if (!enabled || !user) return;
     let alive = true;
-    const load = () => void rpcForUser(user.id, "get_luke_owner_live", { p_calendar_id: calendar.id, p_day: day }).then(({ data, error }) => { if (alive && !error && data) setData(data as OwnerLive); });
+    const load = () => void Promise.all([
+      rpcForUser(user.id, "get_luke_owner_live", { p_calendar_id: calendar.id, p_day: day }),
+      // Motstanderne til alle (også de som ikke har valgt); mangler funksjonen, vises bare det vi har.
+      Promise.resolve(rpcForUser(user.id, "get_luke_owner_pairs", { p_calendar_id: calendar.id, p_day: day })).catch(() => ({ data: null, error: true })),
+    ]).then(([{ data, error }, pairs]) => { if (alive && !error && data) setData({ ...(data as OwnerLive), pairs: !pairs.error && pairs.data ? pairs.data as OwnerLive["pairs"] : undefined }); });
     load();
     const timer = setInterval(() => { if (backgroundOk()) load(); }, 60000);
     return () => { alive = false; clearInterval(timer); };
@@ -729,7 +733,7 @@ function OwnerDay({ item, calendar, people, locked, open, onToggle, seen, onSeen
       return out;
     };
     const pickers = { ...(door.number ? { number: pick("number", "number") } : {}), ...(door.collect ? { collect: pick("collect", "box") } : {}), ...(door.either ? { either: pick("either", "choice") } : {}) };
-    return { ...state, subject: p.id, pickers, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps"), snowball: duel("snowball"), duel: duel("duel"), store: duel("store"), load: duel("load") }, ...(either ? { either } : {}),
+    return { ...state, subject: p.id, pickers, scores: personScores(p), live: { steal: duel("steal"), rps: duel("rps"), snowball: duel("snowball"), duel: duel("duel"), store: duel("store"), load: duel("load") }, opponents: Object.fromEntries(Object.entries(live?.pairs ?? {}).map(([block, rows]) => [block, rows?.[p.id] ?? null])), ...(either ? { either } : {}),
       ...(door.number ? { numbers: count("number", "number") } : {}), ...(door.collect ? { boxes: count("collect", "box") } : {}) };
   };
   const personStatus = (p: Participant) => dayStatus(item, personScores(p), p.summary.days.find((entry) => entry.day === day)?.answered ?? 0);

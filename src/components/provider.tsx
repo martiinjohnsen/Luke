@@ -32,6 +32,7 @@ import {
   type CloudCache,
   type CloudProgress, mergeConflict } from "@/lib/cloud/workspace";
 import { useAccount } from "./account-provider";
+import { prefetch } from "@/lib/cloud/warm";
 import { workspaceRefresher } from "@/lib/cloud/workspace-refresh";
 import { needsMediaMigration, prepareWorkspaceMedia, cleanUnusedMedia } from "@/lib/cloud/media";
 import { stageNewMedia, restoreStagedMedia } from "@/lib/media-workspace";
@@ -375,6 +376,13 @@ export function Provider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", resume);
     };
   }, [account.user?.id]);
+  // Forhåndslaster deltakerlista og premiene i mottatte kalendere, så «Gårsdagens resultater» er klar når kalenderen åpnes.
+  const receivedIds = (data?.calendars ?? []).filter((c) => c.access === "received").map((c) => c.id).join(",");
+  useEffect(() => {
+    const userId = account.user?.id;
+    if (!userId || !receivedIds) return;
+    for (const id of receivedIds.split(",")) { void prefetch("get_luke_participants", userId, id); void prefetch("get_luke_prizes", userId, id); }
+  }, [account.user?.id, receivedIds]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 4200);

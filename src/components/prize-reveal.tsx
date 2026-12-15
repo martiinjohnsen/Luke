@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { AdventCalendar, Door, PrizeBasis, Theme } from "@/lib/model";
-import { rpcForUser } from "@/lib/cloud/client";
+import { prefetch, warmData } from "@/lib/cloud/warm";
 import { useAccount } from "./account-provider";
 import { Dialog } from "./dialog";
 import { Celebration } from "./door-transition";
@@ -13,14 +13,12 @@ export type WonPrize = { day: number; rank: number; places: number; basis?: Priz
 /** Premiene du har vunnet i kalenderen (hentes fra tjeneren; bare vinnerne får innholdet). */
 export function usePrizes(calendarId: string, enabled: boolean): { ready: boolean; prizes: WonPrize[] } {
   const { user } = useAccount();
-  const [state, setState] = useState<{ key: string; prizes: WonPrize[] } | null>(null);
   const key = `${user?.id ?? ""}:${calendarId}`;
+  const [state, setState] = useState<{ key: string; prizes: WonPrize[] } | null>(() => { const prizes = user ? warmData("get_luke_prizes", user.id, calendarId) as WonPrize[] | undefined : undefined; return prizes ? { key, prizes } : null; });
   useEffect(() => {
     if (!user || !enabled) return;
     let alive = true;
-    void Promise.resolve(rpcForUser(user.id, "get_luke_prizes", { p_calendar_id: calendarId }))
-      .then(({ data, error }) => { if (alive) setState({ key, prizes: !error && Array.isArray(data) ? data as WonPrize[] : [] }); })
-      .catch(() => { if (alive) setState({ key, prizes: [] }); });
+    void prefetch("get_luke_prizes", user.id, calendarId).then((data) => { if (alive) setState({ key, prizes: Array.isArray(data) ? data as WonPrize[] : [] }); });
     return () => { alive = false; };
   }, [key, enabled]);
   if (!enabled || !user) return { ready: true, prizes: [] };

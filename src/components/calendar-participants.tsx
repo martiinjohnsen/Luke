@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {AdventCalendar} from '@/lib/model';
 import {authMessage,rpcForUser,supabase} from '@/lib/cloud/client';
+import {prefetch,storeWarm,warmData} from '@/lib/cloud/warm';
 import {competitionRunning} from '@/lib/center-competition';
 import {type Participants,type Participant} from '@/lib/participants';
 import {useAccount} from './account-provider';
@@ -19,15 +20,20 @@ import {youtubeId} from '@/lib/model';
 export function useParticipants(calendarId:string,enabled=true) {
   const {user}=useAccount();
   const identity=`${user?.id ?? ''}:${calendarId}`;
-  const [state,setState]=useState<{identity:string;data?:Participants;error:string}>({identity,error:''});
+  const [state,setState]=useState<{identity:string;data?:Participants;error:string}>(()=>({identity,data:user ? warmData('get_luke_participants',user.id,calendarId) as Participants|undefined : undefined,error:''}));
   const refresh=useRef<()=>Promise<void>>(async()=>{});
   useEffect(()=>{
     if(!user || !enabled) return;
-    let alive=true,running=false,again=false,last=0;
+    let alive=true,running=false,again=false,last=0,first=true;
     const load=async()=>{
       if(running){again=true;return;}
       running=true;last=Date.now();
-      try {const {data,error}=await rpcForUser(user.id,'get_luke_participants',{p_calendar_id:calendarId});if(error) throw error;
+      try {
+        // Første henting gjenbruker forhåndslastingen (ferdig eller underveis).
+        const early=first ? await prefetch('get_luke_participants',user.id,calendarId) as Participants|null : null;first=false;
+        if(early){if(alive) setState({identity,data:early,error:''});return;}
+        const {data,error}=await rpcForUser(user.id,'get_luke_participants',{p_calendar_id:calendarId});if(error) throw error;
+        storeWarm('get_luke_participants',user.id,calendarId,data);
         if(alive) setState({identity,data:data as Participants,error:''});
       } catch(error) {if(alive) setState(previous=>previous.identity===identity ? {...previous,error:authMessage(error)} : {identity,error:authMessage(error)});}
       finally{running=false;if(again && alive){again=false;void load();}}

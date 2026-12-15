@@ -21,7 +21,7 @@ import { AvatarFigure } from "./avatar";
 import { Icon } from "./icons";
 import { ScoreLine } from "./score-parts";
 import { CardBack, GiftShape, PlayingCard } from "./more-games";
-import { EntryNote, EntryStart, Section, SummaryHeader, entryScore, useDuelState, useEntries, useOpened, type EntryState, type StealCard } from "./competition-blocks";
+import { EntryNote, EntryStart, OwnerOpponent, Section, SummaryHeader, entryScore, useDuelState, useEntries, useOpened, type EntryState, type StealCard } from "./competition-blocks";
 
 type Props = { door: Door; calendar: AdventCalendar; readOnly?: boolean; given?: EntryState };
 type DuelServer = { partner: StealCard | null; choice: string | null; ended: boolean; result?: { partner: StealCard | null; partnerChoice: string | null; points: number } };
@@ -156,6 +156,7 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
     <Section readOnly={readOnly} block={block} title={title} badge={scoring}>
       <div className={`number-game steal-game duel-game duel-${block}`}>
         {readOnly && <SummaryHeader block={block} points={score?.points} />}
+        {readOnly && <OwnerOpponent given={given} block={block} />}
         {!readOnly && (
           <div className="steal-partner">
             {partner ? <AvatarFigure className="steal-avatar" value={partner.avatar ?? null} seed={partner.name} /> : <span className="steal-avatar is-empty" aria-hidden="true" />}
@@ -179,7 +180,7 @@ function DuelFrame({ block, door, calendar, readOnly, given, intro, example, pic
           <>
             {board(chosen, null, opponent)}
             <div className="quiz-result-message" role="status">
-              {live?.waiting ? <p className="score-note">Mot {firstNameOf(live.partner) ?? "en motstander"}, som ikke har valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">{waiting(opponent)}</p>}
+              {live?.waiting ? <p className="score-note">{capital(firstNameOf(live.partner) ?? "motstanderen")} har ikke valgt ennå.</p> : readOnly && score && !score.provisional ? <ScoreLine score={score} /> : <p className="score-note">{waiting(opponent)}</p>}
             </div>
           </>
         ))}
